@@ -58,6 +58,8 @@ describe("the Height field", () => {
   it("says no height is set on a fixture with none, and offers nothing to clear", () => {
     panel({ type: "prop", height: null });
     expect(screen.getByText("No height set.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Height.*feet/i })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: /Height.*inches/i })).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Clear height" })).toBeNull();
   });
 });

@@ -19,7 +19,7 @@ export function HeightField({ fixture, onChange }: HeightFieldProps) {
       <FeetInchesInput
         key={`h:${fixture.id}:${fixture.height ?? "none"}`}
         label="Height"
-        value={fixture.height ?? 0}
+        value={fixture.height}
         min={MIN_FIXTURE_HEIGHT}
         max={MAX_FIXTURE_HEIGHT}
         onCommit={onChange}
