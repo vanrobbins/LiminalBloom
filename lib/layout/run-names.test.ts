@@ -4,7 +4,7 @@ import { apply } from "./commands";
 import { runRacks } from "./commands-runs";
 import { parseChangeSet } from "./change-schema";
 import { emptyChanges } from "./diff";
-import { byShownName, looseName, planogramName, shownName } from "./run-names";
+import { byShownName, locationName, looseName, planogramName, shownName } from "./run-names";
 import { face, fixture, store } from "./test-layouts";
 import type { Layout } from "./types";
 
@@ -31,6 +31,14 @@ describe("shownName", () => {
   it("sorts by the shown name the way people count", () => {
     const racks = [inRun(9), inRun(1), { name: "Cash wrap", runId: null, runIndex: null }];
     expect(byShownName(runs, racks).map((r) => shownName(runs, r))).toEqual(["Back wall run · 2", "Back wall run · 10", "Cash wrap"]);
+  });
+});
+
+describe("locationName", () => {
+  it("names the run and then the rack's own name or place; a loose rack goes by its name", () => {
+    expect(locationName(runs, inRun(2, "Rack 3"))).toBe("Back wall run · Rack 3");
+    expect(locationName(runs, inRun(2))).toBe("Back wall run · 3");
+    expect(locationName(runs, { name: "Cash wrap", runId: null, runIndex: null })).toBe("Cash wrap");
   });
 });
 

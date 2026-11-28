@@ -15,6 +15,12 @@ export function shownName(runs: readonly Pick<FrameRun, "id" | "name">[], f: Nam
   return `${run?.name ?? "Rack"} · ${(f.runIndex ?? 0) + 1}`;
 }
 
+/** The rack in a location line (Search): in a run, the run then the rack ("Back wall run · Rack 3"); else shownName. */
+export function locationName(runs: readonly Pick<FrameRun, "id" | "name">[], f: Named): string {
+  const run = f.runId === null ? undefined : runs.find((r) => r.id === f.runId);
+  return run ? `${run.name} · ${f.name ?? (f.runIndex ?? 0) + 1}` : shownName(runs, f);
+}
+
 /** What a planogram is called: its run's name for a run (which has one planogram, on its anchor), else the fixture's. */
 export function planogramName(runs: readonly Pick<FrameRun, "id" | "name">[], f: Named): string {
   const run = f.runId === null ? undefined : runs.find((r) => r.id === f.runId);
