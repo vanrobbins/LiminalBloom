@@ -78,6 +78,7 @@ export function StoreMap({
   const outline = layout.outline;
   const zoneNames = zoneLabels(layout, camera.scale);
   const named = shownLabels(layout, camera.scale, zoneNames);
+  const focusedZone = focus.kind === "zone" ? layout.zones.find((z) => z.id === focus.id) : undefined;
 
   return (
     <svg role="img" aria-label={mapLabel(layout)} className="block size-full touch-none select-none" {...svgProps}>
@@ -107,6 +108,7 @@ export function StoreMap({
             faces={facesOf.get(fixture.id) ?? []}
             scale={camera.scale}
             muted={!isEditableFixture(fixture, focus)}
+            tint={focusedZone && fixture.zoneId === focusedZone.id ? focusedZone.color : undefined}
             selected={selected.has(fixture.id)}
             problem={problems.has(fixture.id)}
             named={named.has(fixture.id)}

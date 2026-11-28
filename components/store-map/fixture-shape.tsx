@@ -4,7 +4,7 @@
 import { bandPath, edgePath, middleOffset, n as svgNumber } from "@/lib/layout/curves";
 import { FIXTURE_FONT, labelAngle } from "@/lib/layout/fixture-labels";
 import { FIXTURE_RULES } from "@/lib/layout/fixtures";
-import type { Face, Fixture } from "@/lib/layout/types";
+import type { Face, Fixture, ZoneColor } from "@/lib/layout/types";
 
 type FixtureShapeProps = {
   fixture: Fixture;
@@ -13,6 +13,8 @@ type FixtureShapeProps = {
   faces: Face[];
   scale: number;
   muted: boolean;
+  /** The zone colour of the zone in focus, when this fixture is in it (spec §3). */
+  tint?: ZoneColor;
   selected: boolean;
   problem: boolean;
   /** Has room for its name, clear of every other (shownLabels). */
@@ -51,11 +53,11 @@ function FrameRail({ fixture: f }: { fixture: Fixture }) {
   );
 }
 
-export function FixtureShape({ fixture: f, label, faces, scale, muted, selected, problem, named }: FixtureShapeProps) {
+export function FixtureShape({ fixture: f, label, faces, scale, muted, tint, selected, problem, named }: FixtureShapeProps) {
   const rule = FIXTURE_RULES[f.type];
   const stroke = problem ? "var(--danger)" : selected ? "var(--brand)" : "var(--ink)";
   const common = {
-    fill: "var(--surface)",
+    fill: tint ? `var(--${tint})` : "var(--surface)",
     stroke,
     strokeWidth: selected || problem ? 2.5 : 1.25,
     strokeDasharray: problem ? "6 4" : selected ? "8 4" : undefined,

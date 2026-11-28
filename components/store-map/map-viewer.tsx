@@ -80,6 +80,7 @@ export function MapViewer({ layout, planograms, looks, storeKey, initialZone }: 
       selection={session.selection}
       issues={[]}
       storeKey={storeKey}
+      focus={session.focus}
       dispatch={(action) => {
         dispatch(action);
         if (action.type === "reveal") setListOpen(false);

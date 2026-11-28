@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OVERVIEW } from "@/lib/layout/hit-test";
 import { entrance, fixture, store, zone } from "@/lib/layout/test-layouts";
 
 import { LayoutList } from "./layout-list";
@@ -42,6 +43,22 @@ describe("LayoutList", () => {
   it("opens the zone holding the selection", () => {
     render(<LayoutList layout={layout} selection={["in"]} issues={[]} dispatch={() => {}} storeKey="s" />);
     expect(screen.getByRole("button", { name: /Table 1/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("the focused zone's row is the current one, its fold is open, and it scrolls into view; leaving focus clears it", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const focus = { kind: "zone" as const, id: "zone-a" };
+    const { rerender } = render(<LayoutList layout={layout} selection={[]} issues={[]} dispatch={() => {}} storeKey="s" focus={focus} />);
+    const row = screen.getByRole("button", { name: /^Front tables/ });
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(row).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Table 1/ })).toBeInTheDocument();
+    expect(scroll).toHaveBeenCalled();
+    rerender(<LayoutList layout={layout} selection={[]} issues={[]} dispatch={() => {}} storeKey="s" focus={OVERVIEW} />);
+    expect(screen.getByRole("button", { name: /^Front tables/ })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: /^Front tables/ })).toHaveAttribute("aria-pressed", "false");
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
   it("the zone's whole row selects it and shows it selected; the arrow alone folds", async () => {

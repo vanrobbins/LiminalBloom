@@ -77,6 +77,8 @@ function onTap(session: Session, target: HitTarget, screen: Point, shift: boolea
     case "handle":
       return tapHandle(session, target.ref, newId);
     case "zone": {
+      // Inside a focus, another zone's tap moves the focus there in one tap (spec §3).
+      if (session.focus.kind === "zone") return focusOn(session, { kind: "zone", id: target.id });
       // Tap selects; tapping the selected zone again opens it (spec §7).
       const onlyThis = session.selection.length === 1 && session.selection[0] === target.id;
       if (onlyThis && !adding) return focusOn(session, { kind: "zone", id: target.id });
@@ -107,6 +109,8 @@ function tapHandle(session: Session, ref: HandleRef, newId: NewId): Session {
 
 function startDrag(session: Session, target: HitTarget, originScreen: Point): Session {
   if (session.readOnly) return session;
+  // Inside a focus, another zone is only tappable: dragging or resizing it stays off (spec §3).
+  if (target.kind === "zone" && session.focus.kind === "zone") return session;
   const origin = screenToWorld(session.camera, originScreen);
   if (target.kind === "marquee") {
     return { ...session, drag: { target, start: session.layout, origin, ids: [] }, marquee: { from: origin, to: origin } };

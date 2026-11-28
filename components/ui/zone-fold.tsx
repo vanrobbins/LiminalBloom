@@ -24,12 +24,14 @@ type ZoneFoldProps = {
   /** Splits the header: the arrow folds, the rest of the row calls this. */
   onSelect?: () => void;
   selected?: boolean;
+  /** The one in focus on the map: its row says so with aria-current. */
+  current?: boolean;
   action?: React.ReactNode;
   as?: "h2" | "h3" | "h4";
   children: React.ReactNode;
 };
 
-export function ZoneFold({ title, count, summary, open, canFold = true, onToggle, onSelect, selected = false, action, as: Heading = "h2", children }: ZoneFoldProps) {
+export function ZoneFold({ title, count, summary, open, canFold = true, onToggle, onSelect, selected = false, current = false, action, as: Heading = "h2", children }: ZoneFoldProps) {
   const id = useId();
   const split = onSelect !== undefined;
   return (
@@ -45,6 +47,7 @@ export function ZoneFold({ title, count, summary, open, canFold = true, onToggle
             <button
               type="button"
               aria-pressed={selected}
+              aria-current={current ? "true" : undefined}
               onClick={onSelect}
               className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded px-2 text-left text-ink focus-visible:outline-2 focus-visible:outline-ink aria-pressed:text-on-brand"
             >

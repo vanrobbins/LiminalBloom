@@ -159,10 +159,12 @@ export function hitTest(
     }
   }
 
+  // In a focus, another zone still takes a tap (it moves the focus there); the focused zone's bare floor does not.
+  for (const z of [...layout.zones].reverse()) {
+    if (focus.kind === "zone" && z.id === focus.id) continue;
+    if (z.points.length >= 3 && classify(world, z.points) !== "outside") return { kind: "zone", id: z.id };
+  }
   if (focus.kind === "overview") {
-    for (const z of [...layout.zones].reverse()) {
-      if (z.points.length >= 3 && classify(world, z.points) !== "outside") return { kind: "zone", id: z.id };
-    }
     if (editable && layout.outline) {
       const nearWall = edgesOf(layout.outline.points).some(
         ([a, b]) => closestPointOnSegment(world, a, b).distance <= EDGE_HIT_PX * perPixel,

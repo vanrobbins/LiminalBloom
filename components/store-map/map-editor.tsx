@@ -91,7 +91,7 @@ export function MapEditor({ storeId, initialLayout, save, fetchLatest, embedded 
   const focus = session.focus;
   const zone = focus.kind === "zone" ? session.layout.zones.find((z) => z.id === focus.id) : undefined;
   const drawPreview = session.drawing && session.pointer ? previewCorner(session.drawing, session.pointer, session.camera.scale).point : null;
-  const list = <LayoutList layout={session.layout} selection={session.selection} issues={issues} dispatch={dispatch} storeKey={storeId} />;
+  const list = <LayoutList layout={session.layout} selection={session.selection} issues={issues} dispatch={dispatch} storeKey={storeId} focus={focus} />;
   const properties = <PropertiesPanel session={session} dispatch={dispatch} />;
 
   return (
