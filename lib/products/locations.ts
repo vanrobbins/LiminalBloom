@@ -29,10 +29,10 @@ export type LocationRow = {
   floor: FloorPlace | null;
 };
 
-// Another hung product on the same face whose cells overlap this one (layers.ts, sharesSpace). Inside
+// Another face-out product on the same face whose cells overlap this one (layers.ts, sharesSpace). Inside
 // the subquery the alias `o` hides the table's own name, so product_locations.* is the outer row.
 const sharing = sql`o.store_id = ${productLocations.storeId} and o.face_id = ${productLocations.faceId} and o.id <> ${productLocations.id}
-  and o.presentation = 'hung' and ${productLocations.presentation} = 'hung'
+  and o.presentation = 'face_out' and ${productLocations.presentation} = 'face_out'
   and o.col < ${productLocations.col} + ${productLocations.colSpan} and ${productLocations.col} < o.col + o.col_span
   and o.row < ${productLocations.row} + ${productLocations.rowSpan} and ${productLocations.row} < o.row + o.row_span`;
 

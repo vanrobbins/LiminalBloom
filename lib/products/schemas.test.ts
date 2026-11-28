@@ -9,7 +9,7 @@ const valid = {
   color: "Black",
   sizeRange: "24–34",
   status: "in_stock",
-  overrides: { hung: null, folded: { columns: 2, rows: 2 } },
+  overrides: { side_hung: null, face_out: null, folded: { columns: 2, rows: 2 } },
 };
 
 describe("product input", () => {
@@ -19,7 +19,7 @@ describe("product input", () => {
   });
 
   it("refuses an empty name and an out-of-range footprint, naming the field", () => {
-    const result = productInput.safeParse({ ...valid, name: "  ", overrides: { hung: { columns: 49, rows: 1 }, folded: null } });
+    const result = productInput.safeParse({ ...valid, name: "  ", overrides: { side_hung: { columns: 49, rows: 1 }, face_out: null, folded: null } });
     expect(result.success).toBe(false);
     if (!result.success) {
       const errors = fieldErrors(result.error);
@@ -43,7 +43,7 @@ describe("product input", () => {
 
 describe("category input", () => {
   it("has no stack limit, and a size range that defaults to none", () => {
-    const parsed = categoryInput.parse({ name: "Denim", hungColumns: 1, hungRows: 3, foldedColumns: 2, foldedRows: 2, stackLimit: 8 });
+    const parsed = categoryInput.parse({ name: "Denim", sideHungColumns: 1, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 2, stackLimit: 8 });
     expect(parsed).not.toHaveProperty("stackLimit");
     expect(parsed.sizeRange).toBe("");
   });

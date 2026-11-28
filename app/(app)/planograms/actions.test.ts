@@ -41,7 +41,7 @@ describe("planogram actions", () => {
   });
 
   const add = (productId: string, col: number) =>
-    saveChangeAction(f.fixtureId, { kind: "add", productId, fields: { faceId: f.faceId, presentation: "hung", col, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 1 } });
+    saveChangeAction(f.fixtureId, { kind: "add", productId, fields: { faceId: f.faceId, presentation: "side_hung", col, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 1 } });
 
   it("refuses malformed input without touching the draft", async () => {
     expect(await saveChangeAction(f.fixtureId, { kind: "add", productId: "nope" })).toMatchObject({ status: "refused" });

@@ -35,9 +35,9 @@ const MANY_LEVELS = ["Top", "Upper", "Middle", "Lower", "Bottom"];
 const DEPTHS: Record<number, string[]> = { 2: ["Back", "Front"], 3: ["Back", "Middle", "Front"] };
 const MANY_DEPTHS = ["Back", "Near back", "Middle", "Near front", "Front"];
 const NOUN: Partial<Record<FixtureType, Record<Presentation, string>>> = {
-  wall_bay: { folded: "shelf", hung: "rail" },
-  rack: { folded: "shelf", hung: "rail" },
-  frame_rack: { folded: "rail", hung: "rail" },
+  wall_bay: { folded: "shelf", side_hung: "rail", face_out: "rail" },
+  rack: { folded: "shelf", side_hung: "rail", face_out: "rail" },
+  frame_rack: { folded: "rail", side_hung: "rail", face_out: "rail" },
 };
 
 /** Which of `count` equal bands of `total` holds `centre`. */

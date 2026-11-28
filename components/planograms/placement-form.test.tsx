@@ -75,9 +75,9 @@ describe("PlacementForm", () => {
   it("saves a presentation choice on change, with whatever else is waiting", async () => {
     const { onSubmit } = renderForm();
     type("Pieces", "6");
-    fireEvent.click(screen.getByRole("radio", { name: "Hung" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Side-hung" }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit).toHaveBeenCalledWith({ ...initial, presentation: "hung", pieceCount: 6 });
+    expect(onSubmit).toHaveBeenCalledWith({ ...initial, presentation: "side_hung", pieceCount: 6 });
     await wait(5000);
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });

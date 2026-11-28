@@ -15,7 +15,7 @@ const base: SearchResult = {
   version: 1, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid",
   locations: [
     { id: "l1", productId: "p1", presentation: "folded", label: "Front table 1 · Left", detail: "0–2 ft", behind: null, floor: floor("f1") },
-    { id: "l2", productId: "p1", presentation: "hung", label: "Wall B · Right", detail: "0–2 ft", behind: null, floor: floor("f2") },
+    { id: "l2", productId: "p1", presentation: "side_hung", label: "Wall B · Right", detail: "0–2 ft", behind: null, floor: floor("f2") },
     { id: "l3", productId: "p1", presentation: "folded", label: "Stockroom, bin B-12", detail: "", behind: null, floor: null },
   ],
 };

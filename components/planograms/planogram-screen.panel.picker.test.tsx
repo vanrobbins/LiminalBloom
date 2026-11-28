@@ -105,7 +105,7 @@ describe("the face picker", () => {
 });
 
 describe("Forward and Back", () => {
-  const hung = (id: string, name: string, over: Partial<PlacementView> = {}) => row(id, name, { presentation: "hung", ...over });
+  const hung = (id: string, name: string, over: Partial<PlacementView> = {}) => row(id, name, { presentation: "face_out", ...over });
 
   it("show in the panel when the tile shares rail space, and not when it has the rail to itself", async () => {
     fake.server.rows = [hung("d1", "Pant", { depth: 0 }), hung("d2", "Tee", { col: 1, depth: 1 }), hung("d3", "Cap", { col: 6, colSpan: 1 })];

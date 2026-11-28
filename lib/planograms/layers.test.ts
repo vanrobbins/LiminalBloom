@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { settleDepths } from "./layer-depths";
 import { behindWords, inFrontOf, layerGroups, layerNumber, layerOffset, layerWords, paintOrder, reorderTarget, sharesSpace, type LayerRow } from "./layers";
 
-const hung = (id: string, col: number, colSpan: number, depth = 0, faceId = "f1"): LayerRow => ({ id, faceId, presentation: "hung", col, row: 0, colSpan, rowSpan: 1, depth });
+const hung = (id: string, col: number, colSpan: number, depth = 0, faceId = "f1"): LayerRow => ({ id, faceId, presentation: "face_out", col, row: 0, colSpan, rowSpan: 1, depth });
 const folded = (id: string, col: number, colSpan: number): LayerRow => ({ ...hung(id, col, colSpan), presentation: "folded" });
 const asObject = (m: Map<string, number>) => Object.fromEntries([...m].sort(([a], [b]) => a.localeCompare(b)));
 

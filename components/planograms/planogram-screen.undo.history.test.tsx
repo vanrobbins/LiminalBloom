@@ -31,10 +31,10 @@ const face = (faceId: string, label: string): PlanogramFace => ({ faceId, fixtur
 const front = face("00000000-0000-4000-8000-000000000001", "Front");
 const scope: PlanogramScope = { fixtureId: "r", fixtureName: "Rack 1", isSet: false, faces: [front] };
 const pant: PlacementView = {
-  id: "d1", faceId: front.faceId, productId: "pant", productName: "Pant", styleNumber: "P-1", presentation: "hung",
+  id: "d1", faceId: front.faceId, productId: "pant", productName: "Pant", styleNumber: "P-1", presentation: "side_hung",
   col: 1, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 7, depth: 1, version: 3, imageKey: null, categoryName: "Denim",
 };
-const teeFit = { id: "tee", name: "Tee", styleNumber: "T-1", footprints: { folded: { columns: 2, rows: 1 }, hung: { columns: 2, rows: 1 } } };
+const teeFit = { id: "tee", name: "Tee", styleNumber: "T-1", footprints: { folded: { columns: 2, rows: 1 }, side_hung: { columns: 2, rows: 1 }, face_out: { columns: 2, rows: 1 } } };
 
 /** What the server does with a change: version-checked, a new id for an add. */
 function serve(change: Change) {

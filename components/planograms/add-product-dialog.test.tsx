@@ -9,7 +9,7 @@ vi.mock("@/components/store-map/use-media-query", () => ({ PHONE_QUERY: "phone",
 
 import { AddProductDialog } from "./add-product-dialog";
 
-const tee = { id: "tee", name: "Pocket Tee", styleNumber: "PT-1", footprints: { folded: { columns: 2, rows: 1 }, hung: { columns: 2, rows: 1 } } };
+const tee = { id: "tee", name: "Pocket Tee", styleNumber: "PT-1", footprints: { folded: { columns: 2, rows: 1 }, side_hung: { columns: 2, rows: 1 }, face_out: { columns: 2, rows: 1 } } };
 
 describe("AddProductDialog", () => {
   beforeEach(() => {

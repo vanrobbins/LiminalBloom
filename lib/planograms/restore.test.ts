@@ -10,7 +10,7 @@ const entry = (over: Partial<SnapshotEntry>): SnapshotEntry => ({
 });
 const fit = (id: string): ProductFit => ({
   id, name: id, styleNumber: id,
-  footprints: { hung: { columns: 1, rows: 3 }, folded: { columns: 2, rows: 2 } },
+  footprints: { side_hung: { columns: 1, rows: 3 }, face_out: { columns: 1, rows: 3 }, folded: { columns: 2, rows: 2 } },
 });
 
 describe("restoreRows", () => {
@@ -35,8 +35,8 @@ describe("restoreRows", () => {
     expect(rows[0].pieceCount).toBe(20);
   });
 
-  it("brings hung layers back in their order, with their own numbers around anything skipped", () => {
-    const hung = { presentation: "hung" as const, colSpan: 2, rowSpan: 1 };
+  it("brings face-out layers back in their order, with their own numbers around anything skipped", () => {
+    const hung = { presentation: "face_out" as const, colSpan: 2, rowSpan: 1 };
     const { rows } = restoreRows(
       [entry({ ...hung, depth: 0, productId: "gone" }), entry({ ...hung, depth: 2, productId: "tee" }), entry({ ...hung, depth: 1, col: 1 })],
       [front],

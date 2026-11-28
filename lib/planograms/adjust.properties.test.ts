@@ -12,20 +12,20 @@ type Rect = { col: number; row: number; w: number; h: number; hung: boolean };
 const rect = fc.record({ col: fc.nat(11), row: fc.nat(3), w: fc.integer({ min: 1, max: 4 }), h: fc.integer({ min: 1, max: 2 }), hung: fc.boolean() });
 const overlap = (a: SnapshotEntry, b: SnapshotEntry) => a.col < b.col + b.colSpan && b.col < a.col + a.colSpan && a.row < b.row + b.rowSpan && b.row < a.row + a.rowSpan;
 
-/** A valid floor: every rectangle that fits the face and meets no earlier one, except hung over hung (each on its own layer). */
+/** A valid floor: every rectangle that fits the face and meets no earlier one, except face-out over face-out (each on its own layer). */
 function floorOf(rects: Rect[]): SnapshotEntry[] {
   const placed: SnapshotEntry[] = [];
   for (const r of rects) {
-    const e = entry({ productId: `p${placed.length}`, productName: `P${placed.length}`, col: r.col, row: r.row, colSpan: r.w, rowSpan: r.h, presentation: r.hung ? "hung" : "folded", depth: placed.length });
+    const e = entry({ productId: `p${placed.length}`, productName: `P${placed.length}`, col: r.col, row: r.row, colSpan: r.w, rowSpan: r.h, presentation: r.hung ? "face_out" : "folded", depth: placed.length });
     const fits = e.col + e.colSpan <= FACE.columns && e.row + e.rowSpan <= FACE.rows;
-    if (fits && !placed.some((o) => overlap(e, o) && !(e.presentation === "hung" && o.presentation === "hung"))) placed.push(e);
+    if (fits && !placed.some((o) => overlap(e, o) && !(e.presentation === "face_out" && o.presentation === "face_out"))) placed.push(e);
   }
   return placed;
 }
 
 const candidate = fc.record({ w: fc.integer({ min: 1, max: 5 }), h: fc.integer({ min: 1, max: 3 }), status: fc.constantFrom("in_stock", "sold_out", "on_sale" as const), color: fc.constantFrom("Black", "Navy", "White", "Red") });
 const toCandidates = (list: { w: number; h: number; status: Candidate["status"]; color: string }[]): Candidate[] =>
-  list.map((c, i) => ({ id: `c${i}`, name: `C${i}`, styleNumber: `S${i}`, footprints: { hung: { columns: c.w, rows: c.h }, folded: { columns: c.w, rows: c.h } }, categoryId: "jeans", color: c.color, swatch: null, status: c.status }));
+  list.map((c, i) => ({ id: `c${i}`, name: `C${i}`, styleNumber: `S${i}`, footprints: { side_hung: { columns: c.w, rows: c.h }, face_out: { columns: c.w, rows: c.h }, folded: { columns: c.w, rows: c.h } }, categoryId: "jeans", color: c.color, swatch: null, status: c.status }));
 
 describe("applyAdjustment properties", () => {
   it("dropping every change gives the snapshot back, and applying never edits the snapshot", () => {

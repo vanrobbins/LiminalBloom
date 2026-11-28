@@ -42,7 +42,7 @@ describe("publishAdjustment", () => {
   it("rewrites the floor from the adjusted version, ends nothing else and leaves the planogram's version alone", async () => {
     const { s, draft } = await replaced("adjp-publish");
     const rackFace = (await addFixture(s.store)).faceIds.front ?? "";
-    await db.insert(productLocations).values({ storeId: s.store, productId: s.f.productId, presentation: "hung", faceId: rackFace, col: 0, row: 0, colSpan: 1, rowSpan: 3 });
+    await db.insert(productLocations).values({ storeId: s.store, productId: s.f.productId, presentation: "side_hung", faceId: rackFace, col: 0, row: 0, colSpan: 1, rowSpan: 3 });
     await db.insert(productLocations).values({ storeId: s.store, productId: s.f.productId, presentation: "folded", binId: s.f.binId });
     const before = await planogramOf(s);
 

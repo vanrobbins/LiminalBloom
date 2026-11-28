@@ -21,7 +21,7 @@ import type { PlanogramScope } from "./types";
 
 export type Statements = [BatchItem<"pg">, ...BatchItem<"pg">[]];
 /** `id` is the placement an add wrote: the server picks it, and the screen needs it to follow that placement. */
-export type Outcome = { status: "saved"; switchedToHung?: true; id?: string } | { status: "conflict" } | { status: "invalid"; message: string } | { status: "not-found" };
+export type Outcome = { status: "saved"; switchedToSideHung?: true; id?: string } | { status: "conflict" } | { status: "invalid"; message: string } | { status: "not-found" };
 
 export const SAVED = { status: "saved" } as const;
 export const CONFLICT = { status: "conflict" } as const;

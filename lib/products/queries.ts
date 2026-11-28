@@ -139,8 +139,8 @@ export async function search(storeId: string, input: SearchInput, limit = SEARCH
 const categoryColumns = {
   id: productCategories.id,
   name: productCategories.name,
-  hungColumns: productCategories.hungColumns,
-  hungRows: productCategories.hungRows,
+  ...{ sideHungColumns: productCategories.sideHungColumns, sideHungRows: productCategories.sideHungRows },
+  ...{ faceOutColumns: productCategories.faceOutColumns, faceOutRows: productCategories.faceOutRows },
   foldedColumns: productCategories.foldedColumns,
   foldedRows: productCategories.foldedRows,
   sizeRange: productCategories.sizeRange,

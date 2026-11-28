@@ -19,7 +19,7 @@ import type { CategoryRow } from "@/lib/products/queries";
 import { EVERYTHING } from "@/lib/access/test-guard";
 import { ProductForm } from "./product-form";
 
-const pants: CategoryRow = { id: "6f1c3b4e-8a43-4b8e-9b5d-4f7c2a1e9d10", name: "Pants", hungColumns: 1, hungRows: 3, foldedColumns: 2, foldedRows: 2, sizeRange: "", version: 1, productCount: 0 };
+const pants: CategoryRow = { id: "6f1c3b4e-8a43-4b8e-9b5d-4f7c2a1e9d10", name: "Pants", sideHungColumns: 1, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 2, sizeRange: "", version: 1, productCount: 0 };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -44,7 +44,7 @@ describe("ProductForm", () => {
       categoryId: pants.id,
       status: "in_stock",
       sizeRange: null,
-      overrides: { hung: { columns: 1, rows: 3 }, folded: { columns: 3, rows: 2 } },
+      overrides: { side_hung: { columns: 1, rows: 3 }, face_out: { columns: 4, rows: 3 }, folded: { columns: 3, rows: 2 } },
     }));
     expect(router.push).toHaveBeenCalledWith("/products");
   });
@@ -54,8 +54,8 @@ describe("ProductForm", () => {
     render(<ProductForm member={EVERYTHING} categories={[pants]} />);
     const space = screen.getByRole("group", { name: "Space on the fixture" });
     expect(within(space).getByRole("radio", { name: "Same as Pants" })).toBeChecked();
-    expect(within(space).getByText("Hung: ½ ft wide, 3 rows high")).toBeInTheDocument();
-    expect(within(space).queryByRole("group", { name: "Hung width" })).toBeNull();
+    expect(within(space).getByText("Side-hung: ½ ft wide, 3 rows high")).toBeInTheDocument();
+    expect(within(space).queryByRole("group", { name: "Side-hung width" })).toBeNull();
     await user.click(within(space).getByRole("radio", { name: "Different for this product" }));
     expect(within(space).getByText("Same as the category, so nothing to save.")).toBeInTheDocument();
   });
@@ -67,17 +67,17 @@ describe("ProductForm", () => {
       <ProductForm member={EVERYTHING}
         categories={[pants]}
         product={{ id: "p", name: "A", styleNumber: "A-1", color: "Red", sizeRange: "", status: "in_stock", version: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
-        overrides={{ hung: { columns: 4, rows: 3 } }}
+        overrides={{ side_hung: { columns: 4, rows: 3 } }}
       />,
     );
     const space = screen.getByRole("group", { name: "Space on the fixture" });
     expect(within(space).getByRole("radio", { name: "Different for this product" })).toBeChecked();
     await user.click(within(space).getByRole("radio", { name: "Same as Pants" }));
     await user.click(within(space).getByRole("radio", { name: "Different for this product" }));
-    expect(within(space).getByText("Hung: 2 ft wide, 3 rows high")).toBeInTheDocument();
+    expect(within(space).getByText("Side-hung: 2 ft wide, 3 rows high")).toBeInTheDocument();
     await user.click(within(space).getByRole("radio", { name: "Same as Pants" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(actions.saveProduct).toHaveBeenCalledWith("p", 2, expect.objectContaining({ overrides: { hung: null, folded: null } }));
+    expect(actions.saveProduct).toHaveBeenCalledWith("p", 2, expect.objectContaining({ overrides: { side_hung: null, face_out: null, folded: null } }));
   });
 
   it("inherits the category's size range, or saves its own from a quick pick", async () => {

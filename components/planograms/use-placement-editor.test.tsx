@@ -91,9 +91,9 @@ describe("the editor's re-fill", () => {
     const onRail = { ...initial, faceId: rail.faceId, col: 0, colSpan: 2, rowSpan: 1 };
     const { rerender } = render(form(onRail, onSubmit, [rail]));
     await typeAndPause("Pieces", "5");
-    expect(onSubmit).toHaveBeenCalledWith({ ...onRail, presentation: "hung", row: 0, rowSpan: 1, pieceCount: 5 });
+    expect(onSubmit).toHaveBeenCalledWith({ ...onRail, presentation: "side_hung", row: 0, rowSpan: 1, pieceCount: 5 });
     type("Pieces", "6");
-    rerender(form({ ...onRail, presentation: "hung", pieceCount: 5 }, onSubmit, [rail]));
+    rerender(form({ ...onRail, presentation: "side_hung", pieceCount: 5 }, onSubmit, [rail]));
     expect(field("Pieces")).toHaveValue("6");
   });
 });
@@ -108,12 +108,12 @@ describe("the form's one gesture, one save", () => {
     act(() => field("Pieces").focus());
     type("Pieces", "6");
     // A press on the radio: focus moves to it (blurring the text), then it is chosen.
-    const hung = screen.getByRole("radio", { name: "Hung" });
+    const hung = screen.getByRole("radio", { name: "Side-hung" });
     act(() => hung.focus());
     fireEvent.click(hung);
     await wait(5000);
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit).toHaveBeenCalledWith({ ...initial, presentation: "hung", pieceCount: 6 });
+    expect(onSubmit).toHaveBeenCalledWith({ ...initial, presentation: "side_hung", pieceCount: 6 });
   });
 
   it("leaving the text for another text field still sends it at once", async () => {

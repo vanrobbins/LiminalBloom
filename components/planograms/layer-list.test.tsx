@@ -10,7 +10,7 @@ import { PlanogramGrid } from "./planogram-grid";
 
 const rack: PlanogramFace = { faceId: "f", fixtureId: "r", fixtureName: "Rack", fixtureType: "rack", side: "front", setSide: null, label: "Front", columns: 12, rows: 4 };
 const tee = (id: string, name: string, col: number, depth: number): GridItem => ({
-  id, faceId: "f", productId: id, productName: name, styleNumber: id, presentation: "hung", pieceCount: 2, col, row: 0, colSpan: 4, rowSpan: 2, depth, imageKey: null, categoryName: "Tops",
+  id, faceId: "f", productId: id, productName: name, styleNumber: id, presentation: "face_out", pieceCount: 2, col, row: 0, colSpan: 4, rowSpan: 2, depth, imageKey: null, categoryName: "Tops",
 });
 const navy = tee("navy", "Navy Tee", 0, 0);
 const sand = tee("sand", "Sand Tee", 1, 1);

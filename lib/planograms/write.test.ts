@@ -70,7 +70,7 @@ describe("saveChange", () => {
     expect(await add({ col: 1 })).toEqual({ status: "invalid", message: "Blocked by High-Rise Pant" });
     expect(await add({ col: 5 })).toEqual({ status: "invalid", message: "Off the edge of the face" });
     expect(await add({ row: 2, rowSpan: 1, col: 0, pieceCount: 100 })).toEqual({ status: "invalid", message: "At most 99 pieces" });
-    expect(await add({ row: 2, rowSpan: 1, col: 0, colSpan: 1, presentation: "hung", pieceCount: 20 })).toEqual({ status: "saved", id: expect.any(String) });
+    expect(await add({ row: 2, rowSpan: 1, col: 0, colSpan: 1, presentation: "side_hung", pieceCount: 20 })).toEqual({ status: "saved", id: expect.any(String) });
     const rack = await addFixture(store);
     expect(await add({ faceId: rack.faceIds.front, col: 0 })).toEqual({ status: "invalid", message: "No longer in this set" });
     expect((await draftState(store, f.fixtureId))?.placements).toHaveLength(3);
@@ -80,12 +80,12 @@ describe("saveChange", () => {
     const { store, f, tee } = await setUp("pg-save-limit");
     await db.insert(productFootprints).values([
       { storeId: store, productId: tee, presentation: "folded", columns: 2, rows: 2 },
-      { storeId: store, productId: tee, presentation: "hung", columns: 1, rows: 3 },
+      { storeId: store, productId: tee, presentation: "side_hung", columns: 1, rows: 3 },
     ]);
     await startDraft(store, f.fixtureId, null);
-    await saveChange(store, f.fixtureId, { kind: "add", productId: tee, fields: fields(f.faceId, { col: 4, colSpan: 1, rowSpan: 3, presentation: "hung", pieceCount: 20 }) });
+    await saveChange(store, f.fixtureId, { kind: "add", productId: tee, fields: fields(f.faceId, { col: 4, colSpan: 1, rowSpan: 3, presentation: "side_hung", pieceCount: 20 }) });
     const hung = (await draftState(store, f.fixtureId))?.placements.find((p) => p.productId === tee);
-    expect(hung).toMatchObject({ presentation: "hung" });
+    expect(hung).toMatchObject({ presentation: "side_hung" });
   });
 
   it("refuses a stale edit of one placement and lands edits to different ones", async () => {

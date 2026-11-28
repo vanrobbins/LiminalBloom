@@ -30,7 +30,7 @@ export function aheadOf(id: string, rows: readonly PlacementView[]): Ahead {
   const sharing = self ? rows.filter((r) => sharesSpace(self, r)) : [];
   if (!self || !sharing.length) return undefined;
   const ids = (keep: (r: PlacementView) => boolean) => sharing.filter(keep).map((r) => r.id);
-  const face = rows.filter((r) => r.faceId === self.faceId && r.presentation === "hung").sort(frontToBack);
+  const face = rows.filter((r) => r.faceId === self.faceId && r.presentation === "face_out").sort(frontToBack);
   return { front: ids((r) => r.depth < self.depth), back: ids((r) => r.depth >= self.depth), prev: face[face.indexOf(self) - 1]?.id ?? null };
 }
 

@@ -13,7 +13,7 @@ import type { Pending, SaveResult } from "./use-planogram-draft";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn(() => 1), dismissToast: vi.fn() }));
 
-const at = (col: number): PlacementFields => ({ faceId: "f", presentation: "hung", col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1 });
+const at = (col: number): PlacementFields => ({ faceId: "f", presentation: "side_hung", col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1 });
 const view = (col: number): PlacementView => ({ ...at(col), id: "a", productId: "pant", productName: "Pant", styleNumber: "P", version: 2, depth: 0, imageKey: null, categoryName: "" });
 const held = { planogramVersion: 2, placements: [view(4)] };
 const nothing: SaveResult = { saved: false, message: null };

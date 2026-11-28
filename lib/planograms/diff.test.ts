@@ -27,13 +27,13 @@ describe("diffPlacements", () => {
   });
 
   it("counts a new place front to back as a move; an old version with no depth reads as front", () => {
-    const hung = { presentation: "hung" as const };
+    const hung = { presentation: "side_hung" as const };
     expect(diffPlacements([c({ ...hung, depth: 0 })], [c({ ...hung, depth: 1 })])[0].moved).toHaveLength(1);
     expect(diffPlacements([c(hung)], [c({ ...hung, depth: 0 })])).toEqual([]);
   });
 
   it("a shared rail where the front tile went reports only that tile: the others keep their stable depths, gaps and all", () => {
-    const hung = { presentation: "hung" as const, colSpan: 3, rowSpan: 1 };
+    const hung = { presentation: "side_hung" as const, colSpan: 3, rowSpan: 1 };
     const rail = (front: boolean) => [
       ...(front ? [c({ ...hung, productId: "a", depth: 0 })] : []),
       c({ ...hung, productId: "b", col: 0, depth: 2 }),

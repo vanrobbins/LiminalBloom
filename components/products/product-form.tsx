@@ -73,7 +73,7 @@ export function ProductForm({ categories: initialCategories, product, overrides:
       status: String(data.get("status") ?? "in_stock"),
       swatch,
       texture,
-      overrides: { hung: overrides.hung ?? null, folded: overrides.folded ?? null },
+      overrides: { side_hung: overrides.side_hung ?? null, face_out: overrides.face_out ?? null, folded: overrides.folded ?? null },
     };
     setIsSaving(true);
     try {

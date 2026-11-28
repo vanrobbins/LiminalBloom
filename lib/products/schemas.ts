@@ -40,14 +40,16 @@ export const productInput = z.object({
     .nullable()
     .default(null),
   texture: z.enum(TEXTURES).default("solid"),
-  overrides: z.object({ hung: footprintInput.nullable(), folded: footprintInput.nullable() }),
+  overrides: z.object({ side_hung: footprintInput.nullable(), face_out: footprintInput.nullable(), folded: footprintInput.nullable() }),
 });
 export type ProductInput = z.infer<typeof productInput>;
 
 export const categoryInput = z.object({
   name: text("a name", 60),
-  hungColumns: columns,
-  hungRows: rows,
+  sideHungColumns: columns,
+  sideHungRows: rows,
+  faceOutColumns: columns,
+  faceOutRows: rows,
   foldedColumns: columns,
   foldedRows: rows,
   sizeRange: sizeRange.default(""),

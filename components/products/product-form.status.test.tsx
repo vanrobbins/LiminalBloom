@@ -15,7 +15,7 @@ import type { CategoryRow } from "@/lib/products/queries";
 
 import { ProductForm } from "./product-form";
 
-const pants: CategoryRow = { id: "6f1c3b4e-8a43-4b8e-9b5d-4f7c2a1e9d10", name: "Pants", hungColumns: 1, hungRows: 3, foldedColumns: 2, foldedRows: 2, sizeRange: "", version: 1, productCount: 0 };
+const pants: CategoryRow = { id: "6f1c3b4e-8a43-4b8e-9b5d-4f7c2a1e9d10", name: "Pants", sideHungColumns: 1, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 2, sizeRange: "", version: 1, productCount: 0 };
 const statusOptions = () => within(screen.getByLabelText("Status")).getAllByRole("option").map((o) => o.textContent);
 
 describe("ProductForm status choices follow the person's switches", () => {

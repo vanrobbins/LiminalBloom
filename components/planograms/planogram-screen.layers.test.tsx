@@ -30,7 +30,7 @@ import { PlanogramScreen } from "./planogram-screen";
 const face: PlanogramFace = { faceId: "00000000-0000-4000-8000-000000000001", fixtureId: "r", fixtureName: "Rack 1", fixtureType: "rack", side: "front", setSide: null, label: "Front", columns: 8, rows: 3 };
 const scope: PlanogramScope = { fixtureId: "r", fixtureName: "Rack 1", isSet: false, faces: [face] };
 const tileRow = (id: string, col: number, colSpan: number, depth: number): PlacementView => ({
-  id, faceId: face.faceId, productId: `p-${id}`, productName: id.toUpperCase(), styleNumber: id, presentation: "hung",
+  id, faceId: face.faceId, productId: `p-${id}`, productName: id.toUpperCase(), styleNumber: id, presentation: "face_out",
   col, row: 0, colSpan, rowSpan: 1, pieceCount: 1, depth, version: 1, imageKey: null, categoryName: "Denim",
 });
 /** r0 in front of everything; r2 and r3 share column 0; r1 sits to the right of those (the task 2 re-review's rail). */

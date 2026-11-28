@@ -7,7 +7,7 @@ import type { Change, PlacementFields, PlacementView } from "./types";
 export type Row = PlacementView;
 
 export const rowAt = (id: string, col: number, colSpan: number, depth: number, over: Partial<Row> = {}): Row => ({
-  id, productId: `p-${id}`, version: 1, faceId: "f", presentation: "hung", col, row: 0, colSpan, rowSpan: 1, pieceCount: 1, depth, productName: id, styleNumber: id, imageKey: null, categoryName: "", ...over,
+  id, productId: `p-${id}`, version: 1, faceId: "f", presentation: "face_out", col, row: 0, colSpan, rowSpan: 1, pieceCount: 1, depth, productName: id, styleNumber: id, imageKey: null, categoryName: "", ...over,
 });
 
 export const fieldsOf = ({ faceId, presentation, col, row, colSpan, rowSpan, pieceCount, depth }: PlacementFields): PlacementFields => ({ faceId, presentation, col, row, colSpan, rowSpan, pieceCount, depth });

@@ -49,10 +49,10 @@ describe("drawings", () => {
     expect(drawingFor("Tees", "Short Sleeve Crew")).toBe("tee");
   });
 
-  it("draws hung as it hangs, and folded from above only on a table top", () => {
-    expect(viewFor("hung", "front")).toBe("hung");
+  it("draws hanging product as it hangs, and folded from above only on a table top", () => {
+    expect(viewFor("side_hung", "front")).toBe("hung");
     expect(viewFor("folded", "top")).toBe("folded-top");
     expect(viewFor("folded", "left")).toBe("folded-front");
-    expect(viewFor("hung", "top")).toBe("hung");
+    expect(viewFor("face_out", "top")).toBe("hung");
   });
 });

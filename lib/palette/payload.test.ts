@@ -81,7 +81,7 @@ const row = (over: Partial<SearchResult> = {}): SearchResult => ({
   locations: [],
   ...over,
 });
-const loc = (label: string) => ({ id: label, productId: "p1", presentation: "hung" as const, label, detail: "2 ft · 1 level", behind: "Behind X", floor: null });
+const loc = (label: string) => ({ id: label, productId: "p1", presentation: "side_hung" as const, label, detail: "2 ft · 1 level", behind: "Behind X", floor: null });
 const onFloor = (label: string, fixtureId: string) => ({ ...loc(label), floor: { fixtureId, faceId: "face", grid: { columns: 4, rows: 2 }, cells: { col: 0, row: 0, colSpan: 1, rowSpan: 1 } } });
 
 describe("toPaletteProducts", () => {

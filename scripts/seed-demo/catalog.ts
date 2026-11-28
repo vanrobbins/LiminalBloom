@@ -10,13 +10,13 @@ export type Plan = "H" | "F" | "HF" | "B" | "HB" | "-";
 
 // Columns are half a foot (DECISIONS 10-12): a 1 ft hung rail spot is 2 columns.
 export const DEMO_CATEGORIES = [
-  { name: "Tees", hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 },
-  { name: "Knits", hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 },
-  { name: "Denim", hungColumns: 2, hungRows: 4, foldedColumns: 4, foldedRows: 2 },
-  { name: "Pants", hungColumns: 2, hungRows: 4, foldedColumns: 4, foldedRows: 2 },
-  { name: "Dresses", hungColumns: 2, hungRows: 4, foldedColumns: 4, foldedRows: 2 },
-  { name: "Outerwear", hungColumns: 4, hungRows: 4, foldedColumns: 6, foldedRows: 2 },
-  { name: "Accessories", hungColumns: 2, hungRows: 1, foldedColumns: 2, foldedRows: 1 },
+  { name: "Tees", sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Knits", sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Denim", sideHungColumns: 2, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Pants", sideHungColumns: 2, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Dresses", sideHungColumns: 2, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Outerwear", sideHungColumns: 4, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 6, foldedRows: 2 },
+  { name: "Accessories", sideHungColumns: 2, sideHungRows: 1, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 1 },
 ] as const;
 
 type Row = [name: string, styleNumber: string, category: (typeof DEMO_CATEGORIES)[number]["name"], color: string, hex: string, sizeRange: string, status: ProductStatus, plan: Plan];

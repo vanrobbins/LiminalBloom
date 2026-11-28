@@ -31,7 +31,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
 
       expect(result.status).toBe("saved");
@@ -48,7 +48,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
 
       expect(result.status).toBe("invalid");
@@ -66,7 +66,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
       expect(result1.status).toBe("invalid");
       if (result1.status === "invalid") {
@@ -81,7 +81,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
       expect(result2.status).toBe("invalid");
     });
@@ -94,7 +94,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
       expect(result.status).toBe("conflict");
     });
@@ -107,7 +107,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
       expect(result.status).toBe("conflict");
     });
@@ -121,7 +121,7 @@ describe("server actions", () => {
         color: "Red",
         sizeRange: "M–XXL",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
 
       expect(result.status).toBe("saved");
@@ -136,7 +136,7 @@ describe("server actions", () => {
         color: "Red",
         sizeRange: "M–XXL",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
 
       expect(result.status).toBe("conflict");
@@ -151,7 +151,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
 
       expect(result.status).toBe("invalid");
@@ -172,7 +172,7 @@ describe("server actions", () => {
         color: "Blue",
         sizeRange: "S–L",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
 
       // Try to create second with same style number
@@ -183,7 +183,7 @@ describe("server actions", () => {
         color: "Red",
         sizeRange: "M–XL",
         status: "in_stock",
-        overrides: { hung: null, folded: null },
+        overrides: { side_hung: null, face_out: null, folded: null },
       });
 
       expect(result.status).toBe("invalid");

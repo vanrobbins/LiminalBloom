@@ -64,7 +64,7 @@ const nothingWritten = () => {
 
 const f = randomUUID();
 const product = randomUUID();
-const change = { kind: "add", productId: product, fields: { faceId: randomUUID(), presentation: "hung", col: 0, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 1 } };
+const change = { kind: "add", productId: product, fields: { faceId: randomUUID(), presentation: "side_hung", col: 0, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 1 } };
 const DRAFT = "Your role can't change planogram drafts.";
 const PUBLISH = "Your role can't publish planograms.";
 

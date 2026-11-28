@@ -55,7 +55,7 @@ describe("publishDraft", () => {
     const { store, f } = await setUp("pg-publish");
     const rack = await addFixture(store);
     const rackFace = rack.faceIds.front ?? "";
-    await db.insert(productLocations).values({ storeId: store, productId: f.productId, presentation: "hung", faceId: rackFace, col: 0, row: 0, colSpan: 1, rowSpan: 3 });
+    await db.insert(productLocations).values({ storeId: store, productId: f.productId, presentation: "side_hung", faceId: rackFace, col: 0, row: 0, colSpan: 1, rowSpan: 3 });
     await movePant(store, f.fixtureId, 2);
 
     const preview = await previewPublish(store, f.fixtureId);

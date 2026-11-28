@@ -14,7 +14,7 @@ type Row = { id: string; productId: string; version: number; fields: PlacementFi
 type Model = { rows: Row[]; history: History; next: number };
 const Op = fc.record({ op: fc.constantFrom("update", "add", "remove", "undo", "redo"), pick: fc.nat(20), col: fc.nat(10) });
 
-const fieldsAt = (col: number): PlacementFields => ({ faceId: "f", presentation: "hung", col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1, depth: 0 });
+const fieldsAt = (col: number): PlacementFields => ({ faceId: "f", presentation: "face_out", col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1, depth: 0 });
 const views = (rows: readonly Row[]): PlacementView[] =>
   rows.map((r) => ({ ...r.fields, depth: r.fields.depth ?? 0, id: r.id, productId: r.productId, productName: "", styleNumber: "", imageKey: null, categoryName: "", version: r.version }));
 const content = (rows: readonly Row[]) => rows.map((r) => JSON.stringify([r.productId, r.fields])).sort();

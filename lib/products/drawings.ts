@@ -11,7 +11,7 @@
 // a shelf: about three layered edges; accessories sit on a shelf). Planograms
 // never use `flat`. The piece count stays a text label: drawings never scale.
 
-import type { Presentation } from "./footprint";
+import { isHanging, type Presentation } from "./footprint";
 
 export const SHAPES = ["tee", "tank", "knit", "outerwear", "pants", "shorts", "skirt", "dress", "bag", "hat", "shoes", "scarf"] as const;
 export type Shape = (typeof SHAPES)[number];
@@ -185,8 +185,8 @@ export function drawingFor(categoryName: string, productName = ""): Shape {
   );
 }
 
-/** Which view a planogram tile draws (spec §4.2): hung as it hangs; folded from above on a table top, else from the front. */
+/** Which view a planogram tile draws (spec §4.2): hanging product as it hangs (C6 gives side-hung its own); folded from above on a table top, else from the front. */
 export function viewFor(presentation: Presentation, side: string): View {
-  if (presentation === "hung") return "hung";
+  if (isHanging(presentation)) return "hung";
   return side === "top" ? "folded-top" : "folded-front";
 }

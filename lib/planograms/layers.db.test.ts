@@ -1,4 +1,4 @@
-// Hung layers against the dev database (DECISIONS 11-09): a hung product that
+// Side-hung layers against the dev database (DECISIONS 11-09): a hung product that
 // lands on others joins at the back, Move forward swaps, leaving keeps every number,
 // and publish, Search's words and restore all keep the order.
 
@@ -14,7 +14,7 @@ import { saveChange, startDraft } from "./write";
 
 afterAll(dropStores);
 
-const rail = (faceId: string, col: number, over = {}) => ({ faceId, presentation: "hung" as const, col, row: 0, colSpan: 4, rowSpan: 2, pieceCount: 3, ...over });
+const rail = (faceId: string, col: number, over = {}) => ({ faceId, presentation: "face_out" as const, col, row: 0, colSpan: 4, rowSpan: 2, pieceCount: 3, ...over });
 
 describe("hung layers", () => {
   it("join at the back, reorder, leave, publish with words for Search, and restore in order", async () => {

@@ -1,4 +1,4 @@
-// Hung layers (DECISIONS 11-09): a hung product dragged partly onto another
+// Face-out layers (DECISIONS 11-09, 0.7.1c): a face-out product dragged partly onto another
 // joins behind it and still shows and clicks where it shows; Alt+Up moves it
 // forward; Search names the layer after publishing.
 
@@ -20,6 +20,9 @@ async function add(page: Page, search: string, name: RegExp) {
   await page.getByRole("button", { name: "Add product" }).click();
   await page.getByLabel("Find a product").fill(search);
   await page.getByRole("button", { name }).click();
+  await saved(page);
+  // Added side-hung (nothing overlaps side-hung); only face-out product layers.
+  await page.getByRole("radio", { name: "Face-out" }).click();
   await saved(page);
 }
 

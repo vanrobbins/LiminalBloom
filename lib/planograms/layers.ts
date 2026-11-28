@@ -1,5 +1,5 @@
-// Hung products sharing rail space (DECISIONS 11-09, hung layers spec): any
-// hung placement may overlap another hung one on the same face, fully or
+// Face-out products sharing rail space (DECISIONS 11-09, hung layers spec; only face-out since 0.7.1c): any
+// face-out placement may overlap another face-out one on the same face, fully or
 // partly. Placements joined through overlaps form a layer group, and each has
 // its own depth in it, lower = nearer the front. Depths are stable (DECISIONS
 // 11-15): a change keeps every number, so a split and a merge put the layers
@@ -21,9 +21,9 @@ export const MAX_DEPTH = 98;
 export const OFFSET_PX = 6;
 export const OFFSET_STEPS = 3;
 
-/** Same face, both hung, cells overlapping: the only overlap the rules allow. */
+/** Same face, both face-out, cells overlapping: the only overlap the rules allow. */
 export function sharesSpace(a: LayerRow, b: LayerRow): boolean {
-  return a.id !== b.id && a.faceId === b.faceId && a.presentation === "hung" && b.presentation === "hung" && cellsOverlap(a, b);
+  return a.id !== b.id && a.faceId === b.faceId && a.presentation === "face_out" && b.presentation === "face_out" && cellsOverlap(a, b);
 }
 
 export const frontToBack = (a: LayerRow, b: LayerRow) => (a.depth ?? 0) - (b.depth ?? 0) || a.col - b.col || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);

@@ -56,7 +56,7 @@ describe("server actions", () => {
       expect(result.status).toBe("saved");
       if (result.status === "saved") {
         expect(result.category.name).toBe("Knits");
-        expect(result.category.hungColumns).toBe(2);
+        expect(result.category.sideHungColumns).toBe(2);
       }
     });
 
@@ -90,8 +90,8 @@ describe("server actions", () => {
 
       expect(result.category).toMatchObject({
         name: "Outerwear",
-        hungColumns: 2,
-        hungRows: 3,
+        sideHungColumns: 2,
+        sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3,
         foldedColumns: 4,
         foldedRows: 2,
       });

@@ -46,7 +46,7 @@ describe("changeWords", () => {
   });
 
   it("pairs a replacement with the tile at the same spot and depth, not another layer", () => {
-    const back = entry({ productId: "belt", productName: "Belt", presentation: "hung", depth: 1, col: 6 });
+    const back = entry({ productId: "belt", productName: "Belt", presentation: "face_out", depth: 1, col: 6 });
     const front = { ...back, productId: "scarf", productName: "Scarf", depth: 0 };
     const slimBack = { ...back, productId: "slim", productName: "Slim belt" };
     expect(changeWords([front, back], [front, slimBack])).toEqual([{ faceId: "f1", text: "Wall bay 3 · Front: Belt → Slim belt" }]);

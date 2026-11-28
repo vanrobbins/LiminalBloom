@@ -5,7 +5,7 @@ import { emptying, entry, replacing } from "./test-adjust";
 
 const a = entry({ productId: "a", productName: "A", col: 0 });
 const b = entry({ productId: "b", productName: "B", col: 2 });
-const rail = entry({ productId: "r1", presentation: "hung", col: 4, colSpan: 3, rowSpan: 1, depth: 2 });
+const rail = entry({ productId: "r1", presentation: "face_out", col: 4, colSpan: 3, rowSpan: 1, depth: 2 });
 
 describe("targetKey", () => {
   it("is the same for a snapshot entry and the change row that names it, and differs per cell, depth and product", () => {

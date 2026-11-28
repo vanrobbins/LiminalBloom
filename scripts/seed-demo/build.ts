@@ -51,7 +51,7 @@ export function textureFor(category: string, name: string): Texture {
   return "solid";
 }
 
-const ACCEPTS = { wall: ["hung", "folded"], rack: ["hung"], table: ["folded"], rail: ["hung"] } as const;
+const ACCEPTS = { wall: ["side_hung", "folded"], rack: ["side_hung"], table: ["folded"], rail: ["side_hung"] } as const;
 
 export function buildDemo(storeId: string, newId: () => string = randomUUID): DemoPlan {
   const { layout, faceKinds, stockroomZoneId } = demoMap(newId);
@@ -67,7 +67,7 @@ export function buildDemo(storeId: string, newId: () => string = randomUUID): De
 
   // Floor first, in catalog order; then bins round-robin.
   const requests: PlaceRequest[] = DEMO_PRODUCTS.flatMap((p, i) => {
-    const wanted: Presentation[] = p.plan === "HF" ? ["hung", "folded"] : p.plan === "H" || p.plan === "HB" ? ["hung"] : p.plan === "F" ? ["folded"] : [];
+    const wanted: Presentation[] = p.plan === "HF" ? ["side_hung", "folded"] : p.plan === "H" || p.plan === "HB" ? ["side_hung"] : p.plan === "F" ? ["folded"] : [];
     const category = categoryOf.get(p.category)!;
     return wanted.map((presentation) => ({ productId: productRows[i].id, presentation, ...categoryFootprint(category, presentation) }));
   });

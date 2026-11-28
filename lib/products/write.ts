@@ -81,7 +81,11 @@ function overrideInserts(storeId: string, productId: string, categoryId: string,
     const f = overrides[presentation];
     if (!f) return [];
     const [columns, rows] =
-      presentation === "hung" ? [productCategories.hungColumns, productCategories.hungRows] : [productCategories.foldedColumns, productCategories.foldedRows];
+      presentation === "side_hung"
+        ? [productCategories.sideHungColumns, productCategories.sideHungRows]
+        : presentation === "face_out"
+          ? [productCategories.faceOutColumns, productCategories.faceOutRows]
+          : [productCategories.foldedColumns, productCategories.foldedRows];
     return [
       db.execute(sql`
         insert into ${productFootprints} (store_id, product_id, presentation, grid_columns, grid_rows)
