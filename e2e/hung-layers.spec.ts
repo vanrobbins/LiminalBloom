@@ -16,14 +16,17 @@ test.beforeEach(async () => {
 const tile = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name}, `) }).filter({ visible: true });
 const saved = (page: Page) => expect(page.locator("[data-draft-status]")).toHaveText("Saved");
 
-async function add(page: Page, search: string, name: RegExp) {
+async function add(page: Page, search: string, name: RegExp, edit: string, faceOut = true) {
   await page.getByRole("button", { name: "Add product" }).click();
   await page.getByLabel("Find a product").fill(search);
   await page.getByRole("button", { name }).click();
   await saved(page);
   // Added side-hung (nothing overlaps side-hung); only face-out product layers.
+  if (!faceOut) return;
+  await page.getByRole("button", { name: `Edit ${edit}` }).click();
   await page.getByRole("radio", { name: "Face-out" }).click();
   await saved(page);
+  await page.getByRole("button", { name: "Close" }).click();
 }
 
 test("a tee dragged partly onto a pant hangs behind it, clicks where it shows, moves forward, and Search names the layer", async ({ page }, info) => {
@@ -33,14 +36,16 @@ test("a tee dragged partly onto a pant hangs behind it, clicks where it shows, m
   await page.getByRole("link", { name: /Frame A1/ }).click();
   await hydrated(page);
   await page.getByRole("button", { name: "Start planogram" }).click();
-  await add(page, "E2E High", /E2E High-Rise Pant/);
-  await add(page, "E2E Pocket", /E2E Pocket Tee/);
+  await add(page, "E2E High", /E2E High-Rise Pant/, "E2E High-Rise Pant");
+  await add(page, "E2E Pocket", /E2E Pocket Tee/, "E2E Pocket Tee");
 
   // The tee (added second, so selected) sits right of the pant; one half foot left overlaps it.
   const pant = tile(page, "E2E High-Rise Pant");
   const tee = tile(page, "E2E Pocket Tee");
   const pantBox = (await pant.boundingBox())!;
   const unit = (pantBox.width + 2) / 2;
+  await tee.click();
+  await expect(tee).toHaveAttribute("aria-pressed", "true");
   const teeBox = (await tee.boundingBox())!;
   const x = teeBox.x + teeBox.width / 2;
   const y = teeBox.y + teeBox.height / 2;
@@ -58,21 +63,19 @@ test("a tee dragged partly onto a pant hangs behind it, clicks where it shows, m
   // Select the pant from its card (the selected tee lies over it), then the tee by its badge, which shows in the offset strip.
   await page.locator("[data-card]").filter({ hasText: "E2E High-Rise Pant" }).click();
   await expect(pant).toHaveAttribute("aria-pressed", "true");
-  // The pant's trash disc may cover part of the badge, so click a point of it that the page's hit test gives the badge.
-  const badge = tee.locator("[data-count-badge]");
-  await expect(badge).toBeVisible();
-  const spot = await badge.evaluate((el) => {
+  // The pant's corner discs now cover the tee's badge, so click a point of the tee's own garment that the page's hit test gives the tee.
+  const spot = await tee.evaluate((el) => {
     const r = el.getBoundingClientRect();
-    for (let dx = 2; dx < r.width; dx += 2) {
-      for (let dy = 2; dy < r.height; dy += 2) {
+    for (let dx = r.width - 2; dx > 0; dx -= 2) {
+      for (let dy = r.height / 2; dy < r.height; dy += 4) {
         const hit = document.elementFromPoint(r.left + dx, r.top + dy);
-        if (hit && el.contains(hit)) return { x: dx, y: dy };
+        if (hit && el.contains(hit)) return { x: r.left + dx, y: r.top + dy };
       }
     }
     return null;
   });
-  expect(spot, "some part of the tee's badge shows").not.toBeNull();
-  await badge.click({ position: spot! });
+  expect(spot, "some part of the tee shows").not.toBeNull();
+  await page.mouse.click(spot!.x, spot!.y);
   await expect(tee).toHaveAttribute("aria-pressed", "true");
 
   await page.keyboard.press("Alt+ArrowUp");
@@ -91,4 +94,39 @@ test("a tee dragged partly onto a pant hangs behind it, clicks where it shows, m
 
   await page.goto("/products?q=E2E-HRP-01");
   await expect(page.getByRole("main").getByRole("list").first()).toContainText("2nd from front");
+});
+
+test("side-hung product may not overlap another; the same two face-out may", async ({ page }) => {
+  await seedFrameRun();
+  await page.goto("/planograms");
+  await page.getByRole("link", { name: /Frame A1/ }).click();
+  await hydrated(page);
+  await page.getByRole("button", { name: "Start planogram" }).click();
+  await add(page, "E2E High", /E2E High-Rise Pant/, "E2E High-Rise Pant", false);
+  await add(page, "E2E Pocket", /E2E Pocket Tee/, "E2E Pocket Tee", false);
+
+  // Both side-hung: half a foot over the pant is refused, with the reason.
+  const field = page.getByLabel("From left (ft)");
+  await page.getByRole("button", { name: "Edit E2E Pocket Tee" }).click();
+  await field.fill("0.5");
+  await field.press("Tab");
+  await expect(page.getByText("Only face-out product can hang in front of other product").first()).toBeVisible();
+
+  // Face-out, the same move is allowed and the tee goes behind.
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: /^E2E High-Rise Pant, / }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Edit E2E High-Rise Pant" }).click();
+  await page.getByRole("radio", { name: "Face-out" }).click();
+  await saved(page);
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: /^E2E Pocket Tee, / }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Edit E2E Pocket Tee" }).click();
+  await page.getByRole("radio", { name: "Face-out" }).click();
+  await saved(page);
+  await field.fill("0.5");
+  await field.press("Tab");
+  await saved(page);
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("Only face-out product can hang in front of other product")).toHaveCount(0);
+  await expect(tile(page, "E2E Pocket Tee")).toHaveAttribute("data-layered", "");
 });
