@@ -30,7 +30,7 @@ export function ProductCard({ product }: { product: ProductRow }) {
           {product.name}
         </span>
         <span className="text-sm text-ink-muted">
-          {productDetails(product)}
+          {[product.categoryName, productDetails(product)].filter(Boolean).join(" · ")}
         </span>
         <span className="mt-auto pt-1">
           <StatusBadge status={product.status} />

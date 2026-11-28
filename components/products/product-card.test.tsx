@@ -15,7 +15,7 @@ describe("ProductCard", () => {
     render(<ProductCard product={row} />);
     const card = screen.getByRole("link", { name: /High-Rise Pant/ });
     expect(card).toHaveAttribute("href", `/products/${row.id}`);
-    expect(card).toHaveTextContent(`${row.styleNumber} · Black`);
+    expect(card).toHaveTextContent(`Pants · ${row.styleNumber} · Black`);
     expect(within(card).getByText("Sold out")).toBeInTheDocument();
     // The photo (here the silhouette) comes before the name.
     const [image] = card.querySelectorAll("svg, img");
