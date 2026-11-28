@@ -40,4 +40,17 @@ describe("LocationDetails", () => {
     render(<LocationDetails member={EVERYTHING} result={{ ...result, locations: [] }} layout={EMPTY_LAYOUT} onChanged={() => {}} />);
     expect(screen.getByText("Not placed yet. It gets a place when it goes into a planogram.")).toBeInTheDocument();
   });
+
+  it("shows a brand row when there is a brand, and leaves out the style row when there is no style number", () => {
+    render(<LocationDetails member={EVERYTHING} result={{ ...result, brand: "Marlow", styleNumber: null }} layout={EMPTY_LAYOUT} onChanged={() => {}} />);
+    expect(screen.getByText("Brand")).toBeInTheDocument();
+    expect(screen.getByText("Marlow")).toBeInTheDocument();
+    expect(screen.queryByText("Style")).toBeNull();
+  });
+
+  it("shows the style row, and no brand row, when only a style number is set", () => {
+    render(<LocationDetails member={EVERYTHING} result={result} layout={EMPTY_LAYOUT} onChanged={() => {}} />);
+    expect(screen.getByText("Style")).toBeInTheDocument();
+    expect(screen.queryByText("Brand")).toBeNull();
+  });
 });

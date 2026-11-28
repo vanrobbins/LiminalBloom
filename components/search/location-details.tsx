@@ -30,8 +30,18 @@ export function LocationDetails({ result, layout, member, onChanged }: LocationD
       <div className="flex gap-4">
         <ProductImage productId={result.id} name={result.name} categoryName={result.categoryName} imageKey={result.imageKey} swatch={result.swatch} texture={result.texture} colorWord={result.color} size="lg" />
         <dl className="grid content-start gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_1fr]">
-          <dt className="text-ink-muted">Style</dt>
-          <dd className="font-mono text-ink">{result.styleNumber}</dd>
+          {result.brand ? (
+            <>
+              <dt className="text-ink-muted">Brand</dt>
+              <dd className="text-ink">{result.brand}</dd>
+            </>
+          ) : null}
+          {result.styleNumber ? (
+            <>
+              <dt className="text-ink-muted">Style</dt>
+              <dd className="font-mono text-ink">{result.styleNumber}</dd>
+            </>
+          ) : null}
           <dt className="text-ink-muted">Category</dt>
           <dd className="text-ink">{result.categoryName}</dd>
           <dt className="text-ink-muted">Color</dt>
