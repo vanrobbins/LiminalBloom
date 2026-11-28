@@ -5,6 +5,7 @@
 import { worldToScreen, type Camera, type Viewport } from "@/lib/layout/camera";
 import { selectedRunRacks } from "@/lib/layout/commands-runs";
 import { shownLabels, zoneLabels } from "@/lib/layout/fixture-labels";
+import { shownName } from "@/lib/layout/run-names";
 import { isEditableFixture, type Focus, type HandleSpot } from "@/lib/layout/hit-test";
 import type { Drawing } from "@/lib/layout/outline-draw";
 import type { Marquee, VertexRef } from "@/lib/layout/session-core";
@@ -102,6 +103,7 @@ export function StoreMap({
           <FixtureShape
             key={fixture.id}
             fixture={fixture}
+            label={shownName(layout.frameRuns, fixture)}
             faces={facesOf.get(fixture.id) ?? []}
             scale={camera.scale}
             muted={!isEditableFixture(fixture, focus)}

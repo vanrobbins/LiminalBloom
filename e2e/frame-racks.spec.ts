@@ -168,3 +168,35 @@ test("opening a rack's own id lands on its run's planogram", async ({ page }) =>
   await expect(page).toHaveURL(new RegExp(`/planograms/${anchorId}`));
   await expect(page.getByRole("heading", { level: 1, name: "Frame A1" })).toBeVisible();
 });
+
+test("a run has its own name: renaming it renames its planogram, and a rack can go by the run", async ({ page }) => {
+  await seedFrameRun();
+  await page.goto("/layout/edit");
+  await hydrated(page);
+  const select = async (name: string) => {
+    const box = await rackBox(page, name);
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    if (sizeOf(test.info()) === "desktop") await page.mouse.click(at.x, at.y);
+    else await page.touchscreen.tap(at.x, at.y);
+    if (sizeOf(test.info()) === "phone") await page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" }).click();
+  };
+
+  await select("Frame A1");
+  const field = page.getByRole("textbox", { name: "Run name" }).filter({ visible: true });
+  await expect(field).toHaveValue("Frame A1");
+  await field.fill("Window run");
+  await field.press("Enter");
+  await expect(page.getByText("Saved", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+
+  // A rack with a name of its own can go by the run again.
+  await page.reload();
+  await hydrated(page);
+  await select("Frame A2");
+  await page.getByRole("button", { name: "Use the run's name" }).filter({ visible: true }).click();
+  await expect(page.locator('[data-fixture-name="Window run · 2"]')).toHaveCount(1);
+  await expect(page.getByText("Saved", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+
+  await page.goto("/planograms");
+  await expect(page.getByRole("link", { name: /Window run/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Frame A1/ })).toHaveCount(0);
+});

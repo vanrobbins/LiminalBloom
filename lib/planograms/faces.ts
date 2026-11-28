@@ -4,6 +4,7 @@
 // gone here too.
 
 import { SIDE_LABEL } from "@/lib/layout/format";
+import { shownName } from "@/lib/layout/run-names";
 import { readingOrder, runShape, turnBetween } from "@/lib/layout/runs";
 import { FACE_SIDES, SIDES, type Face, type Fixture, type Layout } from "@/lib/layout/types";
 
@@ -50,19 +51,20 @@ function runScope(layout: Layout, anchor: Fixture): PlanogramScope {
     // The join just before this rack; for the anchor of a closed run, the join that closes it.
     const ordered = [...racks].sort((a, b) => a.runIndex - b.runIndex);
     const before = rack.runIndex === 0 ? (shape.closed ? turnBetween(ordered[ordered.length - 1], rack) : null) : shape.joins[rack.runIndex - 1];
+    const name = shownName(layout.frameRuns, rack);
     const corner = before === "corner";
     const back = before === "back";
     return layout.faces
       .filter((face) => face.fixtureId === id && face.side === "front")
       .map((face) =>
         corner
-          ? { ...toFace(face, rack, rack.name, `${rack.name} · corner`), corner }
+          ? { ...toFace(face, rack, name, `${name} · corner`), corner }
           : back
-            ? { ...toFace(face, rack, rack.name, `${rack.name} · back to back`), back }
-            : toFace(face, rack, rack.name, rack.name),
+            ? { ...toFace(face, rack, name, `${name} · back to back`), back }
+            : toFace(face, rack, name, name),
       );
   });
-  return { fixtureId: anchor.id, fixtureName: anchor.name, isSet: true, isRun: true, faces };
+  return { fixtureId: anchor.id, fixtureName: run?.name ?? shownName(layout.frameRuns, anchor), isSet: true, isRun: true, faces };
 }
 
 /** Null for a lower table or a rack after a run's anchor (they never have their own planogram), or an unknown id. */
@@ -74,19 +76,19 @@ export function planogramScope(layout: Layout, fixtureId: string): PlanogramScop
   const set = layout.tableSets.find((s) => s.upperFixtureId === fixture.id);
 
   if (!set) {
-    const faces = facesOf(fixture.id).map((face) => toFace(face, fixture, fixture.name, SIDE_LABEL[face.side]));
-    return { fixtureId: fixture.id, fixtureName: fixture.name, isSet: false, faces };
+    const faces = facesOf(fixture.id).map((face) => toFace(face, fixture, fixture.name ?? "", SIDE_LABEL[face.side]));
+    return { fixtureId: fixture.id, fixtureName: fixture.name ?? "", isSet: false, faces };
   }
   const lowers = layout.fixtures
     .filter((f) => f.tableSetId === set.id && f.setSide !== null)
     .sort((a, b) => SIDES.indexOf(a.setSide ?? "front") - SIDES.indexOf(b.setSide ?? "front"));
   const faces = [
-    ...facesOf(fixture.id).filter((face) => face.side === "top").map((face) => toFace(face, fixture, fixture.name, "Upper")),
+    ...facesOf(fixture.id).filter((face) => face.side === "top").map((face) => toFace(face, fixture, fixture.name ?? "", "Upper")),
     ...lowers.flatMap((lower) =>
       facesOf(lower.id)
         .filter((face) => face.side === "top")
-        .map((face) => toFace(face, lower, lower.name || fixture.name, `${SIDE_LABEL[lower.setSide ?? "front"]} table`)),
+        .map((face) => toFace(face, lower, lower.name || fixture.name || "", `${SIDE_LABEL[lower.setSide ?? "front"]} table`)),
     ),
   ];
-  return { fixtureId: fixture.id, fixtureName: fixture.name, isSet: true, faces };
+  return { fixtureId: fixture.id, fixtureName: fixture.name ?? "", isSet: true, faces };
 }

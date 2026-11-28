@@ -48,7 +48,8 @@ export type Fixture = {
   /** Derived by normalize(), never set directly: the zone holding the centre. */
   zoneId: string | null;
   type: FixtureType;
-  name: string;
+  /** Null only for a rack in a run that goes by the run's name (runs.ts shownName). */
+  name: string | null;
   /** Centre. */
   x: number;
   y: number;
@@ -79,7 +80,7 @@ export type Face = {
 export type TableSet = { id: string; upperFixtureId: string; version: number };
 
 /** A run of frame racks. Its shape is read from the racks (lib/layout/runs.ts); `startIndex` matters only when closed. */
-export type FrameRun = { id: string; startIndex: number; version: number };
+export type FrameRun = { id: string; name: string; startIndex: number; version: number };
 
 export type Layout = {
   outline: Outline | null;

@@ -14,13 +14,13 @@ export const fixtures = pgTable(
     // Derived from the geometry on every save (spec ยง5); never trusted from a request.
     zoneId: uuid("zone_id"),
     type: fixtureType("type").notNull(),
-    // Null only while the rack is in a run: it then goes by the run's name (0.7.1c spec ง2).
+    // Null only while the rack is in a run: it then goes by the run's name (0.7.1c spec ยง2).
     name: text("name"),
     x: integer("x").notNull(),
     y: integer("y").notNull(),
     width: integer("width").notNull(),
     depth: integer("depth").notNull(),
-    // Inches; required for racks, frame racks and wall bays, optional elsewhere (spec ง4.1).
+    // Inches; required for racks, frame racks and wall bays, optional elsewhere (spec ยง4.1).
     height: integer("height"),
     rotation: integer("rotation").notNull().default(0),
     // Wall bays only: inches from the line between the ends to the middle, + toward the front.
@@ -123,7 +123,7 @@ export const frameRuns = pgTable(
   {
     id: uuid("id").primaryKey(),
     storeId: mapStoreId(),
-    // The run's own name; its racks go by it (spec ง2). Trimmed length matches a fixture's 1 to 60.
+    // The run's own name; its racks go by it (spec ยง2). Trimmed length matches a fixture's 1 to 60.
     name: text("name").notNull(),
     /** Closed runs only: the rack the combined grid starts reading from. */
     startIndex: integer("start_index").notNull().default(0),

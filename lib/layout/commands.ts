@@ -3,7 +3,8 @@
 // exactly. Commands never validate: the session and the server decide
 // whether to keep what they produce.
 
-import { addRackToRun, joinRun, linkRun, removeFromRun, setRunStart } from "./commands-runs";
+import { addRackToRun, linkRun, removeFromRun, setRunName, setRunStart } from "./commands-runs";
+import { joinRun } from "./commands-join";
 import { attachLowerTable, duplicate } from "./commands-sets";
 import { cleanName, followSize, move, setFace, updateFixture, type FixtureChanges } from "./commands-edits";
 import type { NewId } from "./factories";
@@ -36,6 +37,7 @@ export type Command =
   | { type: "removeFromRun"; rackId: string }
   | { type: "linkRun"; ids: string[]; anchorId?: string }
   | { type: "joinRun"; rackId: string; targetId: string; side: "left" | "right" }
+  | { type: "setRunName"; runId: string; name: string }
   | { type: "setRunStart"; runId: string; startIndex: number }
   | { type: "duplicate"; ids: string[]; offset: Point }
   | { type: "delete"; ids: string[] };
@@ -168,6 +170,9 @@ function applyRaw(layout: Layout, command: Command, newId: NewId): Layout {
       return joinRun(layout, command.rackId, command.targetId, command.side, newId);
     case "linkRun":
       return linkRun(layout, command.ids, newId, command.anchorId);
+
+    case "setRunName":
+      return setRunName(layout, command.runId, cleanName(command.name));
 
     case "setRunStart":
       return setRunStart(layout, command.runId, command.startIndex);

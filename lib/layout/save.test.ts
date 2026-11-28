@@ -152,7 +152,7 @@ describe("cross-store references", () => {
     const bRack: Fixture = { ...bUpper, id: randomUUID(), type: "rack", name: "Rack B", x: 300, y: 250, zoneId: null };
     const bFace = { id: randomUUID(), fixtureId: bRack.id, side: "front" as const, columns: 4, rows: 3, version: 0 };
     await applyLayoutChanges(b, diff(EMPTY_LAYOUT, { ...withOutline, zones: [bZone] }));
-    await db.insert(fixtures).values([bUpper, bRack].map(({ version, ...f }) => { void version; return { ...f, storeId: b }; }));
+    await db.insert(fixtures).values([bUpper, bRack].map(({ version, ...f }) => { void version; return { ...f, height: f.type === "rack" ? 54 : null, storeId: b }; }));
     await db.insert(tableSets).values({ id: bSet.id, storeId: b, upperFixtureId: bUpper.id });
     await db.insert(fixtures).values({ ...bLower, storeId: b });
     await db.insert(fixtureFaces).values({ ...bFace, storeId: b });

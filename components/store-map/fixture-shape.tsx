@@ -8,6 +8,8 @@ import type { Face, Fixture } from "@/lib/layout/types";
 
 type FixtureShapeProps = {
   fixture: Fixture;
+  /** What it is called on the map: its own name, or its run's (shownName). */
+  label: string;
   faces: Face[];
   scale: number;
   muted: boolean;
@@ -49,7 +51,7 @@ function FrameRail({ fixture: f }: { fixture: Fixture }) {
   );
 }
 
-export function FixtureShape({ fixture: f, faces, scale, muted, selected, problem, named }: FixtureShapeProps) {
+export function FixtureShape({ fixture: f, label, faces, scale, muted, selected, problem, named }: FixtureShapeProps) {
   const rule = FIXTURE_RULES[f.type];
   const stroke = problem ? "var(--danger)" : selected ? "var(--brand)" : "var(--ink)";
   const common = {
@@ -62,7 +64,7 @@ export function FixtureShape({ fixture: f, faces, scale, muted, selected, proble
   return (
     <g
       data-fixture-id={f.id}
-      data-fixture-name={f.name}
+      data-fixture-name={label}
       data-problem={problem || undefined}
       opacity={muted ? 0.35 : 1}
       transform={`translate(${f.x} ${f.y}) rotate(${f.rotation})`}
@@ -92,7 +94,7 @@ export function FixtureShape({ fixture: f, faces, scale, muted, selected, proble
           transform={`translate(0 ${svgNumber(middleOffset(f))}) rotate(${svgNumber(labelAngle(f) - f.rotation)})`}
           className="pointer-events-none select-none"
         >
-          {f.name}
+          {label}
         </text>
       ) : null}
     </g>

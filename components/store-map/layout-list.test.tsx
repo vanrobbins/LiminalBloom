@@ -96,17 +96,18 @@ describe("LayoutList", () => {
         fixture({ id: "low", name: "Window table, left", x: 100, y: 150, zoneId: "zone-a", tableSetId: "set-1", setSide: "left" }),
       ],
       tableSets: [{ id: "set-1", upperFixtureId: "up", version: 1 }],
+      frameRuns: ["Back run", "Floor run"].map((name, i) => ({ id: i ? "run-9" : "run-1", name, startIndex: 0, version: 1 })),
     };
 
-    it("a run is a fold inside its zone, titled by its first and last rack, and its row selects all its racks", async () => {
+    it("a run is a fold inside its zone, titled by its own name, and its row selects all its racks", async () => {
       const dispatch = vi.fn();
       render(<LayoutList layout={grouped} selection={[]} issues={[]} dispatch={dispatch} storeKey="s" />);
       await userEvent.click(screen.getByRole("button", { name: "Show Front tables" }));
-      const run = screen.getByRole("region", { name: /Run · Rack 1–Rack 2/ });
+      const run = screen.getByRole("region", { name: /Back run/ });
       expect(within(run).queryByRole("button", { name: /^Rack 1/ })).toBeNull();
-      await userEvent.click(within(run).getByRole("button", { name: /^Run · / }));
+      await userEvent.click(within(run).getByRole("button", { name: /^Back run/ }));
       expect(dispatch).toHaveBeenCalledWith({ type: "reveal", id: "r1", ids: ["r1", "r2"] });
-      await userEvent.click(within(run).getByRole("button", { name: /Show Run/ }));
+      await userEvent.click(within(run).getByRole("button", { name: /Show Back run/ }));
       expect(within(run).getAllByRole("button", { name: /^Rack/ }).map((b) => b.textContent)).toEqual(["Rack 1", "Rack 2"]);
     });
 
@@ -128,14 +129,14 @@ describe("LayoutList", () => {
       rerender(<LayoutList layout={grouped} selection={["r2"]} issues={[]} dispatch={() => {}} storeKey="s" />);
       expect(screen.getByRole("button", { name: /^Rack 2/ })).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByRole("button", { name: "Show Front tables", expanded: true })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Show Run/, expanded: true })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Show Back run/, expanded: true })).toBeInTheDocument();
       rerender(<LayoutList layout={grouped} selection={["low"]} issues={[]} dispatch={() => {}} storeKey="s" />);
       expect(screen.getByRole("button", { name: /^Window table, left/ })).toHaveAttribute("aria-pressed", "true");
     });
 
     it("a run is selected when all its racks are", () => {
       render(<LayoutList layout={grouped} selection={["r1", "r2"]} issues={[]} dispatch={() => {}} storeKey="s" />);
-      expect(screen.getByRole("button", { name: /^Run · / })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: /^Back run/ })).toHaveAttribute("aria-pressed", "true");
     });
 
     describe("a run split across two zones", () => {
@@ -146,9 +147,9 @@ describe("LayoutList", () => {
         openBoth();
         const dispatch = vi.fn();
         render(<LayoutList layout={split} selection={[]} issues={[]} dispatch={dispatch} storeKey="s" />);
-        await userEvent.click(within(screen.getByRole("region", { name: "Back wall" })).getByRole("button", { name: /^Run · Rack 2/ }));
+        await userEvent.click(within(screen.getByRole("region", { name: "Back wall" })).getByRole("button", { name: /^Back run/ }));
         expect(dispatch).toHaveBeenLastCalledWith({ type: "reveal", id: "r2", ids: ["r1", "r2"] });
-        await userEvent.click(within(screen.getByRole("region", { name: "Front tables" })).getByRole("button", { name: /^Run · Rack 1/ }));
+        await userEvent.click(within(screen.getByRole("region", { name: "Front tables" })).getByRole("button", { name: /^Back run/ }));
         expect(dispatch).toHaveBeenLastCalledWith({ type: "reveal", id: "r1", ids: ["r1", "r2"] });
       });
 
@@ -156,7 +157,7 @@ describe("LayoutList", () => {
         openBoth();
         render(<LayoutList layout={split} selection={[]} issues={[]} dispatch={() => {}} storeKey="s" />);
         const back = within(screen.getByRole("region", { name: "Back wall" }));
-        await userEvent.click(back.getByRole("button", { name: /Show Run/ }));
+        await userEvent.click(back.getByRole("button", { name: /Show Back run/ }));
         expect(screen.getByRole("button", { name: /^Rack 2/ })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /^Rack 1/ })).toBeNull();
       });
@@ -181,10 +182,10 @@ describe("LayoutList", () => {
       const floor = { ...grouped, fixtures: [...grouped.fixtures, rack("f1", "Rack 9", 0, { zoneId: null, runId: "run-9" })] };
       render(<LayoutList layout={floor} selection={[]} issues={[]} dispatch={() => {}} storeKey="s" />);
       expect(screen.getByRole("heading", { level: 3, name: /^Front tables/ })).toBeInTheDocument();
-      expect(screen.getByRole("heading", { level: 4, name: /^Run · Rack 1–Rack 2/ })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 4, name: /^Back run/ })).toBeInTheDocument();
       expect(screen.getByRole("heading", { level: 4, name: /^Window table/ })).toBeInTheDocument();
       expect(screen.getByRole("heading", { level: 2, name: "On the store floor" })).toBeInTheDocument();
-      expect(screen.getByRole("heading", { level: 3, name: /^Run · Rack 9/ })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 3, name: /^Floor run/ })).toBeInTheDocument();
     });
   });
 

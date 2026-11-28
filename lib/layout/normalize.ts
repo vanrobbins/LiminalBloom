@@ -10,6 +10,7 @@ import { placeOnWall } from "./entrances";
 import { lowerTablePose } from "./fixtures";
 import { classify } from "./geometry";
 import { MAX_NAME } from "./limits";
+import { looseName } from "./run-names";
 import { MIN_RUN_RACKS, byIndex, isRunType, snapRun } from "./runs";
 import type { Fixture, FrameRun, Layout, Side, TableSet, Zone } from "./types";
 
@@ -87,7 +88,8 @@ export function normalize(layout: Layout): Layout {
  */
 function normalizeRuns(fixtures: Fixture[], frameRuns: FrameRun[]): { fixtures: Fixture[]; frameRuns: FrameRun[] } {
   const known = new Set(frameRuns.map((r) => r.id));
-  const leave = (f: Fixture): Fixture => (f.runId === null && f.runIndex === null ? f : { ...f, runId: null, runIndex: null });
+  // A rack on its own needs a name: its own, or the run's with its place.
+  const leave = (f: Fixture): Fixture => (f.runId === null && f.runIndex === null && f.name !== null ? f : { ...f, name: looseName(frameRuns, f), runId: null, runIndex: null });
   let next = fixtures.map((f) => (f.runId === null || !known.has(f.runId) || !isRunType(f.type) ? leave(f) : f));
 
   const members = new Map<string, Fixture[]>();
@@ -118,7 +120,7 @@ function placeLower(f: Fixture, upperOf: Map<string, Fixture>): Fixture {
   const upper = upperOf.get(f.tableSetId);
   if (!upper) return f;
   const pose = lowerTablePose(upper, f.setSide, f.depth);
-  const name = lowerTableName(upper.name, f.setSide);
+  const name = lowerTableName(upper.name ?? "Table", f.setSide);
   const same =
     f.x === pose.x && f.y === pose.y && f.rotation === pose.rotation && f.name === name && f.zoneId === upper.zoneId;
   return same ? f : { ...f, ...pose, name, zoneId: upper.zoneId };

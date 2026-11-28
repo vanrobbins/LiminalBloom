@@ -48,6 +48,6 @@ export async function loadLayout(storeId: string): Promise<Layout> {
     })),
     faces: faceRows.map(({ id, fixtureId, side, columns, rows, version }) => ({ id, fixtureId, side, columns, rows, version })),
     tableSets: setRows.map(({ id, upperFixtureId, version }) => ({ id, upperFixtureId, version })),
-    frameRuns: runRows.map(({ id, startIndex, version }) => ({ id, startIndex, version })),
+    frameRuns: runRows.map(({ id, name, startIndex, version }) => ({ id, name, startIndex, version })),
   };
 }

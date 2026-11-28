@@ -3,15 +3,16 @@
 // closed run's combined grid starts reading. Like every command these never
 // validate; normalize() snaps the racks into place and closes up indexes.
 
-import { nextName, type NewId } from "./factories";
+import type { NewId } from "./factories";
 import { autoGrid } from "./fixture-grids";
 import { FIXTURE_RULES } from "./fixtures";
 import { rotate } from "./frames";
 import { poseAtEnd, poseBehind } from "./run-poses";
-import { MAX_RUN_RACKS, byIndex, isRunType, linkPoint, rackEnds, runShape, runWord, type RunRack } from "./runs";
+import { looseName } from "./run-names";
+import { MAX_RUN_RACKS, MIN_RUN_RACKS, byIndex, isRunType, rackEnds, runShape, runWord, type RunRack } from "./runs";
 import type { Face, Fixture, Layout } from "./types";
 
-const asRack = (f: Fixture): RunRack => ({ ...f, runIndex: f.runIndex ?? 0 });
+export const asRack = (f: Fixture): RunRack => ({ ...f, runIndex: f.runIndex ?? 0 });
 
 export function runRacks(layout: Layout, runId: string): Fixture[] {
   return byIndex(layout.fixtures.filter((f) => f.runId === runId).map((f) => ({ ...f, runIndex: f.runIndex ?? 0 })));
@@ -44,12 +45,14 @@ export function addRackToRun(layout: Layout, rackId: string, side: "left" | "rig
   // Left of the anchor, the new rack becomes index 0; the save moves the planogram to it.
   const shift = side === "left" ? 1 : 0;
   const reindexed = new Map(members.map((f) => [f.id, (f.runIndex ?? 0) + shift]));
+  // Racks go by their run: a rack that starts a run gives it its name and has none of its own.
+  const started = rack.runId === null;
   const id = newId();
   const added: Fixture = {
     id,
     zoneId: rack.zoneId,
     type: rack.type,
-    name: nextName(layout.fixtures.map((f) => f.name), rule.label),
+    name: null,
     ...pose,
     curve: 0,
     width: rule.width,
@@ -63,8 +66,11 @@ export function addRackToRun(layout: Layout, rackId: string, side: "left" | "rig
   const face: Face = { id: newId(), fixtureId: id, side: "front", ...autoGrid(added, "front"), version: 0 };
   return {
     ...layout,
-    frameRuns: rack.runId ? layout.frameRuns : [...layout.frameRuns, { id: runId, startIndex: 0, version: 0 }],
-    fixtures: [...layout.fixtures.map((f) => (reindexed.has(f.id) ? { ...f, runId, runIndex: reindexed.get(f.id)! } : f)), added],
+    frameRuns: rack.runId ? layout.frameRuns : [...layout.frameRuns, { id: runId, name: looseName(layout.frameRuns, rack), startIndex: 0, version: 0 }],
+    fixtures: [
+      ...layout.fixtures.map((f) => (reindexed.has(f.id) ? { ...f, name: started ? null : f.name, runId, runIndex: reindexed.get(f.id)! } : f)),
+      added,
+    ],
     faces: [...layout.faces, face],
   };
 }
@@ -98,8 +104,11 @@ export function removeFromRun(layout: Layout, rackId: string): Layout {
     ...layout,
     frameRuns: layout.frameRuns.map((r) => (r.id === rack.runId ? { ...r, startIndex: 0 } : r)),
     fixtures: layout.fixtures.map((f) => {
-      if (f.id === rackId) return { ...f, runId: null, runIndex: null, x: Math.round(f.x + step.x), y: Math.round(f.y + step.y) };
-      return index.has(f.id) ? { ...f, runIndex: index.get(f.id)! } : f;
+      // A loose rack needs a name: its own, or the run's with its place.
+      if (f.id === rackId) return { ...f, name: looseName(layout.frameRuns, f), runId: null, runIndex: null, x: Math.round(f.x + step.x), y: Math.round(f.y + step.y) };
+      // A run left with one rack dissolves: that rack is named by its place before the re-index.
+      if (index.has(f.id)) return { ...f, name: rest.length < MIN_RUN_RACKS ? looseName(layout.frameRuns, f) : f.name, runIndex: index.get(f.id)! };
+      return f;
     }),
   };
 }
@@ -147,9 +156,15 @@ export function linkRun(layout: Layout, ids: readonly string[], newId: NewId, an
   const index = new Map(order.map((id, i) => [id, i]));
   return {
     ...layout,
-    frameRuns: [...layout.frameRuns, { id: runId, startIndex: 0, version: 0 }],
-    fixtures: layout.fixtures.map((f) => (index.has(f.id) ? { ...f, runId, runIndex: index.get(f.id)! } : f)),
+    // The new run is named after its first rack, and its racks go by the run.
+    frameRuns: [...layout.frameRuns, { id: runId, name: looseName(layout.frameRuns, racks.find((f) => f.id === order[0])!), startIndex: 0, version: 0 }],
+    fixtures: layout.fixtures.map((f) => (index.has(f.id) ? { ...f, name: null, runId, runIndex: index.get(f.id)! } : f)),
   };
+}
+
+/** Renames a run (run names spec §2). */
+export function setRunName(layout: Layout, runId: string, name: string): Layout {
+  return { ...layout, frameRuns: layout.frameRuns.map((r) => (r.id === runId ? { ...r, name } : r)) };
 }
 
 /** Closed runs only: where the combined grid starts reading (spec §4.3). */
@@ -161,40 +176,4 @@ export function setRunStart(layout: Layout, runId: string, startIndex: number): 
 export function selectedRunRacks(layout: Layout, selection: readonly string[]): Fixture[] {
   const runs = new Set(layout.fixtures.filter((f) => f.runId !== null && selection.includes(f.id)).map((f) => f.runId));
   return layout.fixtures.filter((f) => f.runId !== null && runs.has(f.runId));
-}
-
-/**
- * Joins a rack's chain onto `targetId`'s open end (the Link button, spec §4.3).
- * The rack's chain moves to meet it; the target's stays put. The left chain's
- * anchor leads the merged run, and normalize() drops the run left empty.
- */
-export function joinRun(layout: Layout, rackId: string, targetId: string, side: "left" | "right", newId: NewId): Layout {
-  const rack = layout.fixtures.find((f) => f.id === rackId);
-  const target = layout.fixtures.find((f) => f.id === targetId);
-  if (!rack || !target || !isRunType(rack.type) || rack.type !== target.type || !openEnds(layout, targetId)[side]) return layout;
-  if (rack.runId !== null && rack.runId === target.runId) return layout;
-  const chainOf = (f: Fixture) => (f.runId ? runRacks(layout, f.runId) : [f]);
-  const moving = chainOf(rack);
-  const staying = chainOf(target);
-  const [first, second] = side === "right" ? [staying, moving] : [moving, staying];
-  if (first.length + second.length > MAX_RUN_RACKS) return layout;
-
-  const from = rackEnds(asRack(rack))[side === "right" ? "left" : "right"];
-  const to = linkPoint(asRack(rack), asRack(target), side);
-  if (!to) return layout;
-  const dx = Math.round(to.x - from.x);
-  const dy = Math.round(to.y - from.y);
-  const movingIds = new Set(moving.map((f) => f.id));
-  const index = new Map([...first, ...second].map((f, i) => [f.id, i]));
-  const runId = first[0].runId ?? second[0].runId ?? newId();
-  const known = layout.frameRuns.some((r) => r.id === runId);
-  return {
-    ...layout,
-    frameRuns: known ? layout.frameRuns : [...layout.frameRuns, { id: runId, startIndex: 0, version: 0 }],
-    fixtures: layout.fixtures.map((f) => {
-      if (!index.has(f.id)) return f;
-      const placed = movingIds.has(f.id) ? { ...f, x: f.x + dx, y: f.y + dy } : f;
-      return { ...placed, runId, runIndex: index.get(f.id)! };
-    }),
-  };
 }

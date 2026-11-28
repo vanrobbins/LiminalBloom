@@ -28,10 +28,11 @@ function escapeRegExp(text: string): string {
 }
 
 /** "Table" → "Table 4" when "Table 3" is the highest, ignoring case and spacing. */
-export function nextName(existing: readonly string[], base: string): string {
+export function nextName(existing: readonly (string | null)[], base: string): string {
   const pattern = new RegExp(`^${escapeRegExp(base.trim().toLowerCase())}\\s+(\\d+)$`);
   let highest = 0;
   for (const name of existing) {
+    if (name === null) continue;
     const match = name.trim().toLowerCase().match(pattern);
     if (match) highest = Math.max(highest, Number(match[1]));
   }

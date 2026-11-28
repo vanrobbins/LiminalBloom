@@ -23,7 +23,7 @@ const fixture = z.object({
   id,
   zoneId: id.nullable(),
   type: z.enum(FIXTURE_TYPES),
-  name,
+  name: name.nullable(),
   x: coord,
   y: coord,
   width: whole(1, MAX_COORD),
@@ -38,7 +38,7 @@ const fixture = z.object({
 });
 const face = z.object({ id, fixtureId: id, side: z.enum(FACE_SIDES), columns: whole(1, 99), rows: whole(1, 99), version });
 const tableSet = z.object({ id, upperFixtureId: id, version });
-const frameRun = z.object({ id, startIndex: whole(0, 5), version });
+const frameRun = z.object({ id, name, startIndex: whole(0, 5), version });
 
 const upsert = <T extends z.ZodType>(item: T) => z.object({ item, expectedVersion: version.nullable() });
 // Each list is capped so oversize input fails before anything else is checked.

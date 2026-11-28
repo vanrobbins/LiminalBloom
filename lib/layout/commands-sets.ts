@@ -6,6 +6,7 @@ import { gridForSurface } from "./fixture-grids";
 import { lowerTableLength } from "./fixtures";
 import { translate } from "./geometry";
 import { DEFAULT_LOWER_DEPTH } from "./limits";
+import { looseName } from "./run-names";
 import type { Face, Fixture, Layout, Point, Side, Zone } from "./types";
 
 export function attachLowerTable(layout: Layout, upperId: string, side: Side, newId: NewId): Layout {
@@ -65,7 +66,7 @@ export function duplicate(layout: Layout, ids: string[], offset: Point, newId: N
     const copy: Fixture = {
       ...f,
       id: copyId,
-      name: nextName(next.fixtures.map((x) => x.name), baseName(f.name)),
+      name: nextName(next.fixtures.map((x) => x.name), baseName(looseName(layout.frameRuns, f))),
       x: f.x + offset.x,
       y: f.y + offset.y,
       // A copy of a rack starts on its own, outside the run.

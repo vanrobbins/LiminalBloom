@@ -22,7 +22,9 @@ export function updateFixture(f: Fixture, changes: FixtureChanges): Fixture {
     if (changes.x !== undefined) next.x = Math.round(changes.x);
     if (changes.y !== undefined) next.y = Math.round(changes.y);
     if (changes.rotation !== undefined) next.rotation = normalizeAngle(changes.rotation);
-    if (changes.name !== undefined) next.name = cleanName(changes.name);
+    // Null clears a rack's own name so it goes by its run again; a rack outside a run keeps the one it has.
+    if (changes.name === null) next.name = f.runId !== null ? null : f.name;
+    else if (changes.name !== undefined) next.name = cleanName(changes.name);
   }
   return next;
 }

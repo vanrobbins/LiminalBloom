@@ -7,8 +7,9 @@ import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { fixtureFaces, fixtures, productLocations, products, stockroomBins } from "@/db/schema";
+import { fixtureFaces, fixtures, frameRuns, productLocations, products, stockroomBins } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
+import { frameRunJoin, rackNameSql } from "@/lib/layout/run-names-sql";
 import { behindWords, layerWords } from "@/lib/planograms/layers";
 
 import type { Presentation } from "./footprint";
@@ -53,7 +54,7 @@ export async function locationsFor(storeId: string, productIds: readonly string[
         columns: fixtureFaces.columns,
         rows: fixtureFaces.rows,
         fixtureId: fixtures.id,
-        fixtureName: fixtures.name,
+        fixtureName: rackNameSql,
         fixtureType: fixtures.type,
         setSide: fixtures.setSide,
         faceCount: sql<number>`(select count(*)::int from ${fixtureFaces} f2 where f2.fixture_id = ${fixtures.id})`,
@@ -64,10 +65,11 @@ export async function locationsFor(storeId: string, productIds: readonly string[
       .from(productLocations)
       .leftJoin(fixtureFaces, eq(fixtureFaces.id, productLocations.faceId))
       .leftJoin(fixtures, eq(fixtures.id, fixtureFaces.fixtureId))
+      .leftJoin(frameRuns, frameRunJoin)
       .leftJoin(stockroomBins, eq(stockroomBins.id, productLocations.binId))
       .where(and(eq(productLocations.storeId, storeId), inArray(productLocations.productId, [...productIds])))
       // Floor before stockroom, then by fixture and cell, so the first one is the one to show.
-      .orderBy(sql`${productLocations.binId} is not null`, asc(fixtures.name), asc(productLocations.row), asc(productLocations.col)),
+      .orderBy(sql`${productLocations.binId} is not null`, asc(rackNameSql), asc(productLocations.row), asc(productLocations.col)),
   ] as const);
 
   return rows.flatMap((r): LocationRow[] => {

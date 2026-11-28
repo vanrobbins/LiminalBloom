@@ -8,6 +8,7 @@ import { bounds, boundsOverlap } from "./geometry";
 import { MAX_FIXTURE_SIZE, MAX_GRID_COLUMNS, MAX_GRID_ROWS, MIN_FIXTURE_SIZE } from "./limits";
 import { MAX_RUN_RACKS, MIN_RUN_RACKS, isRunType, runShape, runWord } from "./runs";
 import { OUTLINE_ID, type Fixture, type Issue, type Layout } from "./types";
+import { shownName } from "./run-names";
 import { goodName, issue, nameKey, offMap, usableOutline, type Wants } from "./validate-core";
 
 export function fixtureIssues(layout: Layout, wants: Wants): Issue[] {
@@ -16,39 +17,41 @@ export function fixtureIssues(layout: Layout, wants: Wants): Issue[] {
   const firstByName = new Map<string, string>();
 
   for (const f of layout.fixtures) {
-    const first = firstByName.get(nameKey(f.name));
-    if (first === undefined) {
+    // A rack that goes by its run has no name to clash.
+    const first = f.name === null ? undefined : firstByName.get(nameKey(f.name));
+    if (f.name !== null && first === undefined) {
       firstByName.set(nameKey(f.name), f.id);
-    } else if (wants(f.id) || wants(first)) {
-      issues.push(issue(f.id, "duplicate-name", `Another fixture is already called ${f.name.trim()}.`, first));
+    } else if (first !== undefined && (wants(f.id) || wants(first))) {
+      issues.push(issue(f.id, "duplicate-name", `Another fixture is already called ${f.name!.trim()}.`, first));
     }
     if (!wants(f.id)) continue;
+    const label = shownName(layout.frameRuns, f);
 
     const rule = FIXTURE_RULES[f.type];
-    if (!goodName(f.name)) issues.push(issue(f.id, "name", "A fixture needs a name of 1 to 60 characters."));
+    if (f.name === null ? f.runId === null : !goodName(f.name)) issues.push(issue(f.id, "name", "A fixture needs a name of 1 to 60 characters."));
     if ([f.width, f.depth].some((n) => n < MIN_FIXTURE_SIZE || n > MAX_FIXTURE_SIZE)) {
-      issues.push(issue(f.id, "size", `${f.name} must be 1 ft to 50 ft on each side.`));
+      issues.push(issue(f.id, "size", `${label} must be 1 ft to 50 ft on each side.`));
     }
     if (f.curve !== 0 && !rule.curves) {
       issues.push(issue(f.id, "curve", `A ${rule.label.toLowerCase()} can't curve.`));
     } else if (Math.abs(f.curve) > maxCurve(f.width, f.depth)) {
-      issues.push(issue(f.id, "curve", `${f.name} can curve at most ${formatLength(maxCurve(f.width, f.depth))} at this size.`));
+      issues.push(issue(f.id, "curve", `${label} can curve at most ${formatLength(maxCurve(f.width, f.depth))} at this size.`));
     }
-    if (offMap(f)) issues.push(issue(f.id, "out-of-bounds", `${f.name} runs off the map.`));
+    if (offMap(f)) issues.push(issue(f.id, "out-of-bounds", `${label} runs off the map.`));
     if (outline && !polygonContains(outline, footprint(f))) {
       const bends = f.curve !== 0 && polygonContains(outline, footprint({ ...f, curve: 0 }));
       const why = bends ? "bends past the wall. Move it forward, or flip the curve." : "is outside the store.";
-      issues.push(issue(f.id, "outside-store", `${f.name} ${why}`, OUTLINE_ID));
+      issues.push(issue(f.id, "outside-store", `${label} ${why}`, OUTLINE_ID));
     }
 
     const faces = layout.faces.filter((face) => face.fixtureId === f.id);
     const sides = new Set<string>();
     for (const face of faces) {
       if (!rule.faces.includes(face.side)) {
-        issues.push(issue(f.id, "faces", `${f.name} cannot display on its ${SIDE_LABEL[face.side].toLowerCase()}.`));
+        issues.push(issue(f.id, "faces", `${label} cannot display on its ${SIDE_LABEL[face.side].toLowerCase()}.`));
       }
       if (sides.has(face.side)) {
-        issues.push(issue(f.id, "faces", `${f.name} has two ${SIDE_LABEL[face.side].toLowerCase()} grids.`));
+        issues.push(issue(f.id, "faces", `${label} has two ${SIDE_LABEL[face.side].toLowerCase()} grids.`));
       }
       sides.add(face.side);
       if (face.columns < 1 || face.columns > MAX_GRID_COLUMNS || face.rows < 1 || face.rows > MAX_GRID_ROWS) {
@@ -56,11 +59,11 @@ export function fixtureIssues(layout: Layout, wants: Wants): Issue[] {
       }
     }
     if (rule.faces.length > 0 && faces.length === 0) {
-      issues.push(issue(f.id, "faces", `${f.name} needs at least one display side.`));
+      issues.push(issue(f.id, "faces", `${label} needs at least one display side.`));
     }
     // A frame rack's one face is its rail: one row (frame racks spec §2).
     if (f.type === "frame_rack" && faces.some((face) => face.rows !== 1)) {
-      issues.push(issue(f.id, "grid", `${f.name} has one rail, so one row.`));
+      issues.push(issue(f.id, "grid", `${label} has one rail, so one row.`));
     }
     issues.push(...runIssues(layout, f));
 
@@ -88,7 +91,7 @@ export function fixtureIssues(layout: Layout, wants: Wants): Issue[] {
       const b = fixtures[j];
       if (!wants(a.id) && !wants(b.id)) continue;
       if (!boundsOverlap(boxes[i], boxes[j]) || !fixturesOverlap(a, b) || mayOverlap(a, b, layout.tableSets)) continue;
-      issues.push(issue(a.id, "overlap", `Blocked by ${b.name}.`, b.id), issue(b.id, "overlap", `Blocked by ${a.name}.`, a.id));
+      issues.push(issue(a.id, "overlap", `Blocked by ${shownName(layout.frameRuns, b)}.`, b.id), issue(b.id, "overlap", `Blocked by ${shownName(layout.frameRuns, a)}.`, a.id));
     }
   }
   return issues;
@@ -104,6 +107,7 @@ function runIssues(layout: Layout, f: Fixture): Issue[] {
   const word = runWord(f.type);
   const run = layout.frameRuns.find((r) => r.id === f.runId);
   if (!run || f.runIndex === null) return [issue(f.id, "run", `This ${word}'s run is missing.`)];
+  if (!goodName(run.name)) return [issue(f.id, "name", "A run needs a name of 1 to 60 characters.")];
   if (!isRunType(f.type)) return [issue(f.id, "run", "Only frame racks and wall bays join a run.")];
   const racks = layout.fixtures.filter((o) => o.runId === run.id);
   if (racks.some((o) => o.type !== f.type)) return [issue(f.id, "run", "A run is all frame racks or all wall bays.")];

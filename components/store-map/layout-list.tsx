@@ -9,6 +9,7 @@
 import { useOpenGroups } from "@/components/ui/use-open-groups";
 import { ZoneFold } from "@/components/ui/zone-fold";
 import { entranceLabel } from "@/lib/layout/format";
+import { byShownName } from "@/lib/layout/run-names";
 import type { SessionAction } from "@/lib/layout/session";
 import { OUTLINE_ID, type Fixture, type Issue, type Layout } from "@/lib/layout/types";
 import { byName } from "@/lib/natural-sort";
@@ -29,7 +30,7 @@ type LayoutListProps = {
 export function LayoutList({ layout, selection, issues, dispatch, storeKey }: LayoutListProps) {
   const problem = (id: string) => issues.find((issue) => issue.itemId === id)?.message;
   const reveal = (id: string) => () => dispatch({ type: "reveal", id });
-  const plain = byName(layout.fixtures.filter((f) => f.tableSetId === null));
+  const plain = byShownName(layout.frameRuns, layout.fixtures.filter((f) => f.tableSetId === null));
   const zones = byName(layout.zones);
   // The zones holding the selection open themselves, and so do the run and table set inside it, so selecting on the map never hides it in the list.
   const picked = layout.fixtures.filter((f) => selection.includes(f.id));

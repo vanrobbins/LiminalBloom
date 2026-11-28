@@ -6,8 +6,9 @@ import "server-only";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { fixtures, planogramAdjustmentChanges as changes, planogramAdjustments as adjustments, planograms, productCategories, products } from "@/db/schema";
+import { fixtures, frameRuns, planogramAdjustmentChanges as changes, planogramAdjustments as adjustments, planograms, productCategories, products } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
+import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 
 import type { AdjustChange, AdjustmentState, Adjustments, ChangeRow } from "./adjust";
 import type { Candidate } from "./adjust-suggest";
@@ -110,13 +111,14 @@ export async function adjustedOffFor(storeId: string, productIds: readonly strin
   if (productIds.length === 0) return out;
   const [rows] = await withStore(storeId, [
     db
-      .selectDistinct({ productId: changes.targetProductId, fixtureId: planograms.fixtureId, fixtureName: fixtures.name })
+      .selectDistinct({ productId: changes.targetProductId, fixtureId: planograms.fixtureId, fixtureName: planogramNameSql })
       .from(changes)
       .innerJoin(adjustments, and(eq(adjustments.storeId, changes.storeId), eq(adjustments.id, changes.adjustmentId)))
       .innerJoin(planograms, and(eq(planograms.storeId, adjustments.storeId), eq(planograms.id, adjustments.planogramId)))
       .innerJoin(fixtures, and(eq(fixtures.storeId, planograms.storeId), eq(fixtures.id, planograms.fixtureId)))
+      .leftJoin(frameRuns, frameRunJoin)
       .where(and(eq(changes.storeId, storeId), inArray(changes.targetProductId, [...productIds]), eq(adjustments.state, "published")))
-      .orderBy(asc(fixtures.name), asc(planograms.fixtureId)),
+      .orderBy(asc(planogramNameSql), asc(planograms.fixtureId)),
   ] as const);
   for (const { productId, ...place } of rows) out.set(productId, [...(out.get(productId) ?? []), place]);
   return out;

@@ -22,6 +22,9 @@ export type FixtureRule = {
   curves: boolean;
 };
 
+/** Height in inches a new fixture is saved with, until fixture height is editable (fixtures that stand on the floor need one). */
+export const DEFAULT_FIXTURE_HEIGHT: Partial<Record<FixtureType, number>> = { wall_bay: 84, rack: 54, frame_rack: 60 };
+
 export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
   table: {
     label: "Table",
