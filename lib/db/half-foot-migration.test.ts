@@ -35,7 +35,9 @@ function doublingStatements(): string[] {
     .slice(start, end)
     .split("--> statement-breakpoint")
     .map((s) => s.replace(/^--.*$/gm, "").trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    // 0022 renamed hung_columns to side_hung_columns; the old SQL is replayed on today's schema.
+    .map((s) => s.replaceAll('"hung_columns"', '"side_hung_columns"'));
 }
 
 async function doubleStore(storeId: string): Promise<void> {
