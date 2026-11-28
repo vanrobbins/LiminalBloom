@@ -17,6 +17,16 @@ const sand = tee("sand", "Sand Tee", 1, 1);
 const pant = tee("pant", "Wide Pant", 2, 2);
 const apart = tee("apart", "Cap", 8, 0);
 
+describe("tile drawings", () => {
+  it("pick the view by presentation", () => {
+    const side = { ...apart, id: "side", presentation: "side_hung" as const, col: 0 };
+    const face = { ...apart, id: "face", presentation: "face_out" as const, col: 4 };
+    const { container } = render(<PlanogramGrid layout={singleBlock(rack)} items={[side, face]} label="T" onSelect={vi.fn()} />);
+    expect(container.querySelector('[data-placement="side"] svg[data-view]')).toHaveAttribute("data-view", "side-hung");
+    expect(container.querySelector('[data-placement="face"] svg[data-view]')).toHaveAttribute("data-view", "face-out");
+  });
+});
+
 describe("layered tiles on the grid", () => {
   const tile = (id: string, container: HTMLElement) => container.querySelector<HTMLElement>(`[data-placement="${id}"]`)!;
 

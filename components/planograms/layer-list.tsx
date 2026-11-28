@@ -10,6 +10,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { ProductImage } from "@/components/products/product-image";
 import { Button } from "@/components/ui/button";
 import { layerGroups, reorderTarget } from "@/lib/planograms/layers";
+import { viewFor } from "@/lib/products/drawings";
 
 import type { GridItem } from "./grid-items";
 
@@ -41,7 +42,7 @@ export function LayerList({ item, items, onPick, onReorder, busy = false }: Laye
                 onClick={() => onPick(g.id)}
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-line-subtle bg-raised p-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-[current]:border-ink aria-[current]:ring-2 aria-[current]:ring-brand"
               >
-                <ProductImage productId={g.productId} name={g.productName} categoryName={g.categoryName} imageKey={g.imageKey} swatch={g.swatch} texture={g.texture} colorWord={g.colorWord} view="hung" decorative />
+                <ProductImage productId={g.productId} name={g.productName} categoryName={g.categoryName} imageKey={g.imageKey} swatch={g.swatch} texture={g.texture} colorWord={g.colorWord} view={viewFor(g.presentation, "front")} decorative />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{g.productName}</span>
                 <span className="shrink-0 pr-1 text-xs text-ink-muted tabular-nums">
                   {g.pieceCount} {g.pieceCount === 1 ? "piece" : "pieces"}

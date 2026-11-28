@@ -63,7 +63,7 @@ test("a run is one planogram: both rails on one grid, hung only", async ({ page 
   await expect(page.locator("[data-draft-status]")).toHaveText("Saved");
   const tile = page.getByRole("button", { name: /^E2E High-Rise Pant, .*Side-hung/ }).filter({ visible: true });
   await expect(tile).toBeVisible();
-  await expect(tile.locator("svg[data-view]")).toHaveAttribute("data-view", "hung");
+  await expect(tile.locator("svg[data-view]")).toHaveAttribute("data-view", "side-hung");
 
   // Add leaves the new tile selected, with its corner discs on: the pencil opens its panel.
   await page.getByRole("button", { name: "Edit E2E High-Rise Pant" }).click();
