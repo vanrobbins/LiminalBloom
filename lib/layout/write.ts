@@ -13,7 +13,6 @@ import { db } from "@/db";
 import { entrances, fixtureFaces, fixtures, frameRuns, planograms, storeLayouts, tableSets, zones } from "@/db/schema";
 
 import type { ChangeSet, Upsert } from "./diff";
-import { DEFAULT_FIXTURE_HEIGHT } from "./fixtures";
 import type { Entrance, Face, Fixture, FrameRun, Layout, TableSet, Zone } from "./types";
 
 // Drizzle already wraps an interpolated query builder in parentheses (plan
@@ -37,6 +36,7 @@ const fixtureRow = (f: Fixture) => ({
   y: f.y,
   width: f.width,
   depth: f.depth,
+  height: f.height,
   rotation: f.rotation,
   curve: f.curve,
   tableSetId: f.tableSetId,
@@ -121,9 +121,9 @@ export function writeStatements(storeId: string, changes: ChangeSet, current: La
   for (const e of inserts(changes.entrances)) statements.push(db.insert(entrances).values({ id: e.id, storeId, ...entranceRow(e) }));
   for (const r of inserts(changes.frameRuns)) statements.push(db.insert(frameRuns).values({ id: r.id, storeId, ...runRow(r) }));
   const newFixtures = inserts(changes.fixtures);
-  for (const f of newFixtures.filter((x) => x.tableSetId === null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f), height: DEFAULT_FIXTURE_HEIGHT[f.type] ?? null }));
+  for (const f of newFixtures.filter((x) => x.tableSetId === null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f)}));
   for (const s of inserts(changes.tableSets)) statements.push(db.insert(tableSets).values({ id: s.id, storeId, ...setRow(s) }));
-  for (const f of newFixtures.filter((x) => x.tableSetId !== null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f), height: DEFAULT_FIXTURE_HEIGHT[f.type] ?? null }));
+  for (const f of newFixtures.filter((x) => x.tableSetId !== null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f)}));
   for (const f of inserts(changes.faces)) statements.push(db.insert(fixtureFaces).values({ id: f.id, storeId, ...faceRow(f) }));
 
   // 6. Updates, each guarded by the version it was changed from.

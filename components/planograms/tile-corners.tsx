@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import type { Edge } from "@/lib/planograms/builder/resize";
 import type { Rect } from "@/lib/planograms/set-grid";
 
-import { at, KEEP_TOUCH } from "./grid-units";
+import { at, atRow, KEEP_TOUCH } from "./grid-units";
 import { handleBox } from "./tile-handle";
 
 const TARGET = 44;
@@ -43,8 +43,8 @@ const FROM = {
 } as const;
 
 /** Per axis: inward on the grid's edge, else outside on a small tile, else centred on the corner (trash) or inside it (pencil). */
-function placesOf(rect: Rect, bounds: Bounds, cellPx: number) {
-  const small = cellPx > 0 && (rect.width * cellPx < ROOMY || rect.height * cellPx < ROOMY);
+function placesOf(rect: Rect, bounds: Bounds, cellPx: number, rowPx = cellPx) {
+  const small = cellPx > 0 && (rect.width * cellPx < ROOMY || rect.height * rowPx < ROOMY);
   const pick = (atEdge: boolean): Axis => (atEdge ? "in" : small ? "out" : "mid");
   const right = rect.x + rect.width >= bounds.width;
   return {
@@ -54,14 +54,14 @@ function placesOf(rect: Rect, bounds: Bounds, cellPx: number) {
 }
 
 /** The side of the corner and handle targets: 44 px, or the largest even size down to 24 px at which none touch. */
-export function targetSize(rect: Rect, bounds: Bounds, edges: readonly Edge[], cellPx: number): number {
+export function targetSize(rect: Rect, bounds: Bounds, edges: readonly Edge[], cellPx: number, rowPx = cellPx): number {
   if (cellPx <= 0) return TARGET;
-  const places = placesOf(rect, bounds, cellPx);
+  const places = placesOf(rect, bounds, cellPx, rowPx);
   for (let size = TARGET; size > MIN_TARGET; size -= 2) {
     const boxes = [
-      { x: (rect.x + rect.width) * cellPx + FROM.trash.x[places.trash.x] * size, y: rect.y * cellPx + FROM.trash.y[places.trash.y] * size, size },
-      { x: (rect.x + rect.width) * cellPx + FROM.pencil.x[places.pencil.x] * size, y: (rect.y + rect.height) * cellPx + FROM.pencil.y[places.pencil.y] * size, size },
-      ...edges.map((edge) => handleBox(edge, rect, bounds, size, cellPx)),
+      { x: (rect.x + rect.width) * cellPx + FROM.trash.x[places.trash.x] * size, y: rect.y * rowPx + FROM.trash.y[places.trash.y] * size, size },
+      { x: (rect.x + rect.width) * cellPx + FROM.pencil.x[places.pencil.x] * size, y: (rect.y + rect.height) * rowPx + FROM.pencil.y[places.pencil.y] * size, size },
+      ...edges.map((edge) => handleBox(edge, rect, bounds, size, cellPx, rowPx)),
     ];
     const touching = boxes.some((a, i) => boxes.slice(i + 1).some((b) => a.x < b.x + b.size && b.x < a.x + a.size && a.y < b.y + b.size && b.y < a.y + a.size));
     if (!touching) return size;
@@ -93,6 +93,8 @@ type TileCornersProps = {
   edges: readonly Edge[];
   /** Px a unit; 0 until measured. */
   cellPx: number;
+  /** Px a y unit when rows are drawn to scale; absent means `cellPx`. */
+  rowPx?: number;
   /** A layered tile is drawn this many px right and up (layers.ts). */
   shift?: number;
   /** Selected, and not being dragged or removed. */
@@ -104,12 +106,12 @@ type TileCornersProps = {
   onEscape: () => void;
 };
 
-export function TileCorners({ name, rect, bounds, edges, cellPx, shift = 0, shown, instant = false, onRemove, onEdit, onEscape }: TileCornersProps) {
+export function TileCorners({ name, rect, bounds, edges, cellPx, rowPx = cellPx, shift = 0, shown, instant = false, onRemove, onEdit, onEscape }: TileCornersProps) {
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const present = useLinger(shown, instant || reduced ? 0 : EXIT_MS);
   if (!present) return null;
-  const size = targetSize(rect, bounds, edges, cellPx);
-  const places = placesOf(rect, bounds, cellPx);
+  const size = targetSize(rect, bounds, edges, cellPx, rowPx);
+  const places = placesOf(rect, bounds, cellPx, rowPx);
   const motion = instant ? "" : shown ? "motion-safe:animate-disc-in" : "motion-safe:animate-disc-out";
   const corners = [
     { which: "trash", label: `Remove ${name}`, Icon: Trash2, tone: "text-danger", at: { x: rect.x + rect.width, y: rect.y }, act: onRemove },
@@ -141,7 +143,7 @@ export function TileCorners({ name, rect, bounds, edges, cellPx, shift = 0, show
             }}
             style={{
               left: `calc(${at(corner.x)} + ${fx * size + shift}px)`,
-              top: `calc(${at(corner.y)} + ${fy * size - shift}px)`,
+              top: `calc(${atRow(corner.y)} + ${fy * size - shift}px)`,
               width: size,
               height: size,
               minHeight: size,

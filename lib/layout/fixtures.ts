@@ -20,10 +20,9 @@ export type FixtureRule = {
   round: boolean;
   /** May bend along its length (curved wall bays spec §1). */
   curves: boolean;
+  /** Inches a new one stands; the types that have one must keep one (0.7.1c spec §4.1). */
+  height?: number;
 };
-
-/** Height in inches a new fixture is saved with, until fixture height is editable (fixtures that stand on the floor need one). */
-export const DEFAULT_FIXTURE_HEIGHT: Partial<Record<FixtureType, number>> = { wall_bay: 84, rack: 54, frame_rack: 60 };
 
 export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
   table: {
@@ -45,6 +44,7 @@ export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
     resize: "width",
     round: false,
     curves: true,
+    height: 84,
   },
   rack: {
     label: "Rack",
@@ -55,6 +55,7 @@ export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
     resize: "both",
     round: false,
     curves: false,
+    height: 54,
   },
   mannequin: {
     label: "Mannequin",
@@ -96,6 +97,7 @@ export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
     resize: "width",
     round: false,
     curves: false,
+    height: 60,
   },
 };
 

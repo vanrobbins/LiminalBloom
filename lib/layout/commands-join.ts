@@ -30,6 +30,8 @@ export function joinRun(layout: Layout, rackId: string, targetId: string, side: 
   const dy = Math.round(to.y - from.y);
   const movingIds = new Set(moving.map((f) => f.id));
   const index = new Map([...first, ...second].map((f, i) => [f.id, i]));
+  // Joining takes the height of the chain that stays: the run is one height.
+  const height = staying[0].height;
   const runId = first[0].runId ?? second[0].runId ?? newId();
   const known = layout.frameRuns.some((r) => r.id === runId);
   return {
@@ -40,7 +42,7 @@ export function joinRun(layout: Layout, rackId: string, targetId: string, side: 
       if (!index.has(f.id)) return f;
       const placed = movingIds.has(f.id) ? { ...f, x: f.x + dx, y: f.y + dy } : f;
       // A rack that was on its own now goes by the run.
-      return { ...placed, name: f.runId === null ? null : f.name, runId, runIndex: index.get(f.id)! };
+      return { ...placed, height, name: f.runId === null ? null : f.name, runId, runIndex: index.get(f.id)! };
     }),
   };
 }

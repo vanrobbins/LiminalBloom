@@ -111,12 +111,13 @@ export async function seedRack(name = "Rack 1"): Promise<{ rackId: string }> {
 }
 
 /** A wall bay on its own, 24 in deep. Seed the layout first. */
-export async function seedWallBay(name: string, x: number, y: number, rotation = 0, width = 48): Promise<void> {
+export async function seedWallBay(name: string, x: number, y: number, rotation = 0, width = 48): Promise<{ bayId: string }> {
   const db = sql();
   const store = await storeId(HOME_STORE);
   const id = randomUUID();
   await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, rotation, height) values (${id}, ${store}, 'wall_bay', ${name}, ${x}, ${y}, ${width}, 24, ${rotation}, 84)`;
   await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', ${width / 6}, 3)`;
+  return { bayId: id };
 }
 
 /** Two frame racks joined straight into a run, "Frame A1" the anchor. Seed the layout first. */

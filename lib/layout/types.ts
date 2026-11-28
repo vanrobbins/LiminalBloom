@@ -55,6 +55,8 @@ export type Fixture = {
   y: number;
   width: number;
   depth: number;
+  /** Inches, 6 to 144. Required for racks, frame racks and wall bays (drawn rows follow it); optional elsewhere. */
+  height: number | null;
   /** Whole degrees, clockwise; at 0 the front faces +y. */
   rotation: number;
   /** Wall bays only (lib/layout/curves.ts): inches from the line between the ends to the middle, + toward the front. */
@@ -119,6 +121,7 @@ export type IssueKind =
   | "grid"
   | "size"
   | "curve"
+  | "height"
   | "off-wall"
   | "table-set"
   | "run";

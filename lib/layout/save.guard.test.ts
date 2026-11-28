@@ -96,7 +96,7 @@ describe("cross-store update", () => {
     const b = await makeStore("xupd-b");
     const bZone = newZone();
     await applyLayoutChanges(b, diff(EMPTY_LAYOUT, { ...withOutline, zones: [bZone] }));
-    const rack: Fixture = { id: randomUUID(), zoneId: null, type: "prop", name: "Plant", x: 400, y: 300, width: 24, depth: 24, rotation: 0, curve: 0, tableSetId: null, setSide: null, runId: null, runIndex: null, version: 0 };
+    const rack: Fixture = { id: randomUUID(), zoneId: null, type: "prop", name: "Plant", x: 400, y: 300, width: 24, depth: 24, height: null, rotation: 0, curve: 0, tableSetId: null, setSide: null, runId: null, runIndex: null, version: 0 };
     await applyLayoutChanges(a, diff(EMPTY_LAYOUT, { ...withOutline, fixtures: [rack] }));
     const saved = await loadLayout(a);
     await applyLayoutChanges(a, diff(saved, { ...saved, fixtures: [{ ...saved.fixtures[0], zoneId: bZone.id }] }));

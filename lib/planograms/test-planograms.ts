@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { db } from "@/db";
 import { fixtureFaces, fixtures, planograms, products, tableSets } from "@/db/schema";
-import { DEFAULT_FIXTURE_HEIGHT } from "@/lib/layout/fixtures";
+import { FIXTURE_RULES } from "@/lib/layout/fixtures";
 import type { FaceSide, FixtureType, Side } from "@/lib/layout/types";
 
 type FaceOption = { side: FaceSide; columns: number; rows: number };
@@ -22,7 +22,7 @@ export async function addFixture(
   { name = "4-way Rack 2", type = "rack", faces = [{ side: "front", columns: 6, rows: 4 }], tableSetId = null, setSide = null }: FixtureOptions = {},
 ): Promise<{ fixtureId: string; faceIds: Partial<Record<FaceSide, string>> }> {
   const fixtureId = randomUUID();
-  await db.insert(fixtures).values({ id: fixtureId, storeId, type, name, x: 200, y: 200, width: 72, depth: 36, tableSetId, setSide, height: DEFAULT_FIXTURE_HEIGHT[type] ?? null });
+  await db.insert(fixtures).values({ id: fixtureId, storeId, type, name, x: 200, y: 200, width: 72, depth: 36, tableSetId, setSide, height: FIXTURE_RULES[type].height ?? null });
   const faceIds: Partial<Record<FaceSide, string>> = {};
   for (const face of faces) {
     const id = randomUUID();

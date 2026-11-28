@@ -18,7 +18,7 @@ import { viewFor } from "@/lib/products/drawings";
 import { PRESENTATION_LABEL } from "@/lib/products/footprint";
 
 import type { GridItem } from "./grid-items";
-import { at, KEEP_TOUCH, placed, type Gestures } from "./grid-units";
+import { at, atRow, KEEP_TOUCH, placed, type Gestures } from "./grid-units";
 import { TileCorners, targetSize } from "./tile-corners";
 import { markOf, TileCount, tileName, TileStatusBadge } from "./tile-status";
 import { TileHandle } from "./tile-handle";
@@ -31,6 +31,8 @@ export type TileLayer = { rank: number; offsetPx: number };
 export type TileCornerProps = {
   /** Px a unit; 0 until measured. */
   cellPx: number;
+  /** Px a y unit when rows are drawn to scale; absent means the same as `cellPx`. */
+  rowPx?: number;
   /** The selection came from the keyboard: the discs show with no animation. */
   instant: boolean;
   /** Dragged or resized, or on its way out: no discs. */
@@ -80,7 +82,7 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
   const passThrough = layer !== null && !selected && !movable;
   const shift = layer?.offsetPx ?? 0;
   const moveX = offset ? at(offset.dx) : "0px";
-  const moveY = offset ? at(offset.dy) : "0px";
+  const moveY = offset ? atRow(offset.dy) : "0px";
   const transform = offset || shift ? `translate(calc(${moveX} + ${shift}px), calc(${moveY} - ${shift}px))` : undefined;
   // Back to front: nearer the front paints over; the selected one above all (lifted tiles are z-10).
   const zIndex = layer && !movable ? (selected ? 10 : 9 - Math.min(layer.rank, 8)) : undefined;
@@ -91,7 +93,7 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
   const mark = markOf(item);
   const edges = resizeEdges(block);
   // Shrunk only where a corner disc would touch a handle; the same for every handle, so worked out once.
-  const handleSize = movable && !offset && corners ? targetSize(rect, bounds, edges, corners.cellPx) : 44;
+  const handleSize = movable && !offset && corners ? targetSize(rect, bounds, edges, corners.cellPx, corners.rowPx) : 44;
   const grab = movable ? { onPointerDown: gestures.start("move"), ...gestures.handlers, ...KEEP_TOUCH } : {};
   return (
     <>
@@ -174,6 +176,7 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
           bounds={bounds}
           edges={edges}
           cellPx={corners.cellPx}
+          rowPx={corners.rowPx}
           shift={shift}
           shown={movable && !corners.hidden}
           instant={corners.instant}

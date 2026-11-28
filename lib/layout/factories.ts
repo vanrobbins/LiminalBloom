@@ -91,6 +91,7 @@ export function newFixture(
     y: Math.round(centre.y),
     width: rule.width,
     depth: rule.depth,
+    height: rule.height ?? null,
     rotation: 0,
     curve: 0,
     tableSetId: null,

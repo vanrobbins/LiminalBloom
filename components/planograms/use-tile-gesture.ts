@@ -25,20 +25,23 @@ type Press = { mode: GestureMode; id: number; x: number; y: number; scroll: numb
 type Options = {
   /** Pixels per grid unit right now. */
   unitPx: () => number;
+  /** Pixels per y unit when rows are drawn to scale; absent means `unitPx`. */
+  unitPy?: () => number;
   scroller: () => HTMLElement | null;
   onMove: (gesture: Gesture) => void;
   /** The finished drag, or null for a tap or a cancelled press. */
   onEnd: (gesture: Gesture | null) => void;
 };
 
-export function useTileGesture({ unitPx, scroller, onMove, onEnd }: Options) {
+export function useTileGesture({ unitPx, unitPy, scroller, onMove, onEnd }: Options) {
   const press = useRef<Press | null>(null);
   const dragged = useRef(false);
 
   function measure(p: Press, e: React.PointerEvent): Gesture {
     const unit = unitPx() || 1;
+    const unitY = unitPy?.() || unit;
     const scrolled = (scroller()?.scrollLeft ?? 0) - p.scroll;
-    return { mode: p.mode, dx: (e.clientX - p.x + scrolled) / unit, dy: (e.clientY - p.y) / unit };
+    return { mode: p.mode, dx: (e.clientX - p.x + scrolled) / unit, dy: (e.clientY - p.y) / unitY };
   }
 
   function start(mode: GestureMode) {

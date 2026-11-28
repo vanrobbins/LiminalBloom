@@ -122,7 +122,10 @@ function applyRaw(layout: Layout, command: Command, newId: NewId): Layout {
         ...layout,
         fixtures: layout.fixtures.map((f) => {
           if (f === before) return after;
-          return turn !== 0 && f.runId === before.runId ? { ...f, rotation: normalizeAngle(f.rotation + turn) } : f;
+          // A run's racks share one height: setting it on any rack sets them all.
+          const inRun = before.runId !== null && f.runId === before.runId;
+          const sameHeight = inRun && after.height !== before.height ? { ...f, height: after.height } : f;
+          return turn !== 0 && inRun ? { ...sameHeight, rotation: normalizeAngle(f.rotation + turn) } : sameHeight;
         }),
         // A grid nobody set by hand follows the new size (DECISIONS 10-10).
         faces: layout.faces.map((face) => followSize(face, before, after)),

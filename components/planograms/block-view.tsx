@@ -5,7 +5,7 @@
 
 import { ROW_UNITS, type Block } from "@/lib/planograms/set-grid";
 
-import { at } from "./grid-units";
+import { at, atRow } from "./grid-units";
 
 type Empty = Pick<React.ComponentProps<"div">, "onPointerDown" | "onPointerCancel" | "onClick">;
 
@@ -18,7 +18,7 @@ export function BlockView({ block, labelled, empty }: { block: Block; labelled: 
       data-block={block.faceId}
       {...empty}
       className="absolute rounded-sm border border-line-subtle bg-raised"
-      style={{ left: at(block.x), top: at(block.y), width: at(block.width), height: at(block.height) }}
+      style={{ left: at(block.x), top: atRow(block.y), width: at(block.width), height: atRow(block.height) }}
     >
       {labelled ? (
         <span aria-hidden="true" className="absolute -top-px left-0 -translate-y-full pb-0.5 text-xs whitespace-nowrap text-ink-muted">
@@ -37,7 +37,7 @@ export function BlockView({ block, labelled, empty }: { block: Block; labelled: 
         </span>
       ) : null}
       {Array.from({ length: rules }, (_, i) => (
-        <span key={i} aria-hidden="true" data-level-rule className="absolute inset-x-0 border-t border-line-subtle" style={{ top: at((i + 1) * ROW_UNITS) }} />
+        <span key={i} aria-hidden="true" data-level-rule className="absolute inset-x-0 border-t border-line-subtle" style={{ top: atRow((i + 1) * ROW_UNITS) }} />
       ))}
     </div>
   );

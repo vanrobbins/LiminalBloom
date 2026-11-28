@@ -29,6 +29,7 @@ export function attachLowerTable(layout: Layout, upperId: string, side: Side, ne
     y: upper.y,
     width,
     depth: DEFAULT_LOWER_DEPTH,
+    height: null,
     rotation: upper.rotation,
     curve: 0,
     tableSetId: set.id,

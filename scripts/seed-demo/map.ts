@@ -27,7 +27,7 @@ export function demoMap(newId: () => string): DemoMap {
     const rule = FIXTURE_RULES[type];
     const f: Fixture = {
       id: newId(), zoneId: null, type, name, x, y,
-      width: size?.width ?? rule.width, depth: size?.depth ?? rule.depth,
+      width: size?.width ?? rule.width, depth: size?.depth ?? rule.depth, height: rule.height ?? null,
       rotation: 0, curve: 0, tableSetId: null, setSide: null, runId: null, runIndex: null, version: 0,
     };
     fixtures.push(f);
@@ -94,7 +94,7 @@ export function demoMap(newId: () => string): DemoMap {
     const pose = lowerTablePose(upper, side, DEFAULT_LOWER_DEPTH);
     const lower: Fixture = {
       id: newId(), zoneId: null, type: "table", name: lowerTableName(upper.name ?? "", side),
-      x: Math.round(pose.x), y: Math.round(pose.y), width, depth: DEFAULT_LOWER_DEPTH, rotation: pose.rotation, curve: 0,
+      x: Math.round(pose.x), y: Math.round(pose.y), width, depth: DEFAULT_LOWER_DEPTH, height: null, rotation: pose.rotation, curve: 0,
       tableSetId: setId, setSide: side, runId: null, runIndex: null, version: 0,
     };
     fixtures.push(lower);

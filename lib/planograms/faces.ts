@@ -34,6 +34,7 @@ function toFace(face: Face, owner: Fixture, fixtureName: string, label: string):
     label,
     columns: face.columns,
     rows: face.rows,
+    fixtureHeight: owner.height,
   };
 }
 

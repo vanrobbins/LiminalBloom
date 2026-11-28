@@ -5,7 +5,7 @@ import { fixturesOverlap, footprint, maxCurve } from "./curves";
 import { FIXTURE_RULES, mayOverlap } from "./fixtures";
 import { SIDE_LABEL, formatLength } from "./format";
 import { bounds, boundsOverlap } from "./geometry";
-import { MAX_FIXTURE_SIZE, MAX_GRID_COLUMNS, MAX_GRID_ROWS, MIN_FIXTURE_SIZE } from "./limits";
+import { MAX_FIXTURE_SIZE, MAX_GRID_COLUMNS, MAX_GRID_ROWS, MAX_FIXTURE_HEIGHT, MIN_FIXTURE_HEIGHT, MIN_FIXTURE_SIZE } from "./limits";
 import { MAX_RUN_RACKS, MIN_RUN_RACKS, isRunType, runShape, runWord } from "./runs";
 import { OUTLINE_ID, type Fixture, type Issue, type Layout } from "./types";
 import { shownName } from "./run-names";
@@ -31,6 +31,9 @@ export function fixtureIssues(layout: Layout, wants: Wants): Issue[] {
     if (f.name === null ? f.runId === null : !goodName(f.name)) issues.push(issue(f.id, "name", "A fixture needs a name of 1 to 60 characters."));
     if ([f.width, f.depth].some((n) => n < MIN_FIXTURE_SIZE || n > MAX_FIXTURE_SIZE)) {
       issues.push(issue(f.id, "size", `${label} must be 1 ft to 50 ft on each side.`));
+    }
+    if (f.height === null ? rule.height !== undefined : f.height < MIN_FIXTURE_HEIGHT || f.height > MAX_FIXTURE_HEIGHT) {
+      issues.push(issue(f.id, "height", `${label} needs a height of ${formatLength(MIN_FIXTURE_HEIGHT)} to ${formatLength(MAX_FIXTURE_HEIGHT)}.`));
     }
     if (f.curve !== 0 && !rule.curves) {
       issues.push(issue(f.id, "curve", `A ${rule.label.toLowerCase()} can't curve.`));

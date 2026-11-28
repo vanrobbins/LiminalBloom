@@ -58,6 +58,8 @@ export type PlanogramFace = {
   back?: boolean;
   columns: number;
   rows: number;
+  /** Inches the face's fixture stands, so its rows draw to scale (0.7.1c spec §4.2); a run's racks share one. */
+  fixtureHeight?: number | null;
 };
 
 /** `isSet` means the faces show together on one combined grid: a table set, or (with `isRun`) a frame rack run. */

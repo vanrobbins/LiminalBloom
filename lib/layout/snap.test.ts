@@ -103,6 +103,7 @@ describe("targetsFor", () => {
           y: 100,
           width: 48,
           depth: 48,
+          height: null,
           rotation: 0, // square-on
           curve: 0,
           tableSetId: null,
@@ -118,6 +119,7 @@ describe("targetsFor", () => {
           y: 200,
           width: 48,
           depth: 48,
+          height: null,
           rotation: 45, // slanted
           curve: 0,
           tableSetId: null,

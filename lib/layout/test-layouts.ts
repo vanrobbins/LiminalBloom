@@ -1,5 +1,6 @@
 // Small builders for tests. Not imported by app code.
 
+import { FIXTURE_RULES } from "./fixtures";
 import { EMPTY_LAYOUT, type Entrance, type Face, type Fixture, type Layout, type Point, type Zone } from "./types";
 
 export function rectangle(x: number, y: number, width: number, depth: number): Point[] {
@@ -38,6 +39,8 @@ export function fixture(over: Partial<Fixture> = {}): Fixture {
     y: 100,
     width: 72,
     depth: 36,
+    // Standing types start at their default height, as a new one does.
+    height: FIXTURE_RULES[over.type ?? "table"].height ?? null,
     rotation: 0,
     tableSetId: null,
     setSide: null,

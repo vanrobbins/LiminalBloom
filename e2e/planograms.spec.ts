@@ -1,5 +1,5 @@
 import { expect, hydrated, sizeOf, test } from "./fixtures";
-import { seedLayout, seedRack, seedTableSet } from "./map-store";
+import { seedLayout, seedRack, seedTableSet, seedWallBay } from "./map-store";
 import { seedCatalog } from "./product-store";
 
 test.beforeEach(async () => {
@@ -297,4 +297,16 @@ test("the panel's face picker moves a tile to the other face and says nothing in
   await expect(face.getByRole("button", { name: "Back" })).toBeFocused();
   // On a phone the sheet is modal and hides the grid from the page's tree; elsewhere the view follows the tile.
   if (sizeOf(test.info()) !== "phone") await expect(page.getByRole("region", { name: /, Back:/ })).toBeVisible();
+});
+
+test("a wall bay's face draws its rows to scale: 7 ft tall, not half a foot a level", async ({ page }) => {
+  const { bayId } = await seedWallBay("E2E Bay", 120, 200);
+  await page.goto(`/planograms/${bayId}`);
+  await hydrated(page);
+  await page.getByRole("button", { name: "Start planogram" }).click();
+  await expect(page.getByRole("button", { name: "Add product" })).toBeVisible();
+  const box = (await page.locator("[data-block]").first().boundingBox())!;
+  // 8 columns of half a foot are 48 in across and the bay stands 84 in: the face is 1.75 times as tall as wide
+  // (it was 0.75 with three square-celled levels), so each of its 3 rows is 28 in.
+  expect(box.height / box.width).toBeCloseTo(84 / 48, 1);
 });

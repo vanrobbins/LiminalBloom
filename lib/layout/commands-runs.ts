@@ -57,6 +57,7 @@ export function addRackToRun(layout: Layout, rackId: string, side: "left" | "rig
     curve: 0,
     width: rule.width,
     depth: rule.depth,
+    height: rack.height ?? rule.height ?? null,
     tableSetId: null,
     setSide: null,
     runId,
@@ -154,11 +155,13 @@ export function linkRun(layout: Layout, ids: readonly string[], newId: NewId, an
   }
   const runId = newId();
   const index = new Map(order.map((id, i) => [id, i]));
+  // One run, one height: the anchor's.
+  const height = racks.find((f) => f.id === order[0])!.height;
   return {
     ...layout,
     // The new run is named after its first rack, and its racks go by the run.
     frameRuns: [...layout.frameRuns, { id: runId, name: looseName(layout.frameRuns, racks.find((f) => f.id === order[0])!), startIndex: 0, version: 0 }],
-    fixtures: layout.fixtures.map((f) => (index.has(f.id) ? { ...f, name: null, runId, runIndex: index.get(f.id)! } : f)),
+    fixtures: layout.fixtures.map((f) => (index.has(f.id) ? { ...f, height, name: null, runId, runIndex: index.get(f.id)! } : f)),
   };
 }
 

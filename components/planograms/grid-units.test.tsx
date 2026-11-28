@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+
+import { at, atRow, MIN_ROW_REM, placed, rowUnit } from "./grid-units";
+
+describe("the grid's y unit", () => {
+  it("atRow draws on --row, never --cell", () => {
+    expect(atRow(3)).toBe("calc(var(--row) * 3)");
+    expect(at(3)).toBe("calc(var(--cell) * 3)");
+  });
+
+  it("is a cell on a grid with no scale", () => {
+    expect(rowUnit()).toBe("var(--cell)");
+    expect(rowUnit(1)).toBe("var(--cell)");
+  });
+
+  it("is the cell times the scale, never under half the 1.25 rem row minimum (a row is two units)", () => {
+    expect(rowUnit(1.4)).toBe("max(0.625rem, calc(var(--cell) * 1.4))");
+    expect(MIN_ROW_REM).toBe(1.25);
+  });
+
+  it("places a tile's top and height on rows and its left and width on cells", () => {
+    expect(placed({ x: 1, y: 2, width: 3, height: 4 })).toEqual({
+      left: "calc(calc(var(--cell) * 1) + 1px)",
+      top: "calc(calc(var(--row) * 2) + 1px)",
+      width: "calc(calc(var(--cell) * 3) - 2px)",
+      height: "calc(calc(var(--row) * 4) - 2px)",
+    });
+  });
+});
