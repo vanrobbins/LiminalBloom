@@ -65,6 +65,15 @@ describe("a run's one height", () => {
     expect(next.fixtures.map((f) => f.height)).toEqual([90, 90, 90]);
   });
 
+  it("is the leading anchor's, whichever side the rack joins on", () => {
+    const racks = () => [frame("a", 100, { ...inRun(0), height: 90 }), frame("b", 148, { ...inRun(1), height: 90 }), frame("c", 400, { height: 40 })];
+    const right = apply(layoutOf(...racks()), { type: "joinRun", rackId: "c", targetId: "b", side: "right" }, newId);
+    expect(right.fixtures.map((f) => f.height)).toEqual([90, 90, 90]);
+    // On the left, the joining rack leads the run, so its height is the run's.
+    const left = apply(layoutOf(...racks()), { type: "joinRun", rackId: "c", targetId: "a", side: "left" }, newId);
+    expect(left.fixtures.map((f) => f.height)).toEqual([40, 40, 40]);
+  });
+
   it("is the anchor's when loose racks are linked", () => {
     const layout = { ...layoutOf(frame("a", 100, { height: 80 }), frame("b", 148, { height: 50 })), frameRuns: [] };
     const next = apply(layout, { type: "linkRun", ids: ["a", "b"] }, newId);

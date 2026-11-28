@@ -30,8 +30,8 @@ export function joinRun(layout: Layout, rackId: string, targetId: string, side: 
   const dy = Math.round(to.y - from.y);
   const movingIds = new Set(moving.map((f) => f.id));
   const index = new Map([...first, ...second].map((f, i) => [f.id, i]));
-  // Joining takes the height of the chain that stays: the run is one height.
-  const height = staying[0].height;
+  // The run is one height: its anchor's, the rack that leads the merged run.
+  const height = first[0].height;
   const runId = first[0].runId ?? second[0].runId ?? newId();
   const known = layout.frameRuns.some((r) => r.id === runId);
   return {
