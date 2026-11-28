@@ -21,7 +21,7 @@ export async function addFixture(
   { name = "4-way Rack 2", type = "rack", faces = [{ side: "front", columns: 6, rows: 4 }], tableSetId = null, setSide = null }: FixtureOptions = {},
 ): Promise<{ fixtureId: string; faceIds: Partial<Record<FaceSide, string>> }> {
   const fixtureId = randomUUID();
-  await db.insert(fixtures).values({ id: fixtureId, storeId, type, name, x: 200, y: 200, width: 72, depth: 36, tableSetId, setSide });
+  await db.insert(fixtures).values({ id: fixtureId, storeId, type, name, x: 200, y: 200, width: 72, depth: 36, tableSetId, setSide, height: type === "rack" ? 54 : null });
   const faceIds: Partial<Record<FaceSide, string>> = {};
   for (const face of faces) {
     const id = randomUUID();

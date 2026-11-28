@@ -14,11 +14,14 @@ export const fixtures = pgTable(
     // Derived from the geometry on every save (spec ยง5); never trusted from a request.
     zoneId: uuid("zone_id"),
     type: fixtureType("type").notNull(),
-    name: text("name").notNull(),
+    // Null only while the rack is in a run: it then goes by the run's name (0.7.1c spec ง2).
+    name: text("name"),
     x: integer("x").notNull(),
     y: integer("y").notNull(),
     width: integer("width").notNull(),
     depth: integer("depth").notNull(),
+    // Inches; required for racks, frame racks and wall bays, optional elsewhere (spec ง4.1).
+    height: integer("height"),
     rotation: integer("rotation").notNull().default(0),
     // Wall bays only: inches from the line between the ends to the middle, + toward the front.
     curve: integer("curve").notNull().default(0),
@@ -53,6 +56,9 @@ export const fixtures = pgTable(
       foreignColumns: [frameRuns.storeId, frameRuns.id],
     }).onDelete("set null"),
     index("fixtures_store_idx").on(t.storeId),
+    check("fixtures_height_range", sql`${t.height} between 6 and 144`),
+    check("fixtures_height_required", sql`${t.type}::text not in ('rack', 'frame_rack', 'wall_bay') or ${t.height} is not null`),
+    check("fixtures_name_in_run", sql`${t.name} is not null or ${t.runId} is not null`),
     check("fixtures_rotation_range", sql`${t.rotation} between 0 and 359`),
     check("fixtures_curve_range", sql`${t.curve} between -190 and 190`),
     check("fixtures_size_range", sql`${t.width} between 12 and 600 and ${t.depth} between 12 and 600`),
@@ -117,6 +123,8 @@ export const frameRuns = pgTable(
   {
     id: uuid("id").primaryKey(),
     storeId: mapStoreId(),
+    // The run's own name; its racks go by it (spec ง2). Trimmed length matches a fixture's 1 to 60.
+    name: text("name").notNull(),
     /** Closed runs only: the rack the combined grid starts reading from. */
     startIndex: integer("start_index").notNull().default(0),
     version: mapVersion(),
@@ -127,6 +135,7 @@ export const frameRuns = pgTable(
     index("frame_runs_store_idx").on(t.storeId),
     // The target of fixtures' (store_id, run_id) key: a rack joins only its own store's run.
     uniqueIndex("frame_runs_store_id_unique").on(t.storeId, t.id),
+    check("frame_runs_name_length", sql`char_length(btrim(${t.name})) between 1 and 60`),
     check("frame_runs_start_range", sql`${t.startIndex} between 0 and 5`),
   ],
 );

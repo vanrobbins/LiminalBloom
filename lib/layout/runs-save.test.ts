@@ -49,8 +49,8 @@ async function savedRun(store: string, count: number): Promise<Layout> {
 describe("migration 0013", () => {
   it("refuses a rack with a run but no index, a non-frame-rack in a run, and a 7th index", async () => {
     const store = await makeStore("run-checks");
-    const [run] = await db.insert(frameRuns).values({ id: randomUUID(), storeId: store }).returning();
-    const row = (over: object) => ({ id: randomUUID(), storeId: store, type: "frame_rack" as const, name: "R", x: 0, y: 0, width: 48, depth: 24, ...over });
+    const [run] = await db.insert(frameRuns).values({ id: randomUUID(), storeId: store, name: "Run" }).returning();
+    const row = (over: object) => ({ id: randomUUID(), storeId: store, type: "frame_rack" as const, name: "R", height: 60, x: 0, y: 0, width: 48, depth: 24, ...over });
     expect(await dbRefusal(db.insert(fixtures).values(row({ runId: run.id })))).toMatch(/"fixtures_run_has_index"/);
     expect(await dbRefusal(db.insert(fixtures).values(row({ runId: run.id, runIndex: 0, type: "rack" })))).toMatch(/"fixtures_run_type"/);
     expect(await dbRefusal(db.insert(fixtures).values(row({ runId: run.id, runIndex: 6 })))).toMatch(/"fixtures_run_index_range"/);
@@ -62,10 +62,10 @@ describe("migration 0013", () => {
   it("refuses another store's run, and nulls a rack's run when the run goes", async () => {
     const a = await makeStore("run-a");
     const b = await makeStore("run-b");
-    const [run] = await db.insert(frameRuns).values({ id: randomUUID(), storeId: b }).returning();
-    const row = { storeId: a, type: "frame_rack" as const, name: "R", x: 0, y: 0, width: 48, depth: 24, runIndex: 0 };
+    const [run] = await db.insert(frameRuns).values({ id: randomUUID(), storeId: b, name: "Run" }).returning();
+    const row = { storeId: a, type: "frame_rack" as const, name: "R", height: 60, x: 0, y: 0, width: 48, depth: 24, runIndex: 0 };
     expect(await dbRefusal(db.insert(fixtures).values({ id: randomUUID(), ...row, runId: run.id }))).toMatch(/"fixtures_run_fk"/);
-    const [own] = await db.insert(frameRuns).values({ id: randomUUID(), storeId: a }).returning();
+    const [own] = await db.insert(frameRuns).values({ id: randomUUID(), storeId: a, name: "Run" }).returning();
     const id = randomUUID();
     await db.insert(fixtures).values({ id, ...row, runId: own.id });
     await db.delete(frameRuns).where(eq(frameRuns.id, own.id));
@@ -76,7 +76,7 @@ describe("migration 0013", () => {
   it("hides another store's runs (row-level security)", async () => {
     const a = await makeStore("run-rls-a");
     const b = await makeStore("run-rls-b");
-    await db.insert(frameRuns).values({ id: randomUUID(), storeId: b });
+    await db.insert(frameRuns).values({ id: randomUUID(), storeId: b, name: "Run" });
     const [, rows] = await withStore(a, [db.execute(sql`select 1`), db.select().from(frameRuns)] as const);
     expect(rows).toEqual([]);
   });
