@@ -30,6 +30,28 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("ProductForm", () => {
+  it("shows Brand under Name, and a Style number that is optional", () => {
+    render(<ProductForm member={EVERYTHING} categories={[pants]} />);
+    const name = screen.getByLabelText("Name");
+    const brand = screen.getByLabelText("Brand");
+    const style = screen.getByLabelText("Style number");
+    expect(name.compareDocumentPosition(brand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(brand.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(style).not.toBeRequired();
+    expect(style).toHaveAccessibleDescription("Optional");
+  });
+
+  it("saves a product with a brand and no style number", async () => {
+    const user = userEvent.setup();
+    actions.saveProduct.mockResolvedValue({ status: "saved", id: "new-id" });
+    render(<ProductForm member={EVERYTHING} categories={[pants]} />);
+    await user.type(screen.getByLabelText("Name"), "Wide-Leg Trouser");
+    await user.type(screen.getByLabelText("Brand"), "Marlow");
+    await user.type(screen.getByLabelText("Color"), "Cocoa");
+    await user.click(screen.getByRole("button", { name: "Add product" }));
+    expect(actions.saveProduct).toHaveBeenCalledWith(null, null, expect.objectContaining({ name: "Wide-Leg Trouser", brand: "Marlow", styleNumber: "" }));
+  });
+
   it("sends the product with its own space and goes back to Products", async () => {
     const user = userEvent.setup();
     actions.saveProduct.mockResolvedValue({ status: "saved", id: "new-id" });
@@ -66,7 +88,7 @@ describe("ProductForm", () => {
     render(
       <ProductForm member={EVERYTHING}
         categories={[pants]}
-        product={{ id: "p", name: "A", styleNumber: "A-1", color: "Red", sizeRange: "", status: "in_stock", version: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
+        product={{ id: "p", name: "A", styleNumber: "A-1", brand: null, color: "Red", sizeRange: "", status: "in_stock", version: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
         overrides={{ side_hung: { columns: 4, rows: 3 } }}
       />,
     );
@@ -99,7 +121,7 @@ describe("ProductForm", () => {
     render(<ProductForm member={EVERYTHING} categories={[pants]} />);
     await fillRequired(user);
     await user.click(screen.getByRole("button", { name: "Add product" }));
-    expect(screen.getByLabelText("Style number")).toHaveAccessibleDescription("Another product already uses this style number.");
+    expect(screen.getByLabelText("Style number")).toHaveAccessibleDescription(expect.stringContaining("Another product already uses this style number."));
   });
 
   it("says when another device saved first, and reloads", async () => {
@@ -108,7 +130,7 @@ describe("ProductForm", () => {
     render(
       <ProductForm member={EVERYTHING}
         categories={[pants]}
-        product={{ id: "p", name: "A", styleNumber: "A-1", color: "Red", sizeRange: "", status: "in_stock", version: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
+        product={{ id: "p", name: "A", styleNumber: "A-1", brand: null, color: "Red", sizeRange: "", status: "in_stock", version: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
         overrides={{}}
       />,
     );

@@ -34,7 +34,8 @@ export function imageKeyOf(path: string | null): string | null {
 export type ProductRow = {
   id: string;
   name: string;
-  styleNumber: string;
+  styleNumber: string | null;
+  brand: string | null;
   color: string;
   /** The product's own size range, else its category's (Week 6.5 spec §3.4); "" means none. */
   sizeRange: string;
@@ -62,6 +63,7 @@ const productColumns = {
   id: products.id,
   name: products.name,
   styleNumber: products.styleNumber,
+  brand: products.brand,
   color: products.color,
   sizeRange: sql<string>`coalesce(${products.sizeRange}, ${productCategories.sizeRange})`,
   sizeIsOwn: sql<boolean>`${products.sizeRange} is not null`,
@@ -78,8 +80,7 @@ function toRow({ imagePath, ...rest }: Omit<ProductRow, "imageKey"> & { imagePat
   return { ...rest, imageKey: imageKeyOf(imagePath) };
 }
 
-const located = (where: SQL) =>
-  sql`exists (select 1 from ${productLocations} where ${productLocations.productId} = ${products.id} and ${where})`;
+const located = (where: SQL) => sql`exists (select 1 from ${productLocations} where ${productLocations.productId} = ${products.id} and ${where})`;
 
 export function placeCondition(place: Place): SQL {
   if (place === "floor") return located(sql`${productLocations.faceId} is not null`);

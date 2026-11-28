@@ -8,7 +8,7 @@ import type { PaletteItem } from "@/lib/palette/types";
 import { PaletteRow } from "./palette-row";
 
 const product = (over: Partial<Extract<PaletteItem, { kind: "product" }>> = {}): PaletteItem => ({
-  kind: "product", id: "product:p1", label: "Navy Tee", keywords: "", styleNumber: "NT-104", status: "in_stock", place: "Front table", more: 0, href: "/products", ...over,
+  kind: "product", id: "product:p1", label: "Navy Tee", keywords: "", styleNumber: "NT-104", brand: null, color: "Black", status: "in_stock", place: "Front table", more: 0, href: "/products", ...over,
 });
 const draw = (item: PaletteItem, active = false, onPick = vi.fn(), onHover = vi.fn()) => {
   render(<PaletteRow item={item} id="row" active={active} onPick={onPick} onHover={onHover} />);
@@ -16,9 +16,9 @@ const draw = (item: PaletteItem, active = false, onPick = vi.fn(), onHover = vi.
 };
 
 describe("PaletteRow", () => {
-  it("a product shows its style number, where it is and no badge when in stock", () => {
+  it("a product shows its brand, style and colour, where it is and no badge when in stock", () => {
     draw(product());
-    expect(screen.getByRole("option")).toHaveTextContent("Navy TeeNT-104 · Front table");
+    expect(screen.getByRole("option")).toHaveTextContent("Navy TeeNT-104 · Black · Front table");
     expect(screen.queryByText("In stock")).not.toBeInTheDocument();
   });
 

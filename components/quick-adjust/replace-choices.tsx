@@ -10,11 +10,13 @@ import { useId, useRef, useState } from "react";
 
 import type { SuggestionView } from "@/lib/planograms/adjust-reads";
 
+import { productDetails } from "@/lib/products/display";
+
 import type { Choice } from "./use-adjustment";
 
 export type Original = { name: string; statusWord: string | null };
 /** A replacement already chosen that the suggestions don't list (picked by Search): shown among them so the choice stays visible. */
-export type Chosen = { productId: string; name: string; styleNumber: string };
+export type Chosen = { productId: string; name: string; styleNumber: string | null; brand?: string | null; color?: string };
 
 type ReplaceChoicesProps = {
   original: Original;
@@ -37,8 +39,8 @@ export function ReplaceChoices({ original, suggestions, chosen, current, onChoos
   const extra = chosen && !listed.some((s) => s.productId === chosen.productId) ? [chosen] : [];
   const options: Option[] = [
     { key: "keep", choice: { kind: "keep" }, label: `Keep ${original.name}`, detail: original.statusWord },
-    ...extra.map((c): Option => ({ key: c.productId, choice: { kind: "replace", productId: c.productId }, label: c.name, detail: c.styleNumber })),
-    ...listed.map((s): Option => ({ key: s.productId, choice: { kind: "replace", productId: s.productId }, label: s.name, detail: `${s.reason} · ${s.styleNumber}` })),
+    ...extra.map((c): Option => ({ key: c.productId, choice: { kind: "replace", productId: c.productId }, label: c.name, detail: productDetails(c) })),
+    ...listed.map((s): Option => ({ key: s.productId, choice: { kind: "replace", productId: s.productId }, label: s.name, detail: [s.reason, productDetails(s)].filter(Boolean).join(" · ") })),
     { key: "empty", choice: { kind: "empty" }, label: "Leave empty", detail: null, empty: true },
   ];
   const checkedKey = options.find((o) => o.choice.kind === current.kind && (o.choice.kind !== "replace" || (current.kind === "replace" && o.choice.productId === current.productId)))?.key ?? "keep";

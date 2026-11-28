@@ -34,6 +34,8 @@ function productItems(q: string, found: PaletteProducts | null): PaletteItem[] {
     label: p.name,
     keywords: "",
     styleNumber: p.styleNumber,
+    brand: p.brand,
+    color: p.color,
     status: p.status,
     place: p.place,
     more: p.more,

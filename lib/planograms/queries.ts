@@ -68,6 +68,7 @@ function draftQuery(storeId: string, planogramId: string) {
       version: planogramPlacements.version,
       productName: products.name,
       styleNumber: products.styleNumber,
+      brand: products.brand,
       imagePath: products.imagePath,
       categoryName: productCategories.name,
       swatch: products.swatch,

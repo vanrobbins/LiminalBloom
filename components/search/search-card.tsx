@@ -7,6 +7,7 @@
 import { ProductImage } from "@/components/products/product-image";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PRESENTATION_LABEL } from "@/lib/products/footprint";
+import { productDetails } from "@/lib/products/display";
 import type { SearchResult } from "@/lib/products/queries";
 
 type SearchCardProps = {
@@ -35,7 +36,7 @@ export function SearchCard({ result, isOpen, onOpen, hasMenu = false }: SearchCa
           {/* Status under the name, not beside it, so the name keeps the width (UX audit U12). */}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
             <span>
-              {result.styleNumber} · {result.color}
+              {productDetails(result)}
             </span>
             <StatusBadge status={result.status} />
           </span>

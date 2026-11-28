@@ -24,6 +24,8 @@ export async function productFits(storeId: string, ids: readonly string[]): Prom
         id: products.id,
         name: products.name,
         styleNumber: products.styleNumber,
+        brand: products.brand,
+        color: products.color,
         sideHungColumns: productCategories.sideHungColumns,
         sideHungRows: productCategories.sideHungRows,
         faceOutColumns: productCategories.faceOutColumns,
@@ -49,7 +51,7 @@ export async function productFits(storeId: string, ids: readonly string[]): Prom
       const { columns, rows } = effectiveFootprint(p, overrides, presentation);
       return { columns, rows };
     });
-    fits.set(p.id, { id: p.id, name: p.name, styleNumber: p.styleNumber, footprints: { side_hung, face_out, folded } });
+    fits.set(p.id, { id: p.id, name: p.name, styleNumber: p.styleNumber, brand: p.brand, color: p.color, footprints: { side_hung, face_out, folded } });
   }
   return fits;
 }

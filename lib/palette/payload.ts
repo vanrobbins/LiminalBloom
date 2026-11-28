@@ -40,6 +40,8 @@ export function toPaletteProducts(page: SearchPage, { adjust = false }: { adjust
         id: r.id,
         name: r.name,
         styleNumber: r.styleNumber,
+        brand: r.brand,
+        color: r.color,
         status: r.status,
         place: r.locations[0]?.label ?? null,
         more: Math.max(0, r.locations.length - 1),

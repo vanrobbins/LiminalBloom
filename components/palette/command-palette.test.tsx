@@ -28,7 +28,7 @@ const index = {
   planograms: [{ fixtureId: "f1", name: "Denim Wall", zoneName: "Men", state: "Draft" }],
   zones: [{ id: "00000000-0000-4000-8000-000000000001", name: "Women", fixtureCount: 3 }],
 };
-const found = { products: [{ id: "00000000-0000-4000-8000-0000000000aa", name: "Navy Tee", styleNumber: "NT-104", status: "sold_out", place: "Front table", more: 0 }], total: 1 };
+const found = { products: [{ id: "00000000-0000-4000-8000-0000000000aa", name: "Navy Tee", styleNumber: "NT-104", brand: null, color: "Black", status: "sold_out", place: "Front table", more: 0 }], total: 1 };
 
 function Opener() {
   const [, setOpen] = useShellSheet("palette");

@@ -100,8 +100,8 @@ describe("toPick", () => {
     expect(toPick({ ...base, kind: "all-products", href: "/products?q=a" })).toBeNull();
   });
   it("keeps a product by its name and style number", () => {
-    expect(toPick({ ...base, id: "product:9", label: "Navy Tee", kind: "product", styleNumber: "NT-1", status: "in_stock", place: null, more: 0, href: "/products?q=n&open=9" })).toEqual({
-      id: "product:9", kind: "product", label: "Navy Tee", second: "NT-1", href: "/products?q=n&open=9",
+    expect(toPick({ ...base, id: "product:9", label: "Navy Tee", kind: "product", styleNumber: "NT-1", brand: null, color: "Black", status: "in_stock", place: null, more: 0, href: "/products?q=n&open=9" })).toEqual({
+      id: "product:9", kind: "product", label: "Navy Tee", second: "NT-1 · Black", href: "/products?q=n&open=9",
     });
   });
 });

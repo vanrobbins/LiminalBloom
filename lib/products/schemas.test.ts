@@ -28,6 +28,28 @@ describe("product input", () => {
     }
   });
 
+  it("saves a blank or missing style number and brand as null", () => {
+    expect(productInput.parse({ ...valid, styleNumber: "   ", brand: "" })).toMatchObject({ styleNumber: null, brand: null });
+    const { styleNumber: _style, ...bare } = valid;
+    expect(productInput.parse(bare)).toMatchObject({ styleNumber: null, brand: null });
+  });
+
+  it("trims a brand and keeps it when it is set", () => {
+    expect(productInput.parse({ ...valid, brand: "  Levi's " })).toMatchObject({ brand: "Levi's" });
+  });
+
+  it("keeps the style number's limit of 40 and the brand's of 60, naming the field", () => {
+    expect(productInput.parse({ ...valid, styleNumber: "x".repeat(40) }).styleNumber).toHaveLength(40);
+    expect(productInput.parse({ ...valid, brand: "x".repeat(60) }).brand).toHaveLength(60);
+    const result = productInput.safeParse({ ...valid, styleNumber: "x".repeat(41), brand: "y".repeat(61) });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const errors = fieldErrors(result.error);
+      expect(errors.styleNumber).toBe("Keep a style number under 40 characters.");
+      expect(errors.brand).toBe("Keep a brand under 60 characters.");
+    }
+  });
+
   it("takes null for a size range that follows the category", () => {
     expect(productInput.parse({ ...valid, sizeRange: null }).sizeRange).toBeNull();
   });

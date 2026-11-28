@@ -11,6 +11,6 @@ export const indexSchema = z.object({
 });
 
 export const productsSchema = z.object({
-  products: z.array(z.object({ id: z.string(), name: z.string(), styleNumber: z.string(), status: z.enum(PRODUCT_STATUSES), place: z.string().nullable(), more: z.number(), adjustFixtureId: z.string().optional() })),
+  products: z.array(z.object({ id: z.string(), name: z.string(), styleNumber: z.string().nullable(), brand: z.string().nullable(), color: z.string(), status: z.enum(PRODUCT_STATUSES), place: z.string().nullable(), more: z.number(), adjustFixtureId: z.string().optional() })),
   total: z.number(),
 });

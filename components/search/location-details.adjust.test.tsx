@@ -11,7 +11,7 @@ import { LocationDetails } from "./location-details";
 
 const floor = (fixtureId: string) => ({ fixtureId, faceId: "x", grid: { columns: 12, rows: 3 }, cells: { col: 0, row: 0, colSpan: 4, rowSpan: 2 } });
 const base: SearchResult = {
-  id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", color: "Black", sizeRange: "24–34", status: "sold_out",
+  id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", brand: null, color: "Black", sizeRange: "24–34", status: "sold_out",
   version: 1, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid",
   locations: [
     { id: "l1", productId: "p1", presentation: "folded", label: "Front table 1 · Left", detail: "0–2 ft", behind: null, floor: floor("f1") },

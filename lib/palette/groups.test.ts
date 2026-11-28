@@ -12,7 +12,7 @@ const index: PaletteIndex = {
   planograms: [...planograms, { fixtureId: "t1", name: "Front Table", typeHint: "Table", zoneName: "Entry", state: "Version 3" }],
   zones: [1, 2, 3, 4, 5].map((n) => ({ id: `z${n}`, name: `Rack zone ${n}`, fixtureCount: n })),
 };
-const product = (n: number) => ({ id: `p${n}`, name: `Navy Tee ${n}`, styleNumber: `NT-${n}`, status: "in_stock" as const, place: "Front table", more: 0 });
+const product = (n: number) => ({ id: `p${n}`, name: `Navy Tee ${n}`, styleNumber: `NT-${n}`, brand: null, color: "Black", status: "in_stock" as const, place: "Front table", more: 0 });
 const products: PaletteProducts = { products: [1, 2, 3, 4, 5].map(product), total: 12 };
 const keys = (g: ReturnType<typeof paletteGroups>) => g.map((x) => x.key);
 const run = (q: string, o: { index?: PaletteIndex | null; products?: PaletteProducts | null; recent?: RecentPick[]; adjust?: PaletteItem[] } = {}) =>

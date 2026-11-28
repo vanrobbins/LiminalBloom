@@ -16,7 +16,7 @@ import { searchInput } from "@/lib/products/schemas";
 import { SearchScreen } from "./search-screen";
 
 const product = (id: string): SearchResult => ({
-  id, name: `Item ${id}`, styleNumber: `${id}-01`, color: "Black", sizeRange: "", status: "in_stock",
+  id, name: `Item ${id}`, styleNumber: `${id}-01`, brand: null, color: "Black", sizeRange: "", status: "in_stock",
   version: 1, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid", locations: [],
 });
 

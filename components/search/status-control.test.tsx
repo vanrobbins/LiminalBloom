@@ -12,7 +12,7 @@ import type { ProductRow } from "@/lib/products/queries";
 import { EVERYTHING } from "@/lib/access/test-guard";
 import { StatusControl } from "./status-control";
 
-const product: ProductRow = { id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", color: "Black", sizeRange: "", status: "in_stock", version: 3, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" };
+const product: ProductRow = { id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", brand: null, color: "Black", sizeRange: "", status: "in_stock", version: 3, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" };
 
 beforeEach(() => vi.clearAllMocks());
 

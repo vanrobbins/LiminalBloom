@@ -61,6 +61,14 @@ describe("searchProducts", () => {
     expect((await searchProducts(a, input({ q: "pt-1" })))[0]?.name).toBe("Pocket Tee");
   });
 
+  it("finds a product by its brand, and by its name when it has no style number", async () => {
+    const c = await makeStore("query-brand");
+    const seeded = await seedStoreFixtures(c, "Wide-Leg Trouser");
+    await db.update(products).set({ brand: "Marlow", styleNumber: null }).where(eq(products.id, seeded.productId));
+    expect((await searchProducts(c, input({ q: "marlow" })))[0]?.name).toBe("Wide-Leg Trouser");
+    expect((await searchProducts(c, input({ q: "wide-leg trouser" })))[0]?.name).toBe("Wide-Leg Trouser");
+  });
+
   it("never sees another store's products", async () => {
     const rows = await searchProducts(a, input({ q: "high rise pant" }));
     expect(rows.map((r) => r.id)).not.toContain(fb.productId);

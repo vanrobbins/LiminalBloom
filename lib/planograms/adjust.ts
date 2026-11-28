@@ -13,7 +13,7 @@ export type AdjustChange =
   | {
       kind: "replace";
       target: AdjustTarget;
-      replacement: { productId: string; productName: string; styleNumber: string; colSpan: number; rowSpan: number };
+      replacement: { productId: string; productName: string; styleNumber: string | null; brand?: string | null; color?: string; colSpan: number; rowSpan: number };
       pieceCount: number;
     };
 
@@ -58,8 +58,8 @@ export function applyAdjustment(snapshot: readonly SnapshotEntry[], changes: rea
     if (!change) return [e];
     applied++;
     if (change.kind === "empty") return [];
-    const { productId, productName, styleNumber, colSpan, rowSpan } = change.replacement;
-    return [{ ...e, productId, productName, styleNumber, colSpan, rowSpan, pieceCount: change.pieceCount }];
+    const { productId, productName, styleNumber, brand, colSpan, rowSpan } = change.replacement;
+    return [{ ...e, productId, productName, styleNumber, brand, colSpan, rowSpan, pieceCount: change.pieceCount }];
   });
   return { entries, skipped: changes.length - applied };
 }

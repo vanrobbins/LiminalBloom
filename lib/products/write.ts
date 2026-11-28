@@ -62,6 +62,7 @@ const productWhere = (storeId: string, id: string, version: number) =>
 const productRow = (input: ProductInput) => ({
   name: input.name,
   styleNumber: input.styleNumber,
+  brand: input.brand,
   categoryId: input.categoryId,
   color: input.color,
   // Null inherits the category's (Week 6.5 spec §3.4).

@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { PRESENTATION_LABEL } from "@/lib/products/footprint";
 import { spotOf } from "@/lib/planograms/set-grid";
 import type { PlanogramFace } from "@/lib/planograms/types";
+import { productDetails } from "@/lib/products/display";
 import { feetLine, placeWords } from "@/lib/products/location-words";
 
 import type { GridItem } from "./grid-items";
@@ -55,8 +56,8 @@ export function ProductSheet({ open, item, face, onClose, children }: ProductShe
           <div className="flex gap-4 md:max-lg:flex-col">
             <ProductImage productId={item.productId} name={item.productName} categoryName={item.categoryName} imageKey={item.imageKey} swatch={item.swatch} texture={item.texture} colorWord={item.colorWord} size="lg" />
             <dl className="grid min-w-0 content-start grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
-              <dt className="text-ink-muted">Style</dt>
-              <dd className="font-mono text-ink wrap-anywhere">{item.styleNumber}</dd>
+              <dt className="text-ink-muted">Details</dt>
+              <dd className="text-ink wrap-anywhere">{productDetails({ brand: item.brand, styleNumber: item.styleNumber, color: item.colorWord })}</dd>
               {item && face ? (
                 <>
                   <dt className="text-ink-muted">Where</dt>
@@ -72,7 +73,7 @@ export function ProductSheet({ open, item, face, onClose, children }: ProductShe
             </dl>
           </div>
           <Button asChild icon variant="secondary" className="self-start">
-            <Link href={`/products?q=${encodeURIComponent(item.styleNumber)}`} aria-label="Find in Products">
+            <Link href={`/products?q=${encodeURIComponent(item.styleNumber ?? item.productName)}`} aria-label="Find in Products">
               <Search aria-hidden="true" strokeWidth={1.75} className="size-5" />
             </Link>
           </Button>

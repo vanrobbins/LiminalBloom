@@ -12,7 +12,7 @@ import { ShellProvider, useShellSheet, type ShellValue } from "@/components/shel
 import { CommandPalette } from "./command-palette";
 
 const index = { planograms: [{ fixtureId: "f1", name: "Denim Wall", zoneName: "Men", state: "Version 2", published: true }], zones: [] };
-const found = { products: [{ id: "p1", name: "Navy Tee", styleNumber: "NT-104", status: "sold_out", place: "Denim Wall", more: 0, adjustFixtureId: "f1" }], total: 1 };
+const found = { products: [{ id: "p1", name: "Navy Tee", styleNumber: "NT-104", brand: null, color: "Black", status: "sold_out", place: "Denim Wall", more: 0, adjustFixtureId: "f1" }], total: 1 };
 
 function Opener() {
   const [, setOpen] = useShellSheet("palette");

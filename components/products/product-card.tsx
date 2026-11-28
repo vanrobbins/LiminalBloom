@@ -10,6 +10,7 @@
 import Link from "next/link";
 
 import { StatusBadge } from "@/components/ui/status-badge";
+import { productDetails } from "@/lib/products/display";
 import type { ProductRow } from "@/lib/products/queries";
 
 import { ProductImage } from "./product-image";
@@ -29,7 +30,7 @@ export function ProductCard({ product }: { product: ProductRow }) {
           {product.name}
         </span>
         <span className="text-sm text-ink-muted">
-          {product.categoryName} · {product.color}
+          {productDetails(product)}
         </span>
         <span className="mt-auto pt-1">
           <StatusBadge status={product.status} />

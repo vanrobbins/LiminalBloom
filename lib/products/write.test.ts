@@ -21,6 +21,7 @@ afterAll(dropStores);
 const defaults = { sideHungColumns: 1, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 2, sizeRange: "" };
 const productInput = (categoryId: string, over: Partial<ProductInput> = {}): ProductInput => ({
   name: "Wide-Leg Trouser",
+  brand: null,
   styleNumber: `WLT-${randomUUID().slice(0, 6)}`,
   categoryId,
   color: "Olive",

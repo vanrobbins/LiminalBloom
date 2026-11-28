@@ -20,12 +20,24 @@ export const SWATCH_MESSAGE = "Use a colour like #1f3a5c.";
 const sizeRange = z.string().trim().max(40, "Keep the size range under 40 characters.");
 const text = (label: string, max: number) =>
   z.string().trim().min(1, `Enter ${label}.`).max(max, `Keep ${label} under ${max} characters.`);
+/** Optional text: blank (or missing) saves as null, so no row holds an empty string. */
+const optionalText = (label: string, max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep ${label} under ${max} characters.`)
+    .nullable()
+    .default(null)
+    .transform((value) => (value ? value : null));
 
 export const footprintInput = z.object({ columns, rows });
 
 export const productInput = z.object({
   name: text("a name", 120),
-  styleNumber: text("a style number", 40),
+  /** Optional since 0.7.1c: null when blank. */
+  styleNumber: optionalText("a style number", 40),
+  /** Optional; shown as "Brand · Style · Colour" where it is set. */
+  brand: optionalText("a brand", 60),
   categoryId: z.uuid("Choose a category."),
   color: text("a color", 40),
   /** Null inherits the category's. */

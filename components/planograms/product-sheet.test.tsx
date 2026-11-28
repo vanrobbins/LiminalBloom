@@ -28,6 +28,13 @@ describe("ProductSheet", () => {
     expect(screen.getByRole("link", { name: "Find in Products" })).toHaveAttribute("href", "/products?q=HR-1");
   });
 
+  it("shows the brand, style and colour, and searches Products by the name when there is no style", () => {
+    const branded: GridItem = { ...pant, brand: "Marlow", colorWord: "Cocoa", styleNumber: null };
+    render(<ProductSheet open item={branded} face={top} onClose={vi.fn()} />);
+    expect(screen.getByText("Marlow · Cocoa")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Find in Products" })).toHaveAttribute("href", "/products?q=High-Rise%20Pant");
+  });
+
   it("lets a long style number wrap inside the narrow side panel (820 px, 0.7.0.9 e2e: the page scrolled sideways by 8 px)", () => {
     render(<ProductSheet open item={pant} face={top} onClose={vi.fn()} />);
     const list = screen.getByText("HR-1").closest("dl");

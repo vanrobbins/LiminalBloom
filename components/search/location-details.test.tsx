@@ -10,7 +10,7 @@ import { EVERYTHING } from "@/lib/access/test-guard";
 import { LocationDetails } from "./location-details";
 
 const result: SearchResult = {
-  id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", color: "Black", sizeRange: "24–34", status: "in_stock",
+  id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", brand: null, color: "Black", sizeRange: "24–34", status: "in_stock",
   version: 1, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid",
   locations: [
     { id: "l1", productId: "p1", presentation: "folded", label: "Front table 1 · Left · Middle", detail: "0–2 ft from left · 0–2 ft from back", behind: null, floor: { fixtureId: "f1", faceId: "x", grid: { columns: 12, rows: 3 }, cells: { col: 0, row: 0, colSpan: 4, rowSpan: 2 } } },

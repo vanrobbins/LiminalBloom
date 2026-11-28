@@ -11,10 +11,16 @@ const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
 describe("buildDemo", () => {
   const plan = buildDemo("store_demo", newId);
 
-  it("has the whole catalog with unique style numbers", () => {
+  it("has the whole catalog with unique style numbers, two of them blank", () => {
     expect(plan.products).toHaveLength(50);
-    expect(new Set(plan.products.map((p) => p.styleNumber.toLowerCase())).size).toBe(50);
+    const styles = plan.products.flatMap((p) => (p.styleNumber ? [p.styleNumber.toLowerCase()] : []));
+    expect(new Set(styles).size).toBe(48);
+    expect(plan.products.filter((p) => p.styleNumber === null)).toHaveLength(2);
     expect(plan.categories).toHaveLength(7);
+  });
+
+  it("gives about half the products a brand", () => {
+    expect(plan.products.filter((p) => p.brand !== null)).toHaveLength(25);
   });
 
   it("places about 70% on the floor, some in bins, and leaves the planned few unplaced", () => {

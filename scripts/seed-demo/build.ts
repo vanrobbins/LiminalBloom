@@ -60,7 +60,7 @@ export function buildDemo(storeId: string, newId: () => string = randomUUID): De
   const categoryOf = new Map(categories.map((c) => [c.name, c]));
   // No images: the app draws every product from its swatch and texture (Week 6.5 spec §4.6).
   const productRows = DEMO_PRODUCTS.map((p) => ({
-    id: newId(), storeId, name: p.name, styleNumber: p.styleNumber, categoryId: categoryOf.get(p.category)!.id,
+    id: newId(), storeId, name: p.name, styleNumber: p.styleNumber, brand: p.brand, categoryId: categoryOf.get(p.category)!.id,
     color: p.color, sizeRange: p.sizeRange, status: p.status, imagePath: null,
     swatch: p.hex.toLowerCase(), texture: textureFor(p.category, p.name),
   }));

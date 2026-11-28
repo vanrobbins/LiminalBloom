@@ -50,6 +50,8 @@ export function adjustmentQueries(storeId: string, planogramId?: string) {
         replacementRowSpan: changes.replacementRowSpan,
         replacementName: products.name,
         replacementStyle: products.styleNumber,
+        replacementBrand: products.brand,
+        replacementColor: products.color,
       })
       .from(changes)
       .innerJoin(adjustments, and(eq(adjustments.storeId, changes.storeId), eq(adjustments.id, changes.adjustmentId)))
@@ -66,7 +68,7 @@ function toChange(r: ChangeQueryRow): ChangeRow {
   const target = { faceId: r.faceId, productId: r.targetProductId, presentation: r.presentation, col: r.col, row: r.row, colSpan: r.colSpan, rowSpan: r.rowSpan, depth: r.depth };
   const base = { id: r.id, version: r.version };
   if (r.kind === "replace" && r.replacementProductId && r.replacementColSpan && r.replacementRowSpan) {
-    const replacement = { productId: r.replacementProductId, productName: r.replacementName ?? "", styleNumber: r.replacementStyle ?? "", colSpan: r.replacementColSpan, rowSpan: r.replacementRowSpan };
+    const replacement = { productId: r.replacementProductId, productName: r.replacementName ?? "", styleNumber: r.replacementStyle, brand: r.replacementBrand, color: r.replacementColor ?? undefined, colSpan: r.replacementColSpan, rowSpan: r.replacementRowSpan };
     return { ...base, kind: "replace", target, replacement, pieceCount: r.pieceCount } satisfies AdjustChange & typeof base;
   }
   return { ...base, kind: "empty", target };
