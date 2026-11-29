@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { SWITCHES } from "@/lib/access/switches";
-import { requireCompanyForAction } from "@/lib/companies/guard";
+import { requireCompanyForAction, type CompanyPerson } from "@/lib/companies/guard";
 import { addWideRole, type AddWideRoleOutcome } from "@/lib/companies/wide-roles-add";
 import { deleteWideRole, readWideDeleteCounts, type DeleteWideOutcome, type WideDeleteCounts } from "@/lib/companies/wide-roles-delete";
 import { renameWideRole, setWideTwoFactor, type RenameWideOutcome, type TwoFactorWideOutcome } from "@/lib/companies/wide-roles-edit";
@@ -27,11 +27,8 @@ const INVALID = { status: "invalid" } as const;
 const FORBIDDEN = { status: "forbidden" } as const;
 const WRITTEN = new Set(["added", "renamed", "set", "saved", "moved", "deleted"]);
 
-/** The person's company and the actor the writes take, or null without company.roles. */
-async function holder(): Promise<{ companyId: string; actor: WideRoleActor } | null> {
-  const check = await requireCompanyForAction("company.roles");
-  if (check.status === "forbidden") return null;
-  const { user, company } = check.person;
+/** The person's company and the actor the writes take, from a guard that passed. */
+function holder({ user, company }: CompanyPerson): { companyId: string; actor: WideRoleActor } {
   return { companyId: company.id, actor: { userId: user.id, name: user.name, role: company.role } };
 }
 
@@ -41,8 +38,9 @@ function written<T extends { status: string }>(outcome: T): T {
 }
 
 export async function addWideRoleAction(name: unknown, belowId: unknown, chosen: unknown): Promise<AddWideRoleOutcome | typeof FORBIDDEN | typeof INVALID> {
-  const who = await holder();
-  if (!who) return FORBIDDEN;
+  const check = await requireCompanyForAction("company.roles");
+  if (check.status === "forbidden") return FORBIDDEN;
+  const who = holder(check.person);
   const parsed = z.tuple([z.string().max(500), id, switches]).safeParse([name, belowId, chosen]);
   const below = parsed.success ? parseRefId(parsed.data[1]) : null;
   if (!parsed.success || !below) return INVALID;
@@ -50,32 +48,36 @@ export async function addWideRoleAction(name: unknown, belowId: unknown, chosen:
 }
 
 export async function renameWideRoleAction(roleId: unknown, expectedVersion: unknown, name: unknown): Promise<RenameWideOutcome | typeof FORBIDDEN | typeof INVALID> {
-  const who = await holder();
-  if (!who) return FORBIDDEN;
+  const check = await requireCompanyForAction("company.roles");
+  if (check.status === "forbidden") return FORBIDDEN;
+  const who = holder(check.person);
   const parsed = z.tuple([id, version, z.string().max(500)]).safeParse([roleId, expectedVersion, name]);
   if (!parsed.success) return INVALID;
   return written(await renameWideRole(who.companyId, who.actor, ...parsed.data));
 }
 
 export async function setWideTwoFactorAction(roleId: unknown, expectedVersion: unknown, on: unknown): Promise<TwoFactorWideOutcome | typeof FORBIDDEN | typeof INVALID> {
-  const who = await holder();
-  if (!who) return FORBIDDEN;
+  const check = await requireCompanyForAction("company.roles");
+  if (check.status === "forbidden") return FORBIDDEN;
+  const who = holder(check.person);
   const parsed = z.tuple([id, version, z.boolean()]).safeParse([roleId, expectedVersion, on]);
   if (!parsed.success) return INVALID;
   return written(await setWideTwoFactor(who.companyId, who.actor, ...parsed.data));
 }
 
 export async function saveWideSwitchesAction(edits: unknown): Promise<SaveWideOutcome | typeof FORBIDDEN | typeof INVALID> {
-  const who = await holder();
-  if (!who) return FORBIDDEN;
+  const check = await requireCompanyForAction("company.roles");
+  if (check.status === "forbidden") return FORBIDDEN;
+  const who = holder(check.person);
   const parsed = z.array(z.object({ roleId: id, version, switches })).min(1).max(100).safeParse(edits);
   if (!parsed.success) return INVALID;
   return written(await saveWideSwitches(who.companyId, who.actor, parsed.data));
 }
 
 export async function moveWideRoleAction(roleId: unknown, direction: unknown, neighbourId: unknown): Promise<MoveWideOutcome | typeof FORBIDDEN | typeof INVALID> {
-  const who = await holder();
-  if (!who) return FORBIDDEN;
+  const check = await requireCompanyForAction("company.roles");
+  if (check.status === "forbidden") return FORBIDDEN;
+  const who = holder(check.person);
   const parsed = z.tuple([id, z.enum(["up", "down"]), id]).safeParse([roleId, direction, neighbourId]);
   const neighbour = parsed.success ? parseRefId(parsed.data[2]) : null;
   if (!parsed.success || !neighbour) return INVALID;
@@ -84,16 +86,18 @@ export async function moveWideRoleAction(roleId: unknown, direction: unknown, ne
 
 /** Who holds each copy, read when the delete dialog opens. */
 export async function wideDeleteCountsAction(roleId: unknown): Promise<WideDeleteCounts | typeof FORBIDDEN | typeof INVALID> {
-  const who = await holder();
-  if (!who) return FORBIDDEN;
+  const check = await requireCompanyForAction("company.roles");
+  if (check.status === "forbidden") return FORBIDDEN;
+  const who = holder(check.person);
   const parsed = id.safeParse(roleId);
   return parsed.success ? readWideDeleteCounts(who.companyId, parsed.data) : INVALID;
 }
 
 /** `moveToId` is a ladder id, or null when nobody holds the role; `seenCount` is the dialog's `total`. */
 export async function deleteWideRoleAction(roleId: unknown, moveToId: unknown, seenCount: unknown): Promise<DeleteWideOutcome | typeof FORBIDDEN | typeof INVALID> {
-  const who = await holder();
-  if (!who) return FORBIDDEN;
+  const check = await requireCompanyForAction("company.roles");
+  if (check.status === "forbidden") return FORBIDDEN;
+  const who = holder(check.person);
   const parsed = z.tuple([id, id.nullable(), z.number().int().min(0).max(100_000)]).safeParse([roleId, moveToId, seenCount]);
   const moveTo = parsed.success && parsed.data[1] !== null ? parseRefId(parsed.data[1]) : null;
   if (!parsed.success || (parsed.data[1] !== null && !moveTo)) return INVALID;
