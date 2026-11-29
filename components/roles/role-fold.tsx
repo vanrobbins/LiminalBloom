@@ -62,7 +62,8 @@ export function RoleFold({ view, row, staged, refusal, open, onOpen, onToggle, o
               enabled={enabled}
               locked={row.locked.includes(s)}
               changed={staged[row.id] !== undefined && staged[row.id].includes(s) !== row.switches.includes(s)}
-              note={lockReason(row) ?? (enabled ? cellNote(view.roles, staged, row, s) : null)}
+              // A copy says who sets it once, in the line above; the cells repeat nothing.
+              note={row.company ? null : (lockReason(row) ?? (enabled ? cellNote(view.roles, staged, row, s) : null))}
               onToggle={() => onToggle(row, s)}
             />
           );

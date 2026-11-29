@@ -50,6 +50,8 @@ describe("a company-wide copy in the store editor", () => {
     await user.click(within(fold()).getByRole("button", { name: /Educator/ }));
     expect(within(fold()).getByRole("link", { name: "Set by Acme" })).toHaveAttribute("href", "/company/roles");
     expect(within(fold()).getByRole("checkbox", { name: "Run sales for Educator" })).toBeDisabled();
+    // The "Set by" line says it once; the cells do not repeat "Acme sets this role."
+    expect(within(fold()).queryAllByText(/Acme sets this role/)).toHaveLength(0);
     expect(within(fold()).queryByRole("button", { name: "Rename Educator" })).toBeNull();
   });
 
