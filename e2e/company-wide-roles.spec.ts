@@ -5,13 +5,12 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { addRegionAndStore, clearCompanies, grantCompanyRole, joinStore, newEmail, newGuest, signUpOwnerWithStore, signUpPlain } from "./company-store";
-import { giveRoleCopy, roleHeld } from "./company-wide-store";
+import { roleHeld } from "./company-wide-store";
 import { expect, hydrated, switchStore, test } from "./fixtures";
 import { actionsOf, box, narrow, openRoles, reveal, reviewAndSave } from "./roles-page";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial" });
-test.setTimeout(90_000);
 
 const suffix = Math.random().toString(36).slice(2, 8);
 const NORTH = `Wide North ${suffix}`;
@@ -94,9 +93,18 @@ test("a permission changed on the company screen reaches both stores", async () 
 });
 
 test("deleting Educator moves the person who holds it, counted per store", async () => {
-  await giveRoleCopy(emails.staff, SOUTH, "Educator");
-  expect(await roleHeld(emails.staff, SOUTH)).toBe("Educator");
   const { page } = people.owner;
+  // The copy is offered on the Store panel and accepted there, like any role.
+  await switchStore(page, SOUTH);
+  await page.goto("/store");
+  await hydrated(page);
+  await page.getByRole("button", { name: "Change role for Edu Cator" }).click();
+  const change = page.getByRole("dialog", { name: "Change Edu Cator's role" });
+  await expect(change.getByRole("combobox", { name: "Role" }).locator("option")).toContainText(["Educator"]);
+  await change.getByRole("combobox", { name: "Role" }).selectOption({ label: "Educator" });
+  await change.getByRole("button", { name: "Save role" }).click();
+  await expect(change).toBeHidden();
+  expect(await roleHeld(emails.staff, SOUTH)).toBe("Educator");
   await openWide(page);
   await reveal(page, "Educator");
   const open = narrow(page) ? page.getByRole("button", { name: "Delete Educator" }) : null;
