@@ -60,9 +60,9 @@ export function activityText(event: string, actor: string, detail: Detail, canSe
       return `${actor} restored the store`;
     case "invitation_accepted":
       return `${actor} joined as ${role}`;
-    // The invitee said no (0.7.2a): the actor is the invitee, so the line names them and the role they were offered.
+    // The invitee said no (0.7.2a): the actor is stored as a neutral "Invitee" (the inviter typed only an email and must not learn an account name), so the line names the role only.
     case "invitation_declined":
-      return `${actor} declined the invitation (${role})`;
+      return `Invitation for ${role} declined.`;
     default:
       return isWideRoleEvent(event) ? wideStoreEventText(event, actor, detail) : `${actor} made a change`;
   }

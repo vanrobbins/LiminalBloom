@@ -3,7 +3,8 @@
 // other. The conditions sit in the statement itself, so a decline racing an accept (or a cancel) cannot both win: the
 // invitation must still be pending and unexpired, addressed to this email, and its inviter must still be able to grant
 // the role (a lapsed invitation is dead, nothing to say no to). A store invitation becomes Better Auth's own
-// 'rejected', a company one 'declined'. Company id is tried first, as accept does. Runs as the table owner.
+// 'rejected', a company one 'declined'. Company id is tried first, as accept does. Runs as the table owner. The event keeps actor_id but its actor_name is the neutral "Invitee" and its detail has no
+// person name: the inviter typed an address they may only have guessed, and the log must not tell them whose it is.
 
 import "server-only";
 
@@ -38,8 +39,8 @@ async function declineCompany(person: Person, invitationId: string, now: Date): 
       from taken t join companies c on c.id = t.company_id),
     logged as (
       insert into company_events (company_id, actor_id, actor_name, event, detail)
-      select company_id, ${person.id}::text, ${person.name}::text, 'company_invitation_declined',
-        jsonb_build_object('person', ${person.name}::text, 'email', email, 'role', role_name)
+      select company_id, ${person.id}::text, 'Invitee', 'company_invitation_declined',
+        jsonb_build_object('email', email, 'role', role_name)
       from named returning id)
     select company_name from named`);
   if (rows[0]) return { status: "declined", placeName: rows[0].company_name };
@@ -66,8 +67,8 @@ export async function declineInvitation(person: Person, invitationId: string, no
       join organization o on o.id = t.organization_id),
     logged as (
       insert into access_events (store_id, actor_id, actor_name, event, detail)
-      select organization_id, ${person.id}::text, ${person.name}::text, 'invitation_declined',
-        jsonb_build_object('person', ${person.name}::text, 'email', ${email}::text, 'role', role_name)
+      select organization_id, ${person.id}::text, 'Invitee', 'invitation_declined',
+        jsonb_build_object('email', ${email}::text, 'role', role_name)
       from named returning id)
     select store_name from named`);
   if (rows[0]) return { status: "declined", placeName: rows[0].store_name };

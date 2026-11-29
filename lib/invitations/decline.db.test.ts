@@ -55,8 +55,10 @@ describe("declineInvitation (store)", { timeout: 30_000 }, () => {
     expect(await statusOf(id)).toBe("rejected");
     const events = await declinedEvents(s.store);
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ actorId: nia.id, actorName: "Nia Newcomer" });
-    expect(events[0].detail).toMatchObject({ person: "Nia Newcomer", email: nia.email, role: "Visual Merchandising Worker" });
+    expect(events[0]).toMatchObject({ actorId: nia.id, actorName: "Invitee" });
+    expect(events[0].detail).toMatchObject({ email: nia.email, role: "Visual Merchandising Worker" });
+    // The inviter typed the address, so the log must not teach them the account name behind it.
+    expect(JSON.stringify(events[0])).not.toContain("Nia Newcomer");
     expect(JSON.stringify(events[0].detail)).not.toContain(id);
     expect(await declineInvitation(nia, id)).toEqual({ status: "declined" });
   });
@@ -135,7 +137,8 @@ describe("declineInvitation (company)", { timeout: 30_000 }, () => {
     expect(await statusOfCompany(id)).toBe("declined");
     const events = await eventsFor(s.company.id);
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ actorId: person.id });
+    expect(events[0]).toMatchObject({ actorId: person.id, actorName: "Invitee" });
+    expect(JSON.stringify(events[0])).not.toContain(person.name);
     expect(events[0].detail).toMatchObject({ email: person.email, role: "Corporate Admin" });
     expect(await declineInvitation(person, id)).toEqual({ status: "declined" });
     expect(await acceptCompanyInvitation(person, id)).toEqual({ status: "declined" });

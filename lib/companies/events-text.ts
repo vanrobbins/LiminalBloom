@@ -27,7 +27,7 @@ export function companyEventText({ event, actorName, detail }: EventRow): string
     case "company_invitation_cancelled":
       return `${actorName} cancelled the invitation to ${str(detail.email, "someone")}`;
     case "company_invitation_declined":
-      return `${actorName} declined the invitation (${str(detail.role, "a company role")})`;
+      return `Invitation for ${str(detail.role, "a company role")} declined.`;
     case "company_role_given":
       return `${actorName} joined as ${str(detail.role, "a company role")}${detail.region ? ` for ${str(detail.region, "a region")}` : ""}`;
     case "company_region_changed":
