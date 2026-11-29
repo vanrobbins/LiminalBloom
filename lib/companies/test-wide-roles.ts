@@ -47,7 +47,7 @@ export const storeRoles = (storeId: string) => db.select().from(roleDefinitions)
 export const ladderNames = async (storeId: string) => (await storeRoles(storeId)).map((r) => r.name);
 export const definitionsOf = (companyId: string) => db.select().from(companyWideRoles).where(eq(companyWideRoles.companyId, companyId)).orderBy(asc(companyWideRoles.rank));
 export const storeEvents = (storeIds: string[]) => db.select().from(accessEvents).where(inArray(accessEvents.storeId, storeIds));
-/** The company's event names as a sorted list: the table has no order guarantee, so callers compare a set. */
+/** The company's event names as a sorted list: the table has no order guarantee, so callers compare a sorted list (repeats kept). */
 export const companyLog = async (companyId: string) => (await db.select().from(companyEvents).where(eq(companyEvents.companyId, companyId))).map((e) => e.event).sort();
 
 /** Every copy in the company's stores has its definition's name, permissions and two-factor rule, and each store has exactly one copy per definition. */
