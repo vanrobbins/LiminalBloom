@@ -39,7 +39,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   const data: HomeData = {};
   const groups = layout && summaries ? planogramList(layout, summaries) : null;
   // Setup's facts come only from reads that ran; a fact that wasn't read belongs to a row the viewer's switches already hide.
-  const invitationRows: InvitationRow[] | null = invitations && invitations.map((i) => ({ id: i.id, email: i.email, roleName: i.roleName, state: i.expired ? "expired" : i.lapsed ? "lapsed" : "pending", expiresAt: new Date(i.expiresAt) }));
+  const invitationRows: InvitationRow[] | null = invitations && invitations.map((i) => ({ id: i.id, email: i.email, roleName: i.roleName, state: i.declined ? "declined" : i.expired ? "expired" : i.lapsed ? "lapsed" : "pending", expiresAt: new Date(i.expiresAt) }));
 
   if (cardAllowed(member, "setup")) {
     data.setup = setupSteps(

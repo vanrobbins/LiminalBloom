@@ -10,7 +10,8 @@ import { invitation, user } from "@/db/auth-schema";
 import type { Member } from "@/lib/current-member";
 import { dropStores } from "@/lib/products/test-stores";
 
-import { peopleViewFor } from "./people";
+import { invitationRowsFor, peopleViewFor } from "./people";
+import type { InvitationRow } from "./people-view";
 import { BUILTIN_ROLES, type BuiltinRoleKey } from "./roles";
 import { dropPeople, makeInvitation, makePerson, makeStoreWithRoles, type StoreRoles } from "./test-roles";
 
@@ -120,6 +121,35 @@ describe("peopleViewFor", () => {
     expect(view.invitations.find((i) => i.roleName === "Sales Associate")).toMatchObject({ canAct: true, id: mine });
     expect(sent).not.toContain(above);
     expect(view.invitations.find((i) => i.roleName === "Assistant Manager")).toMatchObject({ canAct: false, id: null });
+  });
+
+  it("lists an unexpired declined invitation as declined, and drops one that has aged out", async () => {
+    const s = await makeStoreWithRoles("pv-inv-declined");
+    const vmm = await viewerIn(s.store, s.roles, "vm_manager");
+    const declined = await makeInvitation(s.store, vmm.user.id, s.roles.sales_associate);
+    const agedOut = await makeInvitation(s.store, vmm.user.id, s.roles.sales_associate);
+    await db.update(invitation).set({ status: "rejected" }).where(eq(invitation.id, declined));
+    await db.update(invitation).set({ status: "rejected", expiresAt: new Date(Date.now() - 1000) }).where(eq(invitation.id, agedOut));
+    const view = await peopleViewFor(vmm);
+    expect(view.invitations.map((i) => i.id)).toEqual([declined]);
+    expect(view.invitations[0]).toMatchObject({ id: declined, declined: true, expired: false, canAct: true });
+  });
+
+  it("gives the same row for an address with an account as for one without: nothing reveals who has an account", async () => {
+    const s = await makeStoreWithRoles("pv-inv-acct");
+    const elsewhere = await makeStoreWithRoles("pv-inv-acct-elsewhere");
+    const vmm = await viewerIn(s.store, s.roles, "vm_manager");
+    const account = await makePerson(elsewhere.store, null); // has an account, is not in this store
+    const withAccount = await makeInvitation(s.store, vmm.user.id, s.roles.sales_associate);
+    await db.update(invitation).set({ email: `${account.userId}@example.com`, inviteeId: account.userId }).where(eq(invitation.id, withAccount));
+    const withoutAccount = await makeInvitation(s.store, vmm.user.id, s.roles.sales_associate);
+    await db.update(invitation).set({ email: "nobody-here@example.com" }).where(eq(invitation.id, withoutAccount));
+    const rows = await invitationRowsFor(vmm);
+    const withRow = rows.find((r) => r.id === withAccount)!;
+    const withoutRow = rows.find((r) => r.id === withoutAccount)!;
+    const apart = ({ id, email, expiresAt, ...rest }: InvitationRow) => rest;
+    expect(Object.keys(withRow).sort()).toEqual(Object.keys(withoutRow).sort());
+    expect(apart(withRow)).toEqual(apart(withoutRow));
   });
 
   it("is only this store, and says so when the viewer is the sole Store Manager or has no role", async () => {

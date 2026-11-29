@@ -104,10 +104,10 @@ export function InvitationsCard({ invitations }: { invitations: InvitationRow[] 
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium text-ink wrap-break-word">{i.email}</span>
                 <span className="text-sm text-ink-muted">
-                  {i.linkWorks ? `${i.roleName} role` : i.roleName} · {i.lapsed && !i.expired ? "Lapsed" : <>{i.expired ? "Expired" : "Expires"} <LocalTime at={i.expiresAt} /></>}
+                  {i.linkWorks ? `${i.roleName} role` : i.roleName} · {i.declined ? "Declined" : i.lapsed && !i.expired ? "Lapsed" : <>{i.expired ? "Expired" : "Expires"} <LocalTime at={i.expiresAt} /></>}
                 </span>
               </span>
-              {id !== null && i.linkWorks && !i.expired && !i.lapsed ? (
+              {id !== null && i.linkWorks && !i.expired && !i.lapsed && !i.declined ? (
                 <Button variant="secondary" icon onClick={() => copy(id)} aria-label={`Copy link for ${i.email}`}>
                   <CopyCheckIcon copied={copied === id} />
                 </Button>

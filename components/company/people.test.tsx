@@ -25,7 +25,7 @@ const REGIONS = [
   { id: "r1", name: "North" },
   { id: "r2", name: "South" },
 ];
-const INVITATION: CompanyInvitationRow = { id: "inv1", email: "new@example.com", roleName: "Regional Manager", regionName: "South", expiresAt: "2026-11-25T20:00:00Z" };
+const INVITATION: CompanyInvitationRow = { id: "inv1", email: "new@example.com", roleName: "Regional Manager", regionName: "South", expiresAt: "2026-11-25T20:00:00Z", declined: false };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -98,6 +98,13 @@ describe("PeopleSection", () => {
     expect(screen.getByText("admin@example.com")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy link for admin@example.com" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel invitation for admin@example.com" })).toBeNull();
+  });
+
+  it("says a declined company invitation is Declined, with Remove only and no Copy link", () => {
+    render(<PeopleSection people={[OWNER]} invitations={[{ ...INVITATION, id: "inv2", email: "no@example.com", declined: true }]} roles={[]} regions={REGIONS} />);
+    expect(screen.getByText(/Declined/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy link for no@example.com" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancel invitation for no@example.com" })).toBeInTheDocument();
   });
 
   it("Cancel asks first, then sends the id", async () => {
