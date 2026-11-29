@@ -10,8 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { InvitationState } from "@/lib/access/invitation-look";
 import { authHref } from "@/lib/return-path";
 
-import { AcceptButton } from "./accept-button";
-import { DeclineButton } from "./decline-button";
+import { InviteActions } from "./invite-actions";
 import { unusableText } from "./invite-text";
 import { PageShell } from "./page-shell";
 
@@ -66,8 +65,7 @@ export function InviteView({ id, look, signedInAs }: InviteViewProps) {
             </p>
           ) : null}
           {signedInAs ? <p className="text-sm text-ink-muted">You&apos;re signed in as {signedInAs}.</p> : null}
-          <AcceptButton invitationId={id} storeName={storeName} />
-          <DeclineButton invitationId={id} placeName={storeName} />
+          <InviteActions invitationId={id} placeName={storeName} />
         </>
       ) : null}
       {UNUSABLE.has(look.state) ? (

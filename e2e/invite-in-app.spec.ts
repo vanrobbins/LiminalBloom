@@ -70,6 +70,7 @@ test("the link page: Keep changes nothing, Decline is confirmed, the manager see
   await page.getByRole("button", { name: "Decline", exact: true }).click();
   await dialog.getByRole("button", { name: "Decline", exact: true }).click();
   await expect(page.getByText(/You declined/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept invitation" })).toHaveCount(0);
 
   await openPeople(manager.page);
   const row = inviteeRow(manager.page, ben.email);
