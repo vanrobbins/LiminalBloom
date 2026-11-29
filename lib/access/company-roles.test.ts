@@ -39,6 +39,14 @@ describe("the company role table (spec 2.2)", () => {
     for (const s of ["products.stock", "products.sale", "products.edit", "planograms.draft", "planograms.publish", "layout.edit", "roles.manage", "store.settings"] as Switch[]) expect(refused).toContain(s);
   });
 
+  it("company.roles is held by the owner and the corporate admin and never by a regional manager (spec 0.7.1d, 3.1)", () => {
+    expect(companyRole("owner").companySwitches).toContain("company.roles");
+    expect(companyRole("corporate_admin").companySwitches).toContain("company.roles");
+    expect(companyRole("regional_manager").companySwitches).not.toContain("company.roles");
+    expect(companyActor("regional_manager").switches.has("company.roles")).toBe(false);
+    fc.assert(fc.property(fc.constantFrom(...KEYS), (k) => companyRole(k).companySwitches.includes("company.roles") === (k !== "regional_manager")));
+  });
+
   it("asks all three company roles for two-factor sign-in (DECISIONS 11-23)", () => {
     expect(COMPANY_ROLES.map((r) => [r.key, r.requiresTwoFactor])).toEqual([["owner", true], ["corporate_admin", true], ["regional_manager", true]]);
   });

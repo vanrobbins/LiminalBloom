@@ -29,7 +29,7 @@ vi.mock("@/components/corner-theme-toggle", () => ({ CornerThemeToggle: () => nu
 import CompanyPage from "./page";
 
 const USER = { id: "u1", name: "Ana", email: "ana@example.com" };
-const ALL = ["company.settings", "company.structure", "company.people"];
+const ALL = ["company.settings", "company.structure", "company.people", "company.roles"];
 const company = (role: string, switches: string[], regionName: string | null = null) => ({ id: "c1", name: "Acme", role, regionId: regionName ? "r1" : null, regionName, switches });
 const VIEW = {
   name: "Acme",
