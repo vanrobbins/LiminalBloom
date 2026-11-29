@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function RolesSection({ roles, stores, canEdit }: { roles: number; stores: number; canEdit: boolean }) {
+export function RolesSection({ roles, stores, canEdit, hasStore }: { roles: number; stores: number; canEdit: boolean; hasStore: boolean }) {
   return (
     <Card compact role="region" aria-labelledby="company-roles-heading">
       <div className="flex items-center gap-3">
@@ -20,9 +20,11 @@ export function RolesSection({ roles, stores, canEdit }: { roles: number; stores
             {plural(roles, "company-wide role")} · used in {plural(stores, "store")}
           </p>
         </div>
-        <Button asChild variant="secondary">
-          <Link href="/company/roles">{canEdit ? "Manage roles" : "View roles"}</Link>
-        </Button>
+        {hasStore ? (
+          <Button asChild variant="secondary">
+            <Link href="/company/roles">{canEdit ? "Manage roles" : "View roles"}</Link>
+          </Button>
+        ) : null}
       </div>
     </Card>
   );

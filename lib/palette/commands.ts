@@ -82,7 +82,8 @@ export function commandsFor(
   page("/help", "Help", LifeBuoy, "ask liminal bloom support contact reply");
   if (hasCompany) {
     add("page", "/company", "Company", Building2, { href: "/company" }, "regions stores region company people");
-    add("page", "/company/roles", "Company roles", Building2, { href: "/company/roles" }, "company-wide roles shared every store ladder");
+    // The roles screen needs a store; a company-only person (no active store) is sent back to /company.
+    if (activeStoreId !== "") add("page", "/company/roles", "Company roles", Building2, { href: "/company/roles" }, "company-wide roles shared every store ladder");
   }
   if (isPlatformAdmin)
     add(

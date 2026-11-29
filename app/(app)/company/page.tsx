@@ -34,7 +34,7 @@ export default async function CompanyPage() {
       <DetailsSection name={view.name} ownerName={view.ownerName} roleName={companyRole(company.role).name} regionName={company.regionName} canRename={can("company.settings")} />
       <RegionsSection regions={view.regions} canEdit={can("company.structure")} />
       <StoresSection stores={view.stores} regions={view.regions} canEdit={can("company.structure")} activeStoreId={person.activeStoreId} />
-      <RolesSection roles={wide.roles} stores={wide.stores} canEdit={can("company.roles")} />
+      <RolesSection roles={wide.roles} stores={wide.stores} canEdit={can("company.roles")} hasStore={person.kind === "member"} />
       {people ? <PeopleSection people={people.people} invitations={people.invitations} roles={roles} regions={regions} /> : null}
       {people && company.role === "owner" ? (
         <OwnershipSection companyName={view.name} admins={people.people.filter((p) => p.role === "corporate_admin").map((p) => ({ userId: p.userId, name: p.name }))} version={people.version} roles={roles} regions={regions} />
