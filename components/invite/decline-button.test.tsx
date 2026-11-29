@@ -27,6 +27,8 @@ describe("DeclineButton", () => {
     expect(mocks.decline).toHaveBeenCalledWith("inv-1");
     expect(await screen.findByRole("status")).toHaveTextContent("You declined. Spring Street can invite you again.");
     expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+    // The line takes focus (the button that had it is gone) and the live region is the same one that was there before.
+    expect(screen.getByText("You declined. Spring Street can invite you again.", { selector: "p[tabindex]" })).toHaveFocus();
   });
 
   it("Keep closes without calling the server", async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -20,5 +20,20 @@ describe("InviteActions", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("You declined. Spring Street can invite you again.");
     expect(screen.queryByRole("button", { name: "Accept invitation" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+  });
+
+  it("keeps one live region mounted through the decline, and moves focus to the visible status line", async () => {
+    mocks.decline.mockResolvedValue({ status: "declined", placeName: "Spring Street" });
+    const user = userEvent.setup();
+    render(<InviteActions invitationId="inv-1" placeName="Spring Street" />);
+    const region = screen.getByRole("status");
+    expect(region).toHaveTextContent("");
+    await user.click(screen.getByRole("button", { name: "Decline" }));
+    await user.click(screen.getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(region).toHaveTextContent("You declined. Spring Street can invite you again."));
+    expect(screen.getByRole("status")).toBe(region);
+    const line = screen.getByText("You declined. Spring Street can invite you again.", { selector: "p[tabindex]" });
+    expect(line).toHaveAttribute("tabindex", "-1");
+    expect(line).toHaveFocus();
   });
 });

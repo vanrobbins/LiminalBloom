@@ -56,6 +56,48 @@ describe("ForMeList", () => {
     expect(screen.getByText("Store 2")).toBeInTheDocument();
   });
 
+  it("after a decline, focus goes to the next row's first button, and the page is refreshed", async () => {
+    mocks.decline.mockResolvedValue({ status: "declined", placeName: "Store 1" });
+    const user = userEvent.setup();
+    render(<ForMeList invitations={[row(1), row(2)]} />);
+    await user.click(screen.getByRole("button", { name: "Decline Store 1" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(screen.queryByText("Store 1")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Accept Store 2" })).toHaveFocus());
+    expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it("after declining the last row, focus goes to the previous row's button", async () => {
+    mocks.decline.mockResolvedValue({ status: "declined", placeName: "Store 2" });
+    const user = userEvent.setup();
+    render(<ForMeList invitations={[row(1), row(2)]} />);
+    await user.click(screen.getByRole("button", { name: "Decline Store 2" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Accept Store 1" })).toHaveFocus());
+  });
+
+  it("keeps the live region mounted through a decline and says Declined in it", async () => {
+    mocks.decline.mockResolvedValue({ status: "declined", placeName: "Store 1" });
+    const user = userEvent.setup();
+    render(<ForMeList invitations={[row(1), row(2)]} />);
+    const region = screen.getByRole("status");
+    await user.click(screen.getByRole("button", { name: "Decline Store 1" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(region).toHaveTextContent("Declined"));
+    expect(screen.getByRole("status")).toBe(region);
+  });
+
+  it("while one row is joining, the other rows' Accept and Decline are disabled and the joining row drops its aria-label", async () => {
+    mocks.accept.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<ForMeList invitations={[row(1), row(2)]} />);
+    await user.click(screen.getByRole("button", { name: "Accept Store 1" }));
+    expect(screen.getByRole("button", { name: "Accept Store 2" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Decline Store 2" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Accept Store 1" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Joining/ })).toBeInTheDocument();
+  });
+
   it("shows only the limit and a link for the rest", () => {
     render(<ForMeList invitations={[1, 2, 3, 4].map((n) => row(n))} limit={2} moreHref="/account#invitations" />);
     expect(screen.getAllByRole("button", { name: /^Accept / })).toHaveLength(2);

@@ -8,11 +8,12 @@
 import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { acceptInvitationAction } from "@/app/invite/[id]/actions";
 import { LocalTime } from "@/components/time/local-time";
 import { Button } from "@/components/ui/button";
+import { rowFocusTarget } from "@/components/ui/focus-near-row";
 import { useAnnouncement } from "@/components/ui/use-announcement";
 import type { InvitationForMe } from "@/lib/invitations/for-me";
 
@@ -33,6 +34,15 @@ export function ForMeList({ invitations, limit, moreHref }: ForMeListProps) {
   const [joining, setJoining] = useState<string | null>(null);
   const [deciding, setDeciding] = useState<InvitationForMe | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const list = useRef<HTMLUListElement>(null);
+  // Where focus goes once the declined row is gone and the dialog has closed (found before either happens).
+  const refocus = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current.focus();
+    refocus.current = null;
+  }, [gone]);
 
   const rows = invitations.filter((i) => !gone.has(i.id));
   const shown = limit === undefined ? rows : rows.slice(0, limit);
@@ -62,9 +72,9 @@ export function ForMeList({ invitations, limit, moreHref }: ForMeListProps) {
       <p role="status" aria-live="polite" className="sr-only">
         {said}
       </p>
-      <ul className="flex flex-col gap-px overflow-hidden rounded-lg border border-line-subtle bg-line-subtle">
+      <ul ref={list} className="flex flex-col gap-px overflow-hidden rounded-lg border border-line-subtle bg-line-subtle">
         {shown.map((i) => (
-          <li key={i.id} className="flex flex-col gap-2 bg-raised px-4 py-3">
+          <li key={i.id} data-invitation={i.id} className="flex flex-col gap-2 bg-raised px-4 py-3">
             <span className="flex flex-col">
               <span className="font-medium text-ink wrap-break-word">{i.placeName}</span>
               <span className="text-sm text-ink-muted">
@@ -72,7 +82,7 @@ export function ForMeList({ invitations, limit, moreHref }: ForMeListProps) {
               </span>
             </span>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => accept(i)} loading={joining === i.id} loadingText="Joining…" aria-label={`Accept ${i.placeName}`}>
+              <Button onClick={() => accept(i)} loading={joining === i.id} loadingText="Joining…" disabled={joining !== null && joining !== i.id} aria-label={joining === i.id ? undefined : `Accept ${i.placeName}`}>
                 <Check aria-hidden="true" strokeWidth={1.75} className="size-5" />
                 Accept
               </Button>
@@ -100,9 +110,13 @@ export function ForMeList({ invitations, limit, moreHref }: ForMeListProps) {
           placeName={deciding.placeName}
           onClose={() => setDeciding(null)}
           onDeclined={() => {
+            // The row and the dialog both go, which would drop focus to the page: it moves to the next row's first button (else the list's heading) after they have.
+            const row = list.current?.querySelector(`[data-invitation="${deciding.id}"]`) ?? null;
+            refocus.current = rowFocusTarget(row, list.current?.closest("section")?.querySelector<HTMLElement>("h2") ?? null);
             setGone((g) => new Set(g).add(deciding.id));
             setDeciding(null);
             say("Declined");
+            router.refresh();
           }}
         />
       ) : null}

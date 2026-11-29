@@ -8,24 +8,25 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
+import { useAnnouncement } from "@/components/ui/use-announcement";
+
 import { DeclineConfirm } from "./decline-confirm";
+import { DeclinedStatus, declinedText } from "./declined-status";
 
 export function DeclineButton({ invitationId, placeName, onDeclined }: { invitationId: string; placeName: string; onDeclined?: () => void }) {
   const [open, setOpen] = useState(false);
   const [declined, setDeclined] = useState(false);
+  const [said, say] = useAnnouncement();
 
-  if (declined) {
-    return (
-      <p role="status" className="text-ink">
-        You declined. {placeName} can invite you again.
-      </p>
-    );
-  }
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        Decline
-      </Button>
+      {declined ? null : (
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Decline
+        </Button>
+      )}
+      {/* On its own the button shows the status; inside InviteActions (onDeclined) that owns it. */}
+      {onDeclined ? null : <DeclinedStatus said={said} declined={declined} placeName={placeName} />}
       {open ? (
         <DeclineConfirm
           invitationId={invitationId}
@@ -34,7 +35,10 @@ export function DeclineButton({ invitationId, placeName, onDeclined }: { invitat
           onDeclined={() => {
             setOpen(false);
             if (onDeclined) onDeclined();
-            else setDeclined(true);
+            else {
+              say(declinedText(placeName));
+              setDeclined(true);
+            }
           }}
         />
       ) : null}
