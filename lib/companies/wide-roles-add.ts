@@ -62,7 +62,12 @@ export async function addWideRole(companyId: string, actor: WideRoleActor, input
     if (problem) return { status: "nesting", store: store.name, problem };
     plan.stores.push(...placed.ranks.map((r) => ({ store_id: store.id, ...r })), { store_id: store.id, id: NEW_WIDE_ROLE_ID, rank: placed.rank });
   }
-  const future = defaultStoreProblem([...read.definitions, { id: NEW_WIDE_ROLE_ID, name: checked.name, rank: companyRank.rank, switches }]);
+  // The new role's rank may have renumbered its neighbours on the company scale: check the order the write saves.
+  const renumbered = new Map(companyRank.ranks.map((r) => [r.id, r.rank]));
+  const future = defaultStoreProblem([
+    ...read.definitions.map((d) => ({ ...d, rank: renumbered.get(d.id) ?? d.rank })),
+    { id: NEW_WIDE_ROLE_ID, name: checked.name, rank: companyRank.rank, switches },
+  ]);
   if (future) return { status: "nesting", store: null, problem: future };
   return insertWideRole(companyId, actor, read, plan, checked.name, switches);
 }

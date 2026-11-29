@@ -9,6 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
+import { companyWideRoles } from "@/db/schema";
 import { nestingProblem } from "@/lib/access/nesting";
 import { BUILTIN_ROLES } from "@/lib/access/roles";
 import { cleanSwitches, type Switch } from "@/lib/access/switches";
@@ -30,6 +31,7 @@ const VM_WORKER: Switch[] = ["view", "products.stock", "products.sale", "planogr
 const WITH_ROLES: Switch[] = [...VM_WORKER, "roles.manage"];
 const AM = { kind: "builtin", key: "assistant_manager" } as const;
 const VMM = { kind: "builtin", key: "vm_manager" } as const;
+const VMW = { kind: "builtin", key: "vm_worker" } as const;
 const NESTING = { status: "nesting", store: null, problem: { switch: "roles.manage", direction: "on" } };
 
 describe("a store added later", { timeout: 60_000 }, () => {
@@ -37,6 +39,14 @@ describe("a store added later", { timeout: 60_000 }, () => {
     const c = await makeWideCompany("wf-add", 0);
     expect(await addWideRole(c.company.id, c.owner, { name: "Educator", below: VMM, switches: WITH_ROLES })).toMatchObject(NESTING);
     expect(await definitionsOf(c.company.id)).toEqual([]);
+  });
+
+  it("checks the order the add saves when it renumbers the company scale", async () => {
+    const c = await makeWideCompany("wf-renum", 0);
+    // A sits at 401, right under VM Worker (400), holding less: the new role has to go between, so A is renumbered below it.
+    await db.insert(companyWideRoles).values({ companyId: c.company.id, name: "Assistant VM", rank: 401, switches: VM_WORKER.filter((s) => s !== "planograms.draft") });
+    expect(await addWideRole(c.company.id, c.owner, { name: "Educator", below: VMW, switches: VM_WORKER })).toMatchObject({ status: "added" });
+    expect((await definitionsOf(c.company.id)).map((d) => d.name)).toEqual(["Educator", "Assistant VM"]);
   });
 
   it("refuses a permission save that breaks it", async () => {
