@@ -9,7 +9,6 @@ import { Label } from "radix-ui";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { createRoleAction } from "@/app/(app)/store/roles/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -20,6 +19,7 @@ import { SWITCHES, summaryLines, type Switch } from "@/lib/access/switches";
 
 import { PermissionRow } from "./permission-row";
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
+import { useRolesApi } from "./roles-api";
 
 type AddRoleDialogProps = {
   view: RolesView;
@@ -29,9 +29,10 @@ type AddRoleDialogProps = {
 
 export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialogProps) {
   const router = useRouter();
+  const api = useRolesApi();
   const placeId = useId();
   const [name, setName] = useState("");
-  const [belowId, setBelowId] = useState(view.placements[view.placements.length - 1]?.id ?? "");
+  const [belowId, setBelowId] = useState(view.wide?.defaultBelowId ?? view.placements[view.placements.length - 1]?.id ?? "");
   const [chosen, setChosen] = useState<Switch[]>(["view"]);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -50,7 +51,7 @@ export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialog
     setIsSaving(true);
     setNotice(null);
     try {
-      const result = await createRoleAction(name, belowId, chosen);
+      const result = await api.create(name, belowId, chosen);
       if (result.status === "created") return onClose(result.name);
       const { message, stale } = refusalText(result, { role: below?.name ?? "A role", name: name.trim(), action: "add" });
       setNotice(message);

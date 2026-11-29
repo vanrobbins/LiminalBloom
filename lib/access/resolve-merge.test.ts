@@ -67,7 +67,7 @@ describe("mergeAccess", () => {
     expect(out.activeStoreId).toBe("s1");
     expect(out.role).toEqual({ id: "company:owner", name: "Owner", rank: 10, builtin: null });
     expect(sorted(out.switches)).toEqual(sorted(companyRole("owner").storeSwitches));
-    expect(out.company).toEqual({ id: "co-1", name: "Acme", role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people"] });
+    expect(out.company).toEqual({ id: "co-1", name: "Acme", role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people", "company.roles"] });
   });
 
   it("gives a regional manager only view and people.manage, and no company switches", () => {

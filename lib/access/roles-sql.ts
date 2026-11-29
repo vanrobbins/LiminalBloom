@@ -14,7 +14,7 @@ import type { Snapshot } from "./roles-write";
  * not what the statement started with.
  */
 export const lockedRoles = (storeId: string) =>
-  sql`locked as materialized (select id, name, rank, builtin, switches, version, updated_at from role_definitions where store_id = ${storeId} order by id for update)`;
+  sql`locked as materialized (select id, name, rank, builtin, switches, version, updated_at, company_role_id from role_definitions where store_id = ${storeId} order by id for update)`;
 
 /**
  * `ok` is true when the roles are exactly those the write was planned from: the

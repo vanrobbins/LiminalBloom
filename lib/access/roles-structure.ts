@@ -11,7 +11,7 @@ import { isSyntheticRoleId } from "./company-roles";
 import { canActOn, canGrant, rankBetween, renumberRanks } from "./rank";
 import { requiresTwoFactorByDefault, withLockedSwitches } from "./roles";
 import { lockedRoles, nestingBad, pins, textArray, touchStamp } from "./roles-sql";
-import { checkName, isRefusal, readSnapshot, runRoleWrite, sameName, type DbRole, type RoleRefusal, type RolesActor, type Snapshot } from "./roles-write";
+import { checkName, copyRefusal, isRefusal, readSnapshot, runRoleWrite, sameName, type DbRole, type RoleRefusal, type RolesActor, type Snapshot } from "./roles-write";
 import type { Switch } from "./switches";
 
 export type CreateOutcome = { status: "created"; name: string } | RoleRefusal;
@@ -93,6 +93,8 @@ export async function renameRole(storeId: string, actor: RolesActor, roleId: str
   const { roles } = await readSnapshot(storeId);
   const role = roles.find((r) => r.id === roleId);
   if (!role) return { status: "gone" };
+  const copy = copyRefusal(role);
+  if (copy) return copy;
   if (!canActOn(actor, role.rank, "roles.manage")) return { status: "forbidden" };
   if (role.version !== version) return { status: "stale" };
   if (roles.some((r) => r.id !== roleId && sameName(r.name, checked.name))) return { status: "taken" };
@@ -106,7 +108,7 @@ export async function applyRename(storeId: string, actor: RolesActor, role: DbRo
     with renamed as (
       update role_definitions r set name = ${name}, version = r.version + 1, updated_at = now()
       from role_definitions old
-      where r.store_id = ${storeId} and r.id = ${role.id} and r.version = ${role.version} and r.rank = ${role.rank}::int and old.id = r.id
+      where r.store_id = ${storeId} and r.id = ${role.id} and r.version = ${role.version} and r.rank = ${role.rank}::int and r.company_role_id is null and old.id = r.id
       returning old.name as old_name, r.name as new_name),
     logged as (
       insert into access_events (store_id, actor_id, actor_name, event, detail)
@@ -125,6 +127,8 @@ export async function moveRole(storeId: string, actor: RolesActor, roleId: strin
   const i = snapshot.roles.findIndex((r) => r.id === roleId);
   if (i < 0) return { status: "gone" };
   const role = snapshot.roles[i];
+  const copy = copyRefusal(role);
+  if (copy) return copy;
   if (!canActOn(actor, role.rank, "roles.manage")) return { status: "forbidden" };
   if (role.builtin !== null) return { status: "invalid" };
   const other = snapshot.roles[direction === "up" ? i - 1 : i + 1];
@@ -152,6 +156,7 @@ export async function swapRanks(storeId: string, actor: RolesActor, snapshot: Sn
     swapped as (
       update role_definitions r set rank = case when r.id = ${role.id} then ${other.rank}::int else ${role.rank}::int end, updated_at = now()
       where r.store_id = ${storeId} and r.id in (${role.id}, ${other.id}) and (select ok from pins) and not exists (select 1 from bad)
+        and not exists (select 1 from locked where id = ${role.id} and company_role_id is not null)
       returning r.id),
     logged as (
       insert into access_events (store_id, actor_id, actor_name, event, detail)

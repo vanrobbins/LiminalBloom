@@ -80,15 +80,10 @@ export function commandsFor(
     "two-factor 2fa authenticator backup codes passkey security",
   );
   page("/help", "Help", LifeBuoy, "ask liminal bloom support contact reply");
-  if (hasCompany)
-    add(
-      "page",
-      "/company",
-      "Company",
-      Building2,
-      { href: "/company" },
-      "regions stores region company people",
-    );
+  if (hasCompany) {
+    add("page", "/company", "Company", Building2, { href: "/company" }, "regions stores region company people");
+    if (activeStoreId !== "") add("page", "/company/roles", "Company roles", Building2, { href: "/company/roles" }, "company-wide roles shared every store ladder");
+  }
   if (isPlatformAdmin)
     add(
       "page",

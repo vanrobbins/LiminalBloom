@@ -29,9 +29,13 @@ export type RoleRow = {
   people: RolePeople;
   /** Whoever holds this role must have two-factor sign-in (0.7.1a). */
   requiresTwoFactor: boolean;
+  /** The company that sets this role, when it is a copy of a company-wide role; null for a store's own. */
+  company: string | null;
   /** The role a Move up / Move down would swap with, or null where the move is not offered. */
   upId: string | null;
   downId: string | null;
+  /** A built-in on the company-wide ladder: marks where company-wide roles sit, has no switches or menu (0.7.1d 5.1). */
+  inert?: boolean;
 };
 
 export type ActivityLine = { id: string; text: string; at: string };
@@ -42,9 +46,21 @@ export type RolesView = {
   holds: Switch[];
   /** Moving people out of a deleted role needs `people.manage` as well. */
   canMovePeople: boolean;
+  /** The viewer is a company person, so a copy's "Set by" line links to the Company page. */
+  viewerIsCompany: boolean;
   /** "Below <role>" choices for a new role: the viewer's own role and every role under it. */
   placements: { id: string; name: string }[];
   activity: ActivityLine[];
+  /** Set on the company's own screen (/company/roles), where the ladder is the rows. */
+  wide?: {
+    canEdit: boolean;
+    /** Names of the stores a change reaches, for the review's line; empty for someone who cannot edit. */
+    stores: string[];
+    /** Where people can move to when a role is deleted: ladder ids and their labels. */
+    destinations: { id: string; name: string }[];
+    /** The "Place it" choice a new role starts at. */
+    defaultBelowId: string;
+  };
 };
 
 export type RoleInput = {
@@ -56,6 +72,8 @@ export type RoleInput = {
   switches: unknown;
   requiresTwoFactor: boolean;
   people: RolePeople;
+  /** The company's name for a copy of a company-wide role. */
+  company?: string | null;
 };
 
 const BUILTIN_KEYS: readonly string[] = ["store_manager", "assistant_manager", "vm_manager", "vm_worker", "sales_associate"];
@@ -66,7 +84,9 @@ export function buildRoleRows(input: readonly RoleInput[], actor: Actor, viewerR
   const sorted = [...input].sort((a, b) => a.rank - b.rank);
   return sorted.map((r, i) => {
     const builtin = builtinKey(r.builtin);
-    const editable = canActOn(actor, r.rank, "roles.manage");
+    const ranked = canActOn(actor, r.rank, "roles.manage");
+    // A company-wide copy is set by the company, so no store can change it (spec 5.2).
+    const editable = ranked && !r.company;
     const above = sorted[i - 1];
     return {
       id: r.id,
@@ -77,14 +97,20 @@ export function buildRoleRows(input: readonly RoleInput[], actor: Actor, viewerR
       switches: [...cleanSwitches(r.switches)],
       requiresTwoFactor: r.requiresTwoFactor,
       editable,
-      relation: editable ? null : r.id === viewerRoleId ? "you" : "above",
+      relation: ranked ? null : r.id === viewerRoleId ? "you" : "above",
       locked: builtin === "store_manager" ? [...LOCKED_SWITCHES.store_manager] : [],
       people: r.people,
+      company: r.company ?? null,
       // Only custom roles move; never up past the viewer's own role or anything above it.
       upId: editable && builtin === null && above && canActOn(actor, above.rank, "roles.manage") ? above.id : null,
       downId: editable && builtin === null && sorted[i + 1] ? sorted[i + 1].id : null,
     };
   });
+}
+
+/** Why a company-wide copy's switches are off, or null for a store's own role (spec 5.2). */
+export function lockReason(row: RoleRow): string | null {
+  return row.company ? `${row.company} sets this role.` : null;
 }
 
 /** Whether the viewer may flip one permission of one role: an editable row, not locked, and one the viewer holds. */

@@ -8,17 +8,17 @@
 
 import { useState } from "react";
 
-import { moveRoleAction } from "@/app/(app)/store/roles/actions";
-import { nestingText } from "@/lib/access/nesting";
 import type { RoleRow } from "@/lib/access/roles-view";
 import { toast } from "@/lib/toast";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
+import { useRolesApi } from "./roles-api";
 
 /** What the last move said: `id` is the role whose row shows it when `refused`. */
 export type MoveSaid = { id: string; text: string; refused: boolean } | null;
 
 export function useMoveRole({ refresh, focusAfter }: { refresh: () => void; focusAfter: (selector: string) => void }) {
+  const api = useRolesApi();
   const [said, setSaid] = useState<MoveSaid>(null);
 
   async function move(row: RoleRow, direction: "up" | "down") {
@@ -26,12 +26,12 @@ export function useMoveRole({ refresh, focusAfter }: { refresh: () => void; focu
     if (!neighbourId) return;
     setSaid(null);
     try {
-      const result = await moveRoleAction(row.id, direction, neighbourId);
+      const result = await api.move(row.id, direction, neighbourId);
       if (result.status === "moved") {
         setSaid({ id: row.id, text: `Moved ${result.name} ${direction === "up" ? "above" : "below"} ${result.past}`, refused: false });
         focusAfter(`[data-role-menu="${row.id}"], [data-role-fold="${row.name}"] h3 button`);
       } else if (result.status === "nesting") {
-        setSaid({ id: row.id, text: `Can't move ${row.name} there. ${nestingText(result.problem)}`, refused: true });
+        setSaid({ id: row.id, text: `Can't move ${row.name} there. ${refusalText(result, { role: row.name }).message}`, refused: true });
       } else {
         setSaid({ id: row.id, text: refusalText(result, { role: row.name }).message, refused: true });
       }

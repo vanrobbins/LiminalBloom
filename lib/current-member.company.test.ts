@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 describe("a person with a company role", () => {
-  const COMPANY = { id: "co-1", name: "Acme", role: "corporate_admin", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people"] };
+  const COMPANY = { id: "co-1", name: "Acme", role: "corporate_admin", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people", "company.roles"] };
   const ACME_STORES = [
     { id: "store-a", name: "Pioneer Place", companyId: "co-1", companyName: "Acme", regionId: "r-1", regionName: "North" },
     { id: "store-b", name: "Washington Square", companyId: null, companyName: null, regionId: null, regionName: null },

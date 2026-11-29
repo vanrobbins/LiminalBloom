@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { COMPANY_SWITCHES, COMPANY_SWITCH_TEXT, cleanCompanySwitches, companySummaryLines, isCompanySwitch } from "./company-switches";
 
 describe("company switches", () => {
-  it("are the three in the spec, in list order", () => {
-    expect(COMPANY_SWITCHES).toEqual(["company.settings", "company.structure", "company.people"]);
+  it("are the four in the spec, in list order", () => {
+    expect(COMPANY_SWITCHES).toEqual(["company.settings", "company.structure", "company.people", "company.roles"]);
   });
 
   it("each has a label and a sentence that starts with a capital and has no full stop", () => {
@@ -13,6 +13,10 @@ describe("company switches", () => {
       expect(COMPANY_SWITCH_TEXT[s].can).toMatch(/^[A-Z]/);
       expect(COMPANY_SWITCH_TEXT[s].can).not.toMatch(/\.$/);
     }
+  });
+
+  it("company.roles reads as Company-wide roles (spec 0.7.1d, 3.1)", () => {
+    expect(COMPANY_SWITCH_TEXT["company.roles"]).toEqual({ label: "Company-wide roles", can: "Add, change and delete roles every store of the company shares" });
   });
 
   it("isCompanySwitch accepts only listed names (a store switch is not one)", () => {

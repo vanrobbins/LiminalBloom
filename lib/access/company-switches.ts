@@ -3,7 +3,7 @@
 // bundles in code (company-roles.ts), so the app checks these and never a
 // role's name. People see "permissions", as in the role editor.
 
-export const COMPANY_SWITCHES = ["company.settings", "company.structure", "company.people"] as const;
+export const COMPANY_SWITCHES = ["company.settings", "company.structure", "company.people", "company.roles"] as const;
 
 export type CompanySwitch = (typeof COMPANY_SWITCHES)[number];
 
@@ -20,6 +20,10 @@ export const COMPANY_SWITCH_TEXT: Record<CompanySwitch, { label: string; can: st
   "company.people": {
     label: "Company people",
     can: "Invite people into company roles ranked below this one, change a regional manager's region and remove company roles ranked below this one",
+  },
+  "company.roles": {
+    label: "Company-wide roles",
+    can: "Add, change and delete roles every store of the company shares",
   },
 };
 

@@ -6,13 +6,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { renameRoleAction } from "@/app/(app)/store/roles/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { RoleRow } from "@/lib/access/roles-view";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
+import { useRolesApi } from "./roles-api";
 
 type RenameDialogProps = {
   row: RoleRow;
@@ -22,6 +22,7 @@ type RenameDialogProps = {
 
 export function RenameDialog({ row, onClose, onCloseAutoFocus }: RenameDialogProps) {
   const router = useRouter();
+  const api = useRolesApi();
   const [name, setName] = useState(row.name);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -32,7 +33,7 @@ export function RenameDialog({ row, onClose, onCloseAutoFocus }: RenameDialogPro
     setIsSaving(true);
     setNotice(null);
     try {
-      const result = await renameRoleAction(row.id, row.version, name);
+      const result = await api.rename(row.id, row.version, name);
       if (result.status === "renamed") return onClose({ from: result.from, to: result.to });
       const { message, stale } = refusalText(result, { role: row.name, name: name.trim() });
       setNotice(message);

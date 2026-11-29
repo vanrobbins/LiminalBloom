@@ -3,12 +3,16 @@
 // closing it reloads the screen and drops staged edits. The others can be fixed in place.
 
 import { nestingText, type NestingProblem } from "@/lib/access/nesting";
+import { capText, companySetsRoleText, nameTakenInStoreText, nestingInNewStoreText, nestingInStoreText } from "@/lib/companies/wide-roles-text";
 
 export { NETWORK_TEXT } from "@/components/people/refusal-text";
 
 export type RoleRefusalLike =
-  | { status: "forbidden" | "stale" | "gone" | "invalid" | "taken" | "rank" | "grant" | "locked" | "empty-name" | "long-name" | "cant-move-people" | "people-changed" }
-  | { status: "nesting"; problem: NestingProblem };
+  | { status: "forbidden" | "stale" | "gone" | "invalid" | "rank" | "grant" | "locked" | "empty-name" | "long-name" | "cant-move-people" | "people-changed" | "full" | "top" | "bottom" }
+  /** `store` names the store whose own role has the name, on the company-wide screen. */
+  | { status: "taken"; store?: string | null }
+  | { status: "nesting"; problem: NestingProblem; store?: string | null }
+  | { status: "company"; company: string };
 
 export type RefusalContext = {
   /** The role the dialog is about (or "A role" for a batch). */
@@ -32,7 +36,13 @@ export function refusalText(result: RoleRefusalLike, { role, name, action }: Ref
     case "locked":
       return { message: "Store Manager always keeps this permission.", stale: true };
     case "taken":
-      return { message: `Another role is already called ${name ?? "that"}.`, stale: false };
+      return { message: result.store ? nameTakenInStoreText(result.store, name ?? "that") : `Another role is already called ${name ?? "that"}.`, stale: false };
+    case "full":
+      return { message: capText(), stale: false };
+    case "top":
+      return { message: `${role} is already as high as a company-wide role can go.`, stale: false };
+    case "bottom":
+      return { message: `${role} is already at the bottom.`, stale: false };
     case "empty-name":
       return { message: "Enter a name.", stale: false };
     case "long-name":
@@ -45,7 +55,9 @@ export function refusalText(result: RoleRefusalLike, { role, name, action }: Ref
       return { message: "Your role can't move people. Ask someone who manages people.", stale: false };
     case "people-changed":
       return { message: "Someone joined or left this role meanwhile. Check the list.", stale: false };
+    case "company":
+      return { message: companySetsRoleText(result.company), stale: true };
     case "nesting":
-      return { message: nestingText(result.problem, action === "add"), stale: false };
+      return { message: result.store === null ? nestingInNewStoreText(result.problem, action === "add") : result.store ? nestingInStoreText(result.store, result.problem, action === "add") : nestingText(result.problem, action === "add"), stale: false };
   }
 }

@@ -42,7 +42,7 @@ describe("an owner", { timeout: 30_000 }, () => {
     expect(access.activeStoreId).toBe(stores.south.store);
     expect(access.role).toEqual({ id: "company:owner", name: "Owner", rank: 10, builtin: null });
     expect(sorted(access.switches)).toEqual(sorted(SWITCHES));
-    expect(access.company).toEqual({ id: company.id, name: expect.any(String), role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people"] });
+    expect(access.company).toEqual({ id: company.id, name: expect.any(String), role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people", "company.roles"] });
     expect(access.stores.find((s) => s.id === stores.north.store)).toMatchObject({ companyId: company.id, regionName: "North" });
   });
 

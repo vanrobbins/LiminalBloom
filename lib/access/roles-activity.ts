@@ -3,6 +3,8 @@
 // who may manage people; everyone else is told "an invitation". An event this version
 // doesn't know (a later release's) reads "made a change", never an error.
 
+import { isWideRoleEvent, wideStoreEventText } from "@/lib/companies/wide-roles-activity";
+
 import { isSwitch, SWITCH_TEXT } from "./switches";
 
 type Detail = Record<string, unknown>;
@@ -59,6 +61,6 @@ export function activityText(event: string, actor: string, detail: Detail, canSe
     case "invitation_accepted":
       return `${actor} joined as ${role}`;
     default:
-      return `${actor} made a change`;
+      return isWideRoleEvent(event) ? wideStoreEventText(event, actor, detail) : `${actor} made a change`;
   }
 }

@@ -10,7 +10,6 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { PageHeader } from "@/components/shell/page-header";
-import { InfoPopover } from "@/components/ui/info-popover";
 import { nestingText } from "@/lib/access/nesting";
 import { EDITABLE_SWITCHES, type RoleAction, type RoleRow, type RolesView } from "@/lib/access/roles-view";
 import type { Switch } from "@/lib/access/switches";
@@ -26,11 +25,13 @@ import { ResetDialog } from "./reset-dialog";
 import { ReviewDialog } from "./review-dialog";
 import { RoleFold } from "./role-fold";
 import { RoleTable } from "./role-table";
+import { RolesIntro } from "./roles-intro";
 import { changedRows, stagedProblem, toggled, type Staged } from "./staged";
 import { StagedBar } from "./staged-bar";
 import { useFocusAfter } from "./use-focus-after";
 import { useMoveRole } from "./use-move-role";
 import { useRequireTwoFactor } from "./use-require-two-factor";
+import { WideDeleteDialog } from "./wide-delete-dialog";
 
 type Open = { kind: "review" } | { kind: "discard" } | { kind: "add" } | { kind: "rename" | "reset" | "delete"; row: RoleRow } | null;
 
@@ -85,18 +86,11 @@ export function RolesScreen({ view }: { view: RolesView }) {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <PageHeader
-        title="Roles and permissions"
-        back={{ href: "/store", label: "Store" }}
-        actions={<AddRoleButton holdBack={hold} onOpen={(trigger) => openFrom(trigger, { kind: "add" })} />}
+        title={view.wide ? "Company-wide roles" : "Roles and permissions"}
+        back={view.wide ? { href: "/company", label: "Company" } : { href: "/store", label: "Store" }}
+        actions={view.wide?.canEdit === false ? null : <AddRoleButton holdBack={hold} onOpen={(trigger) => openFrom(trigger, { kind: "add" })} />}
       />
-      <p className="mb-4 inline-flex items-center gap-1 text-ink-muted">
-        Every role can view the store: search products and see the map and published planograms.
-        <InfoPopover term="permission" />
-      </p>
-      <p className="mb-4 inline-flex items-center gap-1 text-ink-muted">
-        Roles are listed from the highest rank down. A role can manage only roles ranked below it.
-        <InfoPopover term="rank" />
-      </p>
+      <RolesIntro wide={view.wide} />
       <p aria-live="polite" className="sr-only">
         {count === 0 ? "" : count === 1 ? "1 role changed" : `${count} roles changed`}
       </p>
@@ -137,6 +131,7 @@ export function RolesScreen({ view }: { view: RolesView }) {
         <ReviewDialog
           rows={view.roles}
           staged={staged}
+          stores={view.wide?.stores}
           onCloseAutoFocus={backToOpener}
           onClose={(saved, stale) => {
             if (saved === null) {
@@ -179,7 +174,16 @@ export function RolesScreen({ view }: { view: RolesView }) {
       {open?.kind === "reset" ? (
         <ResetDialog key={open.row.id} row={open.row} onCloseAutoFocus={backToOpener} onClose={(name) => (name ? finish(`Reset ${name}`) : setOpen(null))} />
       ) : null}
-      {open?.kind === "delete" ? (
+      {open?.kind === "delete" && view.wide ? (
+        <WideDeleteDialog
+          key={open.row.id}
+          row={open.row}
+          destinations={view.wide.destinations}
+          onCloseAutoFocus={(event) => (takeTitle() ? event.preventDefault() : backToOpener(event))}
+          onClose={(done) => (done ? finish(done, armTitle) : setOpen(null))}
+        />
+      ) : null}
+      {open?.kind === "delete" && !view.wide ? (
         <DeleteDialog
           key={open.row.id}
           row={open.row}

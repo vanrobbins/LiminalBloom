@@ -8,10 +8,11 @@ import { ArrowDown, ArrowUp, Pencil, RotateCcw, ShieldCheck, Trash2, type Lucide
 
 import { Fold } from "@/components/ui/fold";
 import { Button } from "@/components/ui/button";
-import { cellEnabled, EDITABLE_SWITCHES, permissionCount, roleActions, type RoleAction, type RoleRow, type RolesView } from "@/lib/access/roles-view";
+import { cellEnabled, EDITABLE_SWITCHES, lockReason, permissionCount, roleActions, type RoleAction, type RoleRow, type RolesView } from "@/lib/access/roles-view";
 import { summaryLines } from "@/lib/access/switches";
 
 import { PermissionRow } from "./permission-row";
+import { SetByLine } from "./set-by-line";
 import { cellNote, switchesOf, type Staged } from "./staged";
 import type { MoveSaid } from "./use-move-role";
 
@@ -32,10 +33,23 @@ type RoleFoldProps = {
 export function RoleFold({ view, row, staged, refusal, open, onOpen, onToggle, onAction }: RoleFoldProps) {
   const mine = switchesOf(row, staged);
   const anyStaged = Object.keys(staged).length > 0;
+  if (row.inert) {
+    return (
+      <div data-role-fold={row.name} data-role-id={row.id} className="flex flex-col border-y border-line-subtle px-2 py-2 text-sm">
+        <span className="font-medium text-ink">{row.name}</span>
+        <span className="text-ink-muted">Each store&apos;s own</span>
+      </div>
+    );
+  }
   const summary = row.relation === "you" ? "Your role" : row.relation === "above" ? "Above you" : permissionCount(mine);
   return (
     <div data-role-fold={row.name} data-role-id={row.id}>
       <Fold title={staged[row.id] ? `${row.name} (unsaved)` : row.name} summary={summary} open={open} onToggle={onOpen}>
+        {row.company ? (
+          <p className="px-2 text-sm text-ink-muted">
+            <SetByLine company={row.company} linked={view.viewerIsCompany} />
+          </p>
+        ) : null}
         {EDITABLE_SWITCHES.map((s) => {
           const enabled = cellEnabled(row, s, view.holds);
           return (
@@ -48,7 +62,8 @@ export function RoleFold({ view, row, staged, refusal, open, onOpen, onToggle, o
               enabled={enabled}
               locked={row.locked.includes(s)}
               changed={staged[row.id] !== undefined && staged[row.id].includes(s) !== row.switches.includes(s)}
-              note={enabled ? cellNote(view.roles, staged, row, s) : null}
+              // A copy says who sets it once, in the line above; the cells repeat nothing.
+              note={row.company ? null : (lockReason(row) ?? (enabled ? cellNote(view.roles, staged, row, s) : null))}
               onToggle={() => onToggle(row, s)}
             />
           );

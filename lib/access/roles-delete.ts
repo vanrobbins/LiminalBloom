@@ -15,7 +15,7 @@ import { byName } from "@/lib/natural-sort";
 import { isSyntheticRoleId } from "./company-roles";
 import { canActOn } from "./rank";
 import { lockedRoles, pins } from "./roles-sql";
-import { isRefusal, readSnapshot, runRoleWrite, type DbRole, type RoleRefusal, type RolesActor, type Snapshot } from "./roles-write";
+import { copyRefusal, isRefusal, readSnapshot, runRoleWrite, type DbRole, type RoleRefusal, type RolesActor, type Snapshot } from "./roles-write";
 
 export type DeleteInput = { roleId: string; version: number; moveToId: string | null; members: number; invitations: number };
 export type PeopleNow = { names: string[]; invitations: number };
@@ -37,6 +37,8 @@ export async function deleteRole(storeId: string, actor: RolesActor, input: Dele
   const snapshot = await readSnapshot(storeId);
   const role = snapshot.roles.find((r) => r.id === input.roleId);
   if (!role) return { status: "gone" };
+  const copy = copyRefusal(role);
+  if (copy) return copy;
   if (!canActOn(actor, role.rank, "roles.manage")) return { status: "forbidden" };
   if (role.version !== input.version) return { status: "stale" };
   if (role.builtin !== null) return { status: "invalid" };
@@ -61,7 +63,7 @@ export async function applyDelete(storeId: string, actor: RolesActor, snapshot: 
   const written = await runRoleWrite(sql`
     with ${lockedRoles(storeId)},
     ${pins(snapshot)},
-    target as materialized (select id, name from locked where id = ${role.id} and version = ${role.version} and builtin is null),
+    target as materialized (select id, name from locked where id = ${role.id} and version = ${role.version} and builtin is null and company_role_id is null),
     dest as materialized (select id, name from locked where id = ${dest?.id ?? null}::text),
     counts as materialized (
       select (select count(*) from member where organization_id = ${storeId} and role_id = ${role.id}) as members,
@@ -85,7 +87,7 @@ export async function applyDelete(storeId: string, actor: RolesActor, snapshot: 
       returning id),
     deleted as (
       delete from role_definitions
-      where store_id = ${storeId} and id = ${role.id} and version = ${role.version} and builtin is null and (select ok from go)
+      where store_id = ${storeId} and id = ${role.id} and version = ${role.version} and builtin is null and company_role_id is null and (select ok from go)
       returning id, name),
     logged as (
       insert into access_events (store_id, actor_id, actor_name, event, detail)

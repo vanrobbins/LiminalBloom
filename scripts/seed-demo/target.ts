@@ -2,7 +2,7 @@
 // (spec §6.1–6.2). Production is chosen only by `--prod`, and only by swapping
 // in the PRODUCTION_ values before anything connects.
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requiredEnv } from "@/lib/env";
 
@@ -37,13 +37,13 @@ export async function findDemoStore(): Promise<{ storeId: string; productCount: 
 }
 
 /**
- * The demo accounts share one password, so no role in this store may require two-factor: the first person in would
+ * The demo accounts share one password, so no store role here may require two-factor (company-wide copies keep their company's rule): the first person in would
  * bind their phone and lock out everyone else. The creation hook turns it on for manager roles, so the seed turns it off.
  */
 export async function turnOffDemoTwoFactor(storeId: string): Promise<void> {
   const { db } = await import("@/db");
   const { roleDefinitions } = await import("@/db/schema");
-  await db.update(roleDefinitions).set({ requiresTwoFactor: false }).where(eq(roleDefinitions.storeId, storeId));
+  await db.update(roleDefinitions).set({ requiresTwoFactor: false }).where(and(eq(roleDefinitions.storeId, storeId), isNull(roleDefinitions.companyRoleId)));
 }
 
 /** Dev only: production's account and store are made on the live site (spec §6.2). */

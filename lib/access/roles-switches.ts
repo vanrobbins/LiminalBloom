@@ -13,7 +13,7 @@ import { isSyntheticRoleId } from "./company-roles";
 import { canActOn, canGrant } from "./rank";
 import { builtinRole, LOCKED_SWITCHES, withLockedSwitches, type BuiltinRoleKey } from "./roles";
 import { lockedRoles, nestingBad, pins } from "./roles-sql";
-import { isRefusal, readSnapshot, runRoleWrite, type DbRole, type RoleRefusal, type RolesActor, type Snapshot } from "./roles-write";
+import { copyRefusal, isRefusal, readSnapshot, runRoleWrite, type DbRole, type RoleRefusal, type RolesActor, type Snapshot } from "./roles-write";
 import { SWITCHES, type Switch } from "./switches";
 
 export type SwitchEdit = { roleId: string; version: number; switches: Switch[] };
@@ -67,6 +67,7 @@ export async function applyChanges(storeId: string, actor: RolesActor, snapshot:
         and (select ok from pins)
         and (select count(*) from changes c2 join locked l2 on l2.id = c2.id and l2.version = c2.version) = (select count(*) from changes)
         and not exists (select 1 from bad)
+        and not exists (select 1 from changes c3 join locked l3 on l3.id = c3.id where l3.company_role_id is not null)
       returning r.id, r.name, l.name as old_name, l.switches as old_switches, c.switches as new_switches),
     logged as (
       insert into access_events (store_id, actor_id, actor_name, event, detail)
@@ -97,6 +98,8 @@ export async function saveSwitches(storeId: string, actor: RolesActor, edits: Sw
   for (const e of edits) {
     const role = snapshot.roles.find((r) => r.id === e.roleId);
     if (!role) return { status: "gone" };
+    const copy = copyRefusal(role);
+    if (copy) return copy;
     if (!canActOn(actor, role.rank, "roles.manage")) return { status: "forbidden" };
   }
   const planned: Planned[] = [];
@@ -123,6 +126,8 @@ export async function resetRole(storeId: string, actor: RolesActor, roleId: stri
   const snapshot = await readSnapshot(storeId);
   const role = snapshot.roles.find((r) => r.id === roleId);
   if (!role) return { status: "gone" };
+  const copy = copyRefusal(role);
+  if (copy) return copy;
   if (!canActOn(actor, role.rank, "roles.manage")) return { status: "forbidden" };
   if (role.version !== version) return { status: "stale" };
   if (role.builtin === null) return { status: "invalid" };

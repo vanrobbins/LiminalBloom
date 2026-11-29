@@ -1,6 +1,8 @@
 // Recent changes in words (spec 0.7.1 6.2). Pure: the company's own events read "Ana added the region North";
 // Liminal Bloom's read "Liminal Bloom paused Acme: reason" and never name an admin (DECISIONS 11-11).
 
+import { isWideRoleEvent, wideCompanyEventText } from "./wide-roles-activity";
+
 export type EventRow = { event: string; actorName: string; detail: Record<string, unknown>; reason?: string };
 
 const str = (v: unknown, fallback: string) => (typeof v === "string" && v !== "" ? v : fallback);
@@ -33,7 +35,7 @@ export function companyEventText({ event, actorName, detail }: EventRow): string
     case "ownership_handed_off":
       return `${actorName} handed ownership to ${str(detail.to, "another person")}`;
     default:
-      return `${actorName} made a change`;
+      return isWideRoleEvent(event) ? wideCompanyEventText(event, actorName, detail) : `${actorName} made a change`;
   }
 }
 

@@ -162,6 +162,13 @@
       "when": 1795830666726,
       "tag": "0022_layout_products",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795976355128,
+      "tag": "0023_company_wide_roles",
+      "breakpoints": true
     }
   ]
 }

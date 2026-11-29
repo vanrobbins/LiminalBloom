@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BUILTIN_ROLES } from "./roles";
-import { buildRoleRows, cellEnabled, changeSummary, differsFromDefault, EDITABLE_SWITCHES, permissionCount, roleActions, type RoleInput, type RoleRow } from "./roles-view";
+import { buildRoleRows, cellEnabled, changeSummary, differsFromDefault, EDITABLE_SWITCHES, lockReason, permissionCount, roleActions, type RoleInput, type RoleRow } from "./roles-view";
 import { SWITCHES, SWITCH_TEXT, type Switch } from "./switches";
 
 const input = (): RoleInput[] =>
@@ -109,5 +109,30 @@ describe("roleActions and differsFromDefault", () => {
     expect(row.requiresTwoFactor).toBe(true);
     expect(roleActions(row).find((a) => a.key === "two-factor")?.label).toBe("Stop requiring two-factor");
     expect(roleActions({ ...row, requiresTwoFactor: false }).find((a) => a.key === "two-factor")?.label).toBe("Require two-factor");
+  });
+});
+
+describe("company-wide copies", () => {
+  const copy = (id: string, rank: number, switches: Switch[] = ["view"]): RoleInput => ({ ...custom(id, rank, switches), company: "Acme" });
+
+  it("makes a copy read-only with no actions and its switches off, and gives the company as the reason", () => {
+    const rows = rowsFor("store_manager", [copy("educator", 450)]);
+    expect(by(rows, "educator")).toMatchObject({ editable: false, company: "Acme", relation: null, upId: null, downId: null });
+    expect(roleActions(by(rows, "educator"))).toEqual([]);
+    expect(cellEnabled(by(rows, "educator"), "products.sale", [...SWITCHES])).toBe(false);
+    expect(lockReason(by(rows, "educator"))).toBe("Acme sets this role.");
+    expect(lockReason(by(rows, "vm_worker"))).toBeNull();
+  });
+
+  it("does not make a copy read-only for a viewer who has no rank over it", () => {
+    const rows = rowsFor("vm_manager", [copy("educator", 450)]);
+    expect(by(rows, "educator")).toMatchObject({ editable: false, relation: "above" });
+  });
+
+  it("still lets a store's own custom role move past a copy next to it, both ways", () => {
+    const rows = rowsFor("store_manager", [copy("educator", 450), custom("mine", 460, ["view"])]);
+    expect(by(rows, "mine")).toMatchObject({ upId: "educator", downId: "sales_associate" });
+    expect(roleActions(by(rows, "mine")).map((a) => a.key)).toEqual(["rename", "two-factor", "up", "down", "delete"]);
+    expect(by(rows, "educator")).toMatchObject({ upId: null, downId: null });
   });
 });
