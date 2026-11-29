@@ -1,11 +1,12 @@
 // The selected tile's two corner discs (0.7.0.5 spec §2.3; moved 11-17, Van): trash
 // on the top-right corner, a bigger pencil inside the bottom-right. Each is a 44 px
-// `Button icon` above the neighbours. The trash's 28 px disc is centred on its
+// `Button icon` above the neighbours; its tap target never shrinks, and the drawn
+// disc (28 or 36 px) is centred in it. The trash's target is centred on its
 // corner; on a tile under 88 px it sits fully outside, and on any of the drawing
 // space's four edges (clipped there) it turns inward, the rule tile-handle.tsx uses.
-// The pencil's 36 px disc sits inside the tile's corner; a tile under 88 px has no
+// The pencil's target sits inside the tile's corner; a tile under 88 px has no
 // room, so there it falls back to the trash's rule (outside, inward at an edge).
-// Where a disc would touch a resize handle both shrink together, never under 24 px.
+// Where a disc's target would touch a resize handle, the handle shrinks instead, never under 24 px.
 // They follow the tile's layer offset, fade in over 120 ms and out over 90 ms (none
 // for a keyboard move or reduced motion), and come after the tile in the tab order:
 // tile, trash, pencil.
@@ -26,6 +27,8 @@ const TARGET = 44;
 /** Each disc's drawn size; the pencil, the more used, is the bigger one. */
 const DISC = { trash: 28, pencil: 36 } as const;
 const MIN_TARGET = 24;
+type Box = { x: number; y: number; size: number };
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.size && b.x < a.x + a.size && a.y < b.y + b.size && b.y < a.y + a.size;
 /** Under this many px on either axis the discs go fully outside. */
 const ROOMY = 88;
 /** --duration-exit (globals.css): how long a leaving disc stays drawn. */
@@ -53,18 +56,17 @@ function placesOf(rect: Rect, bounds: Bounds, cellPx: number, rowPx = cellPx) {
   };
 }
 
-/** The side of the corner and handle targets: 44 px, or the largest even size down to 24 px at which none touch. */
+/** The resize handles' target side: 44 px, or the largest even size down to 24 px at which none touches a disc's 44 px target or another handle. */
 export function targetSize(rect: Rect, bounds: Bounds, edges: readonly Edge[], cellPx: number, rowPx = cellPx): number {
   if (cellPx <= 0) return TARGET;
   const places = placesOf(rect, bounds, cellPx, rowPx);
+  const discs: Box[] = [
+    { x: (rect.x + rect.width) * cellPx + FROM.trash.x[places.trash.x] * TARGET, y: rect.y * rowPx + FROM.trash.y[places.trash.y] * TARGET, size: TARGET },
+    { x: (rect.x + rect.width) * cellPx + FROM.pencil.x[places.pencil.x] * TARGET, y: (rect.y + rect.height) * rowPx + FROM.pencil.y[places.pencil.y] * TARGET, size: TARGET },
+  ];
   for (let size = TARGET; size > MIN_TARGET; size -= 2) {
-    const boxes = [
-      { x: (rect.x + rect.width) * cellPx + FROM.trash.x[places.trash.x] * size, y: rect.y * rowPx + FROM.trash.y[places.trash.y] * size, size },
-      { x: (rect.x + rect.width) * cellPx + FROM.pencil.x[places.pencil.x] * size, y: (rect.y + rect.height) * rowPx + FROM.pencil.y[places.pencil.y] * size, size },
-      ...edges.map((edge) => handleBox(edge, rect, bounds, size, cellPx, rowPx)),
-    ];
-    const touching = boxes.some((a, i) => boxes.slice(i + 1).some((b) => a.x < b.x + b.size && b.x < a.x + a.size && a.y < b.y + b.size && b.y < a.y + a.size));
-    if (!touching) return size;
+    const handles = edges.map((edge) => handleBox(edge, rect, bounds, size, cellPx, rowPx));
+    if (!handles.some((h, i) => [...discs, ...handles.slice(i + 1)].some((b) => overlaps(h, b)))) return size;
   }
   return MIN_TARGET;
 }
@@ -110,7 +112,7 @@ export function TileCorners({ name, rect, bounds, edges, cellPx, rowPx = cellPx,
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const present = useLinger(shown, instant || reduced ? 0 : EXIT_MS);
   if (!present) return null;
-  const size = targetSize(rect, bounds, edges, cellPx, rowPx);
+  const size = TARGET;
   const places = placesOf(rect, bounds, cellPx, rowPx);
   const motion = instant ? "" : shown ? "motion-safe:animate-disc-in" : "motion-safe:animate-disc-out";
   const corners = [
@@ -123,7 +125,7 @@ export function TileCorners({ name, rect, bounds, edges, cellPx, rowPx = cellPx,
         const place = places[which];
         const fx = FROM[which].x[place.x];
         const fy = FROM[which].y[place.y];
-        const disc = Math.min(DISC[which], size);
+        const disc = DISC[which];
         return (
           <Button
             key={which}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { at, atRow, MIN_ROW_REM, placed, rowUnit } from "./grid-units";
+import { at, atRow, MIN_ROW_REM, placed, rowUnit, widenHit } from "./grid-units";
 
 describe("the grid's y unit", () => {
   it("atRow draws on --row, never --cell", () => {
@@ -25,5 +25,11 @@ describe("the grid's y unit", () => {
       width: "calc(calc(var(--cell) * 3) - 2px)",
       height: "calc(calc(var(--row) * 4) - 2px)",
     });
+  });
+});
+
+describe("a narrow tile's tap target", () => {
+  it("reaches out to 44 px: the padding box (the tile less its 1 px border) grows by half the gap to 44 px on each side (a 1 ft tile is 38 px)", () => {
+    expect(widenHit({ x: 0, y: 0, width: 2, height: 2 })).toEqual({ "--hit": "max(0px, calc((48px - calc(var(--cell) * 2)) / 2))" });
   });
 });

@@ -22,6 +22,10 @@ export const placed = (r: Rect): React.CSSProperties => ({
   height: `calc(${atRow(r.height)} - 2px)`,
 });
 
+/** A tile under 44 px wide (a foot is 38 px) reaches out to 44 px with an invisible ::before, so its tap target is 44 px wide: each side by the difference over 2. The tile then stops clipping (grid-tile.tsx). */
+export const NARROW_HIT = "overflow-visible before:absolute before:inset-y-0 before:-left-(--hit) before:-right-(--hit) before:content-['']";
+export const widenHit = (r: Rect): React.CSSProperties => ({ "--hit": `max(0px, calc((48px - ${at(r.width)}) / 2))` }) as React.CSSProperties;
+
 export type Gestures = ReturnType<typeof useTileGesture>;
 
 // A touch on the moving tile is the tile's alone (Review Focus 1).
