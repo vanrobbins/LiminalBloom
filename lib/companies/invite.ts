@@ -16,6 +16,7 @@ import { db } from "@/db";
 import { canAssignCompanyRole, companyRole, type AssignableCompanyRoleKey, type CompanyRoleKey } from "@/lib/access/company-roles";
 import { cleanEmail } from "@/lib/access/invite";
 import { INVITATION_HOURS } from "@/lib/access/invite-limits";
+import { inviteeIdSql } from "@/lib/invitations/invitee";
 
 import { actorMayAct, inviterMayGrantCompany, rankOf, roleNameSql } from "./authority";
 
@@ -62,8 +63,8 @@ export async function createCompanyInvitation(companyId: string, actor: CompanyI
       where ci.company_id = ${company} and lower(ci.email) = ${email}::text and ci.status = 'pending' and exists (select 1 from allowed)
       returning ci.id),
     made as (
-      insert into company_invitations (id, company_id, email, role, region_id, inviter_id, status, expires_at)
-      select ${id}::text, ${company}, ${email}::text, ${role}::company_role, ${regionId}::text, ${actor.userId}::text, 'pending', ${expiresAt.toISOString()}::timestamptz
+      insert into company_invitations (id, company_id, email, role, region_id, inviter_id, status, expires_at, invitee_id)
+      select ${id}::text, ${company}, ${email}::text, ${role}::company_role, ${regionId}::text, ${actor.userId}::text, 'pending', ${expiresAt.toISOString()}::timestamptz, ${inviteeIdSql(email)}
       from allowed where (select count(*) from superseded) >= 0
       returning id),
     logged as (

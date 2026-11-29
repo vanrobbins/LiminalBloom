@@ -138,6 +138,34 @@ describe("createInvitation", () => {
   });
 });
 
+describe("createInvitation, the account it is shown in (0.7.2a)", () => {
+  it("ties the invitation to the account that has the email at send, in any letter case; none → null", async () => {
+    const s = await makeStoreWithRoles("inv-invitee");
+    const actor = await actorIn(s, "store_manager");
+    const id = `test_acc_bulk_inv_${Math.random().toString(36).slice(2, 10)}`;
+    bulkUsers.push(id);
+    await db.insert(user).values({ id, name: "Has account", email: `${id}@example.com` });
+    const shown = await createInvitation(s.store, actor, `${id.toUpperCase()}@Example.COM`, s.roles.sales_associate);
+    const linkOnly = await createInvitation(s.store, actor, "no.account.yet@example.test", s.roles.sales_associate);
+    if (shown.status !== "created" || linkOnly.status !== "created") throw new Error("not created");
+    const rows = await rowsOf(s.store);
+    expect(rows.find((r) => r.id === shown.id)?.inviteeId).toBe(id);
+    expect(rows.find((r) => r.id === linkOnly.id)?.inviteeId).toBeNull();
+  });
+
+  it("answers the inviter the same whether or not the email has an account (no enumeration)", async () => {
+    const s = await makeStoreWithRoles("inv-same");
+    const actor = await actorIn(s, "store_manager");
+    const id = `test_acc_bulk_inv_${Math.random().toString(36).slice(2, 10)}`;
+    bulkUsers.push(id);
+    await db.insert(user).values({ id, name: "Has account", email: `${id}@example.com` });
+    const strip = (o: Awaited<ReturnType<typeof createInvitation>>) => (o.status === "created" ? Object.keys(o).sort() : o);
+    const a = await createInvitation(s.store, actor, `${id}@example.com`, s.roles.sales_associate);
+    const b = await createInvitation(s.store, actor, "nobody.here@example.test", s.roles.sales_associate);
+    expect(strip(a)).toEqual(strip(b));
+  });
+});
+
 describe("applyInvitation, the write alone", () => {
   it("re-checks in the statement itself: a duplicate that appeared after the checks writes nothing", async () => {
     const s = await makeStoreWithRoles("inv-race");
