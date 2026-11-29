@@ -5,18 +5,19 @@
 
 "use client";
 
-import { requireTwoFactorAction } from "@/app/(app)/store/roles/actions";
 import type { RoleRow } from "@/lib/access/roles-view";
 import { toast } from "@/lib/toast";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
+import { useRolesApi } from "./roles-api";
 import type { MoveSaid } from "./use-move-role";
 
 export function useRequireTwoFactor({ refresh, setSaid }: { refresh: () => void; setSaid: (said: MoveSaid) => void }) {
+  const api = useRolesApi();
   return async function toggleTwoFactor(row: RoleRow) {
     setSaid(null);
     try {
-      const result = await requireTwoFactorAction(row.id, row.version, !row.requiresTwoFactor);
+      const result = await api.setTwoFactor(row.id, row.version, !row.requiresTwoFactor);
       if (result.status === "set") {
         setSaid({ id: row.id, text: result.on ? `${result.name} now requires two-factor sign-in` : `${result.name} no longer requires two-factor sign-in`, refused: false });
       } else if (result.status !== "nesting") {

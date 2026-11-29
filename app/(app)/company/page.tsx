@@ -10,12 +10,14 @@ import { PeopleSection } from "@/components/company/people-section";
 import { DetailsSection } from "@/components/company/details-section";
 import { RecentSection } from "@/components/company/recent-section";
 import { RegionsSection } from "@/components/company/regions-section";
+import { RolesSection } from "@/components/company/roles-section";
 import { StoresSection } from "@/components/company/stores-section";
 import { companyRole } from "@/lib/access/company-roles";
 import { requireCompanyPerson } from "@/lib/companies/guard";
 import { assignableRoles, companyPeople } from "@/lib/companies/people-read";
 import { companyView } from "@/lib/companies/queries";
 import { recentChanges } from "@/lib/companies/recent";
+import { wideRolesSummary } from "@/lib/companies/wide-roles-view";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,7 @@ export default async function CompanyPage() {
   const person = await requireCompanyPerson();
   const { company } = person;
   const can = (wanted: (typeof company.switches)[number]) => company.switches.includes(wanted);
-  const [view, recent, people] = await Promise.all([companyView(company), can("company.people") ? recentChanges(company) : null, can("company.people") ? companyPeople(company, person.user.id) : null]);
+  const [view, wide, recent, people] = await Promise.all([companyView(company), wideRolesSummary(company.id), can("company.people") ? recentChanges(company) : null, can("company.people") ? companyPeople(company, person.user.id) : null]);
   const roles = assignableRoles(company.role);
   const regions = view.regions.map(({ id, name }) => ({ id, name }));
 
@@ -32,6 +34,7 @@ export default async function CompanyPage() {
       <DetailsSection name={view.name} ownerName={view.ownerName} roleName={companyRole(company.role).name} regionName={company.regionName} canRename={can("company.settings")} />
       <RegionsSection regions={view.regions} canEdit={can("company.structure")} />
       <StoresSection stores={view.stores} regions={view.regions} canEdit={can("company.structure")} activeStoreId={person.activeStoreId} />
+      <RolesSection roles={wide.roles} stores={wide.stores} canEdit={can("company.roles")} />
       {people ? <PeopleSection people={people.people} invitations={people.invitations} roles={roles} regions={regions} /> : null}
       {people && company.role === "owner" ? (
         <OwnershipSection companyName={view.name} admins={people.people.filter((p) => p.role === "corporate_admin").map((p) => ({ userId: p.userId, name: p.name }))} version={people.version} roles={roles} regions={regions} />

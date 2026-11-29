@@ -47,6 +47,18 @@ export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTab
         <tbody>
           {view.roles.map((row) => {
             const mine = switchesOf(row, staged);
+            // A built-in on the company's ladder only marks the place: no switches, no menu.
+            if (row.inert) {
+              return (
+                <tr key={row.id} className="border-b border-line-subtle">
+                  <th scope="row" data-role-name={row.name} className="sticky left-0 z-10 bg-raised px-3 py-2 text-left font-medium text-ink">
+                    <span className="wrap-break-word">{row.name}</span>
+                    <span className="block text-xs font-normal text-ink-muted">Each store&apos;s own</span>
+                  </th>
+                  <td colSpan={EDITABLE_SWITCHES.length + 1} />
+                </tr>
+              );
+            }
             return (
               <Fragment key={row.id}>
                 <tr className="border-b border-line-subtle last:border-0">

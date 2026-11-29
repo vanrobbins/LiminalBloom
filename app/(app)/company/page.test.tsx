@@ -10,7 +10,9 @@ const mocks = vi.hoisted(() => ({
   companyView: vi.fn(),
   recentChanges: vi.fn(),
   companyPeople: vi.fn(),
+  wideRolesSummary: vi.fn(),
 }));
+vi.mock("@/lib/companies/wide-roles-view", () => ({ wideRolesSummary: mocks.wideRolesSummary }));
 vi.mock("@/lib/companies/guard", () => ({ requireCompanyPerson: mocks.requireCompanyPerson }));
 vi.mock("@/lib/companies/queries", () => ({ companyView: mocks.companyView }));
 vi.mock("@/lib/companies/people-read", async (original) => ({ ...(await original<typeof import("@/lib/companies/people-read")>()), companyPeople: mocks.companyPeople }));
@@ -51,6 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.companyPeople.mockResolvedValue(PEOPLE);
   mocks.companyView.mockResolvedValue(VIEW);
+  mocks.wideRolesSummary.mockResolvedValue({ roles: 3, stores: 6 });
   mocks.recentChanges.mockResolvedValue([{ id: "e1", text: "Ana added the region North", at: new Date("2026-11-22T20:00:00Z"), liminal: false }]);
 });
 
@@ -71,6 +74,23 @@ describe("/company", () => {
     expect(screen.getByRole("heading", { level: 2, name: "People" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Ownership" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hand off ownership" })).toBeInTheDocument();
+  });
+
+  it("shows a Roles section between Stores and People: the counts and Manage roles, or View roles without company.roles", async () => {
+    mocks.requireCompanyPerson.mockResolvedValue({ kind: "member", user: USER, company: company("owner", ALL), activeStoreId: "s1" });
+    await draw();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings.indexOf("Roles")).toBe(headings.indexOf("Stores") + 1);
+    expect(headings.indexOf("People")).toBe(headings.indexOf("Roles") + 1);
+    expect(screen.getByText("3 company-wide roles · used in 6 stores")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage roles" })).toHaveAttribute("href", "/company/roles");
+  });
+
+  it("offers View roles to a regional manager", async () => {
+    mocks.requireCompanyPerson.mockResolvedValue({ kind: "member", user: USER, company: company("regional_manager", [], "North"), activeStoreId: "s1" });
+    await draw();
+    expect(screen.getByRole("link", { name: "View roles" })).toHaveAttribute("href", "/company/roles");
+    expect(screen.queryByRole("link", { name: "Manage roles" })).toBeNull();
   });
 
   it("for a corporate admin: People, but Ownership is the owner's alone", async () => {

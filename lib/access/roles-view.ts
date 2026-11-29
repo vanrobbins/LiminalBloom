@@ -34,6 +34,8 @@ export type RoleRow = {
   /** The role a Move up / Move down would swap with, or null where the move is not offered. */
   upId: string | null;
   downId: string | null;
+  /** A built-in on the company-wide ladder: marks where company-wide roles sit, has no switches or menu (0.7.1d 5.1). */
+  inert?: boolean;
 };
 
 export type ActivityLine = { id: string; text: string; at: string };
@@ -49,6 +51,16 @@ export type RolesView = {
   /** "Below <role>" choices for a new role: the viewer's own role and every role under it. */
   placements: { id: string; name: string }[];
   activity: ActivityLine[];
+  /** Set on the company's own screen (/company/roles), where the ladder is the rows. */
+  wide?: {
+    canEdit: boolean;
+    /** Names of the stores a change reaches, for the review's line; empty for someone who cannot edit. */
+    stores: string[];
+    /** Where people can move to when a role is deleted: ladder ids and their labels. */
+    destinations: { id: string; name: string }[];
+    /** The "Place it" choice a new role starts at. */
+    defaultBelowId: string;
+  };
 };
 
 export type RoleInput = {

@@ -7,24 +7,28 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { saveSwitchesAction } from "@/app/(app)/store/roles/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { changeSummary, type RoleRow } from "@/lib/access/roles-view";
+import { reviewStoresLine } from "@/lib/companies/wide-roles-text";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
+import { useRolesApi } from "./roles-api";
 import { switchesOf, type Staged } from "./staged";
 
 type ReviewDialogProps = {
   rows: RoleRow[];
   staged: Staged;
+  /** On the company's screen: the stores a change reaches ("In all 6 stores."). */
+  stores?: string[];
   /** `saved` is the number of roles written, or null when closed without saving; `stale` says the screen was reloaded because a role changed meanwhile, so the staged edits are no longer worth keeping. */
   onClose: (saved: number | null, stale?: boolean) => void;
   onCloseAutoFocus: (event: Event) => void;
 };
 
-export function ReviewDialog({ rows, staged, onClose, onCloseAutoFocus }: ReviewDialogProps) {
+export function ReviewDialog({ rows, staged, stores, onClose, onCloseAutoFocus }: ReviewDialogProps) {
   const router = useRouter();
+  const api = useRolesApi();
   const [notice, setNotice] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isStale, setIsStale] = useState(false);
@@ -33,7 +37,7 @@ export function ReviewDialog({ rows, staged, onClose, onCloseAutoFocus }: Review
   async function save() {
     setIsSaving(true);
     try {
-      const result = await saveSwitchesAction(changed.map((r) => ({ roleId: r.id, version: r.version, switches: switchesOf(r, staged) })));
+      const result = await api.saveSwitches(changed.map((r) => ({ roleId: r.id, version: r.version, switches: switchesOf(r, staged) })));
       if (result.status === "saved") return onClose(result.roles);
       const { message, stale } = refusalText(result, { role: "A role" });
       setNotice(message);
@@ -57,6 +61,7 @@ export function ReviewDialog({ rows, staged, onClose, onCloseAutoFocus }: Review
       description="Everyone with these roles gets the change on their next tap. Nobody is signed out."
       onCloseAutoFocus={onCloseAutoFocus}
     >
+      {stores && stores.length > 0 ? <p className="text-sm text-ink-muted">{reviewStoresLine(stores)}</p> : null}
       {changed.map((r) => {
         const { added, removed, now } = changeSummary(r.switches, switchesOf(r, staged));
         return (

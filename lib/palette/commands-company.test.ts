@@ -10,6 +10,12 @@ describe("commandsFor: Company", () => {
     expect(company).toMatchObject({ kind: "page", target: { href: "/company" } });
   });
 
+  it("offers Company roles to a company person, going to /company/roles", () => {
+    const roles = commandsFor({ switches: ["view"] }, [], "s1", "light", false, true).find((c) => c.label === "Company roles");
+    expect(roles).toMatchObject({ kind: "page", target: { href: "/company/roles" } });
+    expect(commandsFor({ switches: ["view"] }, [], "s1", "light").map((c) => c.label)).not.toContain("Company roles");
+  });
+
   it("does not offer it to anyone else", () => {
     expect(commandsFor({ switches: ["view"] }, [], "s1", "light").map((c) => c.label)).not.toContain("Company");
     expect(commandsFor({ switches: ["view"] }, [], "s1", "light", true, false).map((c) => c.label)).not.toContain("Company");

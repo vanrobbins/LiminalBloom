@@ -33,6 +33,14 @@ type RoleFoldProps = {
 export function RoleFold({ view, row, staged, refusal, open, onOpen, onToggle, onAction }: RoleFoldProps) {
   const mine = switchesOf(row, staged);
   const anyStaged = Object.keys(staged).length > 0;
+  if (row.inert) {
+    return (
+      <div data-role-fold={row.name} data-role-id={row.id} className="flex flex-col border-y border-line-subtle px-2 py-2 text-sm">
+        <span className="font-medium text-ink">{row.name}</span>
+        <span className="text-ink-muted">Each store&apos;s own</span>
+      </div>
+    );
+  }
   const summary = row.relation === "you" ? "Your role" : row.relation === "above" ? "Above you" : permissionCount(mine);
   return (
     <div data-role-fold={row.name} data-role-id={row.id}>
