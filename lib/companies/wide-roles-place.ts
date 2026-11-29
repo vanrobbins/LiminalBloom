@@ -8,7 +8,7 @@ import { rankBetween, renumberRanks } from "@/lib/access/rank";
 
 import type { LadderRef } from "./wide-roles-ladder";
 
-/** The fields of a store role this needs; a `Snapshot` role has them (its `companyRoleId` arrives with D5). */
+/** The fields of a store role this needs; a `Snapshot` role has them (a `StoreRoleRow` too). */
 export type StoreCopyRow = { id: string; rank: number; builtin: string | null; companyRoleId?: string | null };
 
 /** The copy's rank in the store, and every other role's rank after it (renumbered, or as they were). */
