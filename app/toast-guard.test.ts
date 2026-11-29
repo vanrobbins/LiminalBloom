@@ -20,11 +20,13 @@ const IMPORTERS = new Set(["components/ui/toaster.tsx"]);
 const CONNECTION = "a lost connection (\"Check the connection and try again\")";
 const ALLOWED: Record<string, Allowed> = {
   "app/(app)/account/change-password-form.tsx": { calls: 1, why: "password change: the result is not where the person is looking (a form that resets)" },
+  "app/(app)/account/invitations-switch.tsx": { calls: 1, why: CONNECTION },
   "components/admin/reason-dialog.tsx": { calls: 1, why: "an admin help action that finishes (pause, restore, sign out everywhere) reloads the page and its result is out of sight; refusals and a lost connection show inline in the dialog" },
   "components/company/ownership-section.tsx": { calls: 1, why: "a hand-off turns this section into a corporate admin's page, so its result is out of sight and is a toast" },
   "components/company/store-dialogs.tsx": { calls: 1, why: "adding a store normally goes to its Home; when the session could not move into it the dialog closes on the same page, so \"Store added\" is a toast" },
   "components/help/use-help-call.ts": { calls: 1, why: "the one toast on the Help screens (spec 0.7.1 12): a lost connection; a refusal shows beside the control used" },
   "components/invite/accept-button.tsx": { calls: 1, why: "accepting an invitation navigates away, so the confirmation must outlive the page" },
+  "components/invite/decline-confirm.tsx": { calls: 1, why: CONNECTION },
   "components/people/invitations-card.tsx": { calls: 1, why: CONNECTION },
   "components/planograms/corner-bar.tsx": { calls: 2, why: `discard draft (a long, final task), and ${CONNECTION}` },
   "components/planograms/publish-body.tsx": { calls: 2, why: `publish (a long task whose result is out of sight), and ${CONNECTION}` },
