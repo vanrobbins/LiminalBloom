@@ -23,6 +23,7 @@ vi.mock("@/lib/help/badge", () => ({ helpRepliesFor: mocks.replies }));
 vi.mock("@/lib/access/invitation-look", () => ({ pendingInvitationsFor: mocks.waiting }));
 vi.mock("@/lib/invitations/for-me", () => ({ invitationsForMe: mocks.forMe }));
 vi.mock("@/lib/invitations/settings", () => ({ inAppInvitationsOn: mocks.on }));
+vi.mock("@/app/(app)/account/invitations-actions", () => ({ setInAppInvitationsAction: vi.fn() }));
 vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn(), declineInvitationAction: vi.fn() }));
 
 import WelcomePage from "./page";
@@ -100,14 +101,15 @@ describe("WelcomePage", () => {
       { id: "SECRET-ID-TWO", storeName: "Pioneer Place", roleName: "Visual Merchandising Worker", expiresAt: "2026-11-13T23:40:00.000Z" },
     ]);
     const { container } = render(await WelcomePage());
-    expect(mocks.waiting).toHaveBeenCalledWith({ id: "u1", email: "nia@example.test" }, { excludeInviteeId: "u1" });
+    expect(mocks.waiting).toHaveBeenCalledWith({ id: "u1", email: "nia@example.test" }, { excludeIds: [] });
     expect(screen.getByRole("heading", { name: "Invitations for you" })).toBeInTheDocument();
     expect(screen.getByText("Spring Street")).toBeInTheDocument();
     expect(screen.getByText(/Visual Merchandising Worker role/)).toBeInTheDocument();
     expect(screen.getByText("Paste the invite link you were sent below to join.")).toBeInTheDocument();
     expect(container.innerHTML).not.toContain("SECRET-ID");
-    // The only Accept is the paste form's, which takes a link and never carries an id.
-    expect(screen.getAllByRole("button", { name: /accept/i })).toHaveLength(1);
+    // No Accept at all: the paste form's button is "Open link", which takes a link and never carries an id.
+    expect(screen.queryAllByRole("button", { name: /accept/i })).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Open link" })).toBeInTheDocument();
     expect(screen.getByLabelText("Invite link or code")).toHaveValue("");
     expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/create-store", "/request-company", "/help/new?kind=account&from=%2Fwelcome"]);
   });
@@ -118,13 +120,15 @@ describe("WelcomePage", () => {
     expect(screen.getByText(/No invitations are waiting for nia@example.test/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Create a store" })).toHaveAttribute("href", "/create-store");
     expect(screen.getByLabelText("Invite link or code")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open link" })).toBeInTheDocument();
   });
 
   it("lists the in-app invitations with Accept and Decline, above the names-only ones", async () => {
     mocks.forMe.mockResolvedValue([{ id: "i1", kind: "store", placeName: "Spring Street", roleName: "Sales Associate", inviterName: "Ana", expiresAt: "2026-11-13T23:40:00.000Z" }]);
     mocks.waiting.mockResolvedValue([{ storeName: "Pioneer Place", roleName: "Manager", expiresAt: "2026-11-13T23:40:00.000Z" }]);
     render(await WelcomePage());
+    // Only the id the list shows is left out of the names-only one.
+    expect(mocks.waiting).toHaveBeenCalledWith({ id: "u1", email: "nia@example.test" }, { excludeIds: ["i1"] });
     expect(screen.getByRole("button", { name: "Accept Spring Street" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Decline Spring Street" })).toBeInTheDocument();
     expect(screen.getByText("Pioneer Place")).toBeInTheDocument();
@@ -135,7 +139,14 @@ describe("WelcomePage", () => {
     mocks.waiting.mockResolvedValue([{ storeName: "Pioneer Place", roleName: "Manager", expiresAt: "2026-11-13T23:40:00.000Z" }]);
     render(await WelcomePage());
     expect(screen.queryByText("Pioneer Place")).toBeNull();
-    expect(screen.getByText(/No invitations are waiting/)).toBeInTheDocument();
+    expect(screen.getByText("In-app invitations are off. Invitations reach you only by a link someone sends you.")).toBeInTheDocument();
+    expect(screen.queryByText(/No invitations are waiting/)).toBeNull();
     expect(screen.getByLabelText("Invite link or code")).toBeInTheDocument();
+  });
+
+  it("has the in-app invitations switch, so a person with no store can turn it back on", async () => {
+    mocks.on.mockResolvedValue(false);
+    render(await WelcomePage());
+    expect(screen.getByRole("switch", { name: "Show invitations in my account" })).not.toBeChecked();
   });
 });

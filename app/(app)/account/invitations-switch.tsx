@@ -10,7 +10,7 @@ import { PanelSaveLine } from "@/components/planograms/panel-save-line";
 import type { DraftStatus } from "@/components/planograms/use-planogram-draft";
 import { toast } from "@/lib/toast";
 
-import { setInAppInvitationsAction } from "./actions";
+import { setInAppInvitationsAction } from "./invitations-actions";
 
 export function InvitationsSwitch({ initiallyOn }: { initiallyOn: boolean }) {
   const router = useRouter();

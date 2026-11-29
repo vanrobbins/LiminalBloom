@@ -127,6 +127,18 @@ describe("pendingInvitationsFor", () => {
     for (const id of [first, second, ...skipped]) expect(serialised).not.toContain(id);
   });
 
+  it("leaves out only the ids it is told to (excludeIds), not every row addressed to the person", async () => {
+    const a = await makeStoreWithRoles("look-list-ex-a");
+    const b = await makeStoreWithRoles("look-list-ex-b");
+    const v = await viewer();
+    // Both rows were sent to this account; only one is shown elsewhere (the in-app list), so only that one is hidden here.
+    const shown = await invite(a, v.email, { inviteeId: v.id });
+    await invite(b, v.email, { inviteeId: v.id });
+    const list = await pendingInvitationsFor(v, { excludeIds: [shown] });
+    expect(list.map((i) => i.storeName)).toEqual([await storeName(b.store)]);
+    expect((await pendingInvitationsFor(v, { excludeIds: [] })).map((i) => i.storeName)).toHaveLength(2);
+  });
+
   it("skips a store the person is already in", async () => {
     const s = await makeStoreWithRoles("look-list-in");
     const v = await viewer();

@@ -8,14 +8,12 @@
 
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
-import { z } from "zod";
 
 import { auth } from "@/lib/auth";
 import { applyAuthCookies } from "@/lib/auth-cookies";
 import { keepShortSessionShort } from "@/lib/change-password";
 import { requireAccountPerson } from "@/lib/current-member";
 import { claimGuess, clearWrongGuesses } from "@/lib/password-guesses";
-import { setInAppInvitations } from "@/lib/invitations/settings";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/lib/password-limits";
 
 export type PasswordReply = { status: "saved"; message: string } | { status: "refused"; message: string; field?: "current" | "new" | "confirm" };
@@ -60,13 +58,4 @@ export async function changePasswordAction(currentPassword: unknown, newPassword
   // its cookie has to reach the browser or the person is signed out as well.
   await applyAuthCookies(result.headers);
   return { status: "saved", message: "Password changed. Your other sessions were signed out." };
-}
-
-// The in-app invitations switch (0.7.2a): the account's own setting, so the same guard as above and the person is the session's.
-export async function setInAppInvitationsAction(on: unknown): Promise<{ status: "saved" | "signed-out" | "invalid" }> {
-  const { user } = await requireAccountPerson();
-  const parsed = z.boolean().safeParse(on);
-  if (!parsed.success) return { status: "invalid" };
-  await setInAppInvitations(user.id, parsed.data);
-  return { status: "saved" };
 }

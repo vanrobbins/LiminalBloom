@@ -12,6 +12,7 @@ import { RequestCard } from "@/components/company-request/request-card";
 import { PageShell } from "@/components/invite/page-shell";
 import { AskButton } from "@/components/help/ask-button";
 import { ReplyBanner } from "@/components/help/reply-banner";
+import { InvitationsSwitch } from "@/app/(app)/account/invitations-switch";
 import { PasteLinkForm } from "@/components/invite/paste-link-form";
 import { ForMeList } from "@/components/invite/for-me-list";
 import { WaitingList } from "@/components/invite/waiting-list";
@@ -40,14 +41,10 @@ export default async function WelcomePage() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
   const person = { id: session.user.id, email: session.user.email };
-  const [waiting, forMe, inAppOn, helpReplies, requestCard] = await Promise.all([
-    // Those already listed with Accept (invitee_id = this person) are left out; the whole names-only list hides when the switch is off.
-    pendingInvitationsFor(person, { excludeInviteeId: person.id }),
-    invitationsForMe(person),
-    inAppInvitationsOn(person.id),
-    helpRepliesFor(session.user.id),
-    requestCardFor(session.user.id),
-  ]);
+  const [forMe, inAppOn, helpReplies, requestCard] = await Promise.all([invitationsForMe(person), inAppInvitationsOn(person.id), helpRepliesFor(session.user.id), requestCardFor(session.user.id)]);
+  // Only the ids the Accept list actually shows are left out of the names-only list (a row addressed to this account that
+  // the list did not show, say past its 20, still gets named); the whole names-only list hides when the switch is off.
+  const waiting = await pendingInvitationsFor(person, { excludeIds: forMe.map((i) => i.id) });
 
   return (
     <PageShell>
@@ -64,9 +61,12 @@ export default async function WelcomePage() {
       ) : null}
       {inAppOn && waiting.length > 0 ? (
         <WaitingList invitations={waiting} />
+      ) : !inAppOn ? (
+        <p className="text-sm text-ink-muted">In-app invitations are off. Invitations reach you only by a link someone sends you.</p>
       ) : forMe.length > 0 ? null : (
         <p className="text-sm text-ink-muted">No invitations are waiting for {session.user.email}. If someone invited you, paste the link they sent below.</p>
       )}
+      <InvitationsSwitch initiallyOn={inAppOn} />
       <PasteLinkForm />
       <Button asChild variant="secondary">
         <Link href="/create-store">Create a store</Link>

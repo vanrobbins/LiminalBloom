@@ -141,8 +141,9 @@ test("/welcome: a new account sees the invitation waiting for its email by name 
   await expect(guest.page.getByRole("heading", { name: "Invitations for you" })).toBeVisible();
   await expect(guest.page.getByText(HOME_STORE, { exact: true })).toBeVisible();
   await expect(guest.page.getByText("Paste the invite link you were sent below to join.")).toBeVisible();
-  // The one Accept is the paste form's: the listed invitation has none, and its id is not on the page.
-  await expect(guest.page.getByRole("button", { name: /Accept/ })).toHaveCount(1);
+  // The listed invitation has no Accept, and the paste form's button is "Open link": there is no Accept to mistake for it, and the id is not on the page.
+  await expect(guest.page.getByRole("button", { name: /Accept/ })).toHaveCount(0);
+  await expect(guest.page.getByRole("button", { name: "Open link" })).toBeVisible();
   expect(await guest.page.content()).not.toContain(id);
   await guest.page.goto(`/invite/${id}`);
   await guest.page.getByRole("button", { name: "Accept invitation" }).click();
@@ -158,7 +159,7 @@ test("/welcome: a new account sees the invitation waiting for its email by name 
   await expect(page).toHaveURL(/\/home$/);
 });
 
-test("/welcome: paste the invite link and Accept opens the invitation; accepting joins with its role", async ({ page, browser }) => {
+test("/welcome: paste the invite link and Open link opens the invitation; accepting joins with its role", async ({ page, browser }) => {
   const email = inviteeEmail();
   await openPeople(page);
   const link = await invite(page, email, "Visual Merchandising Worker");
@@ -174,13 +175,13 @@ test("/welcome: paste the invite link and Accept opens the invitation; accepting
 
   // Something that isn't an invitation is refused in place.
   await field.fill(`https://example.test/products`);
-  await guest.page.getByRole("button", { name: "Accept", exact: true }).click();
+  await guest.page.getByRole("button", { name: "Open link", exact: true }).click();
   await expect(guest.page.getByText("That doesn't look like an invite link or code.")).toBeVisible();
   await expect(guest.page).toHaveURL(/\/welcome$/);
 
   // A link from any host works: only its /invite/<id> counts.
   await field.fill(`https://elsewhere.example.test/invite/${id}`);
-  await guest.page.getByRole("button", { name: "Accept", exact: true }).click();
+  await guest.page.getByRole("button", { name: "Open link", exact: true }).click();
   await expect(guest.page).toHaveURL(new RegExp(`/invite/${id}$`));
   await guest.page.getByRole("button", { name: "Accept invitation" }).click();
   await guest.page.waitForURL("**/home");

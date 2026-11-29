@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   tries: 0, // the per-person count of tries, stood in for lib/password-guesses
   claimGuess: vi.fn(),
   clearWrongGuesses: vi.fn(),
-  setInAppInvitations: vi.fn(),
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
   }),
@@ -26,10 +25,9 @@ vi.mock("@/lib/password-guesses", () => ({
   claimGuess: mocks.claimGuess,
   clearWrongGuesses: mocks.clearWrongGuesses,
 }));
-vi.mock("@/lib/invitations/settings", () => ({ setInAppInvitations: mocks.setInAppInvitations }));
 vi.mock("@/lib/current-member", () => ({ requireAccountPerson: mocks.requireAccountPerson }));
 
-import { changePasswordAction, setInAppInvitationsAction } from "./actions";
+import { changePasswordAction } from "./actions";
 
 const OLD = "old-password-1";
 const NEW = "new-password-2";
@@ -123,23 +121,5 @@ describe("changePasswordAction", () => {
     expect(await changePasswordAction(OLD, NEW, NEW)).toEqual({ status: "refused", message: "Too many tries. Try again in a few minutes." });
     expect(mocks.changePassword).toHaveBeenCalledTimes(5);
     expect(mocks.applyAuthCookies).not.toHaveBeenCalled();
-  });
-});
-
-describe("setInAppInvitationsAction", () => {
-  it("saves the switch for the session's own person", async () => {
-    expect(await setInAppInvitationsAction(false)).toEqual({ status: "saved" });
-    expect(mocks.setInAppInvitations).toHaveBeenCalledWith("u1", false);
-  });
-
-  it.each([["yes"], [undefined], [1]])("refuses %s and saves nothing", async (input) => {
-    expect(await setInAppInvitationsAction(input)).toEqual({ status: "invalid" });
-    expect(mocks.setInAppInvitations).not.toHaveBeenCalled();
-  });
-
-  it("sends a signed-out visitor to sign in and saves nothing", async () => {
-    mocks.requireAccountPerson.mockImplementation(async () => mocks.redirect("/sign-in"));
-    await expect(setInAppInvitationsAction(true)).rejects.toThrow("redirect:/sign-in");
-    expect(mocks.setInAppInvitations).not.toHaveBeenCalled();
   });
 });

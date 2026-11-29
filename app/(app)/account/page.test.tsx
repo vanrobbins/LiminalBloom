@@ -13,7 +13,8 @@ vi.mock("@/lib/companies/request-reads", () => ({ standingCompanyOf: mocks.stand
 vi.mock("@/app/(app)/request-company/actions", () => ({ withdrawCompanyRequestAction: vi.fn() }));
 vi.mock("./two-factor-actions", () => ({ startTwoFactorAction: vi.fn(), confirmTwoFactorAction: vi.fn(), newBackupCodesAction: vi.fn(), disableTwoFactorAction: vi.fn() }));
 vi.mock("./passkey-actions", () => ({ allowPasskeyAddAction: vi.fn(), renamePasskeyAction: vi.fn(), removePasskeyAction: vi.fn() }));
-vi.mock("./actions", () => ({ changePasswordAction: vi.fn(), setInAppInvitationsAction: mocks.set }));
+vi.mock("./actions", () => ({ changePasswordAction: vi.fn() }));
+vi.mock("./invitations-actions", () => ({ setInAppInvitationsAction: mocks.set }));
 vi.mock("@/components/shell/use-sign-out", () => ({ useSignOut: () => ({ signOut: vi.fn(), isSigningOut: false }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
