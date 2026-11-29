@@ -18,6 +18,7 @@ let ana: Person; // accepts from Home
 let ben: Person; // declines from the link
 let cy: Person; // turns the listing off
 let dee: Person; // no store: /welcome
+let eve: Person; // no store: turns the listing off on /welcome
 
 test.beforeAll(async ({ browser }, testInfo) => {
   test.setTimeout(300_000);
@@ -26,9 +27,10 @@ test.beforeAll(async ({ browser }, testInfo) => {
   ben = await newPerson(browser, testInfo, "Ben", `Ben Shop ${suffix}`);
   cy = await newPerson(browser, testInfo, "Cy", `Cy Shop ${suffix}`);
   dee = await newPerson(browser, testInfo, "Dee");
+  eve = await newPerson(browser, testInfo, "Eve");
 });
 test.afterAll(async () => {
-  for (const person of [manager, ana, ben, cy, dee]) await person?.context.close();
+  for (const person of [manager, ana, ben, cy, dee, eve]) await person?.context.close();
   await clearAccounts();
 });
 
@@ -37,6 +39,8 @@ const forYou = (page: Person["page"]) => page.getByRole("heading", { name: "Invi
 test("an invitation to an existing account is on its Home; Accept joins the store and the manager sees the person", async () => {
   await inviteAs(manager.page, ana.email);
   await ana.page.goto("/home");
+  // Ana has a store, so this is Home itself and not /welcome.
+  await expect(ana.page).toHaveURL(/\/home$/);
   await expect(forYou(ana.page)).toBeVisible();
   const row = ana.page.getByRole("listitem").filter({ hasText: PLACE });
   await expect(row).toContainText("Sales Associate");
@@ -48,7 +52,7 @@ test("an invitation to an existing account is on its Home; Accept joins the stor
 
   await openPeople(manager.page);
   await expect(manager.page.getByRole("listitem").filter({ hasText: "Ana" }).first()).toBeVisible();
-  await expect(inviteeRow(manager.page, ana.email).getByRole("button", { name: /Cancel invitation/ })).toHaveCount(0);
+  await expect(inviteeRow(manager.page, ana.email).getByRole("button", { name: /(Cancel|Remove) invitation/ })).toHaveCount(0);
 });
 
 test("the link page: Keep changes nothing, Decline is confirmed, the manager sees Declined with only Remove, and can invite again", async () => {
@@ -93,13 +97,34 @@ test("Show invitations in my account off: nothing on Home or in Account's list; 
   await inviteAs(manager.page, cy.email);
   await cy.page.goto("/home");
   await hydrated(cy.page);
+  await expect(cy.page).toHaveURL(/\/home$/);
   await expect(forYou(cy.page)).toHaveCount(0);
   await openAccount(cy.page);
+  // Cy has a store, so Account is not redirected to /welcome.
+  await expect(cy.page).toHaveURL(/\/account$/);
   await expect(cy.page.getByText("No invitations right now.")).toBeVisible();
   await expect(cy.page.getByRole("button", { name: `Accept ${PLACE}` })).toHaveCount(0);
 
   await invitationsSwitch(cy.page).click();
   await expect(cy.page.getByRole("button", { name: `Accept ${PLACE}` })).toBeVisible();
+});
+
+test("/welcome: a person with no store can turn the listing off and back on there", async () => {
+  await eve.page.goto("/welcome");
+  await hydrated(eve.page);
+  await expect(eve.page).toHaveURL(/\/welcome$/);
+  await invitationsSwitch(eve.page).click();
+  await expect(eve.page.getByText("Saved")).toBeVisible();
+
+  await inviteAs(manager.page, eve.email);
+  await eve.page.goto("/welcome");
+  await hydrated(eve.page);
+  await expect(eve.page.getByText("In-app invitations are off. Invitations reach you only by a link someone sends you.")).toBeVisible();
+  await expect(eve.page.getByRole("button", { name: `Accept ${PLACE}` })).toHaveCount(0);
+
+  await invitationsSwitch(eve.page).click();
+  await expect(eve.page.getByRole("button", { name: `Accept ${PLACE}` })).toBeVisible();
+  await expect(eve.page).toHaveURL(/\/welcome$/);
 });
 
 test("/welcome: a person with no store sees the invitation and accepts it there", async () => {

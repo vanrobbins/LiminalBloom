@@ -62,7 +62,7 @@ export function InvitationsList({ invitations }: { invitations: CompanyInvitatio
                     <CopyCheckIcon copied={copied === row.id} />
                   </Button>
                 )}
-                <Button icon variant="secondary" aria-label={`Cancel invitation for ${row.email}`} onClick={(event) => setCancel({ invitation: { ...row, id: row.id as string }, opener: event.currentTarget })}>
+                <Button icon variant="secondary" aria-label={`${row.declined ? "Remove" : "Cancel"} invitation for ${row.email}`} onClick={(event) => setCancel({ invitation: { ...row, id: row.id as string }, opener: event.currentTarget })}>
                   <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
                 </Button>
               </>
