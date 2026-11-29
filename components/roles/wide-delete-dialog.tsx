@@ -45,12 +45,16 @@ export function WideDeleteDialog({ row, destinations, onClose, onCloseAutoFocus 
   useEffect(() => {
     let live = true;
     wideDeleteCountsAction(row.id)
-      .then((read) => live && "stores" in read && setCounts(read))
+      .then((read) => {
+        if (!live) return;
+        if ("stores" in read) setCounts(read);
+        else setNotice(refusalText(read, { role: row.name, action: "delete" }).message);
+      })
       .catch(() => live && setNotice(NETWORK_TEXT));
     return () => {
       live = false;
     };
-  }, [row.id]);
+  }, [row.id, row.name]);
 
   const holders = counts?.stores.filter((s) => s.people + s.invitations > 0) ?? [];
   const held = counts ? counts.people + counts.invitations : 0;

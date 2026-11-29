@@ -131,4 +131,16 @@ describe("WideRolesScreen", () => {
     await user.click(dialog.getByRole("button", { name: /and delete$/ }));
     await waitFor(() => expect(wide.deleteWideRoleAction).toHaveBeenCalledWith("w1", "builtin:sales_associate", 4));
   });
+
+  it("says why the count could not be read instead of counting forever, and keeps Delete off", async () => {
+    const user = userEvent.setup();
+    wide.wideDeleteCountsAction.mockResolvedValue({ status: "forbidden" });
+    screenFor(true);
+    await user.click(table().getByRole("button", { name: "More for Educator" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Delete Educator?" }));
+    expect(await dialog.findByText("Your role can't do this anymore.")).toBeInTheDocument();
+    expect(dialog.queryByText("Counting who holds it…")).toBeNull();
+    expect(dialog.getByRole("button", { name: "Delete role" })).toBeDisabled();
+  });
 });
