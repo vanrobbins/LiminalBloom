@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
-import { companies, companyWideRoles, roleDefinitions } from "@/db/schema";
+import { companies, companyWideRoles, roleDefinitions, storeProfiles } from "@/db/schema";
 import { dropPeople } from "@/lib/access/test-roles";
 import { auth } from "@/lib/auth";
 import { dropStores } from "@/lib/products/test-stores";
@@ -32,6 +32,18 @@ const createFor = (userId: string) => async (name: string, slug: string) => {
 };
 
 describe("addCompanyStore and company-wide roles", { timeout: 60_000 }, () => {
+  it("still adds a store to a company whose existing store renamed Sales Associate", async () => {
+    const owner = await makeBareAccount("sac-builtin");
+    const company = await makeCompany("sac-builtin", owner);
+    const actor: AddStoreActor = { userId: owner, name: "Ana", companyId: company.id };
+    const first = await createFor(owner)("Renamed Store", "renamed-store");
+    await db.insert(storeProfiles).values({ storeId: first!.id, companyId: company.id });
+    await db.update(roleDefinitions).set({ name: "Cashier" }).where(and(eq(roleDefinitions.storeId, first!.id), eq(roleDefinitions.builtin, "sales_associate")));
+    await db.insert(companyWideRoles).values({ companyId: company.id, name: "Trainer", rank: 450, switches: ["view", "products.stock"] });
+    const out = await addCompanyStore({ name: "Plain Store", timezone: "America/Chicago", regionId: null }, actor, createFor(owner));
+    expect(out.status).toBe("added");
+  });
+
   it("opens with a copy of each definition in rank order, and bumps updated_at but not version", async () => {
     const owner = await makeBareAccount("sac-copies");
     const company = await makeCompany("sac-copies", owner);

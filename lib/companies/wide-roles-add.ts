@@ -18,7 +18,7 @@ import type { Switch } from "@/lib/access/switches";
 
 import { logCompanyEvent } from "./events";
 import { companyLadder, companyRankBelow, NEW_WIDE_ROLE_ID, type LadderRef } from "./wide-roles-ladder";
-import { defaultStoreProblem } from "./wide-roles-default";
+import { defaultStoreProblem, isBuiltinName } from "./wide-roles-default";
 import { placeCopyBelow } from "./wide-roles-place";
 import { readCompanyLadder, type CompanyLadderRead } from "./wide-roles-read";
 import { companyPins, isWideRefusal, logStores, mayManageWide, nestingBadByStore, runWideWrite, touchCompany, touchStamps, whyNothing, wideGo, wideLocks, type WideRefusal, type WideRoleActor } from "./wide-roles-sql";
@@ -45,6 +45,7 @@ export async function addWideRole(companyId: string, actor: WideRoleActor, input
   if (read.definitions.some((d) => sameName(d.name, checked.name))) return { status: "taken", store: null };
   const clash = read.stores.find((s) => s.roles.some((r) => sameName(r.name, checked.name)));
   if (clash) return { status: "taken", store: clash.name };
+  if (isBuiltinName(checked.name)) return { status: "taken", store: null };
   const switches = [...withLockedSwitches(input.switches, null)];
   const { rank, storeSwitches } = companyRole(actor.role);
   if (!canGrant({ rank, switches: new Set(storeSwitches) }, switches)) return { status: "grant" };

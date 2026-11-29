@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { checkName, sameName } from "@/lib/access/roles-write";
 
 import { logCompanyEvent } from "./events";
+import { isBuiltinName } from "./wide-roles-default";
 import { readCompanyLadder, type CompanyLadderRead } from "./wide-roles-read";
 import { companyPins, isWideRefusal, logStores, mayManageWide, noNesting, runWideWrite, touchCompany, whyNothing, wideGo, wideLocks, type WideRefusal, type WideRoleActor } from "./wide-roles-sql";
 
@@ -29,6 +30,7 @@ export async function renameWideRole(companyId: string, actor: WideRoleActor, ro
   if (read.definitions.some((d) => d.id !== roleId && sameName(d.name, checked.name))) return { status: "taken", store: null };
   const clash = read.stores.find((s) => s.roles.some((r) => r.companyRoleId !== roleId && sameName(r.name, checked.name)));
   if (clash) return { status: "taken", store: clash.name };
+  if (isBuiltinName(checked.name)) return { status: "taken", store: null };
 
   const name = checked.name;
   const done = await runWideWrite(sql`

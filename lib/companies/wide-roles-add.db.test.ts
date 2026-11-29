@@ -25,6 +25,13 @@ const educator = { name: "Educator", below: BELOW_VMW, switches: VM_WORKER };
 const SHIPPED = BUILTIN_ROLES.map((r) => r.name);
 
 describe("addWideRole", { timeout: 60_000 }, () => {
+  it("refuses a built-in default name in any case, so a later store can take the copy, with no store named", async () => {
+    const c = await makeWideCompany("wa-builtin", 0);
+    expect(await addWideRole(c.company.id, c.owner, { ...educator, name: "Store Manager" })).toEqual({ status: "taken", store: null });
+    expect(await addWideRole(c.company.id, c.owner, { ...educator, name: "sales associate" })).toEqual({ status: "taken", store: null });
+    expect(await definitionsOf(c.company.id)).toEqual([]);
+  });
+
   it("adds one copy per store directly below the anchor: a plain store, one renumbered, one with a store role in the gap", async () => {
     const c = await makeWideCompany("wa-ok");
     const [plain, full, gap] = c.stores;

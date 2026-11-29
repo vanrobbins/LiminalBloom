@@ -26,6 +26,12 @@ async function withEducator(label: string, stores = 3) {
 }
 
 describe("renameWideRole", { timeout: 60_000 }, () => {
+  it("refuses a built-in default name in any case, with no store named", async () => {
+    const c = await withEducator("we-builtin", 0);
+    expect(await renameWideRole(c.company.id, c.owner, c.def.id, c.def.version, "Store MANAGER")).toEqual({ status: "taken", store: null });
+    expect((await definitionsOf(c.company.id))[0]).toMatchObject({ name: "Educator", version: 1 });
+  });
+
   it("renames the definition and every copy, bumps their versions and logs per store", async () => {
     const c = await withEducator("we-rename");
     expect(await renameWideRole(c.company.id, c.owner, c.def.id, c.def.version, "  Trainer ")).toEqual({ status: "renamed", from: "Educator", to: "Trainer", stores: 3 });

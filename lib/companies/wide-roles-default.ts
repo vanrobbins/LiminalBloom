@@ -5,6 +5,7 @@
 
 import { nestingProblem, type NestingProblem } from "@/lib/access/nesting";
 import { BUILTIN_ROLES } from "@/lib/access/roles";
+import { sameName } from "@/lib/access/roles-write";
 import type { Switch } from "@/lib/access/switches";
 
 export type DefaultStoreDef = { id: string; name: string; rank: number; switches: readonly Switch[] };
@@ -16,3 +17,6 @@ export function defaultStoreProblem(definitions: readonly DefaultStoreDef[]): Ne
     ...definitions.map((d) => ({ id: d.id, name: d.name, rank: d.rank, switches: d.switches })),
   ]);
 }
+
+/** A new store holds the five built-ins by name, so a definition may not take one: its copy would clash in every store added later. */
+export const isBuiltinName = (name: string): boolean => BUILTIN_ROLES.some((r) => sameName(r.name, name));
