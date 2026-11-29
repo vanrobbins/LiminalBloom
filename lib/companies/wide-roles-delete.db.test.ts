@@ -63,8 +63,12 @@ describe("deleteWideRole", { timeout: 60_000 }, () => {
     const [s0, s1, s2] = c.stores;
     const renamed = await rowOf(s1.id, "sales_associate");
     await db.execute(sql`update role_definitions set name = 'Floor Sales' where id = ${renamed.id}`);
+    // A declined invitation moves to the store's row too (not "No role"); the counts stay pending-only.
+    const declined = await makeInvitation(s1.id, c.d.userId, (await copyOf(s1.id, c.def.id)).id);
+    await db.update(invitation).set({ status: "rejected" }).where(eq(invitation.id, declined));
     const out = await deleteWideRole(c.company.id, c.owner, c.def.id, SA, 4);
     expect(out).toEqual({ status: "deleted", name: "Educator", people: 3, invitations: 1, stores: 3, movedTo: "Sales Associate" });
+    expect((await db.select().from(invitation).where(eq(invitation.id, declined)))[0].roleId).toBe(renamed.id);
     const sa0 = (await rowOf(s0.id, "sales_associate")).id;
     expect([await roleOf(c.a.memberId), await roleOf(c.b.memberId)]).toEqual([sa0, sa0]);
     expect(await roleOf(c.d.memberId)).toBe(renamed.id);

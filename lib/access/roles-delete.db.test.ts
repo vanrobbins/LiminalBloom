@@ -45,6 +45,9 @@ describe("deleteRole", () => {
     const pending = await makeInvitation(s.store, a.userId, role.id);
     const old = await makeInvitation(s.store, a.userId, role.id);
     await db.update(invitation).set({ status: "accepted" }).where(eq(invitation.id, old));
+    // A declined invitation moves with the pending ones (it stays a "Sales Associate" row, not "No role"), though the dialog's count is pending only.
+    const declined = await makeInvitation(s.store, a.userId, role.id);
+    await db.update(invitation).set({ status: "rejected" }).where(eq(invitation.id, declined));
     const bystander = await makePerson(s.store, s.roles.vm_worker);
     const out = await deleteRole(s.store, actor, input(role, s.roles.sales_associate, 2, 1));
     expect(out).toEqual({ status: "deleted", name: "Educator", moved: 3, movedTo: "Sales Associate" });
@@ -53,6 +56,7 @@ describe("deleteRole", () => {
     const [p] = await db.select().from(invitation).where(eq(invitation.id, pending));
     expect(p.roleId).toBe(s.roles.sales_associate);
     expect((await db.select().from(invitation).where(eq(invitation.id, old)))[0].roleId).toBeNull();
+    expect((await db.select().from(invitation).where(eq(invitation.id, declined)))[0].roleId).toBe(s.roles.sales_associate);
     const events = await eventsOf(s.store);
     expect(events.filter((e) => e.event === "member_role_changed")).toHaveLength(2);
     expect(events.find((e) => e.event === "role_deleted")?.detail).toMatchObject({ role: "Educator", movedTo: "Sales Associate", people: 2, invitations: 1 });
