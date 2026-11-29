@@ -12,8 +12,8 @@ import { FIELD_CLASSES } from "./password-field";
 
 type FeetInchesInputProps = {
   label: string;
-  /** Inches. */
-  value: number;
+  /** Inches; null shows both fields blank (nothing set yet). */
+  value: number | null;
   min: number;
   max: number;
   onCommit: (inches: number) => void;
@@ -23,7 +23,8 @@ type FeetInchesInputProps = {
 
 type Draft = { feet: string; inches: string };
 
-function split(value: number): Draft {
+function split(value: number | null): Draft {
+  if (value === null) return { feet: "", inches: "" };
   return { feet: String(Math.floor(value / 12)), inches: String(value % 12) };
 }
 

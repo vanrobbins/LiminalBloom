@@ -8,8 +8,9 @@ import "server-only";
 import { and, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { fixtures, planograms, planogramVersions, products } from "@/db/schema";
+import { fixtures, frameRuns, planograms, planogramVersions, products } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
+import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 import { placeCondition } from "@/lib/products/queries";
 
 import type { PublishRow } from "./types";
@@ -25,7 +26,7 @@ export async function homeReads(storeId: string, wants: { soldOut: boolean } = {
     db
       .select({
         fixtureId: fixtures.id,
-        fixtureName: fixtures.name,
+        fixtureName: planogramNameSql,
         version: planogramVersions.number,
         publisherName: planogramVersions.publishedByName,
         publishedAt: planogramVersions.publishedAt,
@@ -33,6 +34,7 @@ export async function homeReads(storeId: string, wants: { soldOut: boolean } = {
       .from(planogramVersions)
       .innerJoin(planograms, and(eq(planograms.storeId, planogramVersions.storeId), eq(planograms.id, planogramVersions.planogramId)))
       .innerJoin(fixtures, and(eq(fixtures.storeId, planograms.storeId), eq(fixtures.id, planograms.fixtureId)))
+      .leftJoin(frameRuns, frameRunJoin)
       .where(eq(planogramVersions.storeId, storeId))
       .orderBy(desc(planogramVersions.publishedAt), desc(planogramVersions.number))
       .limit(RECENT_PUBLISHES),

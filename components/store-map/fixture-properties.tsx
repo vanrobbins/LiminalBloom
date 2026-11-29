@@ -14,15 +14,17 @@ import { NumberField } from "@/components/ui/number-field";
 import { FIXTURE_RULES } from "@/lib/layout/fixtures";
 import { formatLength } from "@/lib/layout/format";
 import { MAX_FIXTURE_SIZE, MIN_FIXTURE_SIZE } from "@/lib/layout/limits";
+import { shownName } from "@/lib/layout/run-names";
 import { isRunType } from "@/lib/layout/runs";
 import type { SessionAction } from "@/lib/layout/session";
 import type { Fixture, Layout } from "@/lib/layout/types";
 
 import { CornerFit } from "./corner-fit";
 import { CurveField } from "./curve-field";
+import { HeightField } from "./height-field";
 import { FaceSettings } from "./face-settings";
 import { LowerTables } from "./lower-tables";
-import { NameField } from "./name-field";
+import { RackName } from "./rack-name";
 import { RunControls } from "./run-controls";
 import { usePanelFold } from "./use-panel-fold";
 
@@ -38,20 +40,20 @@ export function FixtureProperties({ layout, fixture, dispatch }: FixtureProperti
   const faces = layout.faces.filter((face) => face.fixtureId === fixture.id);
   const curveFold = usePanelFold("curve", fixture.curve !== 0);
   const curveNow = fixture.curve === 0 ? "Straight" : `${formatLength(Math.abs(fixture.curve))} toward the ${fixture.curve > 0 ? "front" : "back"}`;
-  const update = (changes: Partial<Pick<Fixture, "name" | "width" | "depth" | "rotation" | "curve">>) =>
+  const update = (changes: Partial<Pick<Fixture, "name" | "width" | "depth" | "height" | "rotation" | "curve">>) =>
     dispatch({ type: "command", command: { type: "updateFixture", id: fixture.id, changes } });
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold text-ink">{fixture.name}</h2>
+        <h2 className="text-lg font-semibold text-ink">{shownName(layout.frameRuns, fixture)}</h2>
         <p className="text-sm text-ink-muted">
           {rule.label}
-          {upper ? ` · part of ${upper.name}` : ""}
+          {upper ? ` · part of ${upper.name ?? ""}` : ""}
         </p>
       </div>
       {!isLower ? (
-        <NameField key={`${fixture.id}:${fixture.name}`} label="Fixture name" value={fixture.name} onCommit={(name) => update({ name })} />
+        <RackName layout={layout} fixture={fixture} onName={(name) => update({ name })} />
       ) : null}
       <FeetInchesInput
         key={`w:${fixture.id}:${fixture.width}`}
@@ -69,6 +71,7 @@ export function FixtureProperties({ layout, fixture, dispatch }: FixtureProperti
         max={MAX_FIXTURE_SIZE}
         onCommit={(depth) => update({ depth })}
       />
+      <HeightField fixture={fixture} onChange={(height) => update({ height })} />
       {rule.curves ? (
         <Fold title="Curve" summary={curveNow} open={curveFold.open} onToggle={curveFold.toggle}>
           <CurveField fixture={fixture} onChange={(curve) => update({ curve })} />

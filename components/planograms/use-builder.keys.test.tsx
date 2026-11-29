@@ -14,7 +14,7 @@ vi.mock("@/lib/toast", () => toasts);
 
 const view = (id: string, col: number, version = 1): PlacementView => ({
   depth: 0,
-  id, faceId: "f", productId: "pant", productName: "Pant", styleNumber: "P", presentation: "hung",
+  id, faceId: "f", productId: "pant", productName: "Pant", styleNumber: "P", presentation: "side_hung",
   col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1, version, imageKey: null, categoryName: "",
 });
 const fields = (p: PlacementView, col: number): PlacementFields => ({ faceId: p.faceId, presentation: p.presentation, col, row: p.row, colSpan: p.colSpan, rowSpan: p.rowSpan, pieceCount: p.pieceCount });

@@ -8,7 +8,7 @@ const target = entry({ productId: "straight", col: 0, colSpan: 2, rowSpan: 2 });
 const ask = (over: Partial<SuggestTarget> = {}): SuggestTarget => ({ entry: target, categoryId: "jeans", color: "Black", swatch: null, ...over });
 
 function cand(id: string, over: Partial<Candidate> = {}, size = { columns: 2, rows: 2 }): Candidate {
-  return { id, name: id, styleNumber: `N-${id}`, footprints: { hung: size, folded: size }, categoryId: "jeans", color: "Black", swatch: null, status: "in_stock", ...over };
+  return { id, name: id, styleNumber: `N-${id}`, footprints: { side_hung: size, face_out: size, folded: size }, categoryId: "jeans", color: "Black", swatch: null, status: "in_stock", ...over };
 }
 const ids = (floor: Parameters<typeof suggestReplacements>[1], candidates: Candidate[], over: Partial<SuggestTarget> = {}, faces: PlanogramFace[] = [FACE]) =>
   suggestReplacements(ask(over), floor, faces, candidates).map((s) => s.product.id);
@@ -30,9 +30,9 @@ describe("who is eligible", () => {
 
   it("takes the target's presentation footprint, not the other one's", () => {
     const big = cand("big");
-    big.footprints = { hung: { columns: 1, rows: 1 }, folded: { columns: 3, rows: 2 } };
+    big.footprints = { side_hung: { columns: 1, rows: 1 }, face_out: { columns: 1, rows: 1 }, folded: { columns: 3, rows: 2 } };
     expect(suggestReplacements(ask(), [target], [FACE], [big])[0]).toMatchObject({ colSpan: 3, rowSpan: 2 });
-    const hung = entry({ presentation: "hung" });
+    const hung = entry({ presentation: "side_hung" });
     expect(suggestReplacements(ask({ entry: hung }), [hung], [FACE], [big])[0]).toMatchObject({ colSpan: 1, rowSpan: 1 });
   });
 });
@@ -55,14 +55,14 @@ describe("what fits", () => {
 
   it("on a frame rack, a hung product must stay in the rail's one row", () => {
     const rack: PlanogramFace = { ...FACE, fixtureType: "frame_rack", rows: 1 };
-    const hung = entry({ presentation: "hung", rowSpan: 1 });
+    const hung = entry({ presentation: "side_hung", rowSpan: 1 });
     const found = suggestReplacements(ask({ entry: hung }), [hung], [rack], [cand("flat", {}, { columns: 2, rows: 1 }), cand("deep", {}, { columns: 2, rows: 2 })]);
     expect(found.map((s) => s.product.id)).toEqual(["flat"]);
   });
 
-  it("a hung product may share rail space with hung neighbours, but not take their layer", () => {
-    const hung = entry({ presentation: "hung", colSpan: 2, rowSpan: 1, depth: 1 });
-    const beside = neighbour(3, { presentation: "hung", colSpan: 2, rowSpan: 1, depth: 1 });
+  it("a face-out product may share rail space with face-out neighbours, but not take their layer", () => {
+    const hung = entry({ presentation: "face_out", colSpan: 2, rowSpan: 1, depth: 1 });
+    const beside = neighbour(3, { presentation: "face_out", colSpan: 2, rowSpan: 1, depth: 1 });
     const found = ids([hung, beside], [cand("over", {}, { columns: 4, rows: 1 }), cand("three", {}, { columns: 3, rows: 1 })], { entry: hung });
     expect(found).toEqual(["three"]);
     expect(ids([hung, { ...beside, depth: 0 }], [cand("over", {}, { columns: 4, rows: 1 })], { entry: hung })).toEqual(["over"]);

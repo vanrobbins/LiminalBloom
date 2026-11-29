@@ -67,7 +67,7 @@ describe("toPaletteIndex", () => {
 const row = (over: Partial<SearchResult> = {}): SearchResult => ({
   id: "p1",
   name: "Navy Tee",
-  styleNumber: "NT-104",
+  styleNumber: "NT-104", brand: null,
   color: "Navy",
   sizeRange: "S-XL",
   sizeIsOwn: false,
@@ -81,22 +81,22 @@ const row = (over: Partial<SearchResult> = {}): SearchResult => ({
   locations: [],
   ...over,
 });
-const loc = (label: string) => ({ id: label, productId: "p1", presentation: "hung" as const, label, detail: "2 ft · 1 level", behind: "Behind X", floor: null });
+const loc = (label: string) => ({ id: label, productId: "p1", presentation: "side_hung" as const, label, detail: "2 ft · 1 level", behind: "Behind X", floor: null });
 const onFloor = (label: string, fixtureId: string) => ({ ...loc(label), floor: { fixtureId, faceId: "face", grid: { columns: 4, rows: 2 }, cells: { col: 0, row: 0, colSpan: 1, rowSpan: 1 } } });
 
 describe("toPaletteProducts", () => {
   it("keeps the name, style number, status, first place and how many more", () => {
     const out = toPaletteProducts({ results: [row({ locations: [loc("Front table"), loc("Stockroom bin A"), loc("Rack 2")] })], total: 40 });
-    expect(out).toEqual({ products: [{ id: "p1", name: "Navy Tee", styleNumber: "NT-104", status: "sold_out", place: "Front table", more: 2 }], total: 40 });
+    expect(out).toEqual({ products: [{ id: "p1", name: "Navy Tee", styleNumber: "NT-104", brand: null, color: "Navy", status: "sold_out", place: "Front table", more: 2 }], total: 40 });
   });
 
   it("says no place and no more for a product that is not placed", () => {
     expect(toPaletteProducts({ results: [row()], total: 1 }).products[0]).toMatchObject({ place: null, more: 0 });
   });
 
-  it("sends no image key, version, category, colour or location detail", () => {
+  it("sends no image key, version, category or location detail", () => {
     const text = JSON.stringify(toPaletteProducts({ results: [row({ locations: [loc("Front table")] })], total: 1 }));
-    expect(text).not.toMatch(/abc\.webp|imageKey|version|categoryId|categoryName|Tees|Navy"|S-XL|1 level|Behind|floor/);
+    expect(text).not.toMatch(/abc\.webp|imageKey|version|categoryId|categoryName|Tees|S-XL|1 level|Behind|floor/);
   });
 
   it("names the fixture to Quick Adjust only when asked, for a sold-out or on-sale product with a floor place (the first one)", () => {

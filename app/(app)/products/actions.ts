@@ -76,7 +76,7 @@ export async function addCategory(name: string): Promise<{ status: "saved"; cate
   const check = await requireSwitchForAction("products.edit");
   if (check.status === "forbidden") return { status: "forbidden" };
   const { activeStoreId } = check.member;
-  const parsed = categoryInput.safeParse({ name, hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 });
+  const parsed = categoryInput.safeParse({ name, sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 });
   if (!parsed.success) return { status: "invalid", message: fieldErrors(parsed.error).name ?? "Enter a name." };
   const result = await createCategory(activeStoreId, parsed.data);
   if (result.status === "duplicate") return { status: "invalid", message: "There is already a category with that name." };

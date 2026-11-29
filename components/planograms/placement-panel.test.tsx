@@ -14,7 +14,7 @@ const front: PlanogramFace = { ...top, faceId: "00000000-0000-4000-8000-00000000
 const placement: PlacementView = {
   depth: 0,
   id: "p", productId: "pr", productName: "Pocket Tee", styleNumber: "PT-1", version: 1, imageKey: null, categoryName: "Denim",
-  faceId: top.faceId, presentation: "hung", col: 0, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 20,
+  faceId: top.faceId, presentation: "side_hung", col: 0, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 20,
 };
 const saved: CommitResult = { ok: true, id: "p" };
 

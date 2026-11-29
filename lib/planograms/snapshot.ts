@@ -24,7 +24,8 @@ export const snapshotSchema = z.array(
     fixtureName: z.string(),
     productId: z.uuid(),
     productName: z.string(),
-    styleNumber: z.string(),
+    styleNumber: z.string().nullable(),
+    brand: z.string().nullish(),
     presentation: z.enum(PRESENTATIONS),
     col,
     row,
@@ -36,8 +37,25 @@ export const snapshotSchema = z.array(
   }),
 );
 
+type Old = { faceId?: unknown; presentation?: unknown; col?: unknown; row?: unknown; colSpan?: unknown; rowSpan?: unknown };
+
+/**
+ * Versions published before 0.7.1c say "hung": a hung entry overlapping another hung one on its face was a layer
+ * (face-out), any other was side-hung. Read-only: published snapshots are never rewritten.
+ */
+export function mapLegacyHung(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw;
+  const rows = raw as Old[];
+  const hung = rows.filter((r) => r && typeof r === "object" && r.presentation === "hung");
+  if (hung.length === 0) return raw;
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  const overlaps = (a: Old, b: Old) =>
+    a !== b && a.faceId === b.faceId && num(a.col) < num(b.col) + num(b.colSpan) && num(b.col) < num(a.col) + num(a.colSpan) && num(a.row) < num(b.row) + num(b.rowSpan) && num(b.row) < num(a.row) + num(a.rowSpan);
+  return rows.map((r) => (hung.includes(r) ? { ...r, presentation: hung.some((o) => overlaps(r, o)) ? "face_out" : "side_hung" } : r));
+}
+
 export function parseSnapshot(raw: unknown): SnapshotEntry[] {
-  return snapshotSchema.parse(raw);
+  return snapshotSchema.parse(mapLegacyHung(raw));
 }
 
 export function buildSnapshot(placements: readonly PlacementView[], faces: readonly PlanogramFace[]): SnapshotEntry[] {
@@ -54,6 +72,7 @@ export function buildSnapshot(placements: readonly PlacementView[], faces: reado
       productId: p.productId,
       productName: p.productName,
       styleNumber: p.styleNumber,
+      brand: p.brand,
       presentation: p.presentation,
       col: p.col,
       row: p.row,

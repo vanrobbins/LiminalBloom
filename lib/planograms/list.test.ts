@@ -45,4 +45,17 @@ describe("planogramList", () => {
       ["Women", ["Rack 1"]],
     ]);
   });
+
+  it("lists a run once, by the run's name instead of its anchor's", () => {
+    const run: Layout = {
+      ...EMPTY_LAYOUT,
+      fixtures: [
+        fixture({ id: "a", type: "frame_rack", name: "Rack 1", runId: "run", runIndex: 0 }),
+        fixture({ id: "b", type: "frame_rack", name: null, runId: "run", runIndex: 1 }),
+      ],
+      faces: ["a", "b"].map((id) => face({ id: `f-${id}`, fixtureId: id, side: "front" })),
+      frameRuns: [{ id: "run", name: "Back wall run", startIndex: 0, version: 1 }],
+    };
+    expect(planogramList(run, []).flatMap((g) => g.items.map((i) => [i.fixtureId, i.name]))).toEqual([["a", "Back wall run"]]);
+  });
 });

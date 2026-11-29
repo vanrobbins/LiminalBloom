@@ -102,8 +102,8 @@ describe("adjustCommands", () => {
   };
   const found: PaletteProducts = {
     products: [
-      { id: "p1", name: "Navy Tee", styleNumber: "NT-1", status: "sold_out", place: "Front table", more: 0, adjustFixtureId: "f1" },
-      { id: "p2", name: "Black Pant", styleNumber: "BP-1", status: "in_stock", place: "Wall A", more: 0 },
+      { id: "p1", name: "Navy Tee", styleNumber: "NT-1", brand: null, color: "Black", status: "sold_out", place: "Front table", more: 0, adjustFixtureId: "f1" },
+      { id: "p2", name: "Black Pant", styleNumber: "BP-1", brand: null, color: "Black", status: "in_stock", place: "Wall A", more: 0 },
     ],
     total: 2,
   };

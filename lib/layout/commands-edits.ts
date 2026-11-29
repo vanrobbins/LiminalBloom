@@ -7,7 +7,7 @@ import { translate } from "./geometry";
 import { MAX_NAME } from "./limits";
 import type { Face, FaceSide, Fixture, Layout, Point } from "./types";
 
-export type FixtureChanges = Partial<Pick<Fixture, "name" | "x" | "y" | "width" | "depth" | "rotation" | "curve">>;
+export type FixtureChanges = Partial<Pick<Fixture, "name" | "x" | "y" | "width" | "depth" | "height" | "rotation" | "curve">>;
 
 export const cleanName = (name: string) => name.trim().slice(0, MAX_NAME);
 
@@ -16,13 +16,16 @@ export function updateFixture(f: Fixture, changes: FixtureChanges): Fixture {
   const next = { ...f };
   if (changes.width !== undefined) next.width = Math.round(changes.width);
   if (changes.depth !== undefined) next.depth = Math.round(changes.depth);
+  if (changes.height !== undefined) next.height = changes.height === null ? null : Math.round(changes.height);
   if (changes.curve !== undefined) next.curve = Math.round(changes.curve);
   // A lower table's place, turn and name come from its upper (normalize).
   if (!isLower) {
     if (changes.x !== undefined) next.x = Math.round(changes.x);
     if (changes.y !== undefined) next.y = Math.round(changes.y);
     if (changes.rotation !== undefined) next.rotation = normalizeAngle(changes.rotation);
-    if (changes.name !== undefined) next.name = cleanName(changes.name);
+    // Null clears a rack's own name so it goes by its run again; a rack outside a run keeps the one it has.
+    if (changes.name === null) next.name = f.runId !== null ? null : f.name;
+    else if (changes.name !== undefined) next.name = cleanName(changes.name);
   }
   return next;
 }

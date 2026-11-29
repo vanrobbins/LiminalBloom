@@ -18,7 +18,7 @@ import { viewFor } from "@/lib/products/drawings";
 import { PRESENTATION_LABEL } from "@/lib/products/footprint";
 
 import type { GridItem } from "./grid-items";
-import { at, KEEP_TOUCH, placed, type Gestures } from "./grid-units";
+import { at, atRow, KEEP_TOUCH, NARROW_HIT, placed, type Gestures, widenHit } from "./grid-units";
 import { TileCorners, targetSize } from "./tile-corners";
 import { markOf, TileCount, tileName, TileStatusBadge } from "./tile-status";
 import { TileHandle } from "./tile-handle";
@@ -31,6 +31,8 @@ export type TileLayer = { rank: number; offsetPx: number };
 export type TileCornerProps = {
   /** Px a unit; 0 until measured. */
   cellPx: number;
+  /** Px a y unit when rows are drawn to scale; absent means the same as `cellPx`. */
+  rowPx?: number;
   /** The selection came from the keyboard: the discs show with no animation. */
   instant: boolean;
   /** Dragged or resized, or on its way out: no discs. */
@@ -80,7 +82,7 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
   const passThrough = layer !== null && !selected && !movable;
   const shift = layer?.offsetPx ?? 0;
   const moveX = offset ? at(offset.dx) : "0px";
-  const moveY = offset ? at(offset.dy) : "0px";
+  const moveY = offset ? atRow(offset.dy) : "0px";
   const transform = offset || shift ? `translate(calc(${moveX} + ${shift}px), calc(${moveY} - ${shift}px))` : undefined;
   // Back to front: nearer the front paints over; the selected one above all (lifted tiles are z-10).
   const zIndex = layer && !movable ? (selected ? 10 : 9 - Math.min(layer.rank, 8)) : undefined;
@@ -90,8 +92,10 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
   const control = readOnly ? { role: "img" } : { type: "button", "aria-pressed": selected };
   const mark = markOf(item);
   const edges = resizeEdges(block);
+  // Under 44 px wide (1 ft is 2 units): the tap target reaches out to 44 (grid-units.ts).
+  const narrow = rect.width <= 2;
   // Shrunk only where a corner disc would touch a handle; the same for every handle, so worked out once.
-  const handleSize = movable && !offset && corners ? targetSize(rect, bounds, edges, corners.cellPx) : 44;
+  const handleSize = movable && !offset && corners ? targetSize(rect, bounds, edges, corners.cellPx, corners.rowPx) : 44;
   const grab = movable ? { onPointerDown: gestures.start("move"), ...gestures.handlers, ...KEEP_TOUCH } : {};
   return (
     <>
@@ -137,10 +141,10 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
           }
         }}
         {...grab}
-        style={{ ...placed(rect), transform, zIndex, pointerEvents: passThrough ? "none" : undefined }}
-        className={`${readOnly ? "pointer-events-none " : ""}absolute flex flex-col overflow-hidden rounded-md border border-line bg-surface data-layered:border-transparent data-layered:bg-transparent data-layered:hover:outline-1 data-layered:hover:outline-dashed data-layered:hover:outline-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-marked:ring-3 data-marked:ring-brand data-issue:border-2 data-issue:border-dashed data-issue:border-danger data-lifted:z-10 data-lifted:cursor-grab data-lifted:touch-none data-dragging:cursor-grabbing data-invalid:border-2 data-invalid:border-danger data-[status=sold_out]:border-2 data-[status=sold_out]:border-danger data-[status=on_sale]:border-2 data-[status=on_sale]:border-info data-[status=replaced]:border-2 data-[status=replaced]:border-ink data-[status=changed]:border-2 data-[status=changed]:border-ink data-[status=empty]:border-dashed data-[status=empty]:bg-transparent motion-safe:animate-fade-in motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out-soft) motion-safe:active:scale-[0.97] motion-safe:data-highlighted:animate-tile-pulse data-dragging:transition-none data-held:transition-none data-leaving:pointer-events-none motion-safe:data-leaving:animate-tile-out`}
+        style={{ ...placed(rect), ...(narrow ? widenHit(rect) : {}), transform, zIndex, pointerEvents: passThrough ? "none" : undefined }}
+        className={`${readOnly ? "pointer-events-none " : ""}absolute flex flex-col rounded-md border border-line bg-surface data-layered:border-transparent data-layered:bg-transparent data-layered:hover:outline-1 data-layered:hover:outline-dashed data-layered:hover:outline-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-marked:ring-3 data-marked:ring-brand data-issue:border-2 data-issue:border-dashed data-issue:border-danger data-lifted:z-10 data-lifted:cursor-grab data-lifted:touch-none data-dragging:cursor-grabbing data-invalid:border-2 data-invalid:border-danger data-[status=sold_out]:border-2 data-[status=sold_out]:border-danger data-[status=on_sale]:border-2 data-[status=on_sale]:border-info data-[status=replaced]:border-2 data-[status=replaced]:border-ink data-[status=changed]:border-2 data-[status=changed]:border-ink data-[status=empty]:border-dashed data-[status=empty]:bg-transparent motion-safe:animate-fade-in motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out-soft) motion-safe:active:scale-[0.97] motion-safe:data-highlighted:animate-tile-pulse data-dragging:transition-none data-held:transition-none data-leaving:pointer-events-none motion-safe:data-leaving:animate-tile-out ${narrow ? NARROW_HIT : "overflow-hidden"}`}
       >
-        <span className={`min-h-0 w-full flex-1 ${passThrough ? "[&_img]:pointer-events-auto [&_path]:pointer-events-auto [&_rect]:pointer-events-auto" : ""}`}>
+        <span className={`min-h-0 w-full flex-1 ${narrow ? "overflow-hidden rounded-[inherit] " : ""}${passThrough ? "[&_img]:pointer-events-auto [&_path]:pointer-events-auto [&_rect]:pointer-events-auto" : ""}`}>
           {mark === "empty" ? null : (
             <ProductImage
               productId={item.productId}
@@ -174,6 +178,7 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
           bounds={bounds}
           edges={edges}
           cellPx={corners.cellPx}
+          rowPx={corners.rowPx}
           shift={shift}
           shown={movable && !corners.hidden}
           instant={corners.instant}

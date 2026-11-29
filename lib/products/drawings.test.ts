@@ -16,6 +16,14 @@ describe("drawings", () => {
     }
   });
 
+  it("draws side-hung as three slim slabs and two lines across them", () => {
+    for (const shape of SHAPES) {
+      const { body, details } = DRAWINGS[shape]["side-hung"];
+      expect(body.match(/M/g), shape).toHaveLength(3);
+      expect(details.match(/M/g), shape).toHaveLength(2);
+    }
+  });
+
   it("keeps every coordinate inside the 100 × 120 box", () => {
     for (const shape of SHAPES) {
       for (const view of VIEWS) {
@@ -49,10 +57,10 @@ describe("drawings", () => {
     expect(drawingFor("Tees", "Short Sleeve Crew")).toBe("tee");
   });
 
-  it("draws hung as it hangs, and folded from above only on a table top", () => {
-    expect(viewFor("hung", "front")).toBe("hung");
+  it("picks the view by presentation, and folded from above only on a table top", () => {
+    expect(viewFor("side_hung", "front")).toBe("side-hung");
     expect(viewFor("folded", "top")).toBe("folded-top");
     expect(viewFor("folded", "left")).toBe("folded-front");
-    expect(viewFor("hung", "top")).toBe("hung");
+    expect(viewFor("face_out", "top")).toBe("face-out");
   });
 });

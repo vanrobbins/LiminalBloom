@@ -11,10 +11,16 @@ const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
 describe("buildDemo", () => {
   const plan = buildDemo("store_demo", newId);
 
-  it("has the whole catalog with unique style numbers", () => {
+  it("has the whole catalog with unique style numbers, two of them blank", () => {
     expect(plan.products).toHaveLength(50);
-    expect(new Set(plan.products.map((p) => p.styleNumber.toLowerCase())).size).toBe(50);
+    const styles = plan.products.flatMap((p) => (p.styleNumber ? [p.styleNumber.toLowerCase()] : []));
+    expect(new Set(styles).size).toBe(48);
+    expect(plan.products.filter((p) => p.styleNumber === null)).toHaveLength(2);
     expect(plan.categories).toHaveLength(7);
+  });
+
+  it("gives about half the products a brand", () => {
+    expect(plan.products.filter((p) => p.brand !== null)).toHaveLength(25);
   });
 
   it("places about 70% on the floor, some in bins, and leaves the planned few unplaced", () => {
@@ -54,7 +60,7 @@ describe("buildDemo", () => {
     const rails = new Set(plan.layout.faces.filter((f) => plan.layout.fixtures.find((x) => x.id === f.fixtureId)?.type === "frame_rack").map((f) => f.id));
     const onRails = plan.locations.filter((l) => l.faceId && rails.has(l.faceId));
     expect(onRails.length).toBeGreaterThanOrEqual(8);
-    expect(onRails.every((l) => l.presentation === "hung" && l.rowSpan === 1 && l.row === 0)).toBe(true);
+    expect(onRails.every((l) => l.presentation === "side_hung" && l.rowSpan === 1 && l.row === 0)).toBe(true);
   });
 
   it("includes products that are sold out and on sale for the Week 7 demo", () => {

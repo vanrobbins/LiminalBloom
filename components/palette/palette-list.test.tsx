@@ -12,7 +12,7 @@ import type { ProductsState } from "./use-palette-data";
 const page = (id: string, label: string): PaletteItem => ({ kind: "page", id: `page:${id}`, label, keywords: "", icon: Home, target: { href: id } });
 const planogram: PaletteItem = { kind: "planogram", id: "planogram:f1", label: "Rack 1", keywords: "", second: "Men · Draft", href: "/planograms/f1" };
 const all: PaletteItem = { kind: "all-products", id: "all-products", label: 'All products matching "navy"', keywords: "", href: "/products?q=navy" };
-const tee: PaletteItem = { kind: "product", id: "product:p1", label: "Navy Tee", keywords: "", styleNumber: "NT-1", status: "in_stock", place: "Front table", more: 0, href: "/products?open=p1" };
+const tee: PaletteItem = { kind: "product", id: "product:p1", label: "Navy Tee", keywords: "", styleNumber: "NT-1", brand: null, color: "Black", status: "in_stock", place: "Front table", more: 0, href: "/products?open=p1" };
 const goto: PaletteGroup = { key: "goto", heading: "Go to", items: [page("/home", "Home"), page("/store", "Store")] };
 
 type Props = Partial<React.ComponentProps<typeof PaletteList>> & { state?: ProductsState; searching?: boolean };
@@ -103,7 +103,7 @@ describe("PaletteList: the highlight stays on what it was on", () => {
     expect(selected()).toBe("Home");
     rerender(list({ query: "ho", groups: [{ key: "planograms", heading: "Planograms", items: [planogram] }, products, goto], state: "ready" }));
     expect(selected()).toBe("Home");
-    expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Navy TeeNT-1 · Front table");
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Navy TeeNT-1 · Black · Front table");
   });
 
   it("with only All products and the answer on its way nothing is highlighted, so Enter does nothing; the first product then gets it", async () => {
@@ -115,7 +115,7 @@ describe("PaletteList: the highlight stays on what it was on", () => {
     await userEvent.type(screen.getByRole("combobox"), "{Enter}");
     expect(onPick).not.toHaveBeenCalled();
     rerender(list({ query: "navy", groups: [products], state: "ready", onPick }));
-    expect(selected()).toBe("Navy TeeNT-1 · Front table");
+    expect(selected()).toBe("Navy TeeNT-1 · Black · Front table");
   });
 
   it("settled with no products, All products is highlighted and stays; a planogram that lands after it takes over", () => {

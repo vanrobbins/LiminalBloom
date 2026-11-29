@@ -7,7 +7,7 @@ import { resizeEdges, resizeTarget, type Edge } from "./resize";
 
 const wall: PlanogramFace = { faceId: "w", fixtureId: "w", fixtureName: "Wall bay 3", fixtureType: "wall_bay", side: "front", setSide: null, label: "Front", columns: 16, rows: 4 };
 const block = singleBlock(wall).blocks[0];
-const rail: PlacementFields = { faceId: "w", presentation: "hung", col: 4, row: 1, colSpan: 4, rowSpan: 2, pieceCount: 1 };
+const rail: PlacementFields = { faceId: "w", presentation: "side_hung", col: 4, row: 1, colSpan: 4, rowSpan: 2, pieceCount: 1 };
 
 const top = (faceId: string, setSide: PlanogramFace["setSide"], columns: number, rows: number): PlanogramFace => ({ ...wall, faceId, fixtureType: "table", side: "top", setSide, columns, rows });
 const turnedOf = (setSide: "left" | "right"): Block => {

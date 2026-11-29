@@ -13,7 +13,7 @@ import { fixtureFaces } from "./fixtures";
 import { zones } from "./map";
 import { products } from "./products";
 
-export const presentation = pgEnum("presentation", ["hung", "folded"]);
+export const presentation = pgEnum("presentation", ["side_hung", "face_out", "folded"]);
 
 /** A product's own footprint where it differs from its category's. */
 export const productFootprints = pgTable(

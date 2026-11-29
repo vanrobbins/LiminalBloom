@@ -24,6 +24,16 @@ describe("hitTest", () => {
     expect(hitTest(layout, focus, camera, { x: 380, y: 100 }, [], true)).toEqual({ kind: "empty" });
   });
 
+  it("inside a focused zone, another zone is tappable, but its fixtures and the focused zone's bare floor are not", () => {
+    const focus = { kind: "zone", id: "zone-a" } as const;
+    const backWall = zone({ id: "zone-b", name: "Back wall", color: "zone-2", points: [{ x: 300, y: 0 }, { x: 540, y: 0 }, { x: 540, y: 180 }, { x: 300, y: 180 }] });
+    const twoZones = { ...layout, zones: [zone(), backWall], fixtures: [...layout.fixtures, fixture({ id: "in-b", x: 420, y: 100, zoneId: "zone-b" })] };
+    expect(hitTest(twoZones, focus, camera, { x: 420, y: 100 }, [], true)).toEqual({ kind: "zone", id: "zone-b" });
+    expect(hitTest(twoZones, focus, camera, { x: 200, y: 150 }, [], true)).toEqual({ kind: "empty" });
+    // The read-only map taps through the same way.
+    expect(hitTest(twoZones, focus, camera, { x: 420, y: 100 }, [], false)).toEqual({ kind: "zone", id: "zone-b" });
+  });
+
   it("hits an entrance on its wall", () => {
     expect(hitTest(layout, OVERVIEW, camera, { x: 240, y: 356 }, [], true)).toEqual({ kind: "entrance", id: "entrance-a" });
   });

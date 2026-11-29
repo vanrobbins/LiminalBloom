@@ -63,9 +63,9 @@ export function usePlacementActions({ scope, face, layout, placements, items, pl
     const others = isEditing ? placements : (plainItems ?? items);
     // The plain version's tile at this spot is the same tile (a replaced one can't be moved from here), and its id is the one to leave out.
     const self = isEditing || !plainItems ? item.id : (plainItems.find((p) => spotKey(p) === spotKey(item))?.id ?? item.id);
-    // Folded product moved onto a frame rack hangs there (the server sets its hung width; frame racks spec §3).
+    // Folded product moved onto a frame rack hangs there, side-hung (the server sets its side-hung width; frame racks spec §3).
     const rail = scope.faces.find((f) => f.faceId === fields.faceId)?.fixtureType === "frame_rack";
-    const checked = rail && fields.presentation === "folded" ? { ...fields, presentation: "hung" as const, row: 0, rowSpan: 1 } : fields;
+    const checked = rail && fields.presentation === "folded" ? { ...fields, presentation: "side_hung" as const, row: 0, rowSpan: 1 } : fields;
     return checkPlacement({ ...checked, id: self }, others, scope.faces)?.message ?? null;
   }
 

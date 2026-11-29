@@ -49,7 +49,7 @@ function screenWith(latest: PublishedVersion | null, draft: DraftState | null) {
 
 const tile = () => screen.getByRole("button", { name: /^Pant, / });
 const tee: PlacementView = { ...pant, id: "d2", productId: "tee", productName: "Tee", styleNumber: "T-1", col: 2 };
-const teeFit = { id: "tee", name: "Tee", styleNumber: "T-1", footprints: { folded: { columns: 2, rows: 1 }, hung: { columns: 2, rows: 1 } } };
+const teeFit = { id: "tee", name: "Tee", styleNumber: "T-1", footprints: { folded: { columns: 2, rows: 1 }, side_hung: { columns: 2, rows: 1 }, face_out: { columns: 2, rows: 1 } } };
 
 describe("PlanogramScreen", () => {
   beforeEach(() => {

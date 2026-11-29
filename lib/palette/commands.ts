@@ -195,7 +195,7 @@ export function adjustCommands(
             command(
               `product:${p.id}`,
               `Adjust ${p.name}`,
-              `${p.styleNumber} quick`,
+              `${p.styleNumber ?? p.name} quick`,
               `/planograms/${p.adjustFixtureId}/adjust?product=${p.id}`,
             ),
           ]

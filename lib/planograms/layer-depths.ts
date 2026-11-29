@@ -16,7 +16,7 @@ export type Moved = {
 };
 
 type Placed = { rows: LayerRow[]; order: Map<string, number> };
-const faceOf = (rows: readonly LayerRow[], self: LayerRow) => rows.filter((r) => r.faceId === self.faceId && r.presentation === "hung").sort(frontToBack);
+const faceOf = (rows: readonly LayerRow[], self: LayerRow) => rows.filter((r) => r.faceId === self.faceId && r.presentation === "face_out").sort(frontToBack);
 
 /**
  * The mover goes right behind the tile that was before it, but never in front of a tile it was behind or behind one it was
@@ -49,7 +49,7 @@ function placed(rows: readonly LayerRow[], moved: Moved): Placed | null {
  */
 function tidy(depths: Map<string, number>, rows: readonly LayerRow[]): Map<string, number> {
   const faces = new Map<string, LayerRow[]>();
-  for (const r of rows) if (r.presentation === "hung") faces.set(r.faceId, [...(faces.get(r.faceId) ?? []), { ...r, depth: depths.get(r.id) }]);
+  for (const r of rows) if (r.presentation === "face_out") faces.set(r.faceId, [...(faces.get(r.faceId) ?? []), { ...r, depth: depths.get(r.id) }]);
   const rank = (set: readonly LayerRow[]) => {
     const used = [...new Set(set.map((r) => r.depth))].sort((a, b) => a! - b!);
     for (const r of set) depths.set(r.id, Math.min(used.indexOf(r.depth), MAX_DEPTH));

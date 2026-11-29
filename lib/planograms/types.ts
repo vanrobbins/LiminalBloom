@@ -39,7 +39,7 @@ export type Placement = PlacementFields & { id: string; productId: string; versi
 export type ProductLook = { imageKey: string | null; categoryName: string; swatch?: string | null; texture?: Texture; colorWord?: string; status?: ProductStatus };
 
 /** A draft row with what the screens show beside it. */
-export type PlacementView = Placement & ProductLook & { productName: string; styleNumber: string };
+export type PlacementView = Placement & ProductLook & { productName: string; styleNumber: string | null; brand?: string | null };
 
 /** One face a planogram covers. `label` names it on screen: "Front", "Upper", "Front table". */
 export type PlanogramFace = {
@@ -58,6 +58,8 @@ export type PlanogramFace = {
   back?: boolean;
   columns: number;
   rows: number;
+  /** Inches the face's fixture stands, so its rows draw to scale (0.7.1c spec §4.2); a run's racks share one. */
+  fixtureHeight?: number | null;
 };
 
 /** `isSet` means the faces show together on one combined grid: a table set, or (with `isRun`) a frame rack run. */
@@ -74,7 +76,8 @@ export type SnapshotEntry = PlacementFields & {
   fixtureName: string;
   productId: string;
   productName: string;
-  styleNumber: string;
+  styleNumber: string | null;
+  brand?: string | null;
 };
 
 /** What a save reply and a reload carry: the whole draft (spec §4.3, co-editing). */
@@ -86,4 +89,4 @@ export type Change =
   | { kind: "remove"; id: string; version: number };
 
 /** A product as the add form needs it: both footprints, so switching presentation re-fills the span. */
-export type ProductFit = { id: string; name: string; styleNumber: string; footprints: Record<Presentation, Footprint> };
+export type ProductFit = { id: string; name: string; styleNumber: string | null; brand?: string | null; color?: string; footprints: Record<Presentation, Footprint> };

@@ -11,7 +11,8 @@ export type GridItem = Cells & {
   faceId: string;
   productId: string;
   productName: string;
-  styleNumber: string;
+  styleNumber: string | null;
+  brand?: string | null;
   presentation: Presentation;
   pieceCount: number;
   /** Front to back on a shared rail, 0 = front (layers.ts); a version from before has none. */

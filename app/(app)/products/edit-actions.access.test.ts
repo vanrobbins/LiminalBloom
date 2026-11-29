@@ -59,8 +59,8 @@ const noWrites = () => {
 
 const id = randomUUID();
 const category = randomUUID();
-const input = (status = "in_stock") => ({ name: "Tee", styleNumber: "T-1", categoryId: category, color: "Black", sizeRange: null, status, overrides: { hung: null, folded: null } });
-const categoryInput = { name: "Tees", hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 };
+const input = (status = "in_stock") => ({ name: "Tee", styleNumber: "T-1", categoryId: category, color: "Black", sizeRange: null, status, overrides: { side_hung: null, face_out: null, folded: null } });
+const categoryInput = { name: "Tees", sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 };
 const image = () => {
   const form = new FormData();
   // A JPEG's first bytes: enough for the type check.

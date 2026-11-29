@@ -1,10 +1,11 @@
 // The two rules every placement keeps (§1.5: "the builder blocks every
 // overlapping or out-of-bounds placement"): inside the face's grid, and not on
 // top of another product. Pure, so the seed uses it now and the Week 5 builder
-// uses the same code later. Hung product may share rail space front to back
-// (DECISIONS 11-09, lib/planograms/layers.ts), so two hung placements are not
+// uses the same code later. Face-out product may share rail space front to back
+// (DECISIONS 11-09, lib/planograms/layers.ts), so two face-out placements are not
 // an overlap here either.
 
+import type { Presentation } from "./footprint";
 import type { Cells } from "./location-label";
 
 export type Grid = { columns: number; rows: number };
@@ -27,12 +28,12 @@ export function cellsOverlap(a: Cells, b: Cells): boolean {
   return a.col < b.col + b.colSpan && b.col < a.col + a.colSpan && a.row < b.row + b.rowSpan && b.row < a.row + a.rowSpan;
 }
 
-export function placementIssues(grid: Grid, placements: readonly (Cells & { id: string; presentation?: "hung" | "folded" })[]): PlacementIssue[] {
+export function placementIssues(grid: Grid, placements: readonly (Cells & { id: string; presentation?: Presentation })[]): PlacementIssue[] {
   const issues: PlacementIssue[] = [];
   placements.forEach((p, i) => {
     if (!fitsGrid(p, grid)) issues.push({ id: p.id, kind: "out-of-bounds" });
     for (const earlier of placements.slice(0, i)) {
-      const bothHung = p.presentation === "hung" && earlier.presentation === "hung";
+      const bothHung = p.presentation === "face_out" && earlier.presentation === "face_out";
       if (cellsOverlap(p, earlier) && !bothHung) issues.push({ id: p.id, kind: "overlap", otherId: earlier.id });
     }
   });

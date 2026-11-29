@@ -224,3 +224,20 @@ test("the empty toast area does not swallow taps on phones", async ({ page }) =>
   });
   expect(hit).toBe("page");
 });
+
+test("create without a style number and with a brand, then find it by brand", async ({ page }) => {
+  const stamp = Date.now() % 100000;
+  const name = `E2E Brand Tee ${stamp}`;
+  const brand = `E2E Brandco ${stamp}`;
+  await page.goto("/products/new");
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Brand").fill(brand);
+  await page.getByLabel("Category").selectOption({ label: "E2E Tees" });
+  await page.getByLabel("Color", { exact: true }).fill("White");
+  await page.getByRole("button", { name: "Add product" }).click();
+  await expect(page).toHaveURL(/\/products$/);
+
+  await page.getByRole("main").getByLabel("Search products").fill(brand);
+  const row = page.getByRole("main").getByRole("button", { name: new RegExp(`^${name}`) });
+  await expect(row).toContainText(`${brand} · White`);
+});

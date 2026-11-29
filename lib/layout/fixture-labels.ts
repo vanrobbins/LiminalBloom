@@ -7,6 +7,7 @@
 
 import { footprint, middleOffset } from "./curves";
 import { bounds } from "./geometry";
+import { shownName } from "./run-names";
 import type { Fixture, Layout } from "./types";
 import { CHAR, type ZoneLabel, zoneLabel } from "./zone-label";
 
@@ -32,23 +33,23 @@ export function labelAngle(f: Pick<Fixture, "rotation" | "width" | "depth">): nu
 }
 
 /** The name's length in inches at this scale. */
-const nameLength = (f: Fixture, scale: number) => (f.name.length * CHAR * FIXTURE_FONT) / scale;
+const nameLength = (f: Fixture, name: string, scale: number) => (name.length * CHAR * FIXTURE_FONT) / scale;
 
 /** The whole name fits along the longest edge, and the shorter side is tall enough for it. */
-function fits(f: Fixture, scale: number): boolean {
+function fits(f: Fixture, name: string, scale: number): boolean {
   const long = Math.max(f.width, f.depth) * scale;
   const short = Math.min(f.width, f.depth) * scale;
-  return short > MIN_DEPTH && nameLength(f, scale) * scale + 2 * PAD <= long;
+  return short > MIN_DEPTH && nameLength(f, name, scale) * scale + 2 * PAD <= long;
 }
 
-function nameBox(f: Fixture, scale: number): Box {
+function nameBox(f: Fixture, name: string, scale: number): Box {
   // Drawn at the fixture's middle at labelAngle; the box holds it upright.
   const turn = (f.rotation * Math.PI) / 180;
   const along = middleOffset(f);
   const x = f.x - along * Math.sin(turn);
   const y = f.y + along * Math.cos(turn);
   const tilt = (labelAngle(f) * Math.PI) / 180;
-  const half = nameLength(f, scale) / 2 + GAP / scale;
+  const half = nameLength(f, name, scale) / 2 + GAP / scale;
   const tall = FIXTURE_FONT / scale / 2 + GAP / scale;
   const w = half * Math.abs(Math.cos(tilt)) + tall * Math.abs(Math.sin(tilt));
   const h = half * Math.abs(Math.sin(tilt)) + tall * Math.abs(Math.cos(tilt));
@@ -73,11 +74,11 @@ export function shownLabels(layout: Layout, scale: number, zones = zoneLabels(la
     taken.push({ left: label.x, right: label.x + label.text.length * CHAR * label.fontSize, top: label.y - half, bottom: label.y + half });
   }
   const candidates = layout.fixtures
-    .filter((f) => f.setSide === null && fits(f, scale))
+    .filter((f) => f.setSide === null && fits(f, shownName(layout.frameRuns, f), scale))
     .sort((a, b) => b.width * b.depth - a.width * a.depth);
   const shown = new Set<string>();
   for (const f of candidates) {
-    const box = nameBox(f, scale);
+    const box = nameBox(f, shownName(layout.frameRuns, f), scale);
     if (taken.some((other) => overlaps(box, other))) continue;
     taken.push(box);
     shown.add(f.id);

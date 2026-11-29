@@ -18,8 +18,8 @@ const mockCategory = (overrides?: Partial<CategoryRow>): CategoryRow => ({
   id: "cat-1",
   name: "Pants",
   version: 1,
-  hungColumns: 2,
-  hungRows: 3,
+  sideHungColumns: 2,
+  sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3,
   foldedColumns: 4,
   foldedRows: 2, sizeRange: "",
   productCount: 5,
@@ -54,10 +54,10 @@ describe("CategoryList", () => {
     });
 
     it("shows defaults description including grid dimensions", () => {
-      render(<CategoryList categories={[mockCategory({ hungRows: 3, foldedRows: 2, sizeRange: "" }), mockCategory({ id: "cat-2", hungRows: 4, foldedRows: 1, sizeRange: "" })]} />);
-      expect(screen.getByText(/Hung.*1.*3/)).toBeInTheDocument();
+      render(<CategoryList categories={[mockCategory({ sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedRows: 2, sizeRange: "" }), mockCategory({ id: "cat-2", sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedRows: 1, sizeRange: "" })]} />);
+      expect(screen.getByText(/Side-hung[^·]*3 rows/)).toBeInTheDocument();
       expect(screen.getByText(/Folded.*2.*2/)).toBeInTheDocument();
-      expect(screen.getByText(/Hung.*1.*4/)).toBeInTheDocument();
+      expect(screen.getByText(/Side-hung[^·]*4 rows/)).toBeInTheDocument();
       expect(screen.getByText(/Folded.*2.*1/)).toBeInTheDocument();
     });
   });

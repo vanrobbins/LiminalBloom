@@ -4,7 +4,7 @@ import { locationDetail, locationLabel, type LocationParts } from "./location-la
 
 const floor = (over: Partial<Extract<LocationParts, { kind: "floor" }>> = {}): LocationParts => ({
   kind: "floor", fixtureName: "Wall bay 3", faceCount: 1, fixtureType: "wall_bay", side: "front", columns: 16, rows: 4,
-  presentation: "hung", cells: { col: 4, row: 0, colSpan: 2, rowSpan: 1 }, ...over,
+  presentation: "side_hung", cells: { col: 4, row: 0, colSpan: 2, rowSpan: 1 }, ...over,
 });
 
 describe("location labels", () => {

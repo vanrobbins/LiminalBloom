@@ -4,7 +4,7 @@ import type { PlacementFields, PlacementView } from "../types";
 
 import { advance, aheadOf, EMPTY_HISTORY, forget, prune, record, redo, rename, sitsAt, undo, type Step } from "./undo";
 
-const at = (col: number): PlacementFields => ({ faceId: "f", presentation: "hung", col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1 });
+const at = (col: number): PlacementFields => ({ faceId: "f", presentation: "face_out", col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1 });
 const view = (id: string, col: number, version: number): PlacementView => ({
   depth: 0,
   ...at(col), id, productId: id, productName: id, styleNumber: id, imageKey: null, categoryName: "", version,

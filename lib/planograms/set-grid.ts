@@ -37,7 +37,8 @@ export type Block = {
   width: number;
   height: number;
 };
-export type GridLayout = { blocks: Block[]; width: number; height: number };
+/** `rowScale`: how many cells tall one y unit draws (grid-units.ts rowScale); absent means 1, square cells. */
+export type GridLayout = { blocks: Block[]; width: number; height: number; rowScale?: number };
 export type Rect = { x: number; y: number; width: number; height: number };
 
 function block(face: PlanogramFace, turned: boolean, x: number, y: number): Block {
@@ -59,7 +60,25 @@ function block(face: PlanogramFace, turned: boolean, x: number, y: number): Bloc
   };
 }
 
-function shifted(blocks: Block[]): GridLayout {
+/** Inches in one unit, as drawn across (a column is half a foot). */
+export const UNIT_INCHES = 6;
+
+/**
+ * How many cells tall one y unit draws, so a standing face's rows are `height ÷ rows`
+ * inches at the columns' inches per px (a row is ROW_UNITS units). 1 without a height:
+ * square cells, as before. A top face (a table's) is already to scale by depth.
+ */
+export function rowScale(height: number | null | undefined, rows: number): number {
+  return height && rows > 0 ? height / rows / (UNIT_INCHES * ROW_UNITS) : 1;
+}
+
+/** A grid has one row scale: its first standing face's. A run's racks share one height. */
+function scaleOf(faces: readonly PlanogramFace[]): number {
+  const face = faces.find((f) => f.side !== "top" && f.fixtureHeight);
+  return face ? rowScale(face.fixtureHeight, face.rows) : 1;
+}
+
+function shifted(blocks: Block[], scale = 1): GridLayout {
   if (blocks.length === 0) return { blocks: [], width: 0, height: 0 };
   const minX = Math.min(...blocks.map((b) => b.x));
   const minY = Math.min(...blocks.map((b) => b.y));
@@ -68,11 +87,12 @@ function shifted(blocks: Block[]): GridLayout {
     blocks: moved,
     width: Math.max(...moved.map((b) => b.x + b.width)),
     height: Math.max(...moved.map((b) => b.y + b.height)),
+    ...(scale === 1 ? {} : { rowScale: scale }),
   };
 }
 
 export function singleBlock(face: PlanogramFace): GridLayout {
-  return shifted([block(face, false, 0, 0)]);
+  return shifted([block(face, false, 0, 0)], scaleOf([face]));
 }
 
 export function setBlocks(faces: readonly PlanogramFace[]): GridLayout {
@@ -104,7 +124,7 @@ export function runBlocks(faces: readonly PlanogramFace[]): GridLayout {
     x += face.columns + SET_GAP;
     return b;
   });
-  return shifted(blocks);
+  return shifted(blocks, scaleOf(faces));
 }
 
 /** The combined grid for a set or a run. */

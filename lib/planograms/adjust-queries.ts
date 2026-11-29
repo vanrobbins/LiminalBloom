@@ -6,8 +6,9 @@ import "server-only";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { fixtures, planogramAdjustmentChanges as changes, planogramAdjustments as adjustments, planograms, productCategories, products } from "@/db/schema";
+import { fixtures, frameRuns, planogramAdjustmentChanges as changes, planogramAdjustments as adjustments, planograms, productCategories, products } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
+import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 
 import type { AdjustChange, AdjustmentState, Adjustments, ChangeRow } from "./adjust";
 import type { Candidate } from "./adjust-suggest";
@@ -50,6 +51,8 @@ export function adjustmentQueries(storeId: string, planogramId?: string) {
         replacementRowSpan: changes.replacementRowSpan,
         replacementName: products.name,
         replacementStyle: products.styleNumber,
+        replacementBrand: products.brand,
+        replacementColor: products.color,
       })
       .from(changes)
       .innerJoin(adjustments, and(eq(adjustments.storeId, changes.storeId), eq(adjustments.id, changes.adjustmentId)))
@@ -66,7 +69,7 @@ function toChange(r: ChangeQueryRow): ChangeRow {
   const target = { faceId: r.faceId, productId: r.targetProductId, presentation: r.presentation, col: r.col, row: r.row, colSpan: r.colSpan, rowSpan: r.rowSpan, depth: r.depth };
   const base = { id: r.id, version: r.version };
   if (r.kind === "replace" && r.replacementProductId && r.replacementColSpan && r.replacementRowSpan) {
-    const replacement = { productId: r.replacementProductId, productName: r.replacementName ?? "", styleNumber: r.replacementStyle ?? "", colSpan: r.replacementColSpan, rowSpan: r.replacementRowSpan };
+    const replacement = { productId: r.replacementProductId, productName: r.replacementName ?? "", styleNumber: r.replacementStyle, brand: r.replacementBrand, color: r.replacementColor ?? undefined, colSpan: r.replacementColSpan, rowSpan: r.replacementRowSpan };
     return { ...base, kind: "replace", target, replacement, pieceCount: r.pieceCount } satisfies AdjustChange & typeof base;
   }
   return { ...base, kind: "empty", target };
@@ -108,13 +111,14 @@ export async function adjustedOffFor(storeId: string, productIds: readonly strin
   if (productIds.length === 0) return out;
   const [rows] = await withStore(storeId, [
     db
-      .selectDistinct({ productId: changes.targetProductId, fixtureId: planograms.fixtureId, fixtureName: fixtures.name })
+      .selectDistinct({ productId: changes.targetProductId, fixtureId: planograms.fixtureId, fixtureName: planogramNameSql })
       .from(changes)
       .innerJoin(adjustments, and(eq(adjustments.storeId, changes.storeId), eq(adjustments.id, changes.adjustmentId)))
       .innerJoin(planograms, and(eq(planograms.storeId, adjustments.storeId), eq(planograms.id, adjustments.planogramId)))
       .innerJoin(fixtures, and(eq(fixtures.storeId, planograms.storeId), eq(fixtures.id, planograms.fixtureId)))
+      .leftJoin(frameRuns, frameRunJoin)
       .where(and(eq(changes.storeId, storeId), inArray(changes.targetProductId, [...productIds]), eq(adjustments.state, "published")))
-      .orderBy(asc(fixtures.name), asc(planograms.fixtureId)),
+      .orderBy(asc(planogramNameSql), asc(planograms.fixtureId)),
   ] as const);
   for (const { productId, ...place } of rows) out.set(productId, [...(out.get(productId) ?? []), place]);
   return out;

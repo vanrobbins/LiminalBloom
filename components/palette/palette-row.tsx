@@ -5,6 +5,7 @@
 import { History, LayoutPanelTop, MapIcon, Package, Search } from "lucide-react";
 
 import { StatusBadge } from "@/components/ui/status-badge";
+import { productDetails } from "@/lib/products/display";
 import type { PaletteItem } from "@/lib/palette/types";
 
 const ICONS = { planogram: LayoutPanelTop, zone: MapIcon, product: Package, "all-products": Search, recent: History } as const;
@@ -13,7 +14,7 @@ function Second({ item }: { item: PaletteItem }) {
   if (item.kind === "product") {
     return (
       <span className="block truncate text-sm text-ink-muted">
-        <span className="font-mono">{item.styleNumber}</span> · {item.place ?? "Not placed"}
+        {productDetails(item)} · {item.place ?? "Not placed"}
         {item.more > 0 ? ` · +${item.more} more` : ""}
       </span>
     );

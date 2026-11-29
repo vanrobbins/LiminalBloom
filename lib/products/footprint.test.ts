@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_FOOTPRINT_COLUMNS,
   MAX_FOOTPRINT_ROWS,
+  PRESENTATIONS,
   categoryFootprint,
+  isHanging,
   describeDefaults,
   describeSpace,
   effectiveFootprint,
@@ -12,9 +14,21 @@ import {
   sameAsCategory,
   type CategoryDefaults,
   type Footprint,
+  type Overrides,
 } from "./footprint";
 
-const denim: CategoryDefaults = { hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 };
+const denim: CategoryDefaults = { sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 };
+
+describe("presentations", () => {
+  it("lists side-hung, face-out, folded, and only folded isn't hanging", () => {
+    expect(PRESENTATIONS).toEqual(["side_hung", "face_out", "folded"]);
+    expect(PRESENTATIONS.map(isHanging)).toEqual([true, true, false]);
+  });
+
+  it("reads each presentation's size off the category", () => {
+    expect(categoryFootprint(denim, "face_out")).toEqual({ columns: 4, rows: 3 });
+  });
+});
 
 describe("footprints", () => {
   it("uses the category default when there is no override", () => {
@@ -22,21 +36,21 @@ describe("footprints", () => {
   });
 
   it("uses the product's override for that presentation only", () => {
-    const overrides = { hung: { columns: 2, rows: 4 } };
-    expect(effectiveFootprint(denim, overrides, "hung")).toEqual({ columns: 2, rows: 4, isOverride: true });
+    const overrides = { side_hung: { columns: 2, rows: 4 } };
+    expect(effectiveFootprint(denim, overrides, "side_hung")).toEqual({ columns: 2, rows: 4, isOverride: true });
     expect(effectiveFootprint(denim, overrides, "folded").isOverride).toBe(false);
   });
 
   it("describes space in plain words", () => {
-    expect(describeSpace("hung", { columns: 3, rows: 2 })).toBe("Hung: 1½ ft wide, 2 rows high");
+    expect(describeSpace("side_hung", { columns: 3, rows: 2 })).toBe("Side-hung: 1½ ft wide, 2 rows high");
     expect(describeSpace("folded", { columns: 4, rows: 1 })).toBe("Folded: 2 ft wide, 1 row high");
-    expect(describeSpace("hung", { columns: 1, rows: 3 })).toBe("Hung: ½ ft wide, 3 rows high");
-    expect(describeDefaults(denim)).toBe("Hung: 1 ft wide, 3 rows high · Folded: 2 ft wide, 2 rows high");
+    expect(describeSpace("side_hung", { columns: 1, rows: 3 })).toBe("Side-hung: ½ ft wide, 3 rows high");
+    expect(describeDefaults(denim)).toBe("Side-hung: 1 ft wide, 3 rows high · Face-out: 2 ft wide, 3 rows high · Folded: 2 ft wide, 2 rows high");
   });
 
   it("knows when a product's numbers are the category's anyway", () => {
-    expect(sameAsCategory(denim, "hung", { columns: 2, rows: 3 })).toBe(true);
-    expect(sameAsCategory(denim, "hung", { columns: 2, rows: 4 })).toBe(false);
+    expect(sameAsCategory(denim, "side_hung", { columns: 2, rows: 3 })).toBe(true);
+    expect(sameAsCategory(denim, "side_hung", { columns: 2, rows: 4 })).toBe(false);
   });
 
   it("inherits the category's size range unless the product has its own", () => {
@@ -51,12 +65,13 @@ describe("footprints", () => {
     const footprint = fc.record({ columns: size, rows: rowSize });
     fc.assert(
       fc.property(
-        fc.record({ hungColumns: size, hungRows: rowSize, foldedColumns: size, foldedRows: rowSize }),
-        fc.record({ hung: fc.option(footprint, { nil: undefined }), folded: fc.option(footprint, { nil: undefined }) }),
-        fc.constantFrom("hung" as const, "folded" as const),
+        fc.record({ sideHungColumns: size, sideHungRows: rowSize, faceOutColumns: size, faceOutRows: rowSize, foldedColumns: size, foldedRows: rowSize }),
+        fc.record({ side_hung: fc.option(footprint, { nil: undefined }), face_out: fc.option(footprint, { nil: undefined }), folded: fc.option(footprint, { nil: undefined }) }),
+        fc.constantFrom(...PRESENTATIONS),
         (category, raw, presentation) => {
-          const overrides: Partial<Record<"hung" | "folded", Footprint>> = {};
-          if (raw.hung) overrides.hung = raw.hung;
+          const overrides: Overrides = {};
+          if (raw.side_hung) overrides.side_hung = raw.side_hung;
+          if (raw.face_out) overrides.face_out = raw.face_out;
           if (raw.folded) overrides.folded = raw.folded;
           const f = effectiveFootprint(category, overrides, presentation);
           const expected = overrides[presentation] ?? categoryFootprint(category, presentation);

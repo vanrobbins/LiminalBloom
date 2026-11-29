@@ -19,9 +19,10 @@ import { toast } from "@/lib/toast";
 import { SizeRangeInput } from "./size-range-field";
 import { SpaceDrawing } from "./space-drawing";
 
-const DEFAULTS: CategoryDefaults = { hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 };
+const DEFAULTS: CategoryDefaults = { sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 };
 const KEYS = {
-  hung: { columns: "hungColumns", rows: "hungRows" },
+  side_hung: { columns: "sideHungColumns", rows: "sideHungRows" },
+  face_out: { columns: "faceOutColumns", rows: "faceOutRows" },
   folded: { columns: "foldedColumns", rows: "foldedRows" },
 } as const;
 
@@ -35,9 +36,9 @@ export function CategoryForm({ category, onDone }: { category?: CategoryRow; onD
 
   async function save() {
     setIsSaving(true);
-    const { hungColumns, hungRows, foldedColumns, foldedRows } = sizes;
+    const { sideHungColumns, sideHungRows, faceOutColumns, faceOutRows, foldedColumns, foldedRows } = sizes;
     try {
-      const result = await saveCategory(category?.id ?? null, category?.version ?? null, { name, hungColumns, hungRows, foldedColumns, foldedRows, sizeRange });
+      const result = await saveCategory(category?.id ?? null, category?.version ?? null, { name, sideHungColumns, sideHungRows, faceOutColumns, faceOutRows, foldedColumns, foldedRows, sizeRange });
       if (result.status === "invalid") {
         setErrors(result.errors);
         return;
@@ -65,7 +66,7 @@ export function CategoryForm({ category, onDone }: { category?: CategoryRow; onD
             <InfoPopover term="space" />
           </span>
         </legend>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {PRESENTATIONS.map((p) => {
             const label = PRESENTATION_LABEL[p];
             const f = categoryFootprint(sizes, p);

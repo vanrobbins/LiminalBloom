@@ -10,7 +10,7 @@ import { db } from "@/db";
 import { fixtures, productCategories, productLocations, products, tableSets } from "@/db/schema";
 
 import { locationsFor } from "./locations";
-import { WORD_SIMILARITY_THRESHOLD, isTextQuery, listCategories, productDetail, search, searchProducts } from "./queries";
+import { WORD_SIMILARITY_THRESHOLD, listCategories, productDetail, search, searchProducts } from "./queries";
 import { searchInput } from "./schemas";
 import { dropStores, makeStore, seedStoreFixtures, type StoreFixtures } from "./test-stores";
 
@@ -59,6 +59,14 @@ describe("searchProducts", () => {
 
   it("matches the style number", async () => {
     expect((await searchProducts(a, input({ q: "pt-1" })))[0]?.name).toBe("Pocket Tee");
+  });
+
+  it("finds a product by its brand, and by its name when it has no style number", async () => {
+    const c = await makeStore("query-brand");
+    const seeded = await seedStoreFixtures(c, "Wide-Leg Trouser");
+    await db.update(products).set({ brand: "Marlow", styleNumber: null }).where(eq(products.id, seeded.productId));
+    expect((await searchProducts(c, input({ q: "marlow" })))[0]?.name).toBe("Wide-Leg Trouser");
+    expect((await searchProducts(c, input({ q: "wide-leg trouser" })))[0]?.name).toBe("Wide-Leg Trouser");
   });
 
   it("never sees another store's products", async () => {
@@ -116,12 +124,6 @@ describe("searchProducts", () => {
       db.execute(sql`explain select id from products where ${"pant"} <% search_text`),
     ] as const);
     expect(JSON.stringify(plan.rows)).toContain("products_search_trgm");
-  });
-});
-
-describe("isTextQuery", () => {
-  it("needs two characters including a letter or digit", () => {
-    expect([isTextQuery("a"), isTextQuery("ab"), isTextQuery("--"), isTextQuery("é1")]).toEqual([false, true, false, true]);
   });
 });
 

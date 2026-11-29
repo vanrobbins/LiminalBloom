@@ -20,6 +20,8 @@ export type FixtureRule = {
   round: boolean;
   /** May bend along its length (curved wall bays spec §1). */
   curves: boolean;
+  /** Inches a new one stands; the types that have one must keep one (0.7.1c spec §4.1). */
+  height?: number;
 };
 
 export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
@@ -42,6 +44,7 @@ export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
     resize: "width",
     round: false,
     curves: true,
+    height: 84,
   },
   rack: {
     label: "Rack",
@@ -52,6 +55,7 @@ export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
     resize: "both",
     round: false,
     curves: false,
+    height: 54,
   },
   mannequin: {
     label: "Mannequin",
@@ -93,6 +97,7 @@ export const FIXTURE_RULES: Record<FixtureType, FixtureRule> = {
     resize: "width",
     round: false,
     curves: false,
+    height: 60,
   },
 };
 

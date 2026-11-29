@@ -8,11 +8,14 @@ import { ArrowDown, ArrowLeft, ArrowRight, ListChecks, Plus, Unlink, type Lucide
 
 import { Button } from "@/components/ui/button";
 import { openEnds, removalRefusal, runRacks } from "@/lib/layout/commands-runs";
+import { shownName } from "@/lib/layout/run-names";
 import { MAX_RUN_RACKS, runShape, runWord } from "@/lib/layout/runs";
 import type { SessionAction } from "@/lib/layout/session";
 import type { Fixture, Layout } from "@/lib/layout/types";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { InfoPopover } from "@/components/ui/info-popover";
+
+import { NameField } from "./name-field";
 
 /** "+" and an arrow in one 44 px button: add a rack that way. */
 const PlusArrow = ({ arrow: Arrow }: { arrow: LucideIcon }) => (
@@ -44,6 +47,7 @@ export function RunControls({ layout, rack, dispatch }: RunControlsProps) {
           <InfoPopover term="run" />
         </span>
       </legend>
+      {run ? <NameField key={`${run.id}:${run.name}`} label="Run name" value={run.name} onCommit={(name) => command({ type: "setRunName", runId: run.id, name })} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button icon variant="secondary" disabled={!ends.left} onClick={() => command({ type: "addRackToRun", rackId: rack.id, side: "left" })} aria-label={`Add ${word} to the left`}>
           <PlusArrow arrow={ArrowLeft} />
@@ -88,7 +92,7 @@ export function RunControls({ layout, rack, dispatch }: RunControlsProps) {
           >
             {racks.map((f, i) => (
               <option key={f.id} value={i}>
-                {f.name}
+                {shownName(layout.frameRuns, f)}
               </option>
             ))}
           </select>

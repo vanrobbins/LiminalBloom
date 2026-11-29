@@ -23,7 +23,7 @@ import { BlockView } from "./block-view";
 import type { GridBuilder } from "./grid-builder";
 import type { PlanogramGridProps } from "./planogram-grid-props";
 import { GridTile } from "./grid-tile";
-import { at } from "./grid-units";
+import { at, atRow, rowUnit } from "./grid-units";
 import type { GridItem } from "./grid-items";
 import { edgeFade, useFaceSwipe } from "./use-face-swipe";
 import { useCellPx } from "./use-cell-px";
@@ -50,6 +50,10 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
   const [drag, setDrag] = useState<Gesture | null>(null);
   const landed = usePendingLanding();
   const cellPx = useCellPx(space, layout.width, faceKey);
+  // Rows drawn to scale are measured on their own; otherwise a y unit is a cell.
+  const measuredRowPx = useCellPx(space, layout.height, faceKey, "height");
+  const scaled = layout.rowScale !== undefined;
+  const rowPx = scaled ? measuredRowPx : cellPx;
   const removal = useTileRemoval(builder?.onRemove, items);
   // A keyboard selection shows the corner discs with no animation.
   const [byKeyboard, setByKeyboard] = useState(false);
@@ -75,6 +79,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
   const empty = useEmptyTap({ builder, selected: selectedId != null, layout, space: () => space.current, scroller: () => ref.current });
   const gestures = useTileGesture({
     unitPx: () => (space.current?.getBoundingClientRect().width ?? 0) / layout.width,
+    unitPy: scaled ? () => (space.current?.getBoundingClientRect().height ?? 0) / layout.height : undefined,
     scroller: () => ref.current,
     onMove: (g) => {
       if (!drag) builder?.onDragging(true);
@@ -117,8 +122,9 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
           style={
             {
               "--cell": fit ? `calc(100cqw / ${layout.width})` : `max(1.25rem, calc(100cqw / ${layout.width}))`,
+              "--row": rowUnit(layout.rowScale),
               width: at(layout.width),
-              height: `calc(${GUTTER} + ${at(layout.height)})`,
+              height: `calc(${GUTTER} + ${atRow(layout.height)})`,
             } as React.CSSProperties
           }
         >
@@ -159,7 +165,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
                   leaving={removal.leaving === item.id}
                   corners={
                     builder?.onRemove && builder.onEdit
-                      ? { cellPx, instant: byKeyboard, hidden: drag !== null || removal.leaving === item.id, onRemove: () => removal.remove(item), onEdit: () => builder.onEdit?.(item) }
+                      ? { cellPx, rowPx, instant: byKeyboard, hidden: drag !== null || removal.leaving === item.id, onRemove: () => removal.remove(item), onEdit: () => builder.onEdit?.(item) }
                       : undefined
                   }
                   onKey={

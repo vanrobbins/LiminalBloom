@@ -36,6 +36,7 @@ const fixtureRow = (f: Fixture) => ({
   y: f.y,
   width: f.width,
   depth: f.depth,
+  height: f.height,
   rotation: f.rotation,
   curve: f.curve,
   tableSetId: f.tableSetId,
@@ -45,7 +46,7 @@ const fixtureRow = (f: Fixture) => ({
 });
 const faceRow = (f: Face) => ({ fixtureId: f.fixtureId, side: f.side, columns: f.columns, rows: f.rows });
 const setRow = (s: TableSet) => ({ upperFixtureId: s.upperFixtureId });
-const runRow = (r: FrameRun) => ({ startIndex: r.startIndex });
+const runRow = (r: FrameRun) => ({ name: r.name, startIndex: r.startIndex });
 
 /**
  * A run's planogram lives on its anchor (frame racks spec §4.2), so a save
@@ -120,9 +121,9 @@ export function writeStatements(storeId: string, changes: ChangeSet, current: La
   for (const e of inserts(changes.entrances)) statements.push(db.insert(entrances).values({ id: e.id, storeId, ...entranceRow(e) }));
   for (const r of inserts(changes.frameRuns)) statements.push(db.insert(frameRuns).values({ id: r.id, storeId, ...runRow(r) }));
   const newFixtures = inserts(changes.fixtures);
-  for (const f of newFixtures.filter((x) => x.tableSetId === null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f) }));
+  for (const f of newFixtures.filter((x) => x.tableSetId === null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f)}));
   for (const s of inserts(changes.tableSets)) statements.push(db.insert(tableSets).values({ id: s.id, storeId, ...setRow(s) }));
-  for (const f of newFixtures.filter((x) => x.tableSetId !== null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f) }));
+  for (const f of newFixtures.filter((x) => x.tableSetId !== null)) statements.push(db.insert(fixtures).values({ id: f.id, storeId, ...fixtureRow(f)}));
   for (const f of inserts(changes.faces)) statements.push(db.insert(fixtureFaces).values({ id: f.id, storeId, ...faceRow(f) }));
 
   // 6. Updates, each guarded by the version it was changed from.

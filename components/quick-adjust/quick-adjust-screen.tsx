@@ -60,7 +60,7 @@ export function QuickAdjustScreen({ scope, version, draft: pageDraft, published,
   const entry = at >= 0 ? entries[at] : null;
   const current = entry ? choiceOf(a.changes, refOf(entry)) : ({ kind: "keep" } as const);
   const change = entry ? a.changes.find((c) => targetKey(c.target) === targetKey(entry)) : undefined;
-  const chosen = change?.kind === "replace" ? { productId: change.replacement.productId, name: change.replacement.productName, styleNumber: change.replacement.styleNumber } : null;
+  const chosen = change?.kind === "replace" ? { productId: change.replacement.productId, name: change.replacement.productName, styleNumber: change.replacement.styleNumber, brand: change.replacement.brand, color: change.replacement.color } : null;
   const fixtureId = scope.fixtureId;
   const hasDraft = a.draft !== null;
 

@@ -103,7 +103,7 @@ export async function seedRack(name = "Rack 1"): Promise<{ rackId: string }> {
   const db = sql();
   const store = await storeId(HOME_STORE);
   const rackId = randomUUID();
-  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth) values (${rackId}, ${store}, 'rack', ${name}, 120, 260, 48, 24)`;
+  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height) values (${rackId}, ${store}, 'rack', ${name}, 120, 260, 48, 24, 54)`;
   for (const side of ["front", "back"]) {
     await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${rackId}, ${side}, 8, 3)`;
   }
@@ -111,12 +111,13 @@ export async function seedRack(name = "Rack 1"): Promise<{ rackId: string }> {
 }
 
 /** A wall bay on its own, 24 in deep. Seed the layout first. */
-export async function seedWallBay(name: string, x: number, y: number, rotation = 0, width = 48): Promise<void> {
+export async function seedWallBay(name: string, x: number, y: number, rotation = 0, width = 48): Promise<{ bayId: string }> {
   const db = sql();
   const store = await storeId(HOME_STORE);
   const id = randomUUID();
-  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, rotation) values (${id}, ${store}, 'wall_bay', ${name}, ${x}, ${y}, ${width}, 24, ${rotation})`;
+  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, rotation, height) values (${id}, ${store}, 'wall_bay', ${name}, ${x}, ${y}, ${width}, 24, ${rotation}, 84)`;
   await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', ${width / 6}, 3)`;
+  return { bayId: id };
 }
 
 /** Two frame racks joined straight into a run, "Frame A1" the anchor. Seed the layout first. */
@@ -125,19 +126,21 @@ export async function seedLoneRack(name: string, x: number, y: number): Promise<
   const db = sql();
   const store = await storeId(HOME_STORE);
   const id = randomUUID();
-  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth) values (${id}, ${store}, 'frame_rack', ${name}, ${x}, ${y}, 48, 24)`;
+  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height) values (${id}, ${store}, 'frame_rack', ${name}, ${x}, ${y}, 48, 24, 60)`;
   await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', 8, 1)`;
 }
 
+/** A run of two racks that keep their own names; the run takes the anchor's, as the migration backfills it. */
 export async function seedFrameRun(names: [string, string] = ["Frame A1", "Frame A2"], x = 300): Promise<{ anchorId: string; secondId: string }> {
+  const runName = names[0];
   const db = sql();
   const store = await storeId(HOME_STORE);
   const runId = randomUUID();
   const anchorId = randomUUID();
   const secondId = randomUUID();
-  await db`insert into frame_runs (id, store_id) values (${runId}, ${store})`;
-  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, run_id, run_index) values (${anchorId}, ${store}, 'frame_rack', ${names[0]}, ${x}, 260, 48, 24, ${runId}, 0)`;
-  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, run_id, run_index) values (${secondId}, ${store}, 'frame_rack', ${names[1]}, ${x + 48}, 260, 48, 24, ${runId}, 1)`;
+  await db`insert into frame_runs (id, store_id, name) values (${runId}, ${store}, ${runName})`;
+  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${anchorId}, ${store}, 'frame_rack', ${names[0]}, ${x}, 260, 48, 24, 60, ${runId}, 0)`;
+  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${secondId}, ${store}, 'frame_rack', ${names[1]}, ${x + 48}, 260, 48, 24, 60, ${runId}, 1)`;
   for (const id of [anchorId, secondId]) {
     await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', 8, 1)`;
   }

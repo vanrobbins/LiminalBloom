@@ -78,11 +78,11 @@ describe("TileCorners", () => {
     // 44 px target, 28 px disc, the target's centre on the corner: trash at (8, 2) units.
     expect(disc("trash").style.width).toBe("44px");
     expect(disc("trash").style.left).toBe("calc(calc(var(--cell) * 8) + -22px)");
-    expect(disc("trash").style.top).toBe("calc(calc(var(--cell) * 2) + -22px)");
+    expect(disc("trash").style.top).toBe("calc(calc(var(--row) * 2) + -22px)");
     expect(disc("trash").firstElementChild).toHaveStyle({ width: "28px", height: "28px" });
     // The pencil's target ends at the corner (8, 7), over the tile, with a 36 px disc.
     expect(disc("pencil").style.left).toBe("calc(calc(var(--cell) * 8) + -44px)");
-    expect(disc("pencil").style.top).toBe("calc(calc(var(--cell) * 7) + -44px)");
+    expect(disc("pencil").style.top).toBe("calc(calc(var(--row) * 7) + -44px)");
     expect(disc("pencil").firstElementChild).toHaveStyle({ width: "36px", height: "36px" });
   });
 
@@ -109,11 +109,10 @@ describe("TileCorners", () => {
 
   it("inward means the target ends at the corner and reaches over the tile", () => {
     render(<TileCorners {...props({ rect: { x: 7, y: 0, width: 5, height: 5 } })} />);
-    // In the grid's corner both handles turn inward too, so the targets shrink; the trash still ends at the corner.
-    const size = parseInt(disc("trash").style.width);
-    expect(size).toBeLessThan(44);
-    expect(disc("trash").style.left).toBe(`calc(calc(var(--cell) * 12) + -${size}px)`);
-    expect(disc("trash").style.top).toBe("calc(calc(var(--cell) * 0) + 0px)");
+    // In the grid's corner both handles turn inward too; the disc's 44 px target stays, and still ends at the corner.
+    expect(disc("trash").style.width).toBe("44px");
+    expect(disc("trash").style.left).toBe("calc(calc(var(--cell) * 12) + -44px)");
+    expect(disc("trash").style.top).toBe("calc(calc(var(--row) * 0) + 0px)");
   });
 
   it("under 88 px on either axis both discs sit fully outside their corners, the pencil at its 28 px; 88 px is roomy", () => {
@@ -122,11 +121,11 @@ describe("TileCorners", () => {
       expect(disc(name)).toHaveAttribute("data-x", "out");
       expect(disc(name)).toHaveAttribute("data-y", "out");
     }
-    // 80 x 40 px: the biggest target that still clears the edge handles is the tile's 40 px short side.
+    // 80 x 40 px: the disc's target is 44 px whatever the tile, and it sits fully outside the short side.
     expect(disc("trash").style.left).toBe("calc(calc(var(--cell) * 7) + 0px)");
-    expect(disc("trash").style.top).toBe("calc(calc(var(--cell) * 2) + -40px)");
+    expect(disc("trash").style.top).toBe("calc(calc(var(--row) * 2) + -44px)");
     expect(disc("pencil").style.left).toBe("calc(calc(var(--cell) * 7) + 0px)");
-    expect(disc("pencil").style.top).toBe("calc(calc(var(--cell) * 4) + 0px)");
+    expect(disc("pencil").style.top).toBe("calc(calc(var(--row) * 4) + 0px)");
     expect(disc("pencil").firstElementChild).toHaveStyle({ width: "36px" });
     // Wide but short is still small.
     rerender(<TileCorners {...props({ rect: { x: 3, y: 2, width: 8, height: 2 } })} />);
@@ -139,7 +138,7 @@ describe("TileCorners", () => {
   it("rides a layered tile's offset (right and up), so it stays on the layer's painted box", () => {
     render(<TileCorners {...props({ shift: 12 })} />);
     expect(disc("trash").style.left).toBe("calc(calc(var(--cell) * 8) + -10px)");
-    expect(disc("trash").style.top).toBe("calc(calc(var(--cell) * 2) + -34px)");
+    expect(disc("trash").style.top).toBe("calc(calc(var(--row) * 2) + -34px)");
   });
 
   it("is mounted only while shown; with motion it leaves after 90 ms", () => {

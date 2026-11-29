@@ -18,7 +18,7 @@ import { EVERYTHING } from "@/lib/access/test-guard";
 import { SearchScreen } from "./search-screen";
 
 const product = (id: string, name: string, overrides?: Partial<SearchResult>): SearchResult => ({
-  id, name, styleNumber: `${id}-01`, color: "Black", sizeRange: "", status: "in_stock",
+  id, name, styleNumber: `${id}-01`, brand: null, color: "Black", sizeRange: "", status: "in_stock",
   version: 1, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid", locations: [],
   ...overrides,
 });

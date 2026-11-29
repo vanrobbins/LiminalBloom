@@ -10,6 +10,7 @@ import { useElementSize } from "@/components/store-map/use-element-size";
 import { fit, worldToScreen, type Viewport } from "@/lib/layout/camera";
 import { bandPath, footprint } from "@/lib/layout/curves";
 import { FIXTURE_RULES } from "@/lib/layout/fixtures";
+import { locationName } from "@/lib/layout/run-names";
 import { bounds, interiorPoint, type Bounds } from "@/lib/layout/geometry";
 import { OVERVIEW } from "@/lib/layout/hit-test";
 import type { Fixture, Layout, Point } from "@/lib/layout/types";
@@ -115,7 +116,7 @@ function FixtureMap({ layout, fixture }: { layout: Layout; fixture: Fixture }) {
           </>
         ) : null}
       </div>
-      <figcaption className="text-sm text-ink-muted">{fixture.name}, highlighted on the store map</figcaption>
+      <figcaption className="text-sm text-ink-muted">{locationName(layout.frameRuns, fixture)}, highlighted on the store map</figcaption>
     </figure>
   );
 }

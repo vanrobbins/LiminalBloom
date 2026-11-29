@@ -40,7 +40,7 @@ export const INVITED = "pending.person@example.test";
 export async function seedRoleStore(store: string): Promise<void> {
   const db = sql();
   await db`delete from product_categories where store_id = ${store} and name = 'E2E Roles'`;
-  const [category] = await db`insert into product_categories (store_id, name, hung_columns, folded_columns) values (${store}, 'E2E Roles', 2, 4) returning id`;
+  const [category] = await db`insert into product_categories (store_id, name, side_hung_columns, folded_columns) values (${store}, 'E2E Roles', 2, 4) returning id`;
   for (let worker = 0; worker < E2E_WORKERS; worker++) {
     const { name, style } = roleProduct(worker);
     await db`insert into products (store_id, name, style_number, category_id, color) values (${store}, ${name}, ${style}, ${category.id}, 'Navy')`;

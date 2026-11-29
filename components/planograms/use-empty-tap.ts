@@ -50,7 +50,9 @@ export function useEmptyTap({ builder, selected, layout, space, scroller }: Opti
     if (!isStill) return;
     const rect = space()?.getBoundingClientRect();
     const unit = rect && layout.width > 0 ? rect.width / layout.width : 0;
-    const cell = rect && unit > 0 ? cellAt(layout.blocks, (e.clientX - rect.left) / unit, (e.clientY - rect.top) / unit) : null;
+    // Rows drawn to scale are their own height over the layout's; else a unit is square.
+    const unitY = rect && layout.rowScale && layout.height > 0 ? rect.height / layout.height : unit;
+    const cell = rect && unit > 0 && unitY > 0 ? cellAt(layout.blocks, (e.clientX - rect.left) / unit, (e.clientY - rect.top) / unitY) : null;
     if (cell) builder.onAdd(cell);
   }
 

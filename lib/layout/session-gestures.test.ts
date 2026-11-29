@@ -110,6 +110,37 @@ describe("drags", () => {
   });
 });
 
+describe("zone focus", () => {
+  const backWall = zone({ id: "zone-b", name: "Back wall", color: "zone-2", points: [{ x: 300, y: 0 }, { x: 540, y: 0 }, { x: 540, y: 180 }, { x: 300, y: 180 }] });
+  const twoZones = { ...store(), zones: [zone(), backWall], fixtures: [fixture({ id: "fixture-a", zoneId: "zone-a" })] };
+  const focusZoneA = { type: "focus" as const, focus: { kind: "zone" as const, id: "zone-a" } };
+
+  it("a tap on another zone moves the focus there and clears the selection (edit mode)", () => {
+    const reduce = reducer();
+    let s = reduce(editing(twoZones), focusZoneA);
+    s = gesture(reduce, s, tap({ kind: "fixture", id: "fixture-a" }));
+    expect(s.selection).toEqual(["fixture-a"]);
+    s = gesture(reduce, s, tap({ kind: "zone", id: "zone-b" }, 400, 100));
+    expect(s.focus).toEqual({ kind: "zone", id: "zone-b" });
+    expect(s.selection).toEqual([]);
+  });
+
+  it("a tap on another zone moves the focus there in view mode too", () => {
+    const reduce = reducer();
+    const s = gesture(reduce, reduce(editing(twoZones, true), focusZoneA), tap({ kind: "zone", id: "zone-b" }, 400, 100));
+    expect(s.focus).toEqual({ kind: "zone", id: "zone-b" });
+  });
+
+  it("dragging another zone from inside a focus does nothing", () => {
+    const reduce = reducer();
+    const start = reduce(editing(twoZones), focusZoneA);
+    const s = gesture(reduce, start, ...drag({ kind: "zone", id: "zone-b" }, [400, 100], [450, 150]));
+    expect(s.drag).toBeNull();
+    expect(s.layout).toEqual(start.layout);
+    expect(s.focus).toEqual({ kind: "zone", id: "zone-a" });
+  });
+});
+
 describe("drawing a custom outline", () => {
   it("places corners and closes on the first one", () => {
     const reduce = reducer();

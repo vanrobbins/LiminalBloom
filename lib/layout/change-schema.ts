@@ -5,7 +5,7 @@
 import { z } from "zod";
 
 import { changeCount, type ChangeSet } from "./diff";
-import { MAX_CHANGES_PER_SAVE, MAX_COORD, MAX_CORNERS, MAX_CURVE, MAX_NAME } from "./limits";
+import { MAX_CHANGES_PER_SAVE, MAX_COORD, MAX_CORNERS, MAX_CURVE, MAX_FIXTURE_HEIGHT, MAX_NAME, MIN_FIXTURE_HEIGHT } from "./limits";
 import { FACE_SIDES, FIXTURE_TYPES, SIDES, ZONE_COLORS, ZONE_TYPES } from "./types";
 
 const whole = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -23,11 +23,12 @@ const fixture = z.object({
   id,
   zoneId: id.nullable(),
   type: z.enum(FIXTURE_TYPES),
-  name,
+  name: name.nullable(),
   x: coord,
   y: coord,
   width: whole(1, MAX_COORD),
   depth: whole(1, MAX_COORD),
+  height: whole(MIN_FIXTURE_HEIGHT, MAX_FIXTURE_HEIGHT).nullable(),
   rotation: whole(0, 359),
   curve: whole(-MAX_CURVE, MAX_CURVE),
   tableSetId: id.nullable(),
@@ -38,7 +39,7 @@ const fixture = z.object({
 });
 const face = z.object({ id, fixtureId: id, side: z.enum(FACE_SIDES), columns: whole(1, 99), rows: whole(1, 99), version });
 const tableSet = z.object({ id, upperFixtureId: id, version });
-const frameRun = z.object({ id, startIndex: whole(0, 5), version });
+const frameRun = z.object({ id, name, startIndex: whole(0, 5), version });
 
 const upsert = <T extends z.ZodType>(item: T) => z.object({ item, expectedVersion: version.nullable() });
 // Each list is capped so oversize input fails before anything else is checked.

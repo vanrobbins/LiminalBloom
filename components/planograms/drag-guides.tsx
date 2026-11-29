@@ -10,7 +10,7 @@ import { AlertTriangle } from "lucide-react";
 import { COLUMNS_PER_FOOT } from "@/lib/feet";
 import type { GridLayout, Rect } from "@/lib/planograms/set-grid";
 
-import { at, placed } from "./grid-units";
+import { at, atRow, placed } from "./grid-units";
 
 export function DragGuides({ layout, dragging }: { layout: GridLayout; dragging: boolean }) {
   return (
@@ -23,9 +23,9 @@ export function DragGuides({ layout, dragging }: { layout: GridLayout; dragging:
           className="pointer-events-none absolute"
           style={{
             left: at(b.x),
-            top: at(b.y),
+            top: atRow(b.y),
             width: at(b.width),
-            height: at(b.height),
+            height: atRow(b.height),
             backgroundImage: `repeating-linear-gradient(${b.turned ? "to bottom" : "to right"}, var(${dragging ? "--color-line" : "--color-line-subtle"}) 0 1px, transparent 1px var(--cell))`,
           }}
         >
@@ -61,7 +61,7 @@ export function DragChip({ rect, text, invalid }: { rect: Rect; text: string; in
       data-drag-chip
       data-invalid={invalid ? "" : undefined}
       className="pointer-events-none absolute z-30 inline-flex -translate-y-full items-center gap-1 rounded border border-ink bg-ink px-2 py-0.5 text-xs whitespace-nowrap text-surface data-invalid:border-danger data-invalid:bg-danger-tint data-invalid:text-danger"
-      style={{ left: at(rect.x), top: `calc(${at(rect.y)} - 2px)` }}
+      style={{ left: at(rect.x), top: `calc(${atRow(rect.y)} - 2px)` }}
     >
       {/* A refusal is words and an icon, never colour alone. */}
       {invalid ? <AlertTriangle aria-hidden="true" strokeWidth={2} className="size-3" /> : null}

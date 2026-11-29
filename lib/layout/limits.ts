@@ -16,6 +16,9 @@ export const MIN_ZONE_AREA = 576;
 
 export const MIN_FIXTURE_SIZE = 12;
 export const MAX_FIXTURE_SIZE = 600;
+/** A fixture's height, inches (fixtures.height check, migration 0022). */
+export const MIN_FIXTURE_HEIGHT = 6;
+export const MAX_FIXTURE_HEIGHT = 144;
 
 /** A curve's limit at the longest bay: a half circle of 50 ft (curved wall bays spec §2). */
 export const MAX_CURVE = 190;

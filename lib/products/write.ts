@@ -62,6 +62,7 @@ const productWhere = (storeId: string, id: string, version: number) =>
 const productRow = (input: ProductInput) => ({
   name: input.name,
   styleNumber: input.styleNumber,
+  brand: input.brand,
   categoryId: input.categoryId,
   color: input.color,
   // Null inherits the category's (Week 6.5 spec §3.4).
@@ -81,7 +82,11 @@ function overrideInserts(storeId: string, productId: string, categoryId: string,
     const f = overrides[presentation];
     if (!f) return [];
     const [columns, rows] =
-      presentation === "hung" ? [productCategories.hungColumns, productCategories.hungRows] : [productCategories.foldedColumns, productCategories.foldedRows];
+      presentation === "side_hung"
+        ? [productCategories.sideHungColumns, productCategories.sideHungRows]
+        : presentation === "face_out"
+          ? [productCategories.faceOutColumns, productCategories.faceOutRows]
+          : [productCategories.foldedColumns, productCategories.foldedRows];
     return [
       db.execute(sql`
         insert into ${productFootprints} (store_id, product_id, presentation, grid_columns, grid_rows)

@@ -65,7 +65,7 @@ export async function saveChangeAction(fixtureId: string, raw: unknown): Promise
   if (!isId(fixtureId) || !parsed.success) return { status: "refused", message: RELOAD, draft: null };
   const result = await saveChange(activeStoreId, fixtureId, parsed.data);
   const draft = await draftState(activeStoreId, fixtureId);
-  if (result.status === "saved" && draft) return { status: "saved", draft, ...(result.switchedToHung ? { notice: "Switched to hung" } : {}), ...(result.id ? { id: result.id } : {}) };
+  if (result.status === "saved" && draft) return { status: "saved", draft, ...(result.switchedToSideHung ? { notice: "Switched to side-hung" } : {}), ...(result.id ? { id: result.id } : {}) };
   return { status: "refused", message: result.status === "invalid" ? result.message : CONFLICT, draft };
 }
 

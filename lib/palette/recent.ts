@@ -6,6 +6,8 @@
 
 import { z } from "zod";
 
+import { productDetails } from "@/lib/products/display";
+
 import type { PaletteItem, RecentPick } from "./types";
 
 export const RECENT_MAX = 5;
@@ -70,7 +72,7 @@ export function toPick(item: PaletteItem): RecentPick | null {
     case "zone":
       return { id: item.id, kind: item.kind, label: item.label, second: item.second, href: item.href };
     case "product":
-      return { id: item.id, kind: "product", label: item.label, second: item.styleNumber, href: item.href };
+      return { id: item.id, kind: "product", label: item.label, second: productDetails(item), href: item.href };
     case "recent":
       return { id: item.id.replace(/^recent:/, ""), kind: item.of, label: item.label, ...(item.second ? { second: item.second } : {}), href: item.href };
     case "page":

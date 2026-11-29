@@ -1,5 +1,5 @@
 // Frame racks and runs (frame racks spec §8): build a run on the map, plan it
-// as one display with hung product only, and find a product on its rail.
+// as one display with hanging product only, and find a product on its rail.
 
 import { expect, hydrated, sizeOf, test } from "./fixtures";
 import { seedFrameRun, seedLayout, seedLoneRack } from "./map-store";
@@ -61,14 +61,14 @@ test("a run is one planogram: both rails on one grid, hung only", async ({ page 
   await page.getByLabel("Find a product").fill("E2E High");
   await page.getByRole("button", { name: /E2E High-Rise Pant/ }).click();
   await expect(page.locator("[data-draft-status]")).toHaveText("Saved");
-  const tile = page.getByRole("button", { name: /^E2E High-Rise Pant, .*Hung/ }).filter({ visible: true });
+  const tile = page.getByRole("button", { name: /^E2E High-Rise Pant, .*Side-hung/ }).filter({ visible: true });
   await expect(tile).toBeVisible();
-  await expect(tile.locator("svg[data-view]")).toHaveAttribute("data-view", "hung");
+  await expect(tile.locator("svg[data-view]")).toHaveAttribute("data-view", "side-hung");
 
   // Add leaves the new tile selected, with its corner discs on: the pencil opens its panel.
   await page.getByRole("button", { name: "Edit E2E High-Rise Pant" }).click();
   await expect(page.getByRole("radio", { name: "Folded" })).toBeDisabled();
-  await expect(page.getByText("Frame racks hold hung product only, on their one rail.")).toBeVisible();
+  await expect(page.getByText("Frame racks hold hanging product only, on their one rail.")).toBeVisible();
 });
 
 const rackBox = async (page: Page, name: string) => (await page.locator(`[data-fixture-name="${name}"]`).boundingBox())!;

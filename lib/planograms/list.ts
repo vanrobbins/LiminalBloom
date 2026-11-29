@@ -2,6 +2,7 @@
 // zone, zoneless last; zones and fixtures by name, Rack 2 before Rack 10 (UX audit U3). Lower tables are covered by their upper.
 
 import { FIXTURE_RULES } from "@/lib/layout/fixtures";
+import { planogramName } from "@/lib/layout/run-names";
 import type { Layout } from "@/lib/layout/types";
 import { byName, compareNames } from "@/lib/natural-sort";
 
@@ -23,12 +24,12 @@ export function planogramList(layout: Layout, summaries: readonly PlanogramSumma
   const shown = layout.fixtures
     // A run is listed once, by its anchor (frame racks spec §4.2).
     .filter((f) => f.tableSetId === null && (f.runId === null || f.runIndex === 0) && layout.faces.some((face) => face.fixtureId === f.id))
-    .sort((a, b) => compareNames(a.name, b.name));
+    .sort((a, b) => compareNames(planogramName(layout.frameRuns, a), planogramName(layout.frameRuns, b)));
   const item = (f: (typeof shown)[number]): ListItem => {
     const s = byFixture.get(f.id);
     return {
       fixtureId: f.id,
-      name: f.name,
+      name: planogramName(layout.frameRuns, f),
       typeLabel: FIXTURE_RULES[f.type].label,
       publishedVersion: s?.publishedVersion ?? null,
       publishedAt: s?.publishedAt ?? null,

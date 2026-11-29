@@ -67,13 +67,14 @@ export function ProductForm({ categories: initialCategories, product, overrides:
     const input = {
       name: String(data.get("name") ?? ""),
       styleNumber: String(data.get("styleNumber") ?? ""),
+      brand: String(data.get("brand") ?? ""),
       categoryId,
       color: String(data.get("color") ?? ""),
       sizeRange,
       status: String(data.get("status") ?? "in_stock"),
       swatch,
       texture,
-      overrides: { hung: overrides.hung ?? null, folded: overrides.folded ?? null },
+      overrides: { side_hung: overrides.side_hung ?? null, face_out: overrides.face_out ?? null, folded: overrides.folded ?? null },
     };
     setIsSaving(true);
     try {
@@ -117,7 +118,8 @@ export function ProductForm({ categories: initialCategories, product, overrides:
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <Input label="Name" name="name" value={name} onChange={(event) => setName(event.target.value)} error={errors.name} required />
-      <Input label="Style number" name="styleNumber" defaultValue={product?.styleNumber} error={errors.styleNumber} required autoCapitalize="characters" />
+      <Input label="Brand" name="brand" defaultValue={product?.brand ?? ""} error={errors.brand} />
+      <Input label="Style number" name="styleNumber" defaultValue={product?.styleNumber ?? ""} hint="Optional" error={errors.styleNumber} autoCapitalize="characters" />
       <CategorySelect
         categories={categories}
         value={categoryId}

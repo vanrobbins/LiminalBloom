@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePaletteData } from "./use-palette-data";
 
 const index = { planograms: [{ fixtureId: "f1", name: "Rack 1", zoneName: "Men", state: "Draft" }], zones: [] };
-const found = { products: [{ id: "p1", name: "Navy Tee", styleNumber: "NT-1", status: "in_stock", place: null, more: 0 }], total: 1 };
+const found = { products: [{ id: "p1", name: "Navy Tee", styleNumber: "NT-1", brand: null, color: "Black", status: "in_stock", place: null, more: 0 }], total: 1 };
 
 const fetchMock = vi.fn();
 const reply = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));

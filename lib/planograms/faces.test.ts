@@ -64,7 +64,7 @@ describe("frame rack runs", () => {
     ...EMPTY_LAYOUT,
     fixtures: [frame("a", 0, 0, 0, 0), frame("b", 1, 24, 24, 90), frame("c", 2, 0, 48, 180), frame("d", 3, -24, 24, 270)],
     faces: ["a", "b", "c", "d"].map((id) => face({ id: `${id}-rail`, fixtureId: id, side: "front", columns: 8, rows: 1 })),
-    frameRuns: [{ id: "run", startIndex: 0, version: 1 }],
+    frameRuns: [{ id: "run", name: "Frame run", startIndex: 0, version: 1 }],
   };
 
   it("belongs to the anchor: any rack opens the anchor's planogram", () => {
@@ -83,6 +83,13 @@ describe("frame rack runs", () => {
     ]);
   });
 
+  it("is called by the run, and racks that go by the run are labelled '{Run} · n'", () => {
+    const byRun: Layout = { ...square, fixtures: square.fixtures.map((f) => (f.id === "a" ? f : { ...f, name: null })) };
+    const scope = planogramScope(byRun, "a")!;
+    expect(scope.fixtureName).toBe("Frame run");
+    expect(scope.faces.map((f) => f.label)).toEqual(["Frame a · corner", "Frame run · 2 · corner", "Frame run · 3 · corner", "Frame run · 4 · corner"]);
+  });
+
   it("marks the racks that turn a corner, and only those", () => {
     const straight: Layout = { ...square, fixtures: [frame("a", 0, 0, 0, 0), frame("b", 1, 48, 0, 0), frame("c", 2, 72, 24, 90)], faces: square.faces.slice(0, 3) };
     expect(planogramScope(straight, "a")!.faces.map((f) => f.corner ?? false)).toEqual([false, false, true]);
@@ -97,7 +104,7 @@ describe("frame rack runs", () => {
   });
 
   it("starts reading where a closed run says", () => {
-    const later = { ...square, frameRuns: [{ id: "run", startIndex: 2, version: 1 }] };
+    const later = { ...square, frameRuns: [{ id: "run", name: "Frame run", startIndex: 2, version: 1 }] };
     expect(planogramScope(later, "a")!.faces.map((f) => f.faceId)).toEqual(["c-rail", "d-rail", "a-rail", "b-rail"]);
   });
 });

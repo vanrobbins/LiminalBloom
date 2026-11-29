@@ -9,9 +9,9 @@ import { clearAccounts, newEmail, signUpWithStore } from "./account-store";
 import { adminContext } from "./admin-account";
 import { expect, test } from "./fixtures";
 import { expectLayout } from "./layout-check";
-import { sql } from "./map-store";
+import { seedFrameRun, seedLayout, sql } from "./map-store";
 
-const PAGES = ["/", "/sign-in", "/sign-up", "/account", "/store", "/home", "/products", "/create-store", "/layout", "/planograms", "/help", "/help/new", "/request-company"];
+const PAGES = ["/", "/sign-in", "/sign-up", "/account", "/store", "/home", "/products", "/products/new", "/create-store", "/layout", "/planograms", "/help", "/help/new", "/request-company"];
 const ADMIN_PAGES = ["/admin", "/admin/people", "/admin/stores", "/admin/activity", "/admin/admins", "/admin/help", "/admin/requests", "/admin/companies"];
 
 for (const path of PAGES) {
@@ -21,6 +21,15 @@ for (const path of PAGES) {
     });
   });
 }
+
+// A planogram of a frame rack run: the grids drawn to scale, the run's own name.
+test.describe("a planogram page", () => {
+  test("every control is at least 44px tall, and nothing scrolls sideways", async ({ page }) => {
+    await seedLayout();
+    const { anchorId } = await seedFrameRun();
+    await expectLayout(page, `/planograms/${anchorId}`);
+  });
+});
 
 test.describe("/paused", () => {
   test.use({ storageState: { cookies: [], origins: [] } });

@@ -4,7 +4,7 @@
 
 import { ArrowLeftRight, Layers, Percent, Shirt, SquareDashed, X } from "lucide-react";
 
-import { PRESENTATION_LABEL } from "@/lib/products/footprint";
+import { PRESENTATION_LABEL, isHanging } from "@/lib/products/footprint";
 
 import type { GridItem } from "./grid-items";
 
@@ -41,7 +41,7 @@ export function TileStatusBadge({ mark }: { mark: Mark }) {
   );
 }
 
-/** An icon for hung or folded and the piece count, not "F 1" (UX audit U21); the words are in the label and on hover. A tile left empty has no pieces. */
+/** An icon for hanging or folded and the piece count, not "F 1" (UX audit U21); the words are in the label and on hover. A tile left empty has no pieces. */
 export function TileCount({ item }: { item: Pick<GridItem, "presentation" | "pieceCount" | "adjust"> }) {
   if (item.adjust?.kind === "empty") return null;
   return (
@@ -51,7 +51,7 @@ export function TileCount({ item }: { item: Pick<GridItem, "presentation" | "pie
       title={`${PRESENTATION_LABEL[item.presentation]} · ${item.pieceCount} ${item.pieceCount === 1 ? "piece" : "pieces"}`}
       className="pointer-events-auto absolute top-1 right-1 inline-flex items-center gap-0.5 rounded bg-raised/90 px-1 text-xs text-ink"
     >
-      {item.presentation === "hung" ? <Shirt strokeWidth={1.75} className="size-3" /> : <Layers strokeWidth={1.75} className="size-3" />}
+      {isHanging(item.presentation) ? <Shirt strokeWidth={1.75} className="size-3" /> : <Layers strokeWidth={1.75} className="size-3" />}
       {item.pieceCount}
     </span>
   );

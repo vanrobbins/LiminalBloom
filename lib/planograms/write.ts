@@ -37,14 +37,14 @@ import {
 
 /**
  * Moving folded product onto a frame rack hangs it instead (frame racks spec §3):
- * hung, the product's own hung width, one row on the rail. Anything else is
+ * side-hung, the product's own side-hung width, one row on the rail. Anything else is
  * returned as it came.
  */
-export function onRail(change: Change, scope: PlanogramScope, hungColumns: number): Change {
+export function onRail(change: Change, scope: PlanogramScope, sideHungColumns: number): Change {
   if (change.kind !== "update" || change.fields.presentation !== "folded") return change;
   const face = scope.faces.find((f) => f.faceId === change.fields.faceId);
   if (face?.fixtureType !== "frame_rack") return change;
-  return { ...change, fields: { ...change.fields, presentation: "hung", colSpan: hungColumns, row: 0, rowSpan: 1 } };
+  return { ...change, fields: { ...change.fields, presentation: "side_hung", colSpan: sideHungColumns, row: 0, rowSpan: 1 } };
 }
 
 const placementWhere = (storeId: string, row: PlanogramRow, id: string, version: number) =>
@@ -143,7 +143,7 @@ export function saveChange(storeId: string, fixtureId: string, change: Change): 
     if (change.kind !== "remove") {
       const fit = (await productFits(storeId, [productId])).get(productId);
       if (!fit) return { status: "invalid", message: "That product is no longer in the library." };
-      saved = onRail(change, scope, fit.footprints.hung.columns);
+      saved = onRail(change, scope, fit.footprints.side_hung.columns);
       if (saved.kind === "remove") return CONFLICT;
       const refusal = checkPlacement({ ...saved.fields, id: target?.id ?? null }, draft.placements, scope.faces);
       if (refusal) return { status: "invalid", message: refusal.message };
@@ -151,7 +151,7 @@ export function saveChange(storeId: string, fixtureId: string, change: Change): 
     const id = randomUUID();
     await withStore(storeId, changeStatements(storeId, row, saved, productId, layersAfter(draft.placements, saved), id));
     if (change.kind === "add") return { status: "saved", id };
-    return saved === change ? SAVED : { status: "saved", switchedToHung: true };
+    return saved === change ? SAVED : { status: "saved", switchedToSideHung: true };
   });
 }
 

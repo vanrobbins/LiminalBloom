@@ -35,7 +35,9 @@ function doublingStatements(): string[] {
     .slice(start, end)
     .split("--> statement-breakpoint")
     .map((s) => s.replace(/^--.*$/gm, "").trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    // 0022 renamed hung_columns to side_hung_columns; the old SQL is replayed on today's schema.
+    .map((s) => s.replaceAll('"hung_columns"', '"side_hung_columns"'));
 }
 
 async function doubleStore(storeId: string): Promise<void> {
@@ -57,8 +59,8 @@ async function refusal(query: PromiseLike<unknown>): Promise<string | null> {
 async function oldScaleStore(label: string) {
   const store = await makeStore(label);
   const f = await seedStoreFixtures(store); // top face 6 × 3; location col 0, span 2
-  await db.update(productCategories).set({ hungColumns: 1, foldedColumns: 2 }).where(eq(productCategories.id, f.categoryId));
-  await db.insert(productFootprints).values({ storeId: store, productId: f.productId, presentation: "hung", columns: 3, rows: 4 });
+  await db.update(productCategories).set({ sideHungColumns: 1, foldedColumns: 2 }).where(eq(productCategories.id, f.categoryId));
+  await db.insert(productFootprints).values({ storeId: store, productId: f.productId, presentation: "side_hung", columns: 3, rows: 4 });
   const wide = await addFixture(store, { name: "Wide wall", type: "wall_bay", faces: [{ side: "front", columns: 24, rows: 5 }] });
   const planogramId = await rawPlanogram(store, f.fixtureId);
   await db.insert(planogramPlacements).values({
@@ -88,7 +90,7 @@ describe("migration 0010: half-foot columns", () => {
     expect(await face(a.f.faceId)).toMatchObject({ columns: 12, rows: 3 });
     expect(await face(a.wideFaceId)).toMatchObject({ columns: 48, rows: 5 });
     const [category] = await db.select().from(productCategories).where(eq(productCategories.id, a.f.categoryId));
-    expect(category).toMatchObject({ hungColumns: 2, foldedColumns: 4, hungRows: 3, foldedRows: 2 });
+    expect(category).toMatchObject({ sideHungColumns: 2, foldedColumns: 4, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedRows: 2 });
     const [footprint] = await db.select().from(productFootprints).where(eq(productFootprints.productId, a.f.productId));
     expect(footprint).toMatchObject({ columns: 6, rows: 4 });
     const [location] = await db.select().from(productLocations).where(eq(productLocations.id, a.f.locationId));
@@ -110,12 +112,12 @@ describe("migration 0010: half-foot columns", () => {
     const place = (col: number, colSpan: number) =>
       db.insert(planogramPlacements).values({
         id: randomUUID(), storeId: store, planogramId, faceId: f.faceId, productId: f.productId,
-        presentation: "hung", col, row: 0, colSpan, rowSpan: 1,
+        presentation: "side_hung", col, row: 0, colSpan, rowSpan: 1,
       });
     expect(await refusal(place(46, 2))).toBeNull();
     expect(await refusal(place(47, 2))).toBe("planogram_placements_ranges");
     const locate = (col: number, colSpan: number) =>
-      db.insert(productLocations).values({ storeId: store, productId: f.productId, presentation: "hung", faceId: f.faceId, col, row: 0, colSpan, rowSpan: 1 });
+      db.insert(productLocations).values({ storeId: store, productId: f.productId, presentation: "side_hung", faceId: f.faceId, col, row: 0, colSpan, rowSpan: 1 });
     expect(await refusal(locate(47, 2))).toBe("product_locations_ranges");
     const face = (columns: number, rows: number, side: "front" | "back") =>
       db.insert(fixtureFaces).values({ id: randomUUID(), storeId: store, fixtureId: f.fixtureId, side, columns, rows });

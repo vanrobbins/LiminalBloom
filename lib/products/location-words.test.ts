@@ -5,7 +5,7 @@ import { acrossWord, feetLine, heightWord, placeWords, readCells, shortSpot, spo
 // A face `feet` wide (two columns a foot) with a placement `span` columns wide whose centre is at `centre` columns.
 const across = (feet: number, col: number, colSpan: number) => acrossWord(feet * 2, { col, colSpan, row: 0, rowSpan: 1 });
 const wall = (over: Partial<Spot> = {}, cells: Partial<Spot["cells"]> = {}): Spot => ({
-  fixtureType: "wall_bay", side: "front", columns: 16, rows: 4, presentation: "hung",
+  fixtureType: "wall_bay", side: "front", columns: 16, rows: 4, presentation: "side_hung",
   cells: { col: 8, row: 0, colSpan: 4, rowSpan: 1, ...cells }, ...over,
 });
 
@@ -50,7 +50,7 @@ describe("heightWord", () => {
 
   it("says shelf for folded and rail for hung, on wall bays and racks", () => {
     expect(heightWord(wall({ presentation: "folded" }))).toBe("Top shelf");
-    expect(heightWord(wall({ fixtureType: "rack", presentation: "hung" }))).toBe("Top rail");
+    expect(heightWord(wall({ fixtureType: "rack", presentation: "side_hung" }))).toBe("Top rail");
   });
 
   it("reads a table top front to back, with no noun; row 0 is the back", () => {
@@ -115,7 +115,7 @@ describe("readCells", () => {
 
 describe("frame racks", () => {
   it("name the rail and the feet, with no level", () => {
-    const spot: Spot = { fixtureType: "frame_rack", side: "front", presentation: "hung", columns: 8, rows: 1, cells: { col: 4, row: 0, colSpan: 3, rowSpan: 1 } };
+    const spot: Spot = { fixtureType: "frame_rack", side: "front", presentation: "side_hung", columns: 8, rows: 1, cells: { col: 4, row: 0, colSpan: 3, rowSpan: 1 } };
     expect(heightWord(spot)).toBeNull();
     expect(feetLine(spot)).toBe("Rail · 2–3½ ft from left");
   });

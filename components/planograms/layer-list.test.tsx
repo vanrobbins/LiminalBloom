@@ -10,12 +10,22 @@ import { PlanogramGrid } from "./planogram-grid";
 
 const rack: PlanogramFace = { faceId: "f", fixtureId: "r", fixtureName: "Rack", fixtureType: "rack", side: "front", setSide: null, label: "Front", columns: 12, rows: 4 };
 const tee = (id: string, name: string, col: number, depth: number): GridItem => ({
-  id, faceId: "f", productId: id, productName: name, styleNumber: id, presentation: "hung", pieceCount: 2, col, row: 0, colSpan: 4, rowSpan: 2, depth, imageKey: null, categoryName: "Tops",
+  id, faceId: "f", productId: id, productName: name, styleNumber: id, presentation: "face_out", pieceCount: 2, col, row: 0, colSpan: 4, rowSpan: 2, depth, imageKey: null, categoryName: "Tops",
 });
 const navy = tee("navy", "Navy Tee", 0, 0);
 const sand = tee("sand", "Sand Tee", 1, 1);
 const pant = tee("pant", "Wide Pant", 2, 2);
 const apart = tee("apart", "Cap", 8, 0);
+
+describe("tile drawings", () => {
+  it("pick the view by presentation", () => {
+    const side = { ...apart, id: "side", presentation: "side_hung" as const, col: 0 };
+    const face = { ...apart, id: "face", presentation: "face_out" as const, col: 4 };
+    const { container } = render(<PlanogramGrid layout={singleBlock(rack)} items={[side, face]} label="T" onSelect={vi.fn()} />);
+    expect(container.querySelector('[data-placement="side"] svg[data-view]')).toHaveAttribute("data-view", "side-hung");
+    expect(container.querySelector('[data-placement="face"] svg[data-view]')).toHaveAttribute("data-view", "face-out");
+  });
+});
 
 describe("layered tiles on the grid", () => {
   const tile = (id: string, container: HTMLElement) => container.querySelector<HTMLElement>(`[data-placement="${id}"]`)!;

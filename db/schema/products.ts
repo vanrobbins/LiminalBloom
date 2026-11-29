@@ -33,8 +33,10 @@ export const productCategories = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    hungColumns: integer("hung_columns").notNull().default(2),
-    hungRows: integer("hung_rows").notNull().default(3),
+    sideHungColumns: integer("side_hung_columns").notNull().default(2),
+    sideHungRows: integer("side_hung_rows").notNull().default(3),
+    faceOutColumns: integer("face_out_columns").notNull().default(4),
+    faceOutRows: integer("face_out_rows").notNull().default(3),
     foldedColumns: integer("folded_columns").notNull().default(4),
     foldedRows: integer("folded_rows").notNull().default(2),
     // The default a product inherits while its own is null (Week 6.5 spec §3.4); "" means none.
@@ -52,7 +54,7 @@ export const productCategories = pgTable(
     // Columns are half a foot (DECISIONS 10-12); rows are levels.
     check(
       "product_categories_ranges",
-      sql`${t.hungColumns} between 1 and 48 and ${t.hungRows} between 1 and 24 and ${t.foldedColumns} between 1 and 48 and ${t.foldedRows} between 1 and 24`,
+      sql`${t.sideHungColumns} between 1 and 48 and ${t.sideHungRows} between 1 and 24 and ${t.faceOutColumns} between 1 and 48 and ${t.faceOutRows} between 1 and 24 and ${t.foldedColumns} between 1 and 48 and ${t.foldedRows} between 1 and 24`,
     ),
   ],
 );
@@ -74,7 +76,9 @@ export const products = pgTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    styleNumber: text("style_number").notNull(),
+    // Optional since 0.7.1c; the unique index below ignores nulls.
+    styleNumber: text("style_number"),
+    brand: text("brand"),
     // Deleting a category deletes its products (DECISIONS 10-04); the key is
     // (store_id, category_id) so it can only name a category of this store.
     categoryId: uuid("category_id").notNull(),
@@ -90,7 +94,7 @@ export const products = pgTable(
     version: integer("version").notNull().default(1),
     // What text search matches (spec §4.7), kept in step by Postgres itself.
     searchText: text("search_text").generatedAlwaysAs(
-      sql`lower(name || ' ' || style_number || ' ' || color)`,
+      sql`lower(name || ' ' || coalesce(brand, '') || ' ' || coalesce(style_number, '') || ' ' || color)`,
     ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -101,6 +105,7 @@ export const products = pgTable(
   },
   (t) => [
     uniqueIndex("products_store_id_unique").on(t.storeId, t.id),
+    check("products_brand_length", sql`${t.brand} is null or char_length(btrim(${t.brand})) between 1 and 60`),
     check("products_swatch_hex", sql`${t.swatch} ~ '^#[0-9a-f]{6}$'`),
     uniqueIndex("products_style_unique").on(t.storeId, sql`lower(${t.styleNumber})`),
     index("products_category_idx").on(t.categoryId),

@@ -18,9 +18,10 @@ import { createProduct, deleteProduct, productStatus, setProductImage, setProduc
 
 afterAll(dropStores);
 
-const defaults = { hungColumns: 1, hungRows: 3, foldedColumns: 2, foldedRows: 2, sizeRange: "" };
+const defaults = { sideHungColumns: 1, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 2, sizeRange: "" };
 const productInput = (categoryId: string, over: Partial<ProductInput> = {}): ProductInput => ({
   name: "Wide-Leg Trouser",
+  brand: null,
   styleNumber: `WLT-${randomUUID().slice(0, 6)}`,
   categoryId,
   color: "Olive",
@@ -28,7 +29,7 @@ const productInput = (categoryId: string, over: Partial<ProductInput> = {}): Pro
   status: "in_stock",
   swatch: null,
   texture: "solid",
-  overrides: { hung: null, folded: null },
+  overrides: { side_hung: null, face_out: null, folded: null },
   ...over,
 });
 
@@ -64,10 +65,10 @@ describe("products", () => {
   it("creates a product with an override and reads it back", async () => {
     const store = await makeStore("product");
     const f = await seedStoreFixtures(store);
-    const result = await createProduct(store, productInput(f.categoryId, { overrides: { hung: { columns: 2, rows: 4 }, folded: null } }));
+    const result = await createProduct(store, productInput(f.categoryId, { overrides: { side_hung: { columns: 2, rows: 4 }, face_out: null, folded: null } }));
     expect(result.status).toBe("saved");
     if (result.status !== "saved") return;
-    expect((await productDetail(store, result.id))?.overrides).toEqual({ hung: { columns: 2, rows: 4 } });
+    expect((await productDetail(store, result.id))?.overrides).toEqual({ side_hung: { columns: 2, rows: 4 } });
   });
 
   it("refuses a duplicate style number in any case", async () => {
@@ -87,7 +88,7 @@ describe("products", () => {
   it("replaces overrides on update and refuses a stale version without touching them", async () => {
     const store = await makeStore("product-update");
     const f = await seedStoreFixtures(store);
-    const withOverride = { hung: { columns: 2, rows: 4 }, folded: null };
+    const withOverride = { side_hung: { columns: 2, rows: 4 }, face_out: null, folded: null };
     expect(await updateProduct(store, f.productId, 1, productInput(f.categoryId, { overrides: withOverride }))).toEqual({ status: "saved" });
     // Another device, still at version 1, tries to clear it.
     expect(await updateProduct(store, f.productId, 1, productInput(f.categoryId))).toEqual({ status: "conflict" });
@@ -100,12 +101,12 @@ describe("products", () => {
     const f = await seedStoreFixtures(store);
     const rows = () => db.select().from(productFootprints).where(eq(productFootprints.productId, f.productId));
     // The category is hung 1 ft × 3, folded 2 ft × 2 (the column defaults).
-    const same = { hung: { columns: 2, rows: 3 }, folded: { columns: 4, rows: 2 } };
+    const same = { side_hung: { columns: 2, rows: 3 }, face_out: null, folded: { columns: 4, rows: 2 } };
     expect(await updateProduct(store, f.productId, 1, productInput(f.categoryId, { overrides: same }))).toEqual({ status: "saved" });
     expect(await rows()).toHaveLength(0);
-    const hungDiffers = { hung: { columns: 3, rows: 3 }, folded: { columns: 4, rows: 2 } };
+    const hungDiffers = { side_hung: { columns: 3, rows: 3 }, face_out: null, folded: { columns: 4, rows: 2 } };
     expect(await updateProduct(store, f.productId, 2, productInput(f.categoryId, { overrides: hungDiffers }))).toEqual({ status: "saved" });
-    expect((await rows()).map((r) => [r.presentation, r.columns, r.rows])).toEqual([["hung", 3, 3]]);
+    expect((await rows()).map((r) => [r.presentation, r.columns, r.rows])).toEqual([["side_hung", 3, 3]]);
     expect(await updateProduct(store, f.productId, 3, productInput(f.categoryId))).toEqual({ status: "saved" });
     expect(await rows()).toHaveLength(0);
   });
@@ -170,7 +171,7 @@ describe("products", () => {
     const old = new Date(Date.UTC(2020, 0, 1));
     const stamp = async () => (await db.select({ at: products.updatedAt }).from(products).where(eq(products.id, f.productId)))[0].at;
     const writes: [string, () => Promise<unknown>][] = [
-      ["form save with an override", () => updateProduct(store, f.productId, 1, productInput(f.categoryId, { overrides: { hung: { columns: 2, rows: 4 }, folded: null } }))],
+      ["form save with an override", () => updateProduct(store, f.productId, 1, productInput(f.categoryId, { overrides: { side_hung: { columns: 2, rows: 4 }, face_out: null, folded: null } }))],
       ["status", () => setProductStatus(store, f.productId, 2, "in_stock", "sold_out")],
       ["image", () => setProductImage(store, f.productId, "p/new.webp")],
     ];

@@ -15,6 +15,7 @@ const fixture = (over: Partial<Fixture> = {}): Fixture => ({
   y: 100,
   width: 72,
   depth: 36,
+  height: null,
   rotation: 0,
   curve: 0,
   tableSetId: null,

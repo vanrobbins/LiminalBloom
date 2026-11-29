@@ -1,10 +1,12 @@
 // The store map at phone, tablet and desktop, light and dark (spec §11).
 // Every test starts from a known layout in the home store.
 
+import { randomUUID } from "node:crypto";
+
 import type { Page } from "@playwright/test";
 
 import { expect, sizeOf, switchStore, test } from "./fixtures";
-import { layoutCounts, resetLayout, seedLayout } from "./map-store";
+import { layoutCounts, resetLayout, seedLayout, sql, storeId } from "./map-store";
 import { HOME_STORE, SECOND_STORE } from "./test-account";
 
 const map = (page: Page) => page.getByRole("img", { name: /^Store layout:/ });
@@ -362,5 +364,54 @@ test.describe("saving", () => {
 			await switchStore(other, HOME_STORE);
 			await other.close();
 		}
+	});
+});
+
+test.describe("zone focus", () => {
+	test.beforeEach(async () => {
+		await seedLayout();
+		// Its left part runs under Front tables, so a strip of it stays in view once Front tables is focused.
+		const store = await storeId(HOME_STORE);
+		const back = JSON.stringify([{ x: 200, y: 0 }, { x: 480, y: 0 }, { x: 480, y: 180 }, { x: 200, y: 180 }]);
+		await sql()`insert into zones (id, store_id, name, type, color, points) values (${randomUUID()}, ${store}, 'Back wall', 'display', 'zone-2', ${back}::jsonb)`;
+	});
+
+	/** Whether a zone's row in the list is the current one. Below desktop the list is a sheet: it is opened to look, then closed. */
+	async function rowIsCurrent(page: Page, name: RegExp): Promise<boolean> {
+		const sheet = sizeOf(test.info()) !== "desktop";
+		const list = sheet ? page.getByRole("dialog", { name: "Everything on the map" }) : page.getByRole("navigation", { name: "Everything on the map" }).first();
+		if (sheet) await page.getByRole("button", { name: "List" }).click();
+		const current = await list.getByRole("button", { name }).getAttribute("aria-current");
+		if (sheet) {
+			await list.getByRole("button", { name: "Close" }).click();
+			await expect(list).toBeHidden();
+		}
+		return current === "true";
+	}
+
+	/** The middle of a zone's part that is in view: a strip of it can be off the map once another zone is focused. */
+	async function visibleCentre(page: Page, selector: string) {
+		const shape = (await page.locator(selector).first().boundingBox())!;
+		const map = (await page.getByRole("img", { name: /^Store layout:/ }).boundingBox())!;
+		const left = Math.max(shape.x, map.x);
+		const right = Math.min(shape.x + shape.width, map.x + map.width);
+		const top = Math.max(shape.y, map.y);
+		const bottom = Math.min(shape.y + shape.height, map.y + map.height);
+		return { x: (left + right) / 2, y: (top + bottom) / 2 };
+	}
+
+	test("tapping another zone in focus moves the focus, and the list's highlight with it", async ({ page }) => {
+		await page.goto("/layout");
+		await hydrated(page);
+		const front = await centreOf(page, '[data-zone-name="Front tables"] polygon');
+		await page.mouse.click(front.x, front.y);
+		await expect(page.getByRole("heading", { level: 2, name: "Front tables" })).toBeVisible();
+		expect(await rowIsCurrent(page, /^Front tables/)).toBe(true);
+
+		const back = await visibleCentre(page, '[data-zone-name="Back wall"] polygon');
+		await page.mouse.click(back.x, back.y);
+		await expect(page.getByRole("heading", { level: 2, name: "Back wall" })).toBeVisible();
+		expect(await rowIsCurrent(page, /^Back wall/)).toBe(true);
+		expect(await rowIsCurrent(page, /^Front tables/)).toBe(false);
 	});
 });

@@ -39,7 +39,8 @@ type Draft = Record<Presentation, Footprint>;
 export function SpaceFields({ categoryName, category, overrides, onChange }: SpaceFieldsProps) {
   const [isOwn, setIsOwn] = useState(Object.keys(overrides).length > 0);
   const [draft, setDraft] = useState<Draft>(() => ({
-    hung: overrides.hung ?? categoryFootprint(category, "hung"),
+    side_hung: overrides.side_hung ?? categoryFootprint(category, "side_hung"),
+    face_out: overrides.face_out ?? categoryFootprint(category, "face_out"),
     folded: overrides.folded ?? categoryFootprint(category, "folded"),
   }));
 
@@ -59,7 +60,7 @@ export function SpaceFields({ categoryName, category, overrides, onChange }: Spa
 
   return (
     <InheritChoice legend="Space on the fixture" term="space" categoryName={categoryName} isOwn={isOwn} onChange={choose}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {PRESENTATIONS.map((p) => {
           const label = PRESENTATION_LABEL[p];
           const f = shown(p);

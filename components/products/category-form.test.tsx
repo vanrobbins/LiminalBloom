@@ -17,16 +17,16 @@ describe("CategoryForm", () => {
     await user.type(screen.getByLabelText("Name"), "Denim");
     await user.click(screen.getByRole("button", { name: "24–34" }));
     await user.click(screen.getByRole("button", { name: "Add category" }));
-    expect(actions.saveCategory).toHaveBeenCalledWith(null, null, { name: "Denim", hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2, sizeRange: "24–34" });
+    expect(actions.saveCategory).toHaveBeenCalledWith(null, null, { name: "Denim", sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2, sizeRange: "24–34" });
     expect(onDone).toHaveBeenCalled();
   });
 
   it("shows space in plain words with a drawing that follows the steppers", async () => {
     const user = userEvent.setup();
     render(<CategoryForm onDone={() => {}} />);
-    expect(screen.getByText("Hung: 1 ft wide, 3 rows high")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "More hung width" }));
-    expect(screen.getByText("Hung: 1½ ft wide, 3 rows high")).toBeInTheDocument();
+    expect(screen.getByText("Side-hung: 1 ft wide, 3 rows high")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More side-hung width" }));
+    expect(screen.getByText("Side-hung: 1½ ft wide, 3 rows high")).toBeInTheDocument();
     expect(document.querySelector("[data-space-drawing] svg")).toHaveAttribute("data-columns", "3");
     expect(screen.queryByText(/stack/i)).toBeNull();
   });

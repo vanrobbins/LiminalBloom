@@ -3,7 +3,8 @@
 // exactly. Commands never validate: the session and the server decide
 // whether to keep what they produce.
 
-import { addRackToRun, joinRun, linkRun, removeFromRun, setRunStart } from "./commands-runs";
+import { addRackToRun, linkRun, removeFromRun, setRunName, setRunStart } from "./commands-runs";
+import { joinRun } from "./commands-join";
 import { attachLowerTable, duplicate } from "./commands-sets";
 import { cleanName, followSize, move, setFace, updateFixture, type FixtureChanges } from "./commands-edits";
 import type { NewId } from "./factories";
@@ -36,6 +37,7 @@ export type Command =
   | { type: "removeFromRun"; rackId: string }
   | { type: "linkRun"; ids: string[]; anchorId?: string }
   | { type: "joinRun"; rackId: string; targetId: string; side: "left" | "right" }
+  | { type: "setRunName"; runId: string; name: string }
   | { type: "setRunStart"; runId: string; startIndex: number }
   | { type: "duplicate"; ids: string[]; offset: Point }
   | { type: "delete"; ids: string[] };
@@ -120,7 +122,10 @@ function applyRaw(layout: Layout, command: Command, newId: NewId): Layout {
         ...layout,
         fixtures: layout.fixtures.map((f) => {
           if (f === before) return after;
-          return turn !== 0 && f.runId === before.runId ? { ...f, rotation: normalizeAngle(f.rotation + turn) } : f;
+          // A run's racks share one height: setting it on any rack sets them all.
+          const inRun = before.runId !== null && f.runId === before.runId;
+          const sameHeight = inRun && after.height !== before.height ? { ...f, height: after.height } : f;
+          return turn !== 0 && inRun ? { ...sameHeight, rotation: normalizeAngle(f.rotation + turn) } : sameHeight;
         }),
         // A grid nobody set by hand follows the new size (DECISIONS 10-10).
         faces: layout.faces.map((face) => followSize(face, before, after)),
@@ -168,6 +173,9 @@ function applyRaw(layout: Layout, command: Command, newId: NewId): Layout {
       return joinRun(layout, command.rackId, command.targetId, command.side, newId);
     case "linkRun":
       return linkRun(layout, command.ids, newId, command.anchorId);
+
+    case "setRunName":
+      return setRunName(layout, command.runId, cleanName(command.name));
 
     case "setRunStart":
       return setRunStart(layout, command.runId, command.startIndex);

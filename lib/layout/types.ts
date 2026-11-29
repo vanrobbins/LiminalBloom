@@ -48,12 +48,15 @@ export type Fixture = {
   /** Derived by normalize(), never set directly: the zone holding the centre. */
   zoneId: string | null;
   type: FixtureType;
-  name: string;
+  /** Null only for a rack in a run that goes by the run's name (runs.ts shownName). */
+  name: string | null;
   /** Centre. */
   x: number;
   y: number;
   width: number;
   depth: number;
+  /** Inches, 6 to 144. Required for racks, frame racks and wall bays (drawn rows follow it); optional elsewhere. */
+  height: number | null;
   /** Whole degrees, clockwise; at 0 the front faces +y. */
   rotation: number;
   /** Wall bays only (lib/layout/curves.ts): inches from the line between the ends to the middle, + toward the front. */
@@ -79,7 +82,7 @@ export type Face = {
 export type TableSet = { id: string; upperFixtureId: string; version: number };
 
 /** A run of frame racks. Its shape is read from the racks (lib/layout/runs.ts); `startIndex` matters only when closed. */
-export type FrameRun = { id: string; startIndex: number; version: number };
+export type FrameRun = { id: string; name: string; startIndex: number; version: number };
 
 export type Layout = {
   outline: Outline | null;
@@ -118,6 +121,7 @@ export type IssueKind =
   | "grid"
   | "size"
   | "curve"
+  | "height"
   | "off-wall"
   | "table-set"
   | "run";

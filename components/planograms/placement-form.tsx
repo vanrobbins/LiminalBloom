@@ -39,7 +39,7 @@ export function PlacementForm(props: PlacementEditorOptions) {
       }}
       className="flex flex-col gap-4"
     >
-      <fieldset className="flex gap-4">
+      <fieldset className="flex flex-wrap gap-x-4">
         <legend className="mb-1 text-sm text-ink">
           <span className="inline-flex items-center gap-1">
             Presentation
@@ -48,12 +48,12 @@ export function PlacementForm(props: PlacementEditorOptions) {
         </legend>
         {PRESENTATIONS.map((p) => (
           <label key={p} className="flex min-h-11 items-center gap-2 text-ink has-disabled:opacity-60">
-            <input type="radio" name="presentation" value={p} checked={(isRail ? "hung" : values.presentation) === p} disabled={isRail} onChange={() => choosePresentation(p)} className="size-5" />
+            <input type="radio" name="presentation" value={p} checked={(isRail && values.presentation === "folded" ? "side_hung" : values.presentation) === p} disabled={isRail && p === "folded"} onChange={() => choosePresentation(p)} className="size-5" />
             {PRESENTATION_LABEL[p]}
           </label>
         ))}
       </fieldset>
-      {isRail ? <p className="-mt-2 text-sm text-ink-muted">Frame racks hold hung product only, on their one rail.</p> : null}
+      {isRail ? <p className="-mt-2 text-sm text-ink-muted">Frame racks hold hanging product only, on their one rail.</p> : null}
       <div className="grid grid-cols-2 gap-3">
         <Input label="From left (ft)" data-first-field inputMode="decimal" value={values.fromLeft} onChange={(e) => edit("fromLeft", e.target.value)} {...about("fromLeft")} hint="Half steps: 4 or 4½." />
         <Input label="Width (ft)" inputMode="decimal" value={values.width} onChange={(e) => edit("width", e.target.value)} {...about("width")} />

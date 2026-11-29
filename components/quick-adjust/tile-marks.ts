@@ -17,13 +17,14 @@ export function adjustItems(entries: readonly SnapshotEntry[], changes: readonly
     const change = byTarget.get(targetKey(entries[i]));
     if (!change) return item;
     if (change.kind === "empty") return { ...item, status: undefined, adjust: { kind: "empty", was: item.productName } };
-    const { productId, productName, styleNumber, colSpan, rowSpan } = change.replacement;
+    const { productId, productName, styleNumber, brand, colSpan, rowSpan } = change.replacement;
     const look = looks[productId];
     return {
       ...item,
       productId,
       productName,
       styleNumber,
+      brand,
       colSpan,
       rowSpan,
       pieceCount: change.pieceCount,

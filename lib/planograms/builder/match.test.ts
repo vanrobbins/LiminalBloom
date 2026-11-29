@@ -18,6 +18,6 @@ describe("matchPlacement", () => {
 
   it("finds nothing when another device already moved it (Review Focus 3)", () => {
     expect(matchPlacement(tile, [view("moved", { col: 2 })])).toBeNull();
-    expect(matchPlacement(tile, [view("hung", { presentation: "hung" })])).toBeNull();
+    expect(matchPlacement(tile, [view("side_hung", { presentation: "side_hung" })])).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { keyTarget } from "./keys";
 
 const wall: PlanogramFace = { faceId: "w", fixtureId: "w", fixtureName: "Wall bay 3", fixtureType: "wall_bay", side: "front", setSide: null, label: "Front", columns: 16, rows: 4 };
 const layout = singleBlock(wall);
-const rail: PlacementFields = { faceId: "w", presentation: "hung", col: 4, row: 1, colSpan: 4, rowSpan: 2, pieceCount: 1 };
+const rail: PlacementFields = { faceId: "w", presentation: "side_hung", col: 4, row: 1, colSpan: 4, rowSpan: 2, pieceCount: 1 };
 
 describe("keyTarget", () => {
   it("moves half a foot or one level per arrow", () => {

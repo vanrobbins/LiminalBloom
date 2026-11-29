@@ -10,7 +10,7 @@ const faces: PlanogramFace[] = [
 ];
 const view = (over: Partial<PlacementView>): PlacementView => ({
   depth: 0,
-  id: id(5), faceId: id(1), productId: id(7), productName: "Crew Sock", styleNumber: "CS-1", presentation: "hung", imageKey: null, categoryName: "Denim", col: 0, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 6, version: 1, ...over,
+  id: id(5), faceId: id(1), productId: id(7), productName: "Crew Sock", styleNumber: "CS-1", presentation: "side_hung", imageKey: null, categoryName: "Denim", col: 0, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 6, version: 1, ...over,
 });
 
 describe("snapshot", () => {
@@ -28,6 +28,19 @@ describe("snapshot", () => {
     delete old.depth;
     expect(parseSnapshot([old])[0].depth).toBeUndefined();
     expect(() => parseSnapshot([{ ...snapshot[0], depth: 99 }])).toThrow();
+  });
+
+  it("restores an old snapshot: overlapping hung becomes face-out, lone hung side-hung, folded stays", () => {
+    const [base] = buildSnapshot([view({})], faces);
+    const old = (over: object) => ({ ...base, presentation: "hung", ...over });
+    const restored = parseSnapshot([
+      old({ productId: id(1), col: 0, colSpan: 2 }),
+      old({ productId: id(2), col: 1, colSpan: 2, depth: 1 }),
+      old({ productId: id(3), col: 5, colSpan: 1 }),
+      old({ productId: id(4), faceId: id(2), col: 0, colSpan: 2 }),
+      old({ productId: id(5), presentation: "folded", col: 0, row: 3, rowSpan: 1 }),
+    ]);
+    expect(restored.map((e) => e.presentation)).toEqual(["face_out", "face_out", "side_hung", "side_hung", "folded"]);
   });
 
   it("refuses a placement on a face outside the planogram", () => {

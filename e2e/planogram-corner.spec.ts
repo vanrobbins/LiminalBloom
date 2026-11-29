@@ -181,3 +181,31 @@ test("a tap with a tile selected only deselects, and Enter on the grid opens Add
   await addTee(page);
   await expect(page.getByRole("button", { name: /^E2E Pocket Tee, / }).filter({ visible: true })).toBeVisible();
 });
+
+test("on a phone each corner disc is a 44 px target, and a narrow tile's tap target is 44 px wide", async ({ page }, info) => {
+  test.skip(sizeOf(info) !== "phone", "The 44 px rule is for touch; wider screens have room.");
+  await openTable(page);
+  await startDraft(page);
+  const spot = await emptyPoint(page);
+  if (!spot) throw new Error("no empty space on Table 1");
+  await tapAt(page, info, spot);
+  await addTee(page);
+  const tee = page.getByRole("button", { name: /^E2E Pocket Tee, / }).filter({ visible: true });
+  await expect(tee).toBeVisible();
+
+  // Shift+arrows narrow the selected tile from the keyboard, until it is under 44 px wide.
+  for (let i = 0; i < 8 && (await tee.boundingBox())!.width >= 44; i++) await page.keyboard.press("Shift+ArrowLeft");
+  const box = (await tee.boundingBox())!;
+  expect(box.width, "the tile is narrow").toBeLessThan(44);
+
+  for (const disc of await page.locator("[data-corner]").all()) {
+    const b = (await disc.boundingBox())!;
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+  }
+
+  // The invisible extension (::before) makes the tile's tap area 44 px wide, and a tap just outside its left edge lands on it.
+  expect(await tee.evaluate((el) => parseFloat(getComputedStyle(el, "::before").width))).toBeGreaterThanOrEqual(44);
+  const onTile = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-placement]")?.getAttribute("data-placement") ?? null, { x: box.x - 2, y: box.y + 2 });
+  expect(onTile).toBe(await tee.getAttribute("data-placement"));
+});

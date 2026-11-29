@@ -51,7 +51,7 @@ export function textureFor(category: string, name: string): Texture {
   return "solid";
 }
 
-const ACCEPTS = { wall: ["hung", "folded"], rack: ["hung"], table: ["folded"], rail: ["hung"] } as const;
+const ACCEPTS = { wall: ["side_hung", "folded"], rack: ["side_hung"], table: ["folded"], rail: ["side_hung"] } as const;
 
 export function buildDemo(storeId: string, newId: () => string = randomUUID): DemoPlan {
   const { layout, faceKinds, stockroomZoneId } = demoMap(newId);
@@ -60,14 +60,14 @@ export function buildDemo(storeId: string, newId: () => string = randomUUID): De
   const categoryOf = new Map(categories.map((c) => [c.name, c]));
   // No images: the app draws every product from its swatch and texture (Week 6.5 spec §4.6).
   const productRows = DEMO_PRODUCTS.map((p) => ({
-    id: newId(), storeId, name: p.name, styleNumber: p.styleNumber, categoryId: categoryOf.get(p.category)!.id,
+    id: newId(), storeId, name: p.name, styleNumber: p.styleNumber, brand: p.brand, categoryId: categoryOf.get(p.category)!.id,
     color: p.color, sizeRange: p.sizeRange, status: p.status, imagePath: null,
     swatch: p.hex.toLowerCase(), texture: textureFor(p.category, p.name),
   }));
 
   // Floor first, in catalog order; then bins round-robin.
   const requests: PlaceRequest[] = DEMO_PRODUCTS.flatMap((p, i) => {
-    const wanted: Presentation[] = p.plan === "HF" ? ["hung", "folded"] : p.plan === "H" || p.plan === "HB" ? ["hung"] : p.plan === "F" ? ["folded"] : [];
+    const wanted: Presentation[] = p.plan === "HF" ? ["side_hung", "folded"] : p.plan === "H" || p.plan === "HB" ? ["side_hung"] : p.plan === "F" ? ["folded"] : [];
     const category = categoryOf.get(p.category)!;
     return wanted.map((presentation) => ({ productId: productRows[i].id, presentation, ...categoryFootprint(category, presentation) }));
   });

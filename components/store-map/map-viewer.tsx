@@ -16,6 +16,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OVERVIEW, hitTest } from "@/lib/layout/hit-test";
+import { shownName } from "@/lib/layout/run-names";
 import { createReducer } from "@/lib/layout/session";
 import { createSession } from "@/lib/layout/session-core";
 import { withoutParam } from "@/lib/url-params";
@@ -79,6 +80,7 @@ export function MapViewer({ layout, planograms, looks, storeKey, initialZone }: 
       selection={session.selection}
       issues={[]}
       storeKey={storeKey}
+      focus={session.focus}
       dispatch={(action) => {
         dispatch(action);
         if (action.type === "reveal") setListOpen(false);
@@ -134,7 +136,7 @@ export function MapViewer({ layout, planograms, looks, storeKey, initialZone }: 
           <ZoomControls onZoom={(factor) => dispatch({ type: "zoom", factor })} onFit={() => dispatch({ type: "fit" })} />
           {selectedFixture && !isPhone ? (
             <Card compact className="absolute top-3 right-3 flex max-h-[calc(100%-1.5rem)] w-96 flex-col overflow-y-auto md:right-16 lg:right-3">
-              <h3 className="mb-2 font-semibold text-ink">{selectedFixture.name}</h3>
+              <h3 className="mb-2 font-semibold text-ink">{shownName(session.layout.frameRuns, selectedFixture)}</h3>
               <FixturePanel layout={session.layout} fixtureId={selectedFixture.id} planograms={planograms} looks={looks} />
             </Card>
           ) : null}
@@ -151,7 +153,7 @@ export function MapViewer({ layout, planograms, looks, storeKey, initialZone }: 
           onOpenChange={(open) => {
             if (!open) dispatch({ type: "select", ids: [] });
           }}
-          title={selectedFixture?.name ?? "Fixture"}
+          title={selectedFixture ? shownName(session.layout.frameRuns, selectedFixture) : "Fixture"}
           tall
         >
           {selectedFixture ? <FixturePanel layout={session.layout} fixtureId={selectedFixture.id} planograms={planograms} looks={looks} /> : null}

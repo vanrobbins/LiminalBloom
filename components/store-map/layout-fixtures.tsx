@@ -8,6 +8,7 @@
 
 import { ZoneFold } from "@/components/ui/zone-fold";
 import { FIXTURE_RULES } from "@/lib/layout/fixtures";
+import { shownName } from "@/lib/layout/run-names";
 import type { SessionAction } from "@/lib/layout/session";
 import type { Fixture, Layout } from "@/lib/layout/types";
 import { typeHint } from "@/lib/natural-sort";
@@ -34,8 +35,8 @@ export function LayoutFixtures({ layout, fixtures, selection, problem, dispatch,
   const row = (f: Fixture) => (
     <LayoutListItem
       key={f.id}
-      label={f.name}
-      detail={typeHint(f.name, FIXTURE_RULES[f.type].label)}
+      label={shownName(layout.frameRuns, f)}
+      detail={typeHint(shownName(layout.frameRuns, f), FIXTURE_RULES[f.type].label)}
       selected={selection.includes(f.id)}
       problem={problem(f.id)}
       onReveal={() => dispatch({ type: "reveal", id: f.id })}
@@ -61,7 +62,7 @@ export function LayoutFixtures({ layout, fixtures, selection, problem, dispatch,
         <ZoneFold
           key={upper.id}
           as={as}
-          title={upper.name}
+          title={upper.name ?? ""}
           count={lowers.length}
           summary={problem(upper.id) ? <span className="text-danger">{problem(upper.id)}</span> : undefined}
           open={isOpen(upper.id)}

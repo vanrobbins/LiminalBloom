@@ -48,6 +48,12 @@ describe("StoreMap", () => {
     expect(container.querySelector('[data-fixture-id="loose"]')).toHaveAttribute("opacity", "1");
   });
 
+  it("tints the fixtures in the focused zone with its colour, and leaves the rest on the plain surface", () => {
+    const { container } = render(<StoreMap {...base} focus={{ kind: "zone", id: "zone-a" }} />);
+    expect(container.querySelector('[data-fixture-id="in"] > [fill]')).toHaveAttribute("fill", "var(--zone-1)");
+    expect(container.querySelector('[data-fixture-id="loose"] > [fill]')).toHaveAttribute("fill", "var(--surface)");
+  });
+
   it("draws the selected item's handles and marks problems", () => {
     const handles = handlesFor(layout, ["loose"], base.camera);
     const issues = [{ itemId: "loose", kind: "overlap" as const, message: "Blocked by Table 1." }];

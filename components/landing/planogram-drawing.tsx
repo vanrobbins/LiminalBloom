@@ -14,17 +14,17 @@ const LEVELS = 3;
 const WIDTH = COLUMNS * U;
 const HEIGHT = LEVELS * 2 * U;
 
-type Tile = { x: number; y: number; w: number; kind: Shape; view: "hung" | "folded-front"; selected?: boolean };
+type Tile = { x: number; y: number; w: number; kind: Shape; view: "face-out" | "folded-front"; selected?: boolean };
 
 // Columns and levels, as a planogram stores them. Two columns at the bottom
 // right stay open, so the grid shows through.
 export const TILES: Tile[] = [
-  { x: 0, y: 0, w: 4, kind: "tee", view: "hung" },
-  { x: 4, y: 0, w: 4, kind: "tee", view: "hung", selected: true },
-  { x: 8, y: 0, w: 4, kind: "knit", view: "hung" },
-  { x: 0, y: 1, w: 3, kind: "dress", view: "hung" },
-  { x: 3, y: 1, w: 3, kind: "dress", view: "hung" },
-  { x: 6, y: 1, w: 6, kind: "outerwear", view: "hung" },
+  { x: 0, y: 0, w: 4, kind: "tee", view: "face-out" },
+  { x: 4, y: 0, w: 4, kind: "tee", view: "face-out", selected: true },
+  { x: 8, y: 0, w: 4, kind: "knit", view: "face-out" },
+  { x: 0, y: 1, w: 3, kind: "dress", view: "face-out" },
+  { x: 3, y: 1, w: 3, kind: "dress", view: "face-out" },
+  { x: 6, y: 1, w: 6, kind: "outerwear", view: "face-out" },
   { x: 0, y: 2, w: 4, kind: "pants", view: "folded-front" },
   { x: 4, y: 2, w: 4, kind: "knit", view: "folded-front" },
   { x: 8, y: 2, w: 2, kind: "bag", view: "folded-front" },

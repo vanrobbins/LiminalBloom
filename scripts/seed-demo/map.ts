@@ -27,7 +27,7 @@ export function demoMap(newId: () => string): DemoMap {
     const rule = FIXTURE_RULES[type];
     const f: Fixture = {
       id: newId(), zoneId: null, type, name, x, y,
-      width: size?.width ?? rule.width, depth: size?.depth ?? rule.depth,
+      width: size?.width ?? rule.width, depth: size?.depth ?? rule.depth, height: rule.height ?? null,
       rotation: 0, curve: 0, tableSetId: null, setSide: null, runId: null, runIndex: null, version: 0,
     };
     fixtures.push(f);
@@ -52,7 +52,9 @@ export function demoMap(newId: () => string): DemoMap {
   const runId = newId();
   const square: [number, number, number][] = [[360, 171, 180], [336, 195, 90], [360, 219, 0], [384, 195, 270]];
   square.forEach(([x, y, rotation], runIndex) => {
-    const rack = fixture("frame_rack", `Center run ${runIndex + 1}`, x, y);
+    // The run has the name; its racks go by it ("Center run · 1").
+    const rack = fixture("frame_rack", "", x, y);
+    rack.name = null;
     rack.rotation = rotation;
     rack.runId = runId;
     rack.runIndex = runIndex;
@@ -91,8 +93,8 @@ export function demoMap(newId: () => string): DemoMap {
     const width = lowerTableLength(upper, side);
     const pose = lowerTablePose(upper, side, DEFAULT_LOWER_DEPTH);
     const lower: Fixture = {
-      id: newId(), zoneId: null, type: "table", name: lowerTableName(upper.name, side),
-      x: Math.round(pose.x), y: Math.round(pose.y), width, depth: DEFAULT_LOWER_DEPTH, rotation: pose.rotation, curve: 0,
+      id: newId(), zoneId: null, type: "table", name: lowerTableName(upper.name ?? "", side),
+      x: Math.round(pose.x), y: Math.round(pose.y), width, depth: DEFAULT_LOWER_DEPTH, height: null, rotation: pose.rotation, curve: 0,
       tableSetId: setId, setSide: side, runId: null, runIndex: null, version: 0,
     };
     fixtures.push(lower);
@@ -110,7 +112,7 @@ export function demoMap(newId: () => string): DemoMap {
     fixtures,
     faces,
     tableSets: [{ id: setId, upperFixtureId: upper.id, version: 0 }],
-    frameRuns: [{ id: runId, startIndex: 0, version: 0 }],
+    frameRuns: [{ id: runId, name: "Center run", startIndex: 0, version: 0 }],
   });
   return { layout, stockroomZoneId: stockroom.id, faceKinds };
 }

@@ -5,7 +5,7 @@
 import type { Edge } from "@/lib/planograms/builder/resize";
 import type { Rect } from "@/lib/planograms/set-grid";
 
-import { at, KEEP_TOUCH, type Gestures } from "./grid-units";
+import { at, atRow, KEEP_TOUCH, type Gestures } from "./grid-units";
 
 // Each handle's 44 px target sits just outside its edge, the visible bar on the
 // edge. Where that edge is the drawing space's own, outside would be clipped or
@@ -48,12 +48,12 @@ const HANDLE: Record<Edge, HandleSpec> = {
   },
 };
 
-/** Where an edge's handle target sits, in px, for a target `size` px square and `cell` px a unit; the corner discs keep clear of it (tile-corners.tsx). */
-export function handleBox(edge: Edge, rect: Rect, bounds: { width: number; height: number }, size: number, cell: number) {
+/** Where an edge's handle target sits, in px, for a target `size` px square and `cell` px a unit across, `row` down; the corner discs keep clear of it (tile-corners.tsx). */
+export function handleBox(edge: Edge, rect: Rect, bounds: { width: number; height: number }, size: number, cell: number, row = cell) {
   const h = HANDLE[edge];
   const [x, y] = h.at(rect);
   const [fx, fy] = (h.atBound(rect, bounds) ? h.in : h.out).origin;
-  return { x: x * cell + fx * size, y: y * cell + fy * size, size };
+  return { x: x * cell + fx * size, y: y * row + fy * size, size };
 }
 
 export function TileHandle({ edge, rect, bounds, gestures, size }: { edge: Edge; rect: Rect; bounds: { width: number; height: number }; gestures: Gestures; size?: number }) {
@@ -72,7 +72,7 @@ export function TileHandle({ edge, rect, bounds, gestures, size }: { edge: Edge;
       {...KEEP_TOUCH}
       className={`absolute z-20 flex size-11 touch-none ${place.align} ${h.cursor}`}
       // Smaller than 44 px only when a corner disc would touch it (tile-corners.tsx).
-      style={{ left: at(x), top: at(y), transform: place.shift, ...(size ? { width: size, height: size } : {}) }}
+      style={{ left: at(x), top: atRow(y), transform: place.shift, ...(size ? { width: size, height: size } : {}) }}
     >
       <span className={`rounded-full border border-surface bg-ink ${h.bar}`} />
     </div>

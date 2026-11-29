@@ -9,7 +9,7 @@ const valid = {
   color: "Black",
   sizeRange: "24–34",
   status: "in_stock",
-  overrides: { hung: null, folded: { columns: 2, rows: 2 } },
+  overrides: { side_hung: null, face_out: null, folded: { columns: 2, rows: 2 } },
 };
 
 describe("product input", () => {
@@ -19,12 +19,34 @@ describe("product input", () => {
   });
 
   it("refuses an empty name and an out-of-range footprint, naming the field", () => {
-    const result = productInput.safeParse({ ...valid, name: "  ", overrides: { hung: { columns: 49, rows: 1 }, folded: null } });
+    const result = productInput.safeParse({ ...valid, name: "  ", overrides: { side_hung: { columns: 49, rows: 1 }, face_out: null, folded: null } });
     expect(result.success).toBe(false);
     if (!result.success) {
       const errors = fieldErrors(result.error);
       expect(errors.name).toBe("Enter a name.");
       expect(errors.overrides).toBe("Space on the fixture is ½ to 24 ft wide and 1 to 24 rows high.");
+    }
+  });
+
+  it("saves a blank or missing style number and brand as null", () => {
+    expect(productInput.parse({ ...valid, styleNumber: "   ", brand: "" })).toMatchObject({ styleNumber: null, brand: null });
+    const { styleNumber: _style, ...bare } = valid;
+    expect(productInput.parse(bare)).toMatchObject({ styleNumber: null, brand: null });
+  });
+
+  it("trims a brand and keeps it when it is set", () => {
+    expect(productInput.parse({ ...valid, brand: "  Levi's " })).toMatchObject({ brand: "Levi's" });
+  });
+
+  it("keeps the style number's limit of 40 and the brand's of 60, naming the field", () => {
+    expect(productInput.parse({ ...valid, styleNumber: "x".repeat(40) }).styleNumber).toHaveLength(40);
+    expect(productInput.parse({ ...valid, brand: "x".repeat(60) }).brand).toHaveLength(60);
+    const result = productInput.safeParse({ ...valid, styleNumber: "x".repeat(41), brand: "y".repeat(61) });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const errors = fieldErrors(result.error);
+      expect(errors.styleNumber).toBe("Keep a style number under 40 characters.");
+      expect(errors.brand).toBe("Keep a brand under 60 characters.");
     }
   });
 
@@ -43,7 +65,7 @@ describe("product input", () => {
 
 describe("category input", () => {
   it("has no stack limit, and a size range that defaults to none", () => {
-    const parsed = categoryInput.parse({ name: "Denim", hungColumns: 1, hungRows: 3, foldedColumns: 2, foldedRows: 2, stackLimit: 8 });
+    const parsed = categoryInput.parse({ name: "Denim", sideHungColumns: 1, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 2, stackLimit: 8 });
     expect(parsed).not.toHaveProperty("stackLimit");
     expect(parsed.sizeRange).toBe("");
   });

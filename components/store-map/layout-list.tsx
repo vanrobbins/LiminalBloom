@@ -6,9 +6,13 @@
 
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { useOpenGroups } from "@/components/ui/use-open-groups";
 import { ZoneFold } from "@/components/ui/zone-fold";
 import { entranceLabel } from "@/lib/layout/format";
+import type { Focus } from "@/lib/layout/hit-test";
+import { byShownName } from "@/lib/layout/run-names";
 import type { SessionAction } from "@/lib/layout/session";
 import { OUTLINE_ID, type Fixture, type Issue, type Layout } from "@/lib/layout/types";
 import { byName } from "@/lib/natural-sort";
@@ -24,16 +28,23 @@ type LayoutListProps = {
   dispatch: (action: SessionAction) => void;
   /** Keys the remembered open zones on this device (A1). */
   storeKey: string;
+  /** The map's focus: the focused zone's row is current, open, and scrolled into view (spec §3). */
+  focus?: Focus;
 };
 
-export function LayoutList({ layout, selection, issues, dispatch, storeKey }: LayoutListProps) {
+export function LayoutList({ layout, selection, issues, dispatch, storeKey, focus }: LayoutListProps) {
+  const nav = useRef<HTMLElement>(null);
+  const focusedZone = focus?.kind === "zone" ? focus.id : null;
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [focusedZone]);
   const problem = (id: string) => issues.find((issue) => issue.itemId === id)?.message;
   const reveal = (id: string) => () => dispatch({ type: "reveal", id });
-  const plain = byName(layout.fixtures.filter((f) => f.tableSetId === null));
+  const plain = byShownName(layout.frameRuns, layout.fixtures.filter((f) => f.tableSetId === null));
   const zones = byName(layout.zones);
   // The zones holding the selection open themselves, and so do the run and table set inside it, so selecting on the map never hides it in the list.
   const picked = layout.fixtures.filter((f) => selection.includes(f.id));
-  const selectedZones = [...zones.filter((z) => selection.includes(z.id)).map((z) => z.id), ...picked.map((f) => f.zoneId)];
+  const selectedZones = [...zones.filter((z) => selection.includes(z.id)).map((z) => z.id), ...picked.map((f) => f.zoneId), focusedZone];
   const upperOf = (f: Fixture) => layout.tableSets.find((s) => s.id === f.tableSetId)?.upperFixtureId ?? f.id;
   const selectedInner = picked.flatMap((f) => [f.runId && runKey(f.runId, f.zoneId), upperOf(f)]);
   const { isOpen, toggle } = useOpenGroups({ storeKey, groupIds: zones.map((z) => z.id), selectedGroupId: [...selectedZones, ...selectedInner], keepLoneOpen: false });
@@ -44,7 +55,7 @@ export function LayoutList({ layout, selection, issues, dispatch, storeKey }: La
   const storeLevel = plain.filter((f) => f.zoneId === null);
 
   return (
-    <nav aria-label="Everything on the map" className="flex flex-col gap-4 p-2 pr-3">
+    <nav ref={nav} aria-label="Everything on the map" className="flex flex-col gap-4 p-2 pr-3">
       <ul>
         {layout.outline ? (
           <LayoutListItem label="Store outline" selected={selection.includes(OUTLINE_ID)} problem={problem(OUTLINE_ID)} onReveal={reveal(OUTLINE_ID)} />
@@ -64,7 +75,8 @@ export function LayoutList({ layout, selection, issues, dispatch, storeKey }: La
               summary={zoneProblem ? <span className="text-danger">{zoneProblem}</span> : undefined}
               open={isOpen(zone.id)}
               onToggle={() => toggle(zone.id)}
-              selected={selection.includes(zone.id)}
+              selected={selection.includes(zone.id) || zone.id === focusedZone}
+              current={zone.id === focusedZone}
               onSelect={reveal(zone.id)}
             >
               {inside.length > 0 ? fixtures(zone.id, "h4", "pl-6") : <p className="pl-8 text-sm text-ink-muted">Nothing in this zone.</p>}

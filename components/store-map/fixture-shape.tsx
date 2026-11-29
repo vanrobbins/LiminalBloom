@@ -4,13 +4,17 @@
 import { bandPath, edgePath, middleOffset, n as svgNumber } from "@/lib/layout/curves";
 import { FIXTURE_FONT, labelAngle } from "@/lib/layout/fixture-labels";
 import { FIXTURE_RULES } from "@/lib/layout/fixtures";
-import type { Face, Fixture } from "@/lib/layout/types";
+import type { Face, Fixture, ZoneColor } from "@/lib/layout/types";
 
 type FixtureShapeProps = {
   fixture: Fixture;
+  /** What it is called on the map: its own name, or its run's (shownName). */
+  label: string;
   faces: Face[];
   scale: number;
   muted: boolean;
+  /** The zone colour of the zone in focus, when this fixture is in it (spec §3). */
+  tint?: ZoneColor;
   selected: boolean;
   problem: boolean;
   /** Has room for its name, clear of every other (shownLabels). */
@@ -49,11 +53,11 @@ function FrameRail({ fixture: f }: { fixture: Fixture }) {
   );
 }
 
-export function FixtureShape({ fixture: f, faces, scale, muted, selected, problem, named }: FixtureShapeProps) {
+export function FixtureShape({ fixture: f, label, faces, scale, muted, tint, selected, problem, named }: FixtureShapeProps) {
   const rule = FIXTURE_RULES[f.type];
   const stroke = problem ? "var(--danger)" : selected ? "var(--brand)" : "var(--ink)";
   const common = {
-    fill: "var(--surface)",
+    fill: tint ? `var(--${tint})` : "var(--surface)",
     stroke,
     strokeWidth: selected || problem ? 2.5 : 1.25,
     strokeDasharray: problem ? "6 4" : selected ? "8 4" : undefined,
@@ -62,7 +66,7 @@ export function FixtureShape({ fixture: f, faces, scale, muted, selected, proble
   return (
     <g
       data-fixture-id={f.id}
-      data-fixture-name={f.name}
+      data-fixture-name={label}
       data-problem={problem || undefined}
       opacity={muted ? 0.35 : 1}
       transform={`translate(${f.x} ${f.y}) rotate(${f.rotation})`}
@@ -92,7 +96,7 @@ export function FixtureShape({ fixture: f, faces, scale, muted, selected, proble
           transform={`translate(0 ${svgNumber(middleOffset(f))}) rotate(${svgNumber(labelAngle(f) - f.rotation)})`}
           className="pointer-events-none select-none"
         >
-          {f.name}
+          {label}
         </text>
       ) : null}
     </g>

@@ -22,17 +22,17 @@ export function firstOpenSpot(
   return null;
 }
 
-/** Racks hang product first, everything else folds first (Van 11-22); a frame rack's rail is hung only. */
-function presentationsFor(face: PlanogramFace): readonly Presentation[] {
-  if (face.fixtureType === "frame_rack") return ["hung"];
-  return face.fixtureType === "rack" ? ["hung", "folded"] : ["folded", "hung"];
+/** Racks hang product first (side-hung, then face-out), everything else folds first (Van 11-22); a frame rack's rail is hanging only. */
+export function presentationsFor(face: PlanogramFace): readonly Presentation[] {
+  if (face.fixtureType === "frame_rack") return ["side_hung", "face_out"];
+  return face.fixtureType === "rack" ? ["side_hung", "face_out", "folded"] : ["folded", "side_hung", "face_out"];
 }
 
 export function placeNew(faces: readonly PlanogramFace[], others: readonly Neighbour[], product: ProductFit): PlacementFields | null {
   for (const face of faces) {
     for (const presentation of presentationsFor(face)) {
       const { columns, rows } = product.footprints[presentation];
-      // A frame rack's rail takes hung product only, one row high (frame racks spec §3).
+      // A frame rack's rail takes hanging product only, one row high (frame racks spec §3).
       const rail = face.fixtureType === "frame_rack";
       const rowSpan = rail ? 1 : rows;
       const spot = firstOpenSpot([face], others, { colSpan: columns, rowSpan }, null);
@@ -56,7 +56,7 @@ export function placeAt(
   if (!face) return null;
   for (const presentation of presentationsFor(face)) {
     const { columns, rows } = product.footprints[presentation];
-    // A frame rack's rail takes hung product only, on its one row (frame racks spec §3).
+    // A frame rack's rail takes hanging product only, on its one row (frame racks spec §3).
     const rail = face.fixtureType === "frame_rack";
     const fields: PlacementFields = { faceId: face.faceId, presentation, col: cell.col, row: rail ? 0 : cell.row, colSpan: columns, rowSpan: rail ? 1 : rows, pieceCount: 1 };
     if (!checkPlacement({ ...fields, id: null }, others, faces)) return fields;

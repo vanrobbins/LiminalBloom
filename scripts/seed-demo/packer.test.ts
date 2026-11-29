@@ -7,18 +7,18 @@ import { pack, type FaceSlot } from "./packer";
 
 const faces: FaceSlot[] = [
   { faceId: "table", grid: { columns: 6, rows: 3 }, accepts: ["folded"] },
-  { faceId: "wall", grid: { columns: 4, rows: 5 }, accepts: ["hung", "folded"] },
+  { faceId: "wall", grid: { columns: 4, rows: 5 }, accepts: ["side_hung", "folded"] },
 ];
 
 describe("pack", () => {
   it("puts each request on the first face that takes it, top-left first", () => {
     const { placed } = pack(faces, [
       { productId: "a", presentation: "folded", columns: 2, rows: 2 },
-      { productId: "b", presentation: "hung", columns: 1, rows: 4 },
+      { productId: "b", presentation: "side_hung", columns: 1, rows: 4 },
     ]);
     expect(placed).toEqual([
       { productId: "a", presentation: "folded", columns: 2, rows: 2, faceId: "table", col: 0, row: 0 },
-      { productId: "b", presentation: "hung", columns: 1, rows: 4, faceId: "wall", col: 0, row: 0 },
+      { productId: "b", presentation: "side_hung", columns: 1, rows: 4, faceId: "wall", col: 0, row: 0 },
     ]);
   });
 
@@ -31,13 +31,13 @@ describe("pack", () => {
   });
 
   it("reports what did not fit", () => {
-    expect(pack(faces, [{ productId: "x", presentation: "hung", columns: 5, rows: 1 }]).unplaced).toHaveLength(1);
+    expect(pack(faces, [{ productId: "x", presentation: "side_hung", columns: 5, rows: 1 }]).unplaced).toHaveLength(1);
   });
 
   it("never overlaps or leaves a face, whatever is asked", () => {
     const request = fc.record({
       productId: fc.constantFrom("a", "b", "c", "d", "e"),
-      presentation: fc.constantFrom("hung" as const, "folded" as const),
+      presentation: fc.constantFrom("side_hung" as const, "folded" as const),
       columns: fc.integer({ min: 1, max: 4 }),
       rows: fc.integer({ min: 1, max: 5 }),
     });

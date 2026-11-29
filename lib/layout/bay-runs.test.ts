@@ -23,7 +23,7 @@ function layoutWith(...bays: Fixture[]): Layout {
     ...store(),
     fixtures: bays,
     faces: bays.map((b) => face({ id: `${b.id}-front`, fixtureId: b.id, side: "front", columns: 8, rows: 3 })),
-    frameRuns: runs.map((id) => ({ id, startIndex: 0, version: 1 })),
+    frameRuns: runs.map((id) => ({ id, name: "Run", startIndex: 0, version: 1 })),
   };
 }
 

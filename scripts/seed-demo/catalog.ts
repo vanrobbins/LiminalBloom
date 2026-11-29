@@ -10,16 +10,16 @@ export type Plan = "H" | "F" | "HF" | "B" | "HB" | "-";
 
 // Columns are half a foot (DECISIONS 10-12): a 1 ft hung rail spot is 2 columns.
 export const DEMO_CATEGORIES = [
-  { name: "Tees", hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 },
-  { name: "Knits", hungColumns: 2, hungRows: 3, foldedColumns: 4, foldedRows: 2 },
-  { name: "Denim", hungColumns: 2, hungRows: 4, foldedColumns: 4, foldedRows: 2 },
-  { name: "Pants", hungColumns: 2, hungRows: 4, foldedColumns: 4, foldedRows: 2 },
-  { name: "Dresses", hungColumns: 2, hungRows: 4, foldedColumns: 4, foldedRows: 2 },
-  { name: "Outerwear", hungColumns: 4, hungRows: 4, foldedColumns: 6, foldedRows: 2 },
-  { name: "Accessories", hungColumns: 2, hungRows: 1, foldedColumns: 2, foldedRows: 1 },
+  { name: "Tees", sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Knits", sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Denim", sideHungColumns: 2, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Pants", sideHungColumns: 2, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Dresses", sideHungColumns: 2, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 4, foldedRows: 2 },
+  { name: "Outerwear", sideHungColumns: 4, sideHungRows: 4, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 6, foldedRows: 2 },
+  { name: "Accessories", sideHungColumns: 2, sideHungRows: 1, faceOutColumns: 4, faceOutRows: 3, foldedColumns: 2, foldedRows: 1 },
 ] as const;
 
-type Row = [name: string, styleNumber: string, category: (typeof DEMO_CATEGORIES)[number]["name"], color: string, hex: string, sizeRange: string, status: ProductStatus, plan: Plan];
+type Row = [name: string, styleNumber: string | null, category: (typeof DEMO_CATEGORIES)[number]["name"], color: string, hex: string, sizeRange: string, status: ProductStatus, plan: Plan];
 
 const ROWS: Row[] = [
   ["Everyday Crew Tee", "LB-T101", "Tees", "White", "#f2efe8", "XS–XXL", "in_stock", "F"],
@@ -68,14 +68,27 @@ const ROWS: Row[] = [
   ["Canvas Tote", "LB-A701", "Accessories", "Natural", "#d8cdb4", "One size", "in_stock", "F"],
   ["Leather Belt", "LB-A710", "Accessories", "Cognac", "#8a4b2a", "S–XL", "in_stock", "H"],
   ["Knit Beanie", "LB-A720", "Accessories", "Rust", "#a5502e", "One size", "in_stock", "F"],
-  ["Silk Scarf", "LB-A730", "Accessories", "Bloom Print", "#c98a7d", "One size", "in_stock", "H"],
+  ["Silk Scarf", null, "Accessories", "Bloom Print", "#c98a7d", "One size", "in_stock", "H"],
   ["Baseball Cap", "LB-A740", "Accessories", "Navy", "#2b3a55", "One size", "in_stock", "B"],
   ["Crossbody Bag", "LB-A750", "Accessories", "Black", "#1f1f1f", "One size", "in_stock", "F"],
-  ["Hoop Earrings", "LB-A760", "Accessories", "Gold", "#b8954a", "One size", "in_stock", "-"],
+  ["Hoop Earrings", null, "Accessories", "Gold", "#b8954a", "One size", "in_stock", "-"],
 ];
 
-export const DEMO_PRODUCTS = ROWS.map(([name, styleNumber, category, color, hex, sizeRange, status, plan]) => ({
+/** The brand each category's demo products carry (about half the catalog: see DEMO_PRODUCTS). */
+const BRAND_BY_CATEGORY: Record<string, string> = {
+  Tees: "Bloom & Co",
+  Knits: "Harbor Knit",
+  Denim: "Field Denim",
+  Pants: "Marlow",
+  Dresses: "Wild Sage",
+  Outerwear: "Northfield",
+  Accessories: "Tidewater",
+};
+
+// Every other product has a brand, and two have no style number, so both paths are seen.
+export const DEMO_PRODUCTS = ROWS.map(([name, styleNumber, category, color, hex, sizeRange, status, plan], i) => ({
   name, styleNumber, category, color, hex, sizeRange, status, plan,
+  brand: i % 2 === 0 ? BRAND_BY_CATEGORY[category] : null,
 }));
 
 export const DEMO_BIN_CODES = Array.from({ length: 12 }, (_, i) => `B-${String(i + 1).padStart(2, "0")}`);

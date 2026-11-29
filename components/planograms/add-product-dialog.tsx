@@ -14,6 +14,7 @@ import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-que
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { productDetails } from "@/lib/products/display";
 import type { ProductFit } from "@/lib/planograms/types";
 
 type AddProductDialogProps = {
@@ -98,7 +99,7 @@ export function AddProductDialog({ open, onOpenChange, onPick, onCloseAutoFocus,
               className="flex min-h-11 w-full flex-col items-start border-b border-line-subtle py-2 text-left disabled:opacity-60"
             >
               <span className="text-ink">{p.name}</span>
-              <span className="font-mono text-sm text-ink-muted">{p.styleNumber}</span>
+              <span className="text-sm text-ink-muted">{productDetails(p)}</span>
             </button>
           </li>
         ))}

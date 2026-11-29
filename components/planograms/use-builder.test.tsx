@@ -14,7 +14,7 @@ vi.mock("@/lib/toast", () => toasts);
 
 const view = (id: string, col: number, version = 1): PlacementView => ({
   depth: 0,
-  id, faceId: "f", productId: "pant", productName: "Pant", styleNumber: "P", presentation: "hung",
+  id, faceId: "f", productId: "pant", productName: "Pant", styleNumber: "P", presentation: "side_hung",
   col, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1, version, imageKey: null, categoryName: "",
 });
 const fields = (p: PlacementView, col: number): PlacementFields => ({ faceId: p.faceId, presentation: p.presentation, col, row: p.row, colSpan: p.colSpan, rowSpan: p.rowSpan, pieceCount: p.pieceCount });
@@ -94,15 +94,15 @@ describe("useBuilder", () => {
     expect(save).toHaveBeenLastCalledWith({ kind: "add", productId: "pant", fields: { ...fields(pant, 0), depth: 2 } });
   });
 
-  it("says Switched to hung (no toast), and Undo puts folded product back (frame racks spec §3)", async () => {
+  it("says Switched to side-hung (no toast), and Undo puts folded product back (frame racks spec §3)", async () => {
     const folded = { ...view("a", 0, 4), presentation: "folded" as const, faceId: "shelf", colSpan: 4, rowSpan: 2 };
-    const hung = { ...folded, presentation: "hung" as const, faceId: "rail", col: 2, colSpan: 2, rowSpan: 1, version: 5 };
-    const save = vi.fn().mockResolvedValue({ saved: true, draft: state(hung), notice: "Switched to hung" });
+    const hung = { ...folded, presentation: "side_hung" as const, faceId: "rail", col: 2, colSpan: 2, rowSpan: 1, version: 5 };
+    const save = vi.fn().mockResolvedValue({ saved: true, draft: state(hung), notice: "Switched to side-hung" });
     const { result, rerender } = setup(state(folded), save);
     await act(() => result.current.commit(folded, { ...fields(folded, 2), faceId: "rail" }, "Moved"));
 
     expect(toasts.toast).not.toHaveBeenCalled();
-    expect(result.current.announcement).toBe("Switched to hung to here");
+    expect(result.current.announcement).toBe("Switched to side-hung to here");
 
     rerender({ d: state(hung) });
     await act(() => result.current.undo());
