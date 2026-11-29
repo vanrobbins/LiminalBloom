@@ -44,6 +44,8 @@ export type RolesView = {
   holds: Switch[];
   /** Moving people out of a deleted role needs `people.manage` as well. */
   canMovePeople: boolean;
+  /** The viewer is a company person, so a copy's "Set by" line links to the Company page. */
+  viewerIsCompany: boolean;
   /** "Below <role>" choices for a new role: the viewer's own role and every role under it. */
   placements: { id: string; name: string }[];
   activity: ActivityLine[];
@@ -70,7 +72,9 @@ export function buildRoleRows(input: readonly RoleInput[], actor: Actor, viewerR
   const sorted = [...input].sort((a, b) => a.rank - b.rank);
   return sorted.map((r, i) => {
     const builtin = builtinKey(r.builtin);
-    const editable = canActOn(actor, r.rank, "roles.manage");
+    const ranked = canActOn(actor, r.rank, "roles.manage");
+    // A company-wide copy is set by the company, so no store can change it (spec 5.2).
+    const editable = ranked && !r.company;
     const above = sorted[i - 1];
     return {
       id: r.id,
@@ -81,7 +85,7 @@ export function buildRoleRows(input: readonly RoleInput[], actor: Actor, viewerR
       switches: [...cleanSwitches(r.switches)],
       requiresTwoFactor: r.requiresTwoFactor,
       editable,
-      relation: editable ? null : r.id === viewerRoleId ? "you" : "above",
+      relation: ranked ? null : r.id === viewerRoleId ? "you" : "above",
       locked: builtin === "store_manager" ? [...LOCKED_SWITCHES.store_manager] : [],
       people: r.people,
       company: r.company ?? null,
@@ -90,6 +94,11 @@ export function buildRoleRows(input: readonly RoleInput[], actor: Actor, viewerR
       downId: editable && builtin === null && sorted[i + 1] ? sorted[i + 1].id : null,
     };
   });
+}
+
+/** Why a company-wide copy's switches are off, or null for a store's own role (spec 5.2). */
+export function lockReason(row: RoleRow): string | null {
+  return row.company ? `${row.company} sets this role.` : null;
 }
 
 /** Whether the viewer may flip one permission of one role: an editable row, not locked, and one the viewer holds. */

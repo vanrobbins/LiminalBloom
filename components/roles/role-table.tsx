@@ -6,10 +6,11 @@
 
 import { Fragment } from "react";
 
-import { cellEnabled, EDITABLE_SWITCHES, labelOf, roleActions, type RoleAction, type RolesView, type RoleRow } from "@/lib/access/roles-view";
+import { cellEnabled, EDITABLE_SWITCHES, labelOf, lockReason, roleActions, type RoleAction, type RolesView, type RoleRow } from "@/lib/access/roles-view";
 
 import { PermissionCell } from "./permission-cell";
 import { RoleMenu } from "./role-menu";
+import { SetByLine } from "./set-by-line";
 import type { MoveSaid } from "./use-move-role";
 import { cellNote, switchesOf, type Staged } from "./staged";
 
@@ -54,6 +55,11 @@ export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTab
                     {staged[row.id] ? <span className="block text-xs font-normal text-ink">Unsaved</span> : null}
                     {row.requiresTwoFactor ? <span className="block text-xs font-normal text-ink-muted">Requires two-factor</span> : null}
                     {row.relation ? <span className="block text-xs font-normal text-ink-muted">{row.relation === "you" ? "Your role" : "Above you"}</span> : null}
+                    {row.company ? (
+                      <span className="block text-xs font-normal text-ink-muted">
+                        <SetByLine company={row.company} linked={view.viewerIsCompany} />
+                      </span>
+                    ) : null}
                   </th>
                   {EDITABLE_SWITCHES.map((s) => (
                     <PermissionCell
@@ -63,7 +69,7 @@ export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTab
                       checked={mine.includes(s)}
                       enabled={cellEnabled(row, s, view.holds)}
                       changed={staged[row.id] !== undefined && staged[row.id].includes(s) !== row.switches.includes(s)}
-                      note={cellEnabled(row, s, view.holds) ? cellNote(view.roles, staged, row, s) : null}
+                      note={lockReason(row) ?? (cellEnabled(row, s, view.holds) ? cellNote(view.roles, staged, row, s) : null)}
                       onToggle={() => onToggle(row, s)}
                     />
                   ))}

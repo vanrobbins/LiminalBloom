@@ -73,6 +73,7 @@ export async function rolesViewFor(viewer: Member): Promise<RolesView> {
     roles: buildRoleRows(input, actor, viewer.role?.id ?? null),
     holds: [...cleanSwitches(viewer.switches)],
     canMovePeople: can(viewer, "people.manage"),
+    viewerIsCompany: viewer.company !== null,
     placements,
     activity,
   };
