@@ -8,6 +8,7 @@ import { boolean, check, index, integer, jsonb, pgTable, text, unique, uniqueInd
 
 import { user } from "../auth-schema";
 
+import { companyWideRoles } from "./company-roles";
 import { mapCreatedAt, mapStoreId, mapUpdatedAt, mapVersion } from "./columns";
 
 export const roleDefinitions = pgTable(
@@ -19,6 +20,9 @@ export const roleDefinitions = pgTable(
     storeId: mapStoreId(),
     // Null for a custom role; otherwise which built-in this row is (lib/access/roles.ts).
     builtin: text("builtin"),
+    // Set on a store copy of a company-wide role (0.7.1d); null on the store own roles. The foreign
+    // key is no action: a definition with copies cannot be deleted alone.
+    companyRoleId: text("company_role_id").references(() => companyWideRoles.id),
     name: text("name").notNull(),
     // Smaller is higher. Built-ins sit at 100 to 500 so custom roles fit between.
     rank: integer("rank").notNull(),
@@ -35,6 +39,8 @@ export const roleDefinitions = pgTable(
     uniqueIndex("role_definitions_store_id_unique").on(t.storeId, t.id),
     uniqueIndex("role_definitions_name_unique").on(t.storeId, sql`lower(${t.name})`),
     unique("role_definitions_builtin_unique").on(t.storeId, t.builtin),
+    unique("role_definitions_company_role_unique").on(t.storeId, t.companyRoleId),
+    check("role_definitions_company_or_builtin", sql`${t.companyRoleId} is null or ${t.builtin} is null`),
     // A constraint, not an index, so migration 0018 can make it DEFERRABLE
     // INITIALLY IMMEDIATE: a deferrable unique constraint is checked at the end
     // of the statement, so renumbering ranks in ONE statement passes through
