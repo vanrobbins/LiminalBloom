@@ -12,7 +12,7 @@ import { companies, companyInvitations, storeSuspensions } from "@/db/schema";
 import { lookInvitation } from "@/lib/access/invitation-look";
 import { createInvitation } from "@/lib/access/invite";
 import { actorIn } from "@/lib/access/people-test";
-import { dropPeople, makeStoreWithRoles } from "@/lib/access/test-roles";
+import { dropPeople, makeInvitation, makeStoreWithRoles } from "@/lib/access/test-roles";
 import { createCompanyInvitation } from "@/lib/companies/invite";
 import { dropCompanies, emailOf, makeBareAccount, makeCompany } from "@/lib/companies/test-companies";
 import { dropStores } from "@/lib/products/test-stores";
@@ -51,6 +51,20 @@ async function companyInvite(label: string, to: string) {
 const join = (storeId: string, userId: string, roleId: string) => db.insert(member).values({ id: randomUUID(), organizationId: storeId, userId, role: "member", roleId, createdAt: new Date() });
 
 describe("invitationsForMe", { timeout: 90_000 }, () => {
+  it("looks past more than 20 newer invitations that are not ready, to an older one that is", async () => {
+    const me = await makeBareAccount("fm-many");
+    const ready = await storeInvite("fm-many-ready", me);
+    await db.update(invitation).set({ createdAt: new Date(Date.now() - 60_000) }).where(eq(invitation.id, ready.id));
+    // 25 newer rows sent to this account that are not ready (their address is not the person's, so the look says wrong-email).
+    const s = await makeStoreWithRoles("fm-many-noise");
+    const inviter = await actorIn(s, "store_manager");
+    for (let n = 0; n < 25; n++) {
+      const id = await makeInvitation(s.store, inviter.userId, s.roles.vm_worker);
+      await db.update(invitation).set({ inviteeId: me, createdAt: new Date(Date.now() - n * 1000) }).where(eq(invitation.id, id));
+    }
+    expect(await idsFor(me)).toEqual([ready.id]);
+  });
+
   it("lists a store and a company invitation sent to the account, newest first, with their fields", async () => {
     const me = await makeBareAccount("fm-me");
     const a = await storeInvite("fm-a", me);

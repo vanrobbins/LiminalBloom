@@ -30,6 +30,8 @@ export type InvitationForMe = {
 };
 
 const MAX_SHOWN = 20;
+/** Candidates read per kind before the look drops the ones that are not ready, so a pile of dead rows cannot hide a live older one. */
+const MAX_CANDIDATES = 60;
 
 /** Newest first, at most 20. */
 export async function invitationsForMe(person: Viewer, now: Date = new Date()): Promise<InvitationForMe[]> {
@@ -42,21 +44,21 @@ export async function invitationsForMe(person: Viewer, now: Date = new Date()): 
       .leftJoin(user, eq(user.id, invitation.inviterId))
       .where(and(eq(invitation.inviteeId, person.id), eq(invitation.status, "pending"), gt(invitation.expiresAt, now)))
       .orderBy(desc(invitation.createdAt))
-      .limit(MAX_SHOWN),
+      .limit(MAX_CANDIDATES),
     db
       .select({ id: companyInvitations.id, createdAt: companyInvitations.createdAt, expiresAt: companyInvitations.expiresAt, inviterName: user.name })
       .from(companyInvitations)
       .leftJoin(user, eq(user.id, companyInvitations.inviterId))
       .where(and(eq(companyInvitations.inviteeId, person.id), eq(companyInvitations.status, "pending"), gt(companyInvitations.expiresAt, now)))
       .orderBy(desc(companyInvitations.createdAt))
-      .limit(MAX_SHOWN),
+      .limit(MAX_CANDIDATES),
   ]);
   const candidates = [
     ...stores.map((r) => ({ ...r, kind: "store" as const })),
     ...cos.map((r) => ({ ...r, kind: "company" as const })),
   ]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-    .slice(0, MAX_SHOWN);
+    .slice(0, MAX_CANDIDATES);
 
   const looks = await Promise.all(candidates.map((c) => lookInvitation(c.id, person, now)));
   const shown: InvitationForMe[] = [];
@@ -65,5 +67,5 @@ export async function invitationsForMe(person: Viewer, now: Date = new Date()): 
     if (look.state !== "ready") return;
     shown.push({ id: c.id, kind: c.kind, placeName: look.storeName, roleName: look.roleName, inviterName: c.inviterName, expiresAt: c.expiresAt.toISOString() });
   });
-  return shown;
+  return shown.slice(0, MAX_SHOWN);
 }
