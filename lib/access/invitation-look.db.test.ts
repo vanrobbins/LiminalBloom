@@ -83,7 +83,7 @@ describe("lookInvitation", () => {
       expect((await lookInvitation(expired, who)).state).toBe("expired");
       expect((await lookInvitation(cancelled, who)).state).toBe("cancelled");
       expect((await lookInvitation(used, who)).state).toBe("used");
-      expect((await lookInvitation(rejected, who)).state).toBe("cancelled");
+      expect((await lookInvitation(rejected, who)).state).toBe("declined");
       expect((await lookInvitation("no-such-invitation", who)).state).toBe("missing");
     }
     const noRole = await invite(s, v.email, { roleId: null });

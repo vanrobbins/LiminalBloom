@@ -16,6 +16,8 @@ export function unusableText(state: Unusable | "stale", storeName?: string, comp
       return "This invitation was already used.";
     case "cancelled":
       return "This invitation was cancelled. Ask for a new one.";
+    case "declined":
+      return "You declined this invitation.";
     case "expired":
       return "This invitation has expired. Ask for a new one.";
     case "lapsed":

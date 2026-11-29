@@ -12,6 +12,7 @@ import { z } from "zod";
 import { acceptInvitation, type AcceptOutcome } from "@/lib/access/invitation-accept";
 import { setActiveStore } from "@/lib/access/set-active-store";
 import { auth } from "@/lib/auth";
+import { declineInvitation, type DeclineOutcome } from "@/lib/invitations/decline";
 import { acceptCompanyInvitation } from "@/lib/companies/invite-accept";
 import { firstCompanyStore } from "@/lib/companies/first-store";
 
@@ -45,4 +46,15 @@ export async function acceptInvitationAction(invitationId: unknown): Promise<Acc
     console.error("accept invitation: store not made active", out.storeId, error);
   }
   return { status: "accepted", storeName: out.storeName, roleName: out.roleName };
+}
+
+export type DeclineResult = DeclineOutcome | { status: "signed-out" | "invalid" };
+
+/** Declining needs the same sign-in as accepting: the person and email come from the session, so a forwarded link can't decline for someone. */
+export async function declineInvitationAction(invitationId: unknown): Promise<DeclineResult> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return { status: "signed-out" };
+  const parsed = z.string().min(1).max(200).safeParse(invitationId);
+  if (!parsed.success) return { status: "invalid" };
+  return declineInvitation({ id: session.user.id, name: session.user.name, email: session.user.email }, parsed.data);
 }

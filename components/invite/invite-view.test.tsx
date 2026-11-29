@@ -68,6 +68,7 @@ describe("InviteView", () => {
     ["missing", /isn't valid/],
     ["used", /already used/],
     ["cancelled", /was cancelled/],
+    ["declined", /You declined this invitation/],
   ] as const)("names no store for %s", (state, message) => {
     show({ state });
     expect(screen.getByRole("status")).toHaveTextContent(message);

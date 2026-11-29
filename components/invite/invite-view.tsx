@@ -27,7 +27,7 @@ type InviteViewProps = {
 export function InviteView({ id, look, signedInAs }: InviteViewProps) {
   const here = `/invite/${id}`;
   const signedOut = signedInAs === null;
-  if (look.state === "missing" || look.state === "used" || look.state === "cancelled") {
+  if (look.state === "missing" || look.state === "used" || look.state === "cancelled" || look.state === "declined") {
     return (
       <PageShell>
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Invitation</h1>

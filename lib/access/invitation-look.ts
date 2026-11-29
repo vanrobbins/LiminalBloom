@@ -30,6 +30,8 @@ export type InvitationState =
   | { state: "missing" }
   | { state: "used" }
   | { state: "cancelled" }
+  // The invited person said no (a store invitation's Better Auth status 'rejected', a company's 'declined').
+  | { state: "declined" }
   | Named<"expired" | "lapsed" | "signed-out" | "wrong-email" | "already-member" | "full">
   // A company invitation whose company is paused: nothing can be accepted until Liminal Bloom restores it.
   | Named<"company-paused">
@@ -60,7 +62,8 @@ export async function lookInvitation(id: string, viewer: Viewer | null, now: Dat
     .where(eq(invitation.id, id));
   if (!row) return (await lookCompanyInvitation(id, viewer, now)) ?? { state: "missing" };
   if (row.status === "accepted") return { state: "used" };
-  if (row.status === "canceled" || row.status === "rejected") return { state: "cancelled" };
+  if (row.status === "canceled") return { state: "cancelled" };
+  if (row.status === "rejected") return { state: "declined" };
   // An invitation with no role cannot be accepted; none can be made today.
   if (row.status !== "pending" || row.roleName === null) return { state: "missing" };
 
