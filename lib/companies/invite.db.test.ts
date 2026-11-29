@@ -58,6 +58,19 @@ describe("createCompanyInvitation", { timeout: 30_000 }, () => {
     expect(all.find((r) => r.id === linkOnly.id)?.inviteeId).toBeNull();
   });
 
+  it("answers the inviter the same whether or not the email has an account (no enumeration)", async () => {
+    const c = await makeCompany("ci-same");
+    const person = await makeBareAccount("ci-same");
+    const strip = (o: Awaited<ReturnType<typeof createCompanyInvitation>>) => (o.status === "created" ? Object.keys(o).sort() : o);
+    const withAccount = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), await emailOf(person), "corporate_admin", null);
+    const without = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), fresh(), "corporate_admin", null);
+    expect(strip(withAccount)).toEqual(strip(without));
+    // The same holds for the already-invited reply.
+    const again = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), await emailOf(person), "corporate_admin", null);
+    const againWithout = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), `${without.status === "created" ? without.email : ""}`, "corporate_admin", null);
+    expect(again).toEqual(againWithout);
+  });
+
   it("refuses a role at or above the inviter's own: a corporate admin invites only regional managers, a regional manager no one", async () => {
     const s = await makeStaffedCompany("ci-rank");
     expect((await createCompanyInvitation(s.company.id, as(s.admin, "corporate_admin"), fresh(), "corporate_admin", null)).status).toBe("forbidden");
