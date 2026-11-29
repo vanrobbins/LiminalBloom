@@ -73,7 +73,8 @@ test("the link page: Keep changes nothing, Decline is confirmed, the manager see
 
   await page.getByRole("button", { name: "Decline", exact: true }).click();
   await dialog.getByRole("button", { name: "Decline", exact: true }).click();
-  await expect(page.getByText(/You declined/)).toBeVisible();
+  // The visible line takes focus; the same words are also in the screen-reader live region.
+  await expect(page.locator("p[tabindex='-1']").filter({ hasText: /You declined/ })).toBeFocused();
   await expect(page.getByRole("button", { name: "Accept invitation" })).toHaveCount(0);
 
   await openPeople(manager.page);
