@@ -169,6 +169,13 @@
       "when": 1795976355128,
       "tag": "0023_company_wide_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795985876549,
+      "tag": "0024_in_app_invitations",
+      "breakpoints": true
     }
   ]
 }

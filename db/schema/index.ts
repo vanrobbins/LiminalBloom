@@ -22,3 +22,4 @@ export * from "./companies";
 export * from "./platform";
 export * from "./passkey-uses";
 export * from "./company-roles";
+export * from "./account-settings";
