@@ -89,8 +89,8 @@ export async function lookInvitation(id: string, viewer: Viewer | null, now: Dat
 // No id: /welcome is open to anyone who signs up with an invited address (email is not verified), and the link is the secret (4.9), so the id never leaves this read.
 export type WaitingInvitation = { storeName: string; roleName: string; /** ISO text, so it crosses into client components. */ expiresAt: string };
 
-/** The invitations waiting for this person's email, newest first, for stores they are not already in. */
-export async function pendingInvitationsFor(person: Viewer, now: Date = new Date()): Promise<WaitingInvitation[]> {
+/** The invitations waiting for this person's email, newest first, for stores they are not already in. `excludeInviteeId` leaves out the rows the in-app list already shows with Accept (invitee_id = that person), so /welcome says each once. */
+export async function pendingInvitationsFor(person: Viewer, opts: { excludeInviteeId?: string } = {}, now: Date = new Date()): Promise<WaitingInvitation[]> {
   const rows = await db
     .select({ storeName: organization.name, roleName: roleDefinitions.name, expiresAt: invitation.expiresAt })
     .from(invitation)
@@ -100,6 +100,7 @@ export async function pendingInvitationsFor(person: Viewer, now: Date = new Date
       and(
         sql`lower(${invitation.email}) = ${person.email.trim().toLowerCase()}`,
         eq(invitation.status, "pending"),
+        opts.excludeInviteeId ? sql`${invitation.inviteeId} is distinct from ${opts.excludeInviteeId}` : undefined,
         sql`${invitation.expiresAt} > ${now.toISOString()}::timestamp`,
         inviterMayGrant(invitation.organizationId, invitation.roleId, invitation.inviterId),
         notExists(db.select({ one: sql`1` }).from(member).where(and(eq(member.organizationId, invitation.organizationId), eq(member.userId, person.id)))),

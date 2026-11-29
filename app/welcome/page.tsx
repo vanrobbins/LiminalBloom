@@ -13,6 +13,7 @@ import { PageShell } from "@/components/invite/page-shell";
 import { AskButton } from "@/components/help/ask-button";
 import { ReplyBanner } from "@/components/help/reply-banner";
 import { PasteLinkForm } from "@/components/invite/paste-link-form";
+import { ForMeList } from "@/components/invite/for-me-list";
 import { WaitingList } from "@/components/invite/waiting-list";
 import { Button } from "@/components/ui/button";
 import { pendingInvitationsFor } from "@/lib/access/invitation-look";
@@ -20,6 +21,8 @@ import { auth } from "@/lib/auth";
 import { requestCardFor } from "@/lib/companies/request-reads";
 import { getCurrentMember } from "@/lib/current-member";
 import { helpRepliesFor } from "@/lib/help/badge";
+import { invitationsForMe } from "@/lib/invitations/for-me";
+import { inAppInvitationsOn } from "@/lib/invitations/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +39,12 @@ export default async function WelcomePage() {
 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
-  const [waiting, helpReplies, requestCard] = await Promise.all([
-    pendingInvitationsFor({ id: session.user.id, email: session.user.email }),
+  const person = { id: session.user.id, email: session.user.email };
+  const [waiting, forMe, inAppOn, helpReplies, requestCard] = await Promise.all([
+    // Those already listed with Accept (invitee_id = this person) are left out; the whole names-only list hides when the switch is off.
+    pendingInvitationsFor(person, { excludeInviteeId: person.id }),
+    invitationsForMe(person),
+    inAppInvitationsOn(person.id),
     helpRepliesFor(session.user.id),
     requestCardFor(session.user.id),
   ]);
@@ -47,9 +54,17 @@ export default async function WelcomePage() {
       <h1 className="text-3xl font-semibold tracking-tight text-ink">Welcome</h1>
       <ReplyBanner replies={helpReplies} />
       <p className="text-ink-muted">You&apos;re not in a store yet.</p>
-      {waiting.length > 0 ? (
+      {forMe.length > 0 ? (
+        <section aria-labelledby="for-me-heading" className="flex flex-col gap-2">
+          <h2 id="for-me-heading" className="text-lg font-semibold text-ink">
+            Invitations for you
+          </h2>
+          <ForMeList invitations={forMe} />
+        </section>
+      ) : null}
+      {inAppOn && waiting.length > 0 ? (
         <WaitingList invitations={waiting} />
-      ) : (
+      ) : forMe.length > 0 ? null : (
         <p className="text-sm text-ink-muted">No invitations are waiting for {session.user.email}. If someone invited you, paste the link they sent below.</p>
       )}
       <PasteLinkForm />

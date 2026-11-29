@@ -10,8 +10,10 @@ import { can } from "@/lib/access/can";
 import { requireMember } from "@/lib/current-member";
 import { shownCards } from "@/lib/home/cards";
 import { loadHome } from "@/lib/home/load";
+import { invitationsForMe } from "@/lib/invitations/for-me";
 import type { CardKey, HomeData } from "@/lib/home/types";
 
+import { ForMeCard } from "./for-me-card";
 import { NotPlacedCard } from "./not-placed-card";
 import { PlanogramWorkCard } from "./planogram-work-card";
 import { RecentChangesCard } from "./recent-changes-card";
@@ -41,13 +43,15 @@ function Card({ cardKey, data, canDraft }: { cardKey: CardKey; data: HomeData; c
 
 export async function HomeCards() {
   const member = await requireMember();
-  const data = await loadHome(member);
+  // "Invitations for you" is about the person, not the store: read beside the store's cards, shown first.
+  const [data, forMe] = await Promise.all([loadHome(member), invitationsForMe({ id: member.user.id, email: member.user.email })]);
   const shown = shownCards(member, data);
 
-  if (shown.length === 0) return <p className="text-ink-muted">Nothing needs you right now.</p>;
+  if (shown.length === 0 && forMe.length === 0) return <p className="text-ink-muted">Nothing needs you right now.</p>;
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
+      {forMe.length > 0 ? <ForMeCard rows={forMe} /> : null}
       {shown.map((key) => (
         <Card key={key} cardKey={key} data={data} canDraft={can(member, "planograms.draft")} />
       ))}
