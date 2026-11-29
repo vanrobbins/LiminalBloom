@@ -86,7 +86,7 @@ export default async function AccountPage() {
           </Link>
           <AccountCards user={user} two={two} />
           <AccountCompanyCard standing={standing} card={requestCard} />
-<AccountInvitations rows={invites} on={invitesOn} />
+          <AccountInvitations rows={invites} on={invitesOn} />
           <SignOutButton />
         </div>
       </main>
@@ -99,7 +99,7 @@ export default async function AccountPage() {
       <PageHeader title="Account" />
       <AccountCards user={user} two={two} />
       <AccountCompanyCard standing={standing} card={requestCard} />
-<AccountInvitations rows={invites} on={invitesOn} />
+      <AccountInvitations rows={invites} on={invitesOn} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-ink">
