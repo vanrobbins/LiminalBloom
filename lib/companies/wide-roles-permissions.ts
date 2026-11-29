@@ -15,6 +15,7 @@ import { companyRole } from "@/lib/access/company-roles";
 import { SWITCHES, type Switch } from "@/lib/access/switches";
 
 import { logCompanyEvent } from "./events";
+import { defaultStoreProblem } from "./wide-roles-default";
 import { readCompanyLadder, type CompanyLadderRead } from "./wide-roles-read";
 import { companyPins, isWideRefusal, logStores, mayManageWide, nestingBadByStore, runWideWrite, touchCompany, whyNothing, wideGo, wideLocks, type WideRefusal, type WideRoleActor } from "./wide-roles-sql";
 
@@ -46,6 +47,8 @@ export async function saveWideSwitches(companyId: string, actor: WideRoleActor, 
     );
     if (problem) return { status: "nesting", store: store.name, problem };
   }
+  const future = defaultStoreProblem(read.definitions.map((d) => ({ ...d, switches: planned.find((p) => p.id === d.id)?.next ?? d.switches })));
+  if (future) return { status: "nesting", store: null, problem: future };
   return applyWideSwitches(companyId, actor, read, planned);
 }
 

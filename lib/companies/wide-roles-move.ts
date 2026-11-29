@@ -12,6 +12,7 @@ import { nestingProblem } from "@/lib/access/nesting";
 
 import { logCompanyEvent } from "./events";
 import { companyLadder, companyMove, sameLadderRef, type LadderRef } from "./wide-roles-ladder";
+import { defaultStoreProblem } from "./wide-roles-default";
 import { replaceCopy } from "./wide-roles-place";
 import { readCompanyLadder, type CompanyLadderRead } from "./wide-roles-read";
 import { companyPins, isWideRefusal, logStores, mayManageWide, nestingBadByStore, runWideWrite, touchCompany, touchStamps, whyNothing, wideGo, wideLocks, type WideRefusal, type WideRoleActor } from "./wide-roles-sql";
@@ -46,6 +47,9 @@ export async function moveWideRole(companyId: string, actor: WideRoleActor, role
     if (problem) return { status: "nesting", store: store.name, problem };
     plan.stores.push(...[...ranks].map(([id, rank]) => ({ store_id: store.id, id, rank })));
   }
+  const ranks = new Map(plan.company.map((c) => [c.id, c.rank]));
+  const future = defaultStoreProblem(read.definitions.map((d) => ({ ...d, rank: ranks.get(d.id) ?? d.rank })));
+  if (future) return { status: "nesting", store: null, problem: future };
   return applyMove(companyId, actor, read, plan, roleId, name, past, move.neighbour, direction);
 }
 

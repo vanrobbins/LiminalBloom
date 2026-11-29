@@ -18,6 +18,7 @@ import type { Switch } from "@/lib/access/switches";
 
 import { logCompanyEvent } from "./events";
 import { companyLadder, companyRankBelow, NEW_WIDE_ROLE_ID, type LadderRef } from "./wide-roles-ladder";
+import { defaultStoreProblem } from "./wide-roles-default";
 import { placeCopyBelow } from "./wide-roles-place";
 import { readCompanyLadder, type CompanyLadderRead } from "./wide-roles-read";
 import { companyPins, isWideRefusal, logStores, mayManageWide, nestingBadByStore, runWideWrite, touchCompany, touchStamps, whyNothing, wideGo, wideLocks, type WideRefusal, type WideRoleActor } from "./wide-roles-sql";
@@ -60,6 +61,8 @@ export async function addWideRole(companyId: string, actor: WideRoleActor, input
     if (problem) return { status: "nesting", store: store.name, problem };
     plan.stores.push(...placed.ranks.map((r) => ({ store_id: store.id, ...r })), { store_id: store.id, id: NEW_WIDE_ROLE_ID, rank: placed.rank });
   }
+  const future = defaultStoreProblem([...read.definitions, { id: NEW_WIDE_ROLE_ID, name: checked.name, rank: companyRank.rank, switches }]);
+  if (future) return { status: "nesting", store: null, problem: future };
   return insertWideRole(companyId, actor, read, plan, checked.name, switches);
 }
 

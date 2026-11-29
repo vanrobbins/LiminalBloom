@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { nestingText, type NestingProblem } from "@/lib/access/nesting";
 
-import { WIDE_ROLE_CAP, capText, companySetsRoleText, nameTakenInStoreText, nestingInStoreText, reviewStoresLine } from "./wide-roles-text";
+import { WIDE_ROLE_CAP, capText, companySetsRoleText, nameTakenInStoreText, nestingInNewStoreText, nestingInStoreText, reviewStoresLine } from "./wide-roles-text";
 
 const problem: NestingProblem = { role: { id: "r1", name: "Educator" }, other: { id: "r2", name: "Sales Associate" }, switch: "products.edit", direction: "on" };
 
@@ -31,5 +31,11 @@ describe("company-wide role texts (spec 0.7.1d, 5.3)", () => {
 
   it("a store-side edit of a copy points to the Company page", () => {
     expect(companySetsRoleText("Acme")).toBe("Acme sets this role. Change it on the Company page.");
+  });
+});
+
+describe("a refusal about a store that does not exist yet", () => {
+  it("says it is a new store", () => {
+    expect(nestingInNewStoreText(problem)).toBe("In a new store: Sales Associate can't edit products, so Educator can't either.");
   });
 });

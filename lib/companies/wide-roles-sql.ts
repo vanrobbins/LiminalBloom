@@ -21,7 +21,8 @@ export type WideRefusal =
   | { status: "forbidden" | "stale" | "gone" | "invalid" | "empty-name" | "long-name" | "full" | "grant" }
   /** `store` names the first store that already has the name; null for the company's own list (or a clash only the database saw). */
   | { status: "taken"; store: string | null }
-  | { status: "nesting"; store: string; problem: NestingProblem };
+  /** `store` is null when only a store added later would break nesting (spec 0.7.1d). */
+  | { status: "nesting"; store: string | null; problem: NestingProblem };
 
 export const isWideRefusal = (x: { rows: unknown[] } | WideRefusal): x is WideRefusal => "status" in x;
 

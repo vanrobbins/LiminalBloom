@@ -13,6 +13,8 @@ export const nameTakenInStoreText = (store: string, role: string) => `${store} a
 
 export const nestingInStoreText = (store: string, problem: NestingProblem, isNew = false) => `In ${store}: ${nestingText(problem, isNew)}`;
 
+export const nestingInNewStoreText = (problem: NestingProblem, isNew = false) => `In a new store: ${nestingText(problem, isNew)}`;
+
 /** The review dialog's extra line: every store, or the one store. Empty for a company with no store. */
 export function reviewStoresLine(storeNames: readonly string[]): string {
   if (storeNames.length === 0) return "";
