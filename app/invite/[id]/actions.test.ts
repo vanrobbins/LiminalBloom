@@ -32,7 +32,7 @@ import { dropCompanies, makeCompanyStore, makeStaffedCompany } from "@/lib/compa
 import { roleAssignments } from "@/db/schema";
 import { dropStores } from "@/lib/products/test-stores";
 
-import { acceptInvitationAction } from "./actions";
+import { acceptInvitationAction, declineInvitationAction } from "./actions";
 
 const made: string[] = [];
 afterAll(async () => {
@@ -164,5 +164,30 @@ describe("acceptInvitationAction", () => {
   it("answers invalid to an argument that is not an id", async () => {
     await signInWithEmail(address);
     for (const bad of [undefined, null, 42, "", {}, "x".repeat(300)]) expect(await acceptInvitationAction(bad)).toEqual({ status: "invalid" });
+  });
+  describe("declineInvitationAction", () => {
+    it("answers signed-out and writes nothing when there is no session", async () => {
+      mocks.getSession.mockResolvedValue(null);
+      expect(await declineInvitationAction(inviteId)).toEqual({ status: "signed-out" });
+      expect((await db.select().from(invitation).where(eq(invitation.id, inviteId)))[0].status).toBe("pending");
+    });
+
+    it("answers invalid to an argument that is not an id", async () => {
+      await signInWithEmail(address);
+      for (const bad of [undefined, null, 42, "", {}, "x".repeat(300)]) expect(await declineInvitationAction(bad)).toEqual({ status: "invalid" });
+    });
+
+    it("declines for the session's person and email and names the place", async () => {
+      await signInWithEmail(address);
+      expect(await declineInvitationAction(inviteId)).toMatchObject({ status: "declined" });
+      expect((await db.select().from(invitation).where(eq(invitation.id, inviteId)))[0].status).toBe("rejected");
+      expect((await eventsOf(store)).filter((e) => e.event === "invitation_declined")).toHaveLength(1);
+    });
+
+    it("refuses someone signed in with another email, writing nothing", async () => {
+      await signInWithEmail(`other_${randomUUID().slice(0, 8)}@example.test`);
+      expect(await declineInvitationAction(inviteId)).toEqual({ status: "wrong-email" });
+      expect((await db.select().from(invitation).where(eq(invitation.id, inviteId)))[0].status).toBe("pending");
+    });
   });
 });

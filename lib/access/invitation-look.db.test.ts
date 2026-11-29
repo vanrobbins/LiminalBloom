@@ -83,7 +83,7 @@ describe("lookInvitation", () => {
       expect((await lookInvitation(expired, who)).state).toBe("expired");
       expect((await lookInvitation(cancelled, who)).state).toBe("cancelled");
       expect((await lookInvitation(used, who)).state).toBe("used");
-      expect((await lookInvitation(rejected, who)).state).toBe("cancelled");
+      expect((await lookInvitation(rejected, who)).state).toBe("declined");
       expect((await lookInvitation("no-such-invitation", who)).state).toBe("missing");
     }
     const noRole = await invite(s, v.email, { roleId: null });
@@ -125,6 +125,18 @@ describe("pendingInvitationsFor", () => {
     expect(list.map((i) => Object.keys(i).sort())).toEqual([["expiresAt", "roleName", "storeName"], ["expiresAt", "roleName", "storeName"]]);
     const serialised = JSON.stringify(list);
     for (const id of [first, second, ...skipped]) expect(serialised).not.toContain(id);
+  });
+
+  it("leaves out only the ids it is told to (excludeIds), not every row addressed to the person", async () => {
+    const a = await makeStoreWithRoles("look-list-ex-a");
+    const b = await makeStoreWithRoles("look-list-ex-b");
+    const v = await viewer();
+    // Both rows were sent to this account; only one is shown elsewhere (the in-app list), so only that one is hidden here.
+    const shown = await invite(a, v.email, { inviteeId: v.id });
+    await invite(b, v.email, { inviteeId: v.id });
+    const list = await pendingInvitationsFor(v, { excludeIds: [shown] });
+    expect(list.map((i) => i.storeName)).toEqual([await storeName(b.store)]);
+    expect((await pendingInvitationsFor(v, { excludeIds: [] })).map((i) => i.storeName)).toHaveLength(2);
   });
 
   it("skips a store the person is already in", async () => {

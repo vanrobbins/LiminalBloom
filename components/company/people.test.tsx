@@ -25,7 +25,7 @@ const REGIONS = [
   { id: "r1", name: "North" },
   { id: "r2", name: "South" },
 ];
-const INVITATION: CompanyInvitationRow = { id: "inv1", email: "new@example.com", roleName: "Regional Manager", regionName: "South", expiresAt: "2026-11-25T20:00:00Z" };
+const INVITATION: CompanyInvitationRow = { id: "inv1", email: "new@example.com", roleName: "Regional Manager", regionName: "South", expiresAt: "2026-11-25T20:00:00Z", declined: false };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -98,6 +98,24 @@ describe("PeopleSection", () => {
     expect(screen.getByText("admin@example.com")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Copy link for admin@example.com" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel invitation for admin@example.com" })).toBeNull();
+  });
+
+  it("says a declined company invitation is Declined, with Remove only and no Copy link", () => {
+    render(<PeopleSection people={[OWNER]} invitations={[{ ...INVITATION, id: "inv2", email: "no@example.com", declined: true }]} roles={[]} regions={REGIONS} />);
+    expect(screen.getByText(/Declined/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy link for no@example.com" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel invitation for no@example.com" })).toBeNull();
+  });
+
+  it("Remove on a declined company invitation asks to remove, not to cancel", async () => {
+    mocks.cancel.mockResolvedValue({ status: "saved", message: "Invitation removed" });
+    const user = userEvent.setup();
+    render(<PeopleSection people={[OWNER]} invitations={[{ ...INVITATION, id: "inv2", email: "no@example.com", declined: true }]} roles={[]} regions={REGIONS} />);
+    await user.click(screen.getByRole("button", { name: "Remove invitation for no@example.com" }));
+    expect(screen.getByRole("dialog", { name: "Remove this invitation?" })).toHaveTextContent("no@example.com");
+    expect(screen.queryByRole("button", { name: "Cancel invitation" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(mocks.cancel).toHaveBeenCalledWith("inv2");
   });
 
   it("Cancel asks first, then sends the id", async () => {

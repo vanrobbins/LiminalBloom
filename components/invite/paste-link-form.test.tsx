@@ -18,14 +18,14 @@ async function accept(pasted: string) {
     await user.click(screen.getByLabelText("Invite link or code"));
     await user.paste(pasted);
   }
-  await user.click(screen.getByRole("button", { name: "Accept" }));
+  await user.click(screen.getByRole("button", { name: "Open link" }));
 }
 
 describe("PasteLinkForm", () => {
-  it("has a labelled field and an Accept button", () => {
+  it("has a labelled field and an Open link button", () => {
     render(<PasteLinkForm />);
     expect(screen.getByLabelText("Invite link or code")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open link" })).toBeInTheDocument();
   });
 
   it.each([

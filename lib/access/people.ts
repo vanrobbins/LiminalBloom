@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user } from "@/db/auth-schema";
@@ -44,12 +44,13 @@ async function readPeople(storeId: string) {
     .where(eq(member.organizationId, storeId));
 }
 
-async function readInvitations(storeId: string) {
+async function readInvitations(storeId: string, now: Date) {
   return db
-    .select({ id: invitation.id, email: invitation.email, expiresAt: invitation.expiresAt, roleName: roleDefinitions.name, rank: roleDefinitions.rank, lapsed: sql<boolean>`not ${inviterMayGrant(invitation.organizationId, invitation.roleId, invitation.inviterId)}` })
+    .select({ id: invitation.id, email: invitation.email, status: invitation.status, expiresAt: invitation.expiresAt, roleName: roleDefinitions.name, rank: roleDefinitions.rank, lapsed: sql<boolean>`not ${inviterMayGrant(invitation.organizationId, invitation.roleId, invitation.inviterId)}` })
     .from(invitation)
     .leftJoin(roleDefinitions, and(eq(roleDefinitions.storeId, invitation.organizationId), eq(roleDefinitions.id, invitation.roleId)))
-    .where(and(eq(invitation.organizationId, storeId), eq(invitation.status, "pending")))
+    // A declined ('rejected') row stays only while it would have been live: once it ages out it is gone, like an expired one.
+    .where(and(eq(invitation.organizationId, storeId), or(eq(invitation.status, "pending"), and(eq(invitation.status, "rejected"), gt(invitation.expiresAt, now)))))
     .orderBy(desc(invitation.createdAt));
 }
 
@@ -76,11 +77,11 @@ async function readRoles(storeId: string): Promise<RoleChoice[]> {
 /** The store's pending invitations as People shows them. The caller decides whether the viewer may see them: this does not check people.manage. */
 export async function invitationRowsFor(viewer: Member, now: Date = new Date()): Promise<InvitationRow[]> {
   const actor = actorOf(viewer);
-  const pending = await readInvitations(viewer.activeStoreId);
+  const pending = await readInvitations(viewer.activeStoreId, now);
   return pending.map((i) => {
     const canAct = canActOn(actor, i.rank ?? NO_ROLE_RANK, "people.manage");
     // The id is the invite link (/invite/<id>), so only someone who may act on the row is sent it.
-    return { id: canAct ? i.id : null, email: i.email, roleName: i.roleName ?? NO_ROLE_NAME, expiresAt: i.expiresAt.toISOString(), expired: i.expiresAt <= now, lapsed: i.lapsed, canAct, linkWorks: i.roleName !== null };
+    return { id: canAct ? i.id : null, email: i.email, roleName: i.roleName ?? NO_ROLE_NAME, expiresAt: i.expiresAt.toISOString(), expired: i.expiresAt <= now, lapsed: i.lapsed, declined: i.status === "rejected", canAct, linkWorks: i.roleName !== null };
   });
 }
 

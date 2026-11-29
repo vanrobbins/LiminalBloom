@@ -81,9 +81,14 @@ export async function applyDelete(storeId: string, actor: RolesActor, snapshot: 
       update invitation set role_id = (select id from dest)
       where organization_id = ${storeId} and role_id = ${role.id} and status = 'pending' and (select ok from go)
       returning id),
+    -- A declined invitation moves with the pending ones (so it does not read "No role"), but is not counted: the dialog's "N invitations will move" is pending only.
+    moved_declined as (
+      update invitation set role_id = (select id from dest)
+      where organization_id = ${storeId} and role_id = ${role.id} and status = 'rejected' and exists (select 1 from dest) and (select ok from go)
+      returning id),
     unlinked as (
       update invitation set role_id = null
-      where organization_id = ${storeId} and role_id = ${role.id} and status <> 'pending' and (select ok from go)
+      where organization_id = ${storeId} and role_id = ${role.id} and status <> 'pending' and (status <> 'rejected' or not exists (select 1 from dest)) and (select ok from go)
       returning id),
     deleted as (
       delete from role_definitions

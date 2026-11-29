@@ -12,7 +12,9 @@ import { RequestCard } from "@/components/company-request/request-card";
 import { PageShell } from "@/components/invite/page-shell";
 import { AskButton } from "@/components/help/ask-button";
 import { ReplyBanner } from "@/components/help/reply-banner";
+import { InvitationsSwitch } from "@/app/(app)/account/invitations-switch";
 import { PasteLinkForm } from "@/components/invite/paste-link-form";
+import { ForMeList } from "@/components/invite/for-me-list";
 import { WaitingList } from "@/components/invite/waiting-list";
 import { Button } from "@/components/ui/button";
 import { pendingInvitationsFor } from "@/lib/access/invitation-look";
@@ -20,6 +22,8 @@ import { auth } from "@/lib/auth";
 import { requestCardFor } from "@/lib/companies/request-reads";
 import { getCurrentMember } from "@/lib/current-member";
 import { helpRepliesFor } from "@/lib/help/badge";
+import { invitationsForMe } from "@/lib/invitations/for-me";
+import { inAppInvitationsOn } from "@/lib/invitations/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -36,22 +40,33 @@ export default async function WelcomePage() {
 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
-  const [waiting, helpReplies, requestCard] = await Promise.all([
-    pendingInvitationsFor({ id: session.user.id, email: session.user.email }),
-    helpRepliesFor(session.user.id),
-    requestCardFor(session.user.id),
-  ]);
+  const person = { id: session.user.id, email: session.user.email };
+  const [forMe, inAppOn, helpReplies, requestCard] = await Promise.all([invitationsForMe(person), inAppInvitationsOn(person.id), helpRepliesFor(session.user.id), requestCardFor(session.user.id)]);
+  // Only the ids the Accept list actually shows are left out of the names-only list (a row addressed to this account that
+  // the list did not show, say past its 20, still gets named); the whole names-only list hides when the switch is off.
+  const waiting = await pendingInvitationsFor(person, { excludeIds: forMe.map((i) => i.id) });
 
   return (
     <PageShell>
       <h1 className="text-3xl font-semibold tracking-tight text-ink">Welcome</h1>
       <ReplyBanner replies={helpReplies} />
       <p className="text-ink-muted">You&apos;re not in a store yet.</p>
-      {waiting.length > 0 ? (
+      {forMe.length > 0 ? (
+        <section aria-labelledby="for-me-heading" className="flex flex-col gap-2">
+          <h2 id="for-me-heading" className="text-lg font-semibold text-ink">
+            Invitations for you
+          </h2>
+          <ForMeList invitations={forMe} />
+        </section>
+      ) : null}
+      {inAppOn && waiting.length > 0 ? (
         <WaitingList invitations={waiting} />
-      ) : (
+      ) : !inAppOn ? (
+        <p className="text-sm text-ink-muted">In-app invitations are off. Invitations reach you only by a link someone sends you.</p>
+      ) : forMe.length > 0 ? null : (
         <p className="text-sm text-ink-muted">No invitations are waiting for {session.user.email}. If someone invited you, paste the link they sent below.</p>
       )}
+      <InvitationsSwitch initiallyOn={inAppOn} />
       <PasteLinkForm />
       <Button asChild variant="secondary">
         <Link href="/create-store">Create a store</Link>

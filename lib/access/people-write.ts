@@ -13,7 +13,7 @@
 
 import "server-only";
 
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user } from "@/db/auth-schema";
@@ -167,7 +167,7 @@ export async function cancelInvitation(storeId: string, actor: PeopleActor, invi
     .select({ email: invitation.email, roleName: roleDefinitions.name, rank: roleDefinitions.rank })
     .from(invitation)
     .leftJoin(roleDefinitions, and(eq(roleDefinitions.storeId, invitation.organizationId), eq(roleDefinitions.id, invitation.roleId)))
-    .where(and(eq(invitation.id, invitationId), eq(invitation.organizationId, storeId), eq(invitation.status, "pending")));
+    .where(and(eq(invitation.id, invitationId), eq(invitation.organizationId, storeId), inArray(invitation.status, ["pending", "rejected"])));
   if (!row) return { status: "gone" };
   if (!canActOn(actor, row.rank ?? NO_ROLE_RANK, "people.manage")) return { status: "forbidden" };
 
@@ -175,7 +175,7 @@ export async function cancelInvitation(storeId: string, actor: PeopleActor, invi
   const rows = await changedRows(sql`
     with cancelled as (
       update invitation set status = 'canceled'
-      where id = ${invitationId} and organization_id = ${storeId} and status = 'pending'
+      where id = ${invitationId} and organization_id = ${storeId} and status in ('pending', 'rejected')
       returning id)
     insert into access_events (store_id, actor_id, actor_name, event, detail)
     ${log} from cancelled returning id`);

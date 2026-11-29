@@ -33,6 +33,12 @@ describe("WaitingInvitationsCard", () => {
     expect(items()[1].querySelector("time")).toBeNull();
   });
 
+  it("says Declined with no moment for a declined invitation", () => {
+    render(<WaitingInvitationsCard rows={[inv("c@example.test", { state: "declined" })]} />);
+    expect(items()[0]).toHaveTextContent("Sales Associate role · Declined");
+    expect(items()[0].querySelector("time")).toBeNull();
+  });
+
   it("keeps order, and does not add the word role to No role", () => {
     render(<WaitingInvitationsCard rows={[inv("a@example.test", { roleName: "No role" }), inv("b@example.test")]} />);
     expect(items()[0]).toHaveTextContent("No role · Expires");

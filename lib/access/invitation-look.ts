@@ -10,7 +10,7 @@
 
 import "server-only";
 
-import { and, desc, eq, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, notExists, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, organization } from "@/db/auth-schema";
@@ -30,6 +30,8 @@ export type InvitationState =
   | { state: "missing" }
   | { state: "used" }
   | { state: "cancelled" }
+  // The invited person said no (a store invitation's Better Auth status 'rejected', a company's 'declined').
+  | { state: "declined" }
   | Named<"expired" | "lapsed" | "signed-out" | "wrong-email" | "already-member" | "full">
   // A company invitation whose company is paused: nothing can be accepted until Liminal Bloom restores it.
   | Named<"company-paused">
@@ -60,7 +62,8 @@ export async function lookInvitation(id: string, viewer: Viewer | null, now: Dat
     .where(eq(invitation.id, id));
   if (!row) return (await lookCompanyInvitation(id, viewer, now)) ?? { state: "missing" };
   if (row.status === "accepted") return { state: "used" };
-  if (row.status === "canceled" || row.status === "rejected") return { state: "cancelled" };
+  if (row.status === "canceled") return { state: "cancelled" };
+  if (row.status === "rejected") return { state: "declined" };
   // An invitation with no role cannot be accepted; none can be made today.
   if (row.status !== "pending" || row.roleName === null) return { state: "missing" };
 
@@ -86,8 +89,8 @@ export async function lookInvitation(id: string, viewer: Viewer | null, now: Dat
 // No id: /welcome is open to anyone who signs up with an invited address (email is not verified), and the link is the secret (4.9), so the id never leaves this read.
 export type WaitingInvitation = { storeName: string; roleName: string; /** ISO text, so it crosses into client components. */ expiresAt: string };
 
-/** The invitations waiting for this person's email, newest first, for stores they are not already in. */
-export async function pendingInvitationsFor(person: Viewer, now: Date = new Date()): Promise<WaitingInvitation[]> {
+/** The invitations waiting for this person's email, newest first, for stores they are not already in. `excludeIds` leaves out exactly the invitations the in-app list already shows with Accept, so /welcome says each once (a row addressed to them that the list did not show still appears). The id is read here only to filter; it is never in the result. */
+export async function pendingInvitationsFor(person: Viewer, opts: { excludeIds?: string[] } = {}, now: Date = new Date()): Promise<WaitingInvitation[]> {
   const rows = await db
     .select({ storeName: organization.name, roleName: roleDefinitions.name, expiresAt: invitation.expiresAt })
     .from(invitation)
@@ -97,6 +100,7 @@ export async function pendingInvitationsFor(person: Viewer, now: Date = new Date
       and(
         sql`lower(${invitation.email}) = ${person.email.trim().toLowerCase()}`,
         eq(invitation.status, "pending"),
+        opts.excludeIds?.length ? notInArray(invitation.id, opts.excludeIds) : undefined,
         sql`${invitation.expiresAt} > ${now.toISOString()}::timestamp`,
         inviterMayGrant(invitation.organizationId, invitation.roleId, invitation.inviterId),
         notExists(db.select({ one: sql`1` }).from(member).where(and(eq(member.organizationId, invitation.organizationId), eq(member.userId, person.id)))),

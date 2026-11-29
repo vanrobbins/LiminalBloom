@@ -29,6 +29,7 @@ export async function lookCompanyInvitation(id: string, viewer: Viewer | null, n
   if (!row) return null;
   if (row.status === "accepted") return { state: "used" };
   if (row.status === "canceled") return { state: "cancelled" };
+  if (row.status === "declined") return { state: "declined" };
   const named = { storeName: row.company_name, roleName: companyRole(row.role).name };
   if (row.expired) return { state: "expired", ...named };
   if (row.lapsed) return { state: "lapsed", ...named };

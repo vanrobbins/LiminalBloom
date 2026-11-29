@@ -12,7 +12,7 @@ import { organization, user } from "../auth-schema";
 import { mapCreatedAt, mapUpdatedAt, mapVersion } from "./columns";
 
 export const companyRole = pgEnum("company_role", ["corporate_admin", "regional_manager"]);
-export const companyInvitationStatus = pgEnum("company_invitation_status", ["pending", "accepted", "canceled"]);
+export const companyInvitationStatus = pgEnum("company_invitation_status", ["pending", "accepted", "canceled", "declined"]);
 export const companyRequestStatus = pgEnum("company_request_status", ["pending", "approved", "rejected", "withdrawn"]);
 
 // Ids are text holding a uuid, like role_definitions (0018); invitation ids are 24 random bytes in base64url, set by the app.
@@ -122,11 +122,14 @@ export const companyInvitations = pgTable(
     status: companyInvitationStatus("status").notNull().default("pending"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: mapCreatedAt(),
+    // Set at send to the account that had the invited email then (0.7.2a); null = link only.
+    inviteeId: text("invitee_id").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     foreignKey({ name: "company_invitations_region_fk", columns: [t.companyId, t.regionId], foreignColumns: [regions.companyId, regions.id] }),
     check("company_invitations_role_region", sql`(${t.role} = 'regional_manager') = (${t.regionId} is not null)`),
     uniqueIndex("company_invitations_pending_unique").on(t.companyId, sql`lower(${t.email})`).where(sql`${t.status} = 'pending'`),
+    index("company_invitations_invitee_idx").on(t.inviteeId),
   ],
 );
 

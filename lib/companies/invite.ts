@@ -16,6 +16,7 @@ import { db } from "@/db";
 import { canAssignCompanyRole, companyRole, type AssignableCompanyRoleKey, type CompanyRoleKey } from "@/lib/access/company-roles";
 import { cleanEmail } from "@/lib/access/invite";
 import { INVITATION_HOURS } from "@/lib/access/invite-limits";
+import { inviteeIdSql } from "@/lib/invitations/invitee";
 
 import { actorMayAct, inviterMayGrantCompany, rankOf, roleNameSql } from "./authority";
 
@@ -62,8 +63,8 @@ export async function createCompanyInvitation(companyId: string, actor: CompanyI
       where ci.company_id = ${company} and lower(ci.email) = ${email}::text and ci.status = 'pending' and exists (select 1 from allowed)
       returning ci.id),
     made as (
-      insert into company_invitations (id, company_id, email, role, region_id, inviter_id, status, expires_at)
-      select ${id}::text, ${company}, ${email}::text, ${role}::company_role, ${regionId}::text, ${actor.userId}::text, 'pending', ${expiresAt.toISOString()}::timestamptz
+      insert into company_invitations (id, company_id, email, role, region_id, inviter_id, status, expires_at, invitee_id)
+      select ${id}::text, ${company}, ${email}::text, ${role}::company_role, ${regionId}::text, ${actor.userId}::text, 'pending', ${expiresAt.toISOString()}::timestamptz, ${inviteeIdSql(email)}
       from allowed where (select count(*) from superseded) >= 0
       returning id),
     logged as (
@@ -100,7 +101,7 @@ export type CancelCompanyInvitationOutcome = { status: "cancelled"; email: strin
 
 /** Cancelling reaches only the roles the actor outranks, like inviting into them did; the write checks it again. */
 export async function cancelCompanyInvitation(companyId: string, actor: CompanyInviter, invitationId: string): Promise<CancelCompanyInvitationOutcome> {
-  const { rows } = await db.execute<{ email: string; role: AssignableCompanyRoleKey }>(sql`select email, role::text as role from company_invitations where id = ${invitationId} and company_id = ${companyId} and status = 'pending'`);
+  const { rows } = await db.execute<{ email: string; role: AssignableCompanyRoleKey }>(sql`select email, role::text as role from company_invitations where id = ${invitationId} and company_id = ${companyId} and status in ('pending', 'declined')`);
   const row = rows[0];
   if (!row) return { status: "gone" };
   if (!canAssignCompanyRole(actor.role, row.role)) return { status: "forbidden" };
@@ -108,7 +109,7 @@ export async function cancelCompanyInvitation(companyId: string, actor: CompanyI
   const done = await db.execute(sql`
     with cancelled as (
       update company_invitations ci set status = 'canceled'
-      where ci.id = ${invitationId} and ci.company_id = ${company} and ci.status = 'pending' and ${actorMayAct(company, sql`${actor.userId}::text`, rankOf(row.role))}
+      where ci.id = ${invitationId} and ci.company_id = ${company} and ci.status in ('pending', 'declined') and ${actorMayAct(company, sql`${actor.userId}::text`, rankOf(row.role))}
       returning ci.email, ci.role),
     logged as (
       insert into company_events (company_id, actor_id, actor_name, event, detail)

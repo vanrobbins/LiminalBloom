@@ -2,7 +2,8 @@
 // managers with their emails, and the waiting company invitations. Only for a holder of company.people (the page
 // asks), read as the table owner with the company id from the person's own access. A row carries `canAct` by the
 // rank rule (strictly lower than the viewer's own), and an invitation's id, which is its link, only when the viewer
-// may act on it. Expired and lapsed invitations are dead and not listed (a new invitation cancels them).
+// may act on it. Expired and lapsed invitations are dead and not listed (a new invitation cancels them). A declined invitation
+// is listed while unexpired, with `declined` set: the invitee said no, so only Remove is offered.
 
 import "server-only";
 
@@ -15,7 +16,15 @@ import type { CompanyAccess } from "@/lib/access/resolve-merge";
 import { inviterMayGrantCompany } from "./authority";
 
 export type PersonRow = { userId: string; name: string; email: string; role: CompanyRoleKey; roleName: string; regionId: string | null; regionName: string | null; version: number; canAct: boolean };
-export type CompanyInvitationRow = { id: string | null; email: string; roleName: string; regionName: string | null; expiresAt: string };
+export type CompanyInvitationRow = {
+  id: string | null;
+  email: string;
+  roleName: string;
+  regionName: string | null;
+  expiresAt: string;
+  /** The invitee said no: the row reads Declined and only Remove (cancel) is offered. */
+  declined: boolean;
+};
 export type CompanyPeople = { people: PersonRow[]; invitations: CompanyInvitationRow[]; /** The company's `version`, which a hand-off is pinned to. */ version: number };
 
 type Row = Record<string, unknown>;
@@ -34,10 +43,10 @@ export async function companyPeople(company: CompanyAccess, viewerId: string, no
       .then((r) => r.rows),
     db
       .execute<Row>(sql`
-        select i.id, i.email, i.role::text as role, g.name as region_name, i.expires_at
+        select i.id, i.email, i.role::text as role, g.name as region_name, i.expires_at, i.status
         from company_invitations i left join regions g on g.id = i.region_id
-        where i.company_id = ${company.id} and i.status = 'pending' and i.expires_at > ${now.toISOString()}::timestamptz
-          and ${inviterMayGrantCompany(sql`i.company_id`, sql`i.role`, sql`i.inviter_id`)}
+        where i.company_id = ${company.id} and i.expires_at > ${now.toISOString()}::timestamptz
+          and (i.status = 'declined' or (i.status = 'pending' and ${inviterMayGrantCompany(sql`i.company_id`, sql`i.role`, sql`i.inviter_id`)}))
         order by i.created_at desc`)
       .then((r) => r.rows),
   ]);
@@ -58,7 +67,7 @@ export async function companyPeople(company: CompanyAccess, viewerId: string, no
   });
   const invitations = invites.map((r): CompanyInvitationRow => {
     const role = r.role as AssignableCompanyRoleKey;
-    return { id: canAssignCompanyRole(company.role, role) ? String(r.id) : null, email: String(r.email), roleName: companyRole(role).name, regionName: r.region_name ? String(r.region_name) : null, expiresAt: new Date(String(r.expires_at)).toISOString() };
+    return { id: canAssignCompanyRole(company.role, role) ? String(r.id) : null, email: String(r.email), roleName: companyRole(role).name, regionName: r.region_name ? String(r.region_name) : null, expiresAt: new Date(String(r.expires_at)).toISOString(), declined: r.status === "declined" };
   });
   return { people: [...owner, ...people], invitations, version: head ? Number(head.version) : 0 };
 }

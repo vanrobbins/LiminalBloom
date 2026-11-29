@@ -3,17 +3,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HomeData } from "@/lib/home/types";
 
-const mocks = vi.hoisted(() => ({ data: {} as HomeData, shown: [] as string[], switches: [] as string[] }));
+const mocks = vi.hoisted(() => ({ forMe: [] as unknown[], data: {} as HomeData, shown: [] as string[], switches: [] as string[] }));
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...props }: React.ComponentProps<"a">) => <a href={href} {...props}>{children}</a> }));
-vi.mock("@/lib/current-member", () => ({ requireMember: async () => ({ id: "m", switches: mocks.switches }) }));
+vi.mock("@/lib/current-member", () => ({ requireMember: async () => ({ id: "m", user: { id: "u", email: "u@x.co" }, switches: mocks.switches }) }));
 vi.mock("@/lib/home/load", () => ({ loadHome: async () => mocks.data }));
+vi.mock("@/lib/invitations/for-me", () => ({ invitationsForMe: async () => mocks.forMe }));
+vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn(), declineInvitationAction: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/lib/home/cards", () => ({ shownCards: () => mocks.shown }));
 
 import { HomeCards } from "./home-cards";
 
 beforeEach(() => {
   mocks.data = {};
+  mocks.forMe = [];
   mocks.shown = [];
   mocks.switches = [];
 });
@@ -82,5 +86,21 @@ describe("HomeCards", () => {
     const { container } = render(await HomeCards());
     expect(screen.queryByRole("heading", { name: "Invitations waiting" })).toBeNull();
     expect(container.textContent).not.toContain("@");
+  });
+
+  it("puts Invitations for you first and drops the calm line when only it has something", async () => {
+    const row = (n: number) => ({ id: "i" + n, kind: "store", placeName: "Store " + n, roleName: "Associate", inviterName: "Ana", expiresAt: "2026-11-20T18:00:00.000Z" });
+    mocks.forMe = [row(1)];
+    const { unmount } = render(await HomeCards());
+    expect(screen.queryByText("Nothing needs you right now.")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Invitations for you" })).toBeInTheDocument();
+    unmount();
+    mocks.shown = ["published"];
+    mocks.data = { published: [{ fixtureId: "f1", fixtureName: "Front", version: 1, publisherName: "Ana", publishedAt: new Date("2026-11-15T18:00:00Z") }] };
+    mocks.forMe = [1, 2, 3, 4, 5, 6, 7].map(row);
+    render(await HomeCards());
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Invitations for you", "Recently published"]);
+    expect(screen.getAllByRole("button", { name: /^Accept / })).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "All invitations, 2 more" })).toHaveAttribute("href", "/account#invitations");
   });
 });

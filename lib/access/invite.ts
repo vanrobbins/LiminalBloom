@@ -33,6 +33,8 @@ import { isSyntheticRoleId } from "./company-roles";
 import { canActOn } from "./rank";
 import { changedRows, stillRanked, type PeopleActor } from "./people-write";
 
+import { inviteeIdSql } from "@/lib/invitations/invitee";
+
 import { inviterMayGrant } from "./invitation-lapse";
 import { INVITATION_HOURS, MAX_INVITATIONS, MAX_PEOPLE } from "./invite-limits";
 
@@ -91,8 +93,8 @@ export async function applyInvitation(storeId: string, actor: PeopleActor, email
         and exists (select 1 from allowed)
       returning id),
     made as (
-      insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id, role_id)
-      select ${id}::text, ${storeId}::text, ${email}::text, 'member', 'pending', ${expiresAt.toISOString()}::timestamp, ${actor.userId}::text, ${role.id}::text from allowed
+      insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id, role_id, invitee_id)
+      select ${id}::text, ${storeId}::text, ${email}::text, 'member', 'pending', ${expiresAt.toISOString()}::timestamp, ${actor.userId}::text, ${role.id}::text, ${inviteeIdSql(email)} from allowed
       returning id)
     insert into access_events (store_id, actor_id, actor_name, event, detail)
     select ${storeId}::text, ${actor.userId}::text, ${actor.name}::text, 'invitation_created', ${detail}::jsonb from made

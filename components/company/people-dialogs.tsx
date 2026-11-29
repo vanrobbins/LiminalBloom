@@ -60,6 +60,20 @@ export function RemovePersonDialog({ person, ...shared }: Shared & { person: Per
 }
 
 export function CancelInvitationDialog({ invitation, ...shared }: Shared & { invitation: CompanyInvitationRow & { id: string } }) {
+  // A declined invitation has no link left to stop: it is only taken off the list (the event stays invitation cancelled).
+  if (invitation.declined) {
+    return (
+      <ActionDialog
+        {...shared}
+        title="Remove this invitation?"
+        description={`${invitation.email} declined it. It goes off this list.`}
+        confirm="Remove"
+        loadingText="Removing…"
+        danger
+        run={async () => problem(await cancelCompanyInvitationAction(invitation.id))}
+      />
+    );
+  }
   return (
     <ActionDialog
       {...shared}

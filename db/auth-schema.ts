@@ -172,10 +172,13 @@ export const invitation = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     roleId: text("role_id"),
+    // Set at send to the account that had the invited email then (0.7.2a); null = link only.
+    inviteeId: text("invitee_id").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
     index("invitation_organizationId_idx").on(table.organizationId),
     index("invitation_email_idx").on(table.email),
+    index("invitation_inviteeId_idx").on(table.inviteeId),
   ],
 );
 

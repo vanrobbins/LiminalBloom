@@ -5,22 +5,24 @@
 
 const CONTROL = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-function focusScripted(target: HTMLElement | null) {
-  if (!target) return false;
-  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-  target.focus();
-  return true;
+function scripted(target: HTMLElement | null) {
+  if (target && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  return target;
 }
 
-export function focusNearRow(row: Element | null, heading: HTMLElement | null) {
+/** Where focus should go when `row` leaves, found while the row is still in the page (a removed row has no neighbours). For a caller that must wait to move it, say until a dialog has closed. */
+export function rowFocusTarget(row: Element | null, heading: HTMLElement | null): HTMLElement | null {
   for (const side of ["nextElementSibling", "previousElementSibling"] as const) {
     for (let other = row?.[side]; other; other = other[side]) {
       if (other.hasAttribute("inert")) continue;
       const control = other.querySelector<HTMLElement>(CONTROL);
-      if (control) return void control.focus();
+      if (control) return control;
     }
   }
   const othersStay = (row?.parentElement?.children.length ?? 0) > 1;
-  if (othersStay && focusScripted(heading)) return;
-  focusScripted(document.querySelector<HTMLElement>("h1"));
+  return (othersStay ? scripted(heading) : null) ?? scripted(document.querySelector<HTMLElement>("h1"));
+}
+
+export function focusNearRow(row: Element | null, heading: HTMLElement | null) {
+  rowFocusTarget(row, heading)?.focus();
 }

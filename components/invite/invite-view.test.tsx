@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn() }));
+vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn(), declineInvitationAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 
 import type { InvitationState } from "@/lib/access/invitation-look";
@@ -19,6 +19,14 @@ describe("InviteView", () => {
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in?next=%2Finvite%2Fabc123");
     expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/sign-up?next=%2Finvite%2Fabc123");
     expect(screen.queryByRole("button", { name: /Accept/ })).toBeNull();
+  });
+
+  it("offers Decline under Accept to the invited person, and not to a signed-out visitor", () => {
+    const { unmount } = show({ state: "ready", ...named }, "nia@example.test");
+    expect(screen.getByRole("button", { name: "Decline" })).toBeInTheDocument();
+    unmount();
+    show({ state: "signed-out", ...named });
+    expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
   });
 
   it("offers Accept to the invited person, saying which account is signed in", () => {
@@ -68,6 +76,7 @@ describe("InviteView", () => {
     ["missing", /isn't valid/],
     ["used", /already used/],
     ["cancelled", /was cancelled/],
+    ["declined", /This invitation was declined/],
   ] as const)("names no store for %s", (state, message) => {
     show({ state });
     expect(screen.getByRole("status")).toHaveTextContent(message);

@@ -13,7 +13,7 @@ import { dropPeople } from "@/lib/access/test-roles";
 import { dropStores } from "@/lib/products/test-stores";
 
 import { cancelCompanyInvitation, createCompanyInvitation, MAX_COMPANY_INVITATIONS, type CompanyInviter } from "./invite";
-import { dropCompanies, emailOf, makeCompany, makeRegion, makeStaffedCompany } from "./test-companies";
+import { dropCompanies, emailOf, makeBareAccount, makeCompany, makeRegion, makeStaffedCompany } from "./test-companies";
 
 afterAll(async () => {
   await dropStores();
@@ -45,6 +45,30 @@ describe("createCompanyInvitation", { timeout: 30_000 }, () => {
     const [row] = await db.select().from(companyInvitations).where(eq(companyInvitations.id, manager.id));
     expect(row).toMatchObject({ role: "regional_manager", regionId: s.south, status: "pending", inviterId: s.owner });
     expect(await eventsNamed(s.company.id, "company_invitation_created")).toHaveLength(2);
+  });
+
+  it("ties the invitation to the account that has the email at send (0.7.2a); none → null", async () => {
+    const c = await makeCompany("ci-invitee");
+    const person = await makeBareAccount("ci-invitee");
+    const shown = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), (await emailOf(person)).toUpperCase(), "corporate_admin", null);
+    const linkOnly = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), fresh(), "corporate_admin", null);
+    if (shown.status !== "created" || linkOnly.status !== "created") throw new Error("not created");
+    const all = await rows(c.id);
+    expect(all.find((r) => r.id === shown.id)?.inviteeId).toBe(person);
+    expect(all.find((r) => r.id === linkOnly.id)?.inviteeId).toBeNull();
+  });
+
+  it("answers the inviter the same whether or not the email has an account (no enumeration)", async () => {
+    const c = await makeCompany("ci-same");
+    const person = await makeBareAccount("ci-same");
+    const strip = (o: Awaited<ReturnType<typeof createCompanyInvitation>>) => (o.status === "created" ? Object.keys(o).sort() : o);
+    const withAccount = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), await emailOf(person), "corporate_admin", null);
+    const without = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), fresh(), "corporate_admin", null);
+    expect(strip(withAccount)).toEqual(strip(without));
+    // The same holds for the already-invited reply.
+    const again = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), await emailOf(person), "corporate_admin", null);
+    const againWithout = await createCompanyInvitation(c.id, as(c.ownerId, "owner"), `${without.status === "created" ? without.email : ""}`, "corporate_admin", null);
+    expect(again).toEqual(againWithout);
   });
 
   it("refuses a role at or above the inviter's own: a corporate admin invites only regional managers, a regional manager no one", async () => {

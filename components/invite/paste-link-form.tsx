@@ -51,7 +51,7 @@ export function PasteLinkForm() {
         />
       </div>
       <Button type="submit" loading={isOpening} loadingText="Opening…">
-        Accept
+        Open link
       </Button>
     </form>
   );

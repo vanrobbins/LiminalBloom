@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { InvitationState } from "@/lib/access/invitation-look";
 import { authHref } from "@/lib/return-path";
 
-import { AcceptButton } from "./accept-button";
+import { InviteActions } from "./invite-actions";
 import { unusableText } from "./invite-text";
 import { PageShell } from "./page-shell";
 
@@ -27,7 +27,7 @@ type InviteViewProps = {
 export function InviteView({ id, look, signedInAs }: InviteViewProps) {
   const here = `/invite/${id}`;
   const signedOut = signedInAs === null;
-  if (look.state === "missing" || look.state === "used" || look.state === "cancelled") {
+  if (look.state === "missing" || look.state === "used" || look.state === "cancelled" || look.state === "declined") {
     return (
       <PageShell>
         <h1 className="text-3xl font-semibold tracking-tight text-ink">Invitation</h1>
@@ -65,7 +65,7 @@ export function InviteView({ id, look, signedInAs }: InviteViewProps) {
             </p>
           ) : null}
           {signedInAs ? <p className="text-sm text-ink-muted">You&apos;re signed in as {signedInAs}.</p> : null}
-          <AcceptButton invitationId={id} storeName={storeName} />
+          <InviteActions invitationId={id} placeName={storeName} />
         </>
       ) : null}
       {UNUSABLE.has(look.state) ? (

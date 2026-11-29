@@ -15,6 +15,7 @@ const SHOWN = 5;
 
 function When({ row }: { row: InvitationRow }) {
   if (row.state === "lapsed") return <>Lapsed</>;
+  if (row.state === "declined") return <>Declined</>;
   return (
     <>
       {row.state === "expired" ? "Expired" : "Expires"} <LocalTime at={row.expiresAt} />

@@ -34,6 +34,15 @@ describe("InvitationsCard", () => {
     expect(screen.getByText("boss@x.com")).toBeInTheDocument();
   });
 
+  it("says a declined invitation is Declined, and offers Remove only, with no Copy link", () => {
+    render(<InvitationsCard invitations={[invitationRow("no@x.com", { declined: true })]} />);
+    expect(screen.getByText(/^Sales Associate · Declined$/)).toBeInTheDocument();
+    expect(screen.queryByText(/Expires/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copy link for no@x.com" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove invitation for no@x.com" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel invitation for no@x.com" })).toBeNull();
+  });
+
   it("says a lapsed invitation (its inviter can no longer grant the role) is Lapsed, and offers Cancel only", () => {
     render(<InvitationsCard invitations={[invitationRow("gone@x.com", { lapsed: true })]} />);
     expect(screen.getByText(/Sales Associate role · Lapsed/)).toBeInTheDocument();

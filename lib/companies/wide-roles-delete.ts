@@ -82,9 +82,15 @@ async function applyDelete(companyId: string, actor: WideRoleActor, read: Compan
       update invitation i set role_id = t.id from copies c join target t on t.store_id = c.store_id
       where i.organization_id = c.store_id and i.role_id = c.id and i.status = 'pending' and (select ok from go)
       returning i.id, c.store_id),
+    -- A declined invitation moves with the pending ones (so it does not read "No role"), but is not counted: the dialog's count is pending only.
+    moved_declined as (
+      update invitation i set role_id = t.id from copies c join target t on t.store_id = c.store_id
+      where i.organization_id = c.store_id and i.role_id = c.id and i.status = 'rejected' and (select ok from go)
+      returning i.id),
     unlinked as (
       update invitation i set role_id = null from copies c
-      where i.organization_id = c.store_id and i.role_id = c.id and i.status <> 'pending' and (select ok from go)
+      where i.organization_id = c.store_id and i.role_id = c.id and i.status <> 'pending'
+        and (i.status <> 'rejected' or not exists (select 1 from target t where t.store_id = c.store_id)) and (select ok from go)
       returning i.id),
     deleted_copies as (
       delete from role_definitions r using copies c where r.id = c.id and (select ok from go)

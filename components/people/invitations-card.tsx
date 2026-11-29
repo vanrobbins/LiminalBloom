@@ -59,19 +59,19 @@ export function InvitationsCard({ invitations }: { invitations: InvitationRow[] 
     }
   }
 
-  async function cancel(id: string, email: string, button: HTMLElement) {
+  async function cancel(id: string, email: string, button: HTMLElement, declined = false) {
     // Asked before the busy state disables this button: a browser drops focus to the page when its focused button is disabled.
     const row = button.closest("li");
     const hadFocus = row?.contains(document.activeElement) ?? false;
     setBusy(id);
     setProblem(null);
     // The busy button shows only a spinner, so the busy state is said here.
-    say(`Cancelling invitation for ${email}`);
+    say(`${declined ? "Removing" : "Cancelling"} invitation for ${email}`);
     try {
       const result = await cancelInvitationAction(id);
       // Cancelled, or already used or cancelled: either way it is gone, so the row folds shut and then the list reloads.
       if (result.status === "cancelled" || result.status === "gone") {
-        say(result.status === "cancelled" ? `Cancelled invitation for ${email}` : `Invitation for ${email} is already gone`);
+        say(result.status === "cancelled" ? `${declined ? "Removed" : "Cancelled"} invitation for ${email}` : `Invitation for ${email} is already gone`);
         // The folding row goes inert, which would drop focus to the page: move it first, if it was on this row.
         if (hadFocus) focusNearRow(row, heading.current);
         return collapse(id, () => router.refresh());
@@ -79,8 +79,8 @@ export function InvitationsCard({ invitations }: { invitations: InvitationRow[] 
       setProblem({ id, text: refusalText("forbidden", "").message });
       router.refresh();
     } catch {
-      toast({ tone: "error", title: "Couldn't cancel", description: "Check your connection and try again." });
-      say(`Couldn't cancel the invitation for ${email}`);
+      toast({ tone: "error", title: declined ? "Couldn't remove" : "Couldn't cancel", description: "Check your connection and try again." });
+      say(`Couldn't ${declined ? "remove" : "cancel"} the invitation for ${email}`);
     } finally {
       setBusy(null);
     }
@@ -104,16 +104,16 @@ export function InvitationsCard({ invitations }: { invitations: InvitationRow[] 
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium text-ink wrap-break-word">{i.email}</span>
                 <span className="text-sm text-ink-muted">
-                  {i.linkWorks ? `${i.roleName} role` : i.roleName} · {i.lapsed && !i.expired ? "Lapsed" : <>{i.expired ? "Expired" : "Expires"} <LocalTime at={i.expiresAt} /></>}
+                  {i.linkWorks && !i.declined ? `${i.roleName} role` : i.roleName} · {i.declined ? "Declined" : i.lapsed && !i.expired ? "Lapsed" : <>{i.expired ? "Expired" : "Expires"} <LocalTime at={i.expiresAt} /></>}
                 </span>
               </span>
-              {id !== null && i.linkWorks && !i.expired && !i.lapsed ? (
+              {id !== null && i.linkWorks && !i.expired && !i.lapsed && !i.declined ? (
                 <Button variant="secondary" icon onClick={() => copy(id)} aria-label={`Copy link for ${i.email}`}>
                   <CopyCheckIcon copied={copied === id} />
                 </Button>
               ) : null}
               {id !== null ? (
-                <Button icon variant="quiet-danger" onClick={(event: MouseEvent<HTMLElement>) => cancel(id, i.email, event.currentTarget)} loading={busy === id} loadingText="" aria-label={`Cancel invitation for ${i.email}`}>
+                <Button icon variant="quiet-danger" onClick={(event: MouseEvent<HTMLElement>) => cancel(id, i.email, event.currentTarget, i.declined)} loading={busy === id} loadingText="" aria-label={`${i.declined ? "Remove" : "Cancel"} invitation for ${i.email}`}>
                   <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
                 </Button>
               ) : null}

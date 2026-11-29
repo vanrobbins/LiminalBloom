@@ -1,7 +1,11 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ person: vi.fn(), status: vi.fn(), standing: vi.fn(), card: vi.fn() }));
+const mocks = vi.hoisted(() => ({ person: vi.fn(), status: vi.fn(), standing: vi.fn(), card: vi.fn(), set: vi.fn(), forMe: vi.fn(), on: vi.fn() }));
+vi.mock("@/lib/invitations/for-me", () => ({ invitationsForMe: mocks.forMe }));
+vi.mock("@/lib/invitations/settings", () => ({ inAppInvitationsOn: mocks.on }));
+vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn(), declineInvitationAction: vi.fn() }));
 
 vi.mock("@/lib/current-member", () => ({ requireAccountPerson: mocks.person }));
 vi.mock("@/lib/two-factor/status", () => ({ twoFactorStatus: mocks.status }));
@@ -10,6 +14,7 @@ vi.mock("@/app/(app)/request-company/actions", () => ({ withdrawCompanyRequestAc
 vi.mock("./two-factor-actions", () => ({ startTwoFactorAction: vi.fn(), confirmTwoFactorAction: vi.fn(), newBackupCodesAction: vi.fn(), disableTwoFactorAction: vi.fn() }));
 vi.mock("./passkey-actions", () => ({ allowPasskeyAddAction: vi.fn(), renamePasskeyAction: vi.fn(), removePasskeyAction: vi.fn() }));
 vi.mock("./actions", () => ({ changePasswordAction: vi.fn() }));
+vi.mock("./invitations-actions", () => ({ setInAppInvitationsAction: mocks.set }));
 vi.mock("@/components/shell/use-sign-out", () => ({ useSignOut: () => ({ signOut: vi.fn(), isSigningOut: false }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
@@ -23,10 +28,36 @@ beforeEach(() => {
   mocks.person.mockResolvedValue(MEMBER);
   mocks.standing.mockResolvedValue(null);
   mocks.card.mockResolvedValue(null);
+  mocks.forMe.mockResolvedValue([]);
+  mocks.on.mockResolvedValue(true);
+  mocks.set.mockResolvedValue({ status: "saved" });
   mocks.status.mockResolvedValue({ on: false, codesLeft: 0, isAdmin: false, requiredBy: null, passkeys: [] });
 });
 
 describe("AccountPage", () => {
+  it("has an Invitations section with a calm line when empty, and a switch that saves as you flip it", async () => {
+    const user = userEvent.setup();
+    render(await AccountPage());
+    expect(document.getElementById("invitations")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Invitations" })).toBeInTheDocument();
+    expect(screen.getByText("No invitations right now.")).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: "Show invitations in my account" });
+    expect(toggle).toBeChecked();
+    expect(screen.getByText("Off: invitations reach you only by a link someone sends you.")).toBeInTheDocument();
+    await user.click(toggle);
+    expect(mocks.set).toHaveBeenCalledWith(false);
+    await user.click(toggle);
+    expect(mocks.set).toHaveBeenLastCalledWith(true);
+  });
+
+  it("lists every invitation for the person, with Accept", async () => {
+    mocks.forMe.mockResolvedValue([{ id: "i1", kind: "company", placeName: "Acme", roleName: "Regional Manager", inviterName: null, expiresAt: "2026-11-20T18:00:00.000Z" }]);
+    render(await AccountPage());
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept Acme" })).toBeInTheDocument();
+    expect(screen.queryByText("No invitations right now.")).toBeNull();
+  });
+
   it("offers Create a store to someone in one store", async () => {
     render(await AccountPage());
     expect(screen.getByRole("link", { name: "Create a store" })).toHaveAttribute("href", "/create-store");
