@@ -29,6 +29,8 @@ export type RoleRow = {
   people: RolePeople;
   /** Whoever holds this role must have two-factor sign-in (0.7.1a). */
   requiresTwoFactor: boolean;
+  /** The company that sets this role, when it is a copy of a company-wide role; null for a store's own. */
+  company: string | null;
   /** The role a Move up / Move down would swap with, or null where the move is not offered. */
   upId: string | null;
   downId: string | null;
@@ -56,6 +58,8 @@ export type RoleInput = {
   switches: unknown;
   requiresTwoFactor: boolean;
   people: RolePeople;
+  /** The company's name for a copy of a company-wide role. */
+  company?: string | null;
 };
 
 const BUILTIN_KEYS: readonly string[] = ["store_manager", "assistant_manager", "vm_manager", "vm_worker", "sales_associate"];
@@ -80,6 +84,7 @@ export function buildRoleRows(input: readonly RoleInput[], actor: Actor, viewerR
       relation: editable ? null : r.id === viewerRoleId ? "you" : "above",
       locked: builtin === "store_manager" ? [...LOCKED_SWITCHES.store_manager] : [],
       people: r.people,
+      company: r.company ?? null,
       // Only custom roles move; never up past the viewer's own role or anything above it.
       upId: editable && builtin === null && above && canActOn(actor, above.rank, "roles.manage") ? above.id : null,
       downId: editable && builtin === null && sorted[i + 1] ? sorted[i + 1].id : null,

@@ -14,12 +14,16 @@ import { roleDefinitions } from "@/db/schema";
 
 import { isSyntheticRoleId } from "./company-roles";
 import { canActOn } from "./rank";
-import { isRefusal, runRoleWrite, type RoleRefusal, type RolesActor } from "./roles-write";
+import { copyRefusal, isRefusal, readSnapshot, runRoleWrite, type RoleRefusal, type RolesActor } from "./roles-write";
 
 export type RequireTwoFactorOutcome = { status: "set"; name: string; on: boolean } | RoleRefusal;
 
 export async function setRequiresTwoFactor(storeId: string, actor: RolesActor, roleId: string, version: number, on: boolean): Promise<RequireTwoFactorOutcome> {
   if (isSyntheticRoleId(roleId)) return { status: "invalid" };
+  const read = (await readSnapshot(storeId)).roles.find((r) => r.id === roleId);
+  if (!read) return { status: "gone" };
+  const copy = copyRefusal(read);
+  if (copy) return copy;
   const [role] = await db.select().from(roleDefinitions).where(and(eq(roleDefinitions.storeId, storeId), eq(roleDefinitions.id, roleId)));
   if (!role) return { status: "gone" };
   if (!canActOn(actor, role.rank, "roles.manage")) return { status: "forbidden" };
@@ -28,7 +32,7 @@ export async function setRequiresTwoFactor(storeId: string, actor: RolesActor, r
   const done = await runRoleWrite(sql`
     with changed as (
       update role_definitions r set requires_two_factor = ${on}, version = r.version + 1, updated_at = now()
-      where r.store_id = ${storeId} and r.id = ${roleId} and r.version = ${version} and r.rank = ${role.rank}::int and r.requires_two_factor <> ${on}
+      where r.store_id = ${storeId} and r.id = ${roleId} and r.version = ${version} and r.rank = ${role.rank}::int and r.company_role_id is null and r.requires_two_factor <> ${on}
       returning r.name),
     logged as (
       insert into access_events (store_id, actor_id, actor_name, event, detail)

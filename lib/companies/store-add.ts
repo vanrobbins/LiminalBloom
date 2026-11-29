@@ -3,7 +3,10 @@
 // before the hook runs, with no way to stop the row. A company person reaches the store through the company, so
 // the row would only make them its untouchable Store Manager: ONE owner-connection batch inserts the profile,
 // sets the time zone directly (setStoreTimezone asks resolveAccess, and the creator has no grant until the
-// profile exists), deletes the creator's row and logs the event. If the batch fails the store is removed, so no
+// profile exists), deletes the creator's row and logs the event. It STARTS by bumping `companies.updated_at` (not
+// `version`, so a rename on an open page is not made stale): company-wide role writes lock that row and pin the stamp,
+// so one planned before this store joined fails, and later statements of this batch see any such write that committed
+// first. After the profile it inserts a copy of every company-wide role at its company rank (0.7.1d). If the batch fails the store is removed, so no
 // store, member, role, key or settings row is left.
 
 import "server-only";
@@ -12,7 +15,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { member } from "@/db/auth-schema";
-import { companyEvents, regions, storeProfiles, storeSettings } from "@/db/schema";
+import { companies, companyEvents, regions, storeProfiles, storeSettings } from "@/db/schema";
 import { isSlugTaken } from "@/lib/store-errors";
 import { cleanStoreName } from "@/lib/store-name-limits";
 import { removeStore } from "@/lib/store-keys";
@@ -60,7 +63,11 @@ export async function addCompanyStore(input: AddStoreInput, actor: AddStoreActor
   const storeId = created.id;
   try {
     await db.batch([
+      db.update(companies).set({ updatedAt: sql`clock_timestamp()` }).where(eq(companies.id, actor.companyId)),
       db.insert(storeProfiles).values({ storeId, companyId: actor.companyId, regionId: input.regionId }),
+      db.execute(sql`
+        insert into role_definitions (store_id, name, rank, switches, requires_two_factor, company_role_id)
+        select ${storeId}::text, name, rank, switches, requires_two_factor, id from company_wide_roles where company_id = ${actor.companyId}`),
       db.update(storeSettings).set({ timezone, version: sql`${storeSettings.version} + 1`, updatedAt: new Date() }).where(eq(storeSettings.storeId, storeId)),
       db.delete(member).where(and(eq(member.organizationId, storeId), eq(member.userId, actor.userId))),
       db.insert(companyEvents).values({ companyId: actor.companyId, actorId: actor.userId, actorName: actor.name, event: "store_added", detail: { store: name, region: regionName } }),

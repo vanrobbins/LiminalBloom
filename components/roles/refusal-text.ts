@@ -3,12 +3,14 @@
 // closing it reloads the screen and drops staged edits. The others can be fixed in place.
 
 import { nestingText, type NestingProblem } from "@/lib/access/nesting";
+import { companySetsRoleText } from "@/lib/companies/wide-roles-text";
 
 export { NETWORK_TEXT } from "@/components/people/refusal-text";
 
 export type RoleRefusalLike =
   | { status: "forbidden" | "stale" | "gone" | "invalid" | "taken" | "rank" | "grant" | "locked" | "empty-name" | "long-name" | "cant-move-people" | "people-changed" }
-  | { status: "nesting"; problem: NestingProblem };
+  | { status: "nesting"; problem: NestingProblem }
+  | { status: "company"; company: string };
 
 export type RefusalContext = {
   /** The role the dialog is about (or "A role" for a batch). */
@@ -45,6 +47,8 @@ export function refusalText(result: RoleRefusalLike, { role, name, action }: Ref
       return { message: "Your role can't move people. Ask someone who manages people.", stale: false };
     case "people-changed":
       return { message: "Someone joined or left this role meanwhile. Check the list.", stale: false };
+    case "company":
+      return { message: companySetsRoleText(result.company), stale: true };
     case "nesting":
       return { message: nestingText(result.problem, action === "add"), stale: false };
   }

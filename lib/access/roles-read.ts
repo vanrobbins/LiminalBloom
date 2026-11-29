@@ -9,7 +9,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user } from "@/db/auth-schema";
-import { accessEvents, roleDefinitions } from "@/db/schema";
+import { accessEvents, companies, companyWideRoles, roleDefinitions } from "@/db/schema";
 import type { Member } from "@/lib/current-member";
 import { byName } from "@/lib/natural-sort";
 
@@ -45,7 +45,14 @@ export async function rolesViewFor(viewer: Member): Promise<RolesView> {
   const storeId = viewer.activeStoreId;
   const actor = actorOf(viewer);
   const [roles, activity] = await Promise.all([
-    db.select().from(roleDefinitions).where(eq(roleDefinitions.storeId, storeId)).orderBy(asc(roleDefinitions.rank)),
+    db
+      .select({ role: roleDefinitions, company: companies.name })
+      .from(roleDefinitions)
+      .leftJoin(companyWideRoles, eq(companyWideRoles.id, roleDefinitions.companyRoleId))
+      .leftJoin(companies, eq(companies.id, companyWideRoles.companyId))
+      .where(eq(roleDefinitions.storeId, storeId))
+      .orderBy(asc(roleDefinitions.rank))
+      .then((rows) => rows.map(({ role, company }) => ({ ...role, company }))),
     readActivity(viewer, ACTIVITY_LIMIT),
   ]);
   // Built-ins can't be deleted, so only custom roles need to say who holds them.
@@ -58,6 +65,7 @@ export async function rolesViewFor(viewer: Member): Promise<RolesView> {
     version: r.version,
     switches: r.switches,
     requiresTwoFactor: r.requiresTwoFactor,
+    company: r.company,
     people: { names: byName(named.filter((p) => p.roleId === r.id).map((p) => ({ name: p.name }))).map((p) => p.name), invitations: pending.find((p) => p.roleId === r.id)?.n ?? 0 },
   }));
   const placements = roles.filter((r) => r.rank >= actor.rank).map((r) => ({ id: r.id, name: r.name }));
