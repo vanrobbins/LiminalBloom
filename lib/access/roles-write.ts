@@ -80,13 +80,19 @@ export function refusedBy(error: unknown, constraint: string): boolean {
   return typeof cause === "object" && cause !== null && "constraint" in cause && cause.constraint === constraint;
 }
 
+/** Postgres killed this statement to break a lock cycle with a concurrent write (40P01): the person's page is stale, they can retry. */
+export function isDeadlock(error: unknown): boolean {
+  const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === "40P01";
+}
+
 /** Runs a role write; a duplicate name is the refusal "taken", a lost rank slot or a role someone joined meanwhile is "stale", anything else is thrown. */
 export async function runRoleWrite(write: SQL): Promise<{ rows: Record<string, unknown>[] } | RoleRefusal> {
   try {
     return { rows: await rowsOf(write) };
   } catch (error) {
     if (refusedBy(error, "role_definitions_name_unique")) return { status: "taken" };
-    if (["role_definitions_rank_unique", "member_role_fk", "invitation_role_fk"].some((c) => refusedBy(error, c))) return { status: "stale" };
+    if (["role_definitions_rank_unique", "member_role_fk", "invitation_role_fk"].some((c) => refusedBy(error, c)) || isDeadlock(error)) return { status: "stale" };
     throw error;
   }
 }

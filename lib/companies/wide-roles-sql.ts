@@ -9,7 +9,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { COMPANY_ROLES, companyRole, type CompanyRoleKey } from "@/lib/access/company-roles";
 import type { CompanySwitch } from "@/lib/access/company-switches";
 import type { NestingProblem } from "@/lib/access/nesting";
-import { refusedBy, rowsOf } from "@/lib/access/roles-write";
+import { isDeadlock, refusedBy, rowsOf } from "@/lib/access/roles-write";
 
 import type { CompanyActor } from "./events";
 import type { CompanyLadderRead } from "./wide-roles-read";
@@ -107,13 +107,13 @@ export const logStores = (actor: WideRoleActor, event: string, from: string, det
   sql`insert into access_events (store_id, actor_id, actor_name, event, detail)
     select r.store_id, ${actor.userId}::text, ${actor.name}::text, ${event}::text, ${detail} || jsonb_build_object('company', (select name from company_row)) from ${sql.raw(from)} r returning id`;
 
-/** Runs a company-wide write; a duplicate name (found only by the database) is "taken", a lost rank slot or a role someone still holds is "stale", anything else is thrown. */
+/** Runs a company-wide write; a duplicate name (found only by the database) is "taken", a lost rank slot, a role someone still holds or a deadlock is "stale", anything else is thrown. */
 export async function runWideWrite(write: SQL): Promise<{ rows: Record<string, unknown>[] } | WideRefusal> {
   try {
     return { rows: await rowsOf(write) };
   } catch (error) {
     if (["company_wide_roles_name_unique", "role_definitions_name_unique"].some((c) => refusedBy(error, c))) return { status: "taken", store: null };
-    if (["company_wide_roles_rank_unique", "role_definitions_rank_unique", "member_role_fk", "invitation_role_fk", "role_definitions_company_role_unique"].some((c) => refusedBy(error, c))) return { status: "stale" };
+    if (["company_wide_roles_rank_unique", "role_definitions_rank_unique", "member_role_fk", "invitation_role_fk", "role_definitions_company_role_unique"].some((c) => refusedBy(error, c)) || isDeadlock(error)) return { status: "stale" };
     throw error;
   }
 }
