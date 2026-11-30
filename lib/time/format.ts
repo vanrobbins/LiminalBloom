@@ -31,3 +31,15 @@ export function inStoreTime(instant: Date, storeZone: string, deviceZone: string
 export function storeToday(timeZone: string, now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+
+/** "Last seen 3 h ago": how long since someone was last seen, in the largest whole unit; older than a week reads as a date. */
+export function lastSeenText(at: Date, now: Date): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
+  if (minutes < 1) return "Last seen just now";
+  if (minutes < 60) return `Last seen ${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Last seen ${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `Last seen ${days} d ago`;
+  return `Last seen ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(at)}`;
+}

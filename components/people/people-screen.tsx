@@ -9,22 +9,39 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useOwnStatus } from "@/components/presence/own-status";
+import { useStorePresence } from "@/components/presence/use-store-presence";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { focusNearRow } from "@/components/ui/focus-near-row";
 import { useAnnouncement } from "@/components/ui/use-announcement";
 import { useCollapseOut } from "@/components/ui/use-collapse-out";
 import { peopleInOrder, type PeopleView, type PersonRow } from "@/lib/access/people-view";
 
+import type { PersonPresence } from "@/lib/presence/merge";
+import type { OwnStatus } from "@/lib/presence/status";
+
 import { ChangeRoleDialog } from "./change-role-dialog";
 import { InvitationsCard } from "./invitations-card";
-import { PersonListItem } from "./person-row";
+import { PersonListItem, type RowPresence } from "./person-row";
 import { RegionalManagers } from "./regional-managers";
 import { RemovePersonDialog } from "./remove-person-dialog";
 
+/** What one row shows about being here: a status (with its text) for someone online, else when they were last seen. */
+function presenceOf(p: PersonRow, here: Map<string, PersonPresence>, own: OwnStatus | undefined, lastSeen: Record<string, string>, now: number): RowPresence {
+  // Your own row shows what you chose: you are here, reading this.
+  if (p.isYou && own) return { status: own.status, statusText: own.statusText, lastSeen: null, now };
+  const person = here.get(p.userId);
+  if (person) return { status: person.status, statusText: person.statusText, lastSeen: null, now };
+  return { status: null, statusText: null, lastSeen: lastSeen[p.userId] ?? null, now };
+}
+
 type Open = { kind: "role"; person: PersonRow } | { kind: "remove"; person: PersonRow } | null;
 
-export function PeopleScreen({ view, storeName }: { view: PeopleView; storeName: string }) {
+export function PeopleScreen({ view, storeName, storeId = null, lastSeen = {} }: { view: PeopleView; storeName: string; storeId?: string | null; /** ISO text by user id: when each person was last seen. Never-seen people are absent. */ lastSeen?: Record<string, string> }) {
   const router = useRouter();
+  // Who is here now. The list keeps its order whatever arrives: presence only changes a row's dot and its second line.
+  const { people: here, now } = useStorePresence(storeId);
+  const own = useOwnStatus()?.own;
   const [open, setOpen] = useState<Open>(null);
   // After a change the row may move once the list reloads; focus follows it.
   const focusAfter = useRef<string | null>(null);
@@ -82,7 +99,7 @@ export function PeopleScreen({ view, storeName }: { view: PeopleView; storeName:
         <h2 className="mb-2 text-lg font-semibold text-ink">People · {everyone.length}</h2>
         <ul className="flex flex-col gap-px overflow-hidden rounded-lg border border-line-subtle bg-line-subtle">
           {everyone.map((p) => (
-            <PersonListItem key={p.memberId} person={p} leaving={isLeaving(p.memberId)} onChangeRole={(person, button) => openFrom(button, { kind: "role", person })} onRemove={(person, button) => openFrom(button, { kind: "remove", person })} />
+            <PersonListItem key={p.memberId} person={p} leaving={isLeaving(p.memberId)} presence={presenceOf(p, here, own, lastSeen, now)} onChangeRole={(person, button) => openFrom(button, { kind: "role", person })} onRemove={(person, button) => openFrom(button, { kind: "remove", person })} />
           ))}
         </ul>
         {view.isSoleManager ? (

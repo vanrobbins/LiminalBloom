@@ -11,6 +11,8 @@ import { PageHeader } from "@/components/shell/page-header";
 import { RolesLink } from "@/components/store/roles-link";
 import { peopleViewFor } from "@/lib/access/people";
 import { can, requireMember } from "@/lib/current-member";
+import { peopleInOrder } from "@/lib/access/people-view";
+import { readLastSeen } from "@/lib/presence/status";
 import { storeSettingsFor } from "@/lib/store-settings";
 import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
@@ -21,6 +23,8 @@ export const dynamic = "force-dynamic";
 export default async function StorePage() {
   const member = await requireMember();
   const [settings, view] = await Promise.all([storeSettingsFor(member.activeStoreId), peopleViewFor(member)]);
+  // When each person was last seen, for the ones who turn out not to be here now; people never seen are left out.
+  const lastSeen = await readLastSeen(peopleInOrder(view.groups).map((p) => p.userId));
   const active = member.stores.find((store) => store.id === member.activeStoreId);
   const storeName = active?.name ?? "Your store";
   const partOf: PartOf | null = active?.companyName ? { company: active.companyName, region: active.regionName ?? null, href: member.company ? "/company" : null } : null;
@@ -34,7 +38,7 @@ export default async function StorePage() {
       />
       <StoreDetails name={storeName} zone={settings?.timezone ?? DEFAULT_TIMEZONE} version={settings?.version ?? 0} canManage={can(member, "store.settings")} partOf={partOf} />
       {can(member, "roles.manage") ? <RolesLink /> : null}
-      <PeopleScreen view={view} storeName={storeName} />
+      <PeopleScreen view={view} storeName={storeName} storeId={member.activeStoreId} lastSeen={Object.fromEntries([...lastSeen].map(([id, at]) => [id, at.toISOString()]))} />
     </div>
   );
 }

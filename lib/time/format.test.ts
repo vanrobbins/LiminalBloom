@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inStoreTime, inUserTime, storeToday, zoneAbbreviation } from "./format";
+import { inStoreTime, inUserTime, lastSeenText, storeToday, zoneAbbreviation } from "./format";
 
 const PACIFIC = "America/Los_Angeles";
 const HAWAII = "Pacific/Honolulu";
@@ -38,5 +38,18 @@ describe("time", () => {
 
   it("names a zone the short way", () => {
     expect(zoneAbbreviation(PACIFIC, eveningInPortland)).toBe("PT");
+  });
+});
+
+describe("lastSeenText", () => {
+  const now = new Date("2026-11-29T18:00:00Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const MIN = 60_000;
+  it("names the largest whole unit", () => {
+    expect(lastSeenText(ago(20_000), now)).toBe("Last seen just now");
+    expect(lastSeenText(ago(7 * MIN), now)).toBe("Last seen 7 min ago");
+    expect(lastSeenText(ago(3 * 60 * MIN + 40 * MIN), now)).toBe("Last seen 3 h ago");
+    expect(lastSeenText(ago(2 * 24 * 60 * MIN), now)).toBe("Last seen 2 d ago");
+    expect(lastSeenText(new Date("2026-11-01T12:00:00Z"), now)).toBe("Last seen Nov 1");
   });
 });

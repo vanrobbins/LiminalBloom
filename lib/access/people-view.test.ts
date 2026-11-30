@@ -4,6 +4,7 @@ import { groupByRole, NO_ROLE_NAME, NO_ROLE_RANK, peopleInOrder, type PersonRow 
 
 const row = (name: string, roleId: string | null, rank: number): PersonRow => ({
   memberId: `m-${name}`,
+  userId: `u-${name}`,
   name,
   email: null,
   roleId,
