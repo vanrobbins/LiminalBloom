@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
-import { sql } from "./map-store";
+import { addProduct, catalogOf, dropCategories, sql } from "./map-store";
 import { E2E_WORKERS, ROLE_STORE, roleAccount } from "./test-account";
 
 /** The role store's id, found through the Store Manager account that made it; null before setup has made it. */
@@ -39,11 +39,11 @@ export const INVITED = "pending.person@example.test";
 /** The store's products, its one waiting invitation and the access event for it, made fresh. */
 export async function seedRoleStore(store: string): Promise<void> {
   const db = sql();
-  await db`delete from product_categories where store_id = ${store} and name = 'E2E Roles'`;
-  const [category] = await db`insert into product_categories (store_id, name, side_hung_columns, folded_columns) values (${store}, 'E2E Roles', 2, 4) returning id`;
+  await dropCategories(store, "E2E Roles");
+  const [category] = await db`insert into product_categories (catalog_id, name, side_hung_columns, folded_columns) values (${await catalogOf(store)}, 'E2E Roles', 2, 4) returning id`;
   for (let worker = 0; worker < E2E_WORKERS; worker++) {
     const { name, style } = roleProduct(worker);
-    await db`insert into products (store_id, name, style_number, category_id, color) values (${store}, ${name}, ${style}, ${category.id}, 'Navy')`;
+    await addProduct(store, { name, styleNumber: style, categoryId: category.id, color: "Navy" });
   }
   await db`delete from invitation where organization_id = ${store}`;
   // Weeks, not the usual 48 hours: the invitation must still be waiting whenever the specs run.
@@ -62,5 +62,5 @@ export async function seedRoleStore(store: string): Promise<void> {
 /** Puts a worker's product back in stock, for a test that changed it. */
 export async function resetRoleProduct(worker: number): Promise<void> {
   const store = await roleStoreId();
-  await sql()`update products set status = 'in_stock' where store_id = ${store} and style_number = ${roleProduct(worker).style}`;
+  await sql()`update store_products set status = 'in_stock' where store_id = ${store} and product_id in (select id from products where catalog_id = (select catalog_id from store_catalogs where store_id = ${store}) and style_number = ${roleProduct(worker).style})`;
 }

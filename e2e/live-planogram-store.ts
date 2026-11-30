@@ -4,7 +4,7 @@
 
 import { randomUUID } from "node:crypto";
 
-import { sql } from "./map-store";
+import { addProduct, catalogOf, sql } from "./map-store";
 
 /** The store an account belongs to, by the account's email. */
 export async function storeOf(email: string): Promise<string> {
@@ -23,13 +23,12 @@ export async function seedLiveStore(store: string): Promise<void> {
   await db`insert into fixtures (id, store_id, type, name, x, y, width, depth) values (${table}, ${store}, 'table', 'Table 1', 360, 100, 72, 36)`;
   const face = randomUUID();
   await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${face}, ${store}, ${table}, 'top', 12, 3)`;
-  const [pants] = await db`insert into product_categories (store_id, name, side_hung_columns, folded_columns) values (${store}, 'E2E Pants', 2, 4) returning id`;
-  const [tees] = await db`insert into product_categories (store_id, name, side_hung_columns, folded_columns, size_range) values (${store}, 'E2E Tees', 2, 4, 'XS–XL') returning id`;
-  const [pant] = await db`
-    insert into products (store_id, name, style_number, category_id, color, size_range)
-    values (${store}, 'E2E High-Rise Pant', 'E2E-HRP-01', ${pants.id}, 'Black', '0–14') returning id`;
-  await db`insert into products (store_id, name, style_number, category_id, color) values (${store}, 'E2E Pocket Tee', 'E2E-PT-01', ${tees.id}, 'Navy')`;
+  const catalog = await catalogOf(store);
+  const [pants] = await db`insert into product_categories (catalog_id, name, side_hung_columns, folded_columns) values (${catalog}, 'E2E Pants', 2, 4) returning id`;
+  const [tees] = await db`insert into product_categories (catalog_id, name, side_hung_columns, folded_columns, size_range) values (${catalog}, 'E2E Tees', 2, 4, 'XS–XL') returning id`;
+  const pantId = await addProduct(store, { name: "E2E High-Rise Pant", styleNumber: "E2E-HRP-01", categoryId: pants.id, color: "Black", sizeRange: "0–14" });
+  await addProduct(store, { name: "E2E Pocket Tee", styleNumber: "E2E-PT-01", categoryId: tees.id, color: "Navy" });
   await db`
     insert into product_locations (store_id, product_id, presentation, face_id, col, row, col_span, row_span)
-    values (${store}, ${pant.id}, 'folded', ${face}, 0, 0, 4, 2)`;
+    values (${store}, ${pantId}, 'folded', ${face}, 0, 0, 4, 2)`;
 }

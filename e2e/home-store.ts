@@ -60,7 +60,7 @@ export const clearHomeWork = () => resetLayout();
 
 /** Products in a store with no place on a face or in a bin: what Not placed yet counts. */
 export async function unplacedProducts(store: string): Promise<number> {
-  const [row] = await sql()`select count(*)::int as n from products p where p.store_id = ${store} and not exists (select 1 from product_locations l where l.store_id = p.store_id and l.product_id = p.id)`;
+  const [row] = await sql()`select count(*)::int as n from store_products p where p.store_id = ${store} and not exists (select 1 from product_locations l where l.store_id = p.store_id and l.product_id = p.product_id)`;
   return Number(row.n);
 }
 
@@ -76,7 +76,7 @@ export const dueText = (iso: string, today: string) => `${iso < today ? "Overdue
 export async function startAdjustWork(publishedFixtureId: string): Promise<void> {
   const db = sql();
   const store = await homeStoreId();
-  await db`update products set status = 'sold_out' where store_id = ${store} and style_number = 'E2E-HRP-01'`;
+  await db`update store_products set status = 'sold_out' where store_id = ${store} and product_id in (select id from products where style_number = 'E2E-HRP-01' and catalog_id = (select catalog_id from store_catalogs where store_id = ${store}))`;
   const [plan] = await db`select id from planograms where store_id = ${store} and fixture_id = ${publishedFixtureId}`;
   await db`insert into planogram_adjustments (store_id, planogram_id, based_on_version, state, created_by_name) values (${store}, ${plan.id}, 1, 'draft', 'Pat Publisher')`;
 }
@@ -85,5 +85,5 @@ export async function endAdjustWork(): Promise<void> {
   const db = sql();
   const store = await homeStoreId();
   await db`delete from planogram_adjustments where store_id = ${store}`;
-  await db`update products set status = 'in_stock' where store_id = ${store} and style_number = 'E2E-HRP-01'`;
+  await db`update store_products set status = 'in_stock' where store_id = ${store} and product_id in (select id from products where style_number = 'E2E-HRP-01' and catalog_id = (select catalog_id from store_catalogs where store_id = ${store}))`;
 }
