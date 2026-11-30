@@ -12,7 +12,7 @@ import type { ProductRow } from "@/lib/products/queries";
 import { EVERYTHING } from "@/lib/access/test-guard";
 import { StatusControl } from "./status-control";
 
-const product: ProductRow = { id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", brand: null, color: "Black", sizeRange: "", status: "in_stock", version: 3, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" };
+const product: ProductRow = { id: "p1", name: "High-Rise Pant", styleNumber: "HRP-01", brand: null, color: "Black", sizeRange: "", status: "in_stock", version: 3, statusVersion: 3, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -30,9 +30,9 @@ describe("StatusControl", () => {
     expect(checkOf("Sold out")).toHaveClass("opacity-0");
     await user.click(screen.getByRole("radio", { name: "Sold out" }));
     expect(actions.changeStatus).toHaveBeenCalledWith("p1", 3, "sold_out");
-    expect(onChanged).toHaveBeenCalledWith({ ...product, status: "sold_out", version: 4 });
+    expect(onChanged).toHaveBeenCalledWith({ ...product, status: "sold_out", statusVersion: 4 });
     expect(toasts.toast).not.toHaveBeenCalled();
-    rerender(<StatusControl member={EVERYTHING} product={{ ...product, status: "sold_out", version: 4 }} onChanged={onChanged} />);
+    rerender(<StatusControl member={EVERYTHING} product={{ ...product, status: "sold_out", statusVersion: 4 }} onChanged={onChanged} />);
     expect(checkOf("Sold out")).toHaveClass("opacity-100");
     expect(checkOf("In stock")).toHaveClass("opacity-0");
   });
@@ -40,7 +40,7 @@ describe("StatusControl", () => {
   it("re-picking the previous status is the undo: it saves against the new version", async () => {
     const user = userEvent.setup();
     actions.changeStatus.mockResolvedValue({ status: "saved", version: 5 });
-    render(<StatusControl member={EVERYTHING} product={{ ...product, status: "sold_out", version: 4 }} onChanged={vi.fn()} />);
+    render(<StatusControl member={EVERYTHING} product={{ ...product, status: "sold_out", statusVersion: 4 }} onChanged={vi.fn()} />);
     await user.click(screen.getByRole("radio", { name: "In stock" }));
     expect(actions.changeStatus).toHaveBeenCalledWith("p1", 4, "in_stock");
     expect(toasts.toast).not.toHaveBeenCalled();
@@ -48,11 +48,11 @@ describe("StatusControl", () => {
 
   it("takes the other device's value when it saved first, and says so under the radios", async () => {
     const user = userEvent.setup();
-    actions.changeStatus.mockResolvedValue({ status: "conflict", product: { ...product, status: "on_sale", version: 9 } });
+    actions.changeStatus.mockResolvedValue({ status: "conflict", product: { ...product, status: "on_sale", statusVersion: 9 } });
     const onChanged = vi.fn();
     render(<StatusControl member={EVERYTHING} product={product} onChanged={onChanged} />);
     await user.click(screen.getByRole("radio", { name: "Sold out" }));
-    expect(onChanged).toHaveBeenCalledWith({ ...product, status: "on_sale", version: 9 });
+    expect(onChanged).toHaveBeenCalledWith({ ...product, status: "on_sale", statusVersion: 9 });
     expect(screen.getByRole("status")).toHaveTextContent("Changed on another device. The current status is shown.");
     expect(toasts.toast).not.toHaveBeenCalled();
   });

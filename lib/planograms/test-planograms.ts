@@ -3,8 +3,10 @@
 
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
+
 import { db } from "@/db";
-import { fixtureFaces, fixtures, planograms, products, tableSets } from "@/db/schema";
+import { fixtureFaces, fixtures, planograms, products, storeCatalogs, storeProducts, tableSets } from "@/db/schema";
 import { FIXTURE_RULES } from "@/lib/layout/fixtures";
 import type { FaceSide, FixtureType, Side } from "@/lib/layout/types";
 
@@ -42,10 +44,12 @@ export async function addTableSet(storeId: string): Promise<{ upperId: string; u
 }
 
 export async function addProduct(storeId: string, categoryId: string, name: string): Promise<string> {
+  const [catalog] = await db.select({ id: storeCatalogs.catalogId }).from(storeCatalogs).where(eq(storeCatalogs.storeId, storeId));
   const [row] = await db
     .insert(products)
-    .values({ storeId, name, styleNumber: `T-${randomUUID().slice(0, 8)}`, categoryId, color: "Black" })
+    .values({ catalogId: catalog.id, name, styleNumber: `T-${randomUUID().slice(0, 8)}`, categoryId, color: "Black" })
     .returning({ id: products.id });
+  await db.insert(storeProducts).values({ storeId, catalogId: catalog.id, productId: row.id });
   return row.id;
 }
 

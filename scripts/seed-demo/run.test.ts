@@ -32,6 +32,7 @@ vi.mock("./people", () => ({
   DEMO_PEOPLE: [{ email: "demo.store.manager@liminalbloom.app" }, { email: "demo.sales.associate@liminalbloom.app" }],
 }));
 vi.mock("@/lib/db/with-store", () => ({ withStore: fake.withStore }));
+vi.mock("@/lib/db/with-catalog", () => ({ catalogIdFor: async () => "catalog_demo" }));
 vi.mock("@/lib/products/images", () => ({
   listImages: fake.listImages,
   deleteImagesQuietly: fake.deleteImagesQuietly,

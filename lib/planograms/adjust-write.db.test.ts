@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
-import { planogramAdjustmentChanges, planogramAdjustments, planograms, productFootprints, products } from "@/db/schema";
-import { dropStores } from "@/lib/products/test-stores";
+import { planogramAdjustmentChanges, planogramAdjustments, planograms, productFootprints, products, storeProducts } from "@/db/schema";
+import { catalogOf, dropStores } from "@/lib/products/test-stores";
 
 import { loadAdjustments } from "./adjust-queries";
 import { openAdjustment, setChange } from "./adjust-write";
@@ -168,14 +168,14 @@ describe("setChange", () => {
     const s = await publishedPlanogram("adjw-refuse");
     const draft = await openDraft(s);
     const set = (target: typeof s.target, productId: string) => setChange(s.store, s.f.fixtureId, draft.id, target, { kind: "replace", productId }, null);
-    await db.update(products).set({ status: "sold_out" }).where(eq(products.id, s.slim));
+    await db.update(storeProducts).set({ status: "sold_out" }).where(eq(storeProducts.productId, s.slim));
     expect(await set(s.target, s.slim)).toMatchObject({ status: "invalid", message: expect.stringContaining("sold out") });
-    await db.update(products).set({ status: "in_stock" }).where(eq(products.id, s.slim));
+    await db.update(storeProducts).set({ status: "in_stock" }).where(eq(storeProducts.productId, s.slim));
     expect(await set({ ...s.target, col: 3 }, s.slim)).toMatchObject({ status: "invalid" });
     const other = await publishedPlanogram("adjw-refuse-other");
     expect(await set(s.target, other.slim)).toMatchObject({ status: "invalid" });
     // A footprint of 20 columns runs off a 6-column face.
-    await db.insert(productFootprints).values({ storeId: s.store, productId: s.slim, presentation: "folded", columns: 20, rows: 2 });
+    await db.insert(productFootprints).values({ catalogId: await catalogOf(s.store), productId: s.slim, presentation: "folded", columns: 20, rows: 2 });
     expect(await set(s.target, s.slim)).toMatchObject({ status: "invalid", message: expect.stringContaining("edge") });
     expect(await changesOf(draft.id)).toEqual([]);
   });

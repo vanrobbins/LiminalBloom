@@ -4,9 +4,9 @@
 
 import { Check, Percent, X, type LucideIcon } from "lucide-react";
 
-import type { products } from "@/db/schema";
+import type { storeProducts } from "@/db/schema";
 
-export type ProductStatus = (typeof products.$inferSelect)["status"];
+export type ProductStatus = (typeof storeProducts.$inferSelect)["status"];
 
 export type StatusTone = "ok" | "danger" | "info";
 

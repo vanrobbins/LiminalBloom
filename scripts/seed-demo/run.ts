@@ -46,8 +46,10 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
   const { deleteImagesQuietly, listImages } = await import("@/lib/products/images");
   const { buildDemo, demoStatements } = await import("./build");
 
-  const plan = buildDemo(found.storeId);
-  await withStore(found.storeId, demoStatements(found.storeId, plan));
+  const { catalogIdFor } = await import("@/lib/db/with-catalog");
+  const catalogId = await catalogIdFor(found.storeId);
+  const plan = buildDemo(found.storeId, catalogId);
+  await withStore(found.storeId, demoStatements(found.storeId, catalogId, plan));
 
   // The demo has no images any more (Week 6.5 spec §4.6), so every file in the
   // store goes: the old seed- SVGs and users' uploads, on purpose, since a
