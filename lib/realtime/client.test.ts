@@ -108,7 +108,7 @@ describe("joinRoom", () => {
 
   it("keeps a hidden tab connected past the 5 minutes after which it shows Away", () => {
     joinRoom("store:x");
-    expect(h.options[0]).toMatchObject({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: 360_000, badgeLocation: "bottom-left" });
+    expect(h.options[0]).toMatchObject({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: 360_000, badgeLocation: "top-right" });
   });
 
   it("takes identity from the token, not from the awareness payload", () => {
