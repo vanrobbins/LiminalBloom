@@ -1,0 +1,21 @@
+// The realtime Worker: one Durable Object per room (spec realtime-cloudflare §2).
+// Top level is production; `--env dev` is the workers.dev copy used by local and preview builds.
+// REALTIME_PUBLIC_KEY is set per env with `wrangler secret put` (locally from .dev.vars); it is not
+// in `vars`, because a placeholder there would win over .dev.vars.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "liminal-bloom-realtime",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://liminalbloom.app" },
+  "env": {
+    "dev": {
+      "name": "liminal-bloom-realtime-dev",
+      "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
+      "vars": { "ALLOWED_ORIGINS": "http://localhost:3000" }
+    }
+  }
+}

@@ -58,3 +58,4 @@ next-env.d.ts
 /workers/realtime/.wrangler
 /workers/realtime/.dev.vars
 /workers/realtime/node_modules
+/workers/realtime/.smoke.vars

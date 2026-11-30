@@ -1,0 +1,58 @@
+// Who may open a socket (spec realtime-cloudflare 2.1): an allowed Origin, a good token, and the
+// token's room equal to the room in the URL. Every refusal is the same bare 403.
+
+import { type Claims, publicKey, verifyToken } from "./token";
+
+export type GuardEnv = { REALTIME_PUBLIC_KEY: string; ALLOWED_ORIGINS: string };
+
+export const refuse = () => new Response(null, { status: 403 });
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+/**
+ * The claims for this socket, or null. `room` is the name exactly as the URL carries it (partyserver
+ * does not decode it), and our room ids never need encoding, so an encoded variant simply mismatches.
+ */
+export async function checkToken(request: Request, room: string, env: GuardEnv, now = nowSeconds()): Promise<Claims | null> {
+  const token = new URL(request.url).searchParams.get("token");
+  if (!token || !env.REALTIME_PUBLIC_KEY) return null;
+  // A key that will not import (misconfigured env) refuses everyone rather than throwing a 500.
+  const key = await publicKey(env.REALTIME_PUBLIC_KEY).catch(() => null);
+  if (!key) return null;
+  const claims = await verifyToken(token, key, now);
+  return claims && claims.room === room ? claims : null;
+}
+
+/** True when the request's Origin is one of ALLOWED_ORIGINS (comma-separated, exact match). */
+export function originAllowed(request: Request, env: GuardEnv): boolean {
+  const origin = request.headers.get("Origin");
+  if (!origin) return false;
+  return env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).includes(origin);
+}
+
+/**
+ * Carries the checked claims from the Worker to the room. A Durable Object is reachable only through
+ * this Worker, and checkConnect always replaces the header, so a client can never supply its own.
+ * The room then knows who a socket is at once, before any of its messages (no async check in the DO).
+ */
+export const CLAIMS_HEADER = "x-lb-claims";
+
+/** The Worker-side check before a socket reaches its room: a 403, or the request carrying its claims. */
+export async function checkConnect(request: Request, room: string, env: GuardEnv): Promise<Response | Request> {
+  if (!originAllowed(request, env)) return refuse();
+  const claims = await checkToken(request, room, env);
+  if (!claims) return refuse();
+  const forwarded = new Request(request);
+  forwarded.headers.set(CLAIMS_HEADER, JSON.stringify(claims));
+  return forwarded;
+}
+
+/** The claims checkConnect attached, or null (the room then closes the socket). */
+export function forwardedClaims(request: Request): Claims | null {
+  try {
+    const claims = JSON.parse(request.headers.get(CLAIMS_HEADER) ?? "null") as Claims | null;
+    return claims && typeof claims.sub === "string" && typeof claims.exp === "number" ? claims : null;
+  } catch {
+    return null;
+  }
+}
