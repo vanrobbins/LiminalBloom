@@ -31,6 +31,14 @@ const TOKENS = [
   "info",
   "info-tint",
   "scrim",
+  // Presence (0.7.2b): Away, and other people's marks on the planogram editor.
+  "away",
+  "peer-1",
+  "peer-2",
+  "peer-3",
+  "peer-4",
+  "peer-5",
+  "peer-6",
   ...ZONES,
 ];
 

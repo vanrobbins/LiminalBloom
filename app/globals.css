@@ -186,6 +186,12 @@
   --color-zone-6: var(--zone-6);
   --color-zone-7: var(--zone-7);
   --color-zone-8: var(--zone-8);
+  --color-peer-1: var(--peer-1);
+  --color-peer-2: var(--peer-2);
+  --color-peer-3: var(--peer-3);
+  --color-peer-4: var(--peer-4);
+  --color-peer-5: var(--peer-5);
+  --color-peer-6: var(--peer-6);
 
   --font-sans: var(--font-allo);
   --font-mono: var(--font-dm-mono);
