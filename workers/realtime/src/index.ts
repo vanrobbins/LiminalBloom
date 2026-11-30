@@ -3,7 +3,8 @@
 
 import { routePartykitRequest } from "partyserver";
 
-import { checkConnect, CLAIMS_HEADER } from "./guard";
+import { checkConnect } from "./guard";
+import { overLimit, tooMany } from "./limit";
 
 export { Room } from "./room";
 
@@ -11,6 +12,8 @@ const notFound = () => new Response(null, { status: 404 });
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    // First, so a flood never reaches token checks or a room.
+    if (await overLimit(request, env)) return tooMany();
     const routed = await routePartykitRequest(request, env, {
       onBeforeConnect: (req, lobby) => checkConnect(req, lobby.name, env),
       // Rooms speak only WebSocket; plain HTTP to a room learns nothing.
