@@ -21,6 +21,7 @@ import {
   products,
   storeProducts,
 } from "@/db/schema";
+import { companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import { catalogIdFor } from "@/lib/db/with-catalog";
 import { withStore } from "@/lib/db/with-store";
 import { conflictLabel } from "@/lib/layout/save";
@@ -33,7 +34,9 @@ import type { ProductInput } from "./schemas";
 export type Refusal =
   | { status: "conflict" }
   | { status: "duplicate"; field: "name" | "styleNumber" }
-  | { status: "not-found" };
+  | { status: "not-found" }
+  // A company store does not edit definitions: the company's catalog does (0.7.3 spec §4.1).
+  | { status: "set-by-company"; company: string };
 
 export type SaveOutcome<T extends object = object> = ({ status: "saved" } & T) | Refusal;
 
@@ -65,13 +68,22 @@ export async function attempt<T extends object>(run: () => Promise<{ status: "sa
   }
 }
 
+/**
+ * A standalone store edits its own catalog; a company store's definitions belong to the company.
+ * TODO(C5): `company.catalog` holders edit through withCatalog (lib/catalog/write.ts) instead of being refused here.
+ */
+export async function standaloneOnly<T extends object>(storeId: string, run: () => Promise<SaveOutcome<T>>): Promise<SaveOutcome<T>> {
+  const company = await companyOfStoreCatalog(storeId);
+  return company === null ? run() : { status: "set-by-company", company };
+}
+
 // A product is found by its catalog (the store's own, from store_catalogs, never the request).
-const productWhere = (catalogId: string, id: string, version: number) =>
+export const productWhere = (catalogId: string, id: string, version: number) =>
   and(eq(products.id, id), eq(products.catalogId, catalogId), eq(products.version, version));
 
 const carriedWhere = (storeId: string, id: string) => and(eq(storeProducts.storeId, storeId), eq(storeProducts.productId, id));
 
-const productRow = (input: ProductInput) => ({
+export const productRow = (input: ProductInput) => ({
   name: input.name,
   styleNumber: input.styleNumber,
   brand: input.brand,
@@ -88,7 +100,7 @@ const productRow = (input: ProductInput) => ({
  * (Week 6.5 spec §3.2): the insert reads the category in the same statement,
  * so numbers that match it store nothing, whatever the form sent.
  */
-function overrideInserts(catalogId: string, productId: string, categoryId: string, overrides: ProductInput["overrides"]): BatchItem<"pg">[] {
+export function overrideInserts(catalogId: string, productId: string, categoryId: string, overrides: ProductInput["overrides"]): BatchItem<"pg">[] {
   return PRESENTATIONS.flatMap((presentation) => {
     const f = overrides[presentation];
     if (!f) return [];
@@ -110,7 +122,7 @@ function overrideInserts(catalogId: string, productId: string, categoryId: strin
 }
 
 export function createProduct(storeId: string, input: ProductInput): Promise<SaveOutcome<{ id: string }>> {
-  return attempt(async () => {
+  return standaloneOnly(storeId, () => attempt(async () => {
     // Made here so the overrides can go in the same batch as the product.
     const id = randomUUID();
     const catalogId = await catalogIdFor(storeId);
@@ -122,11 +134,11 @@ export function createProduct(storeId: string, input: ProductInput): Promise<Sav
     ];
     await withStore(storeId, statements);
     return { status: "saved" as const, id };
-  });
+  }));
 }
 
 export function updateProduct(storeId: string, id: string, expectedVersion: number, input: ProductInput): Promise<SaveOutcome> {
-  return attempt(async () => {
+  return standaloneOnly(storeId, () => attempt(async () => {
     const catalogId = await catalogIdFor(storeId);
     const statements: Statements = [
       guarded(
@@ -151,13 +163,13 @@ export function updateProduct(storeId: string, id: string, expectedVersion: numb
     ];
     await withStore(storeId, statements);
     return { status: "saved" as const };
-  });
+  }));
 }
 
 export function deleteProduct(storeId: string, id: string, expectedVersion: number): Promise<SaveOutcome<{ imagePath: string | null }>> {
-  return attempt(async () => {
+  return standaloneOnly(storeId, () => attempt(async () => {
     const catalogId = await catalogIdFor(storeId);
-    // TODO(C4): a company catalog refuses while the product is placed anywhere; this is the standalone path.
+    // Standalone only: a company's delete (placed refusal, force delete) is lib/catalog/delete.ts.
     // Places point at the carried row with restrict, so they go first, as the old cascade took them (same batch: a stale version rolls them back).
     const [images] = await withStore(storeId, [
       db.select({ path: products.imagePath }).from(products).where(and(eq(products.id, id), eq(products.catalogId, catalogId))),
@@ -174,7 +186,7 @@ export function deleteProduct(storeId: string, id: string, expectedVersion: numb
       guarded(db.delete(products).where(productWhere(catalogId, id, expectedVersion)).returning({ id: products.id }), "product"),
     ] as const);
     return { status: "saved" as const, imagePath: images[0]?.path ?? null };
-  });
+  }));
 }
 
 /** A product's status as the database holds it now, or null when this store has no such product. */

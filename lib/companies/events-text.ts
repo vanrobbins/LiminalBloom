@@ -34,6 +34,8 @@ export function companyEventText({ event, actorName, detail }: EventRow): string
       return `${actorName} moved ${str(detail.person, "a regional manager")} from ${str(detail.from, "No region")} to ${str(detail.to, "No region")}`;
     case "company_role_removed":
       return `${actorName} removed ${str(detail.person, "someone")} as ${str(detail.role, "a company role")}`;
+    case "product_force_deleted":
+      return `${actorName} force deleted the product ${str(detail.product, "a product")}`;
     case "ownership_handed_off":
       return `${actorName} handed ownership to ${str(detail.to, "another person")}`;
     default:

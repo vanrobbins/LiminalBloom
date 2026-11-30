@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { statusChangeNeeds } from "@/lib/access/rank";
 import { requireSwitchForAction } from "@/lib/current-member";
+import { setByCompanyText } from "@/lib/catalog/store-kind";
 import { deleteImagesQuietly, withoutSeedImages } from "@/lib/products/images";
 import { listCategories, type CategoryRow } from "@/lib/products/queries";
 import { categoryInput, fieldErrors, productInput } from "@/lib/products/schemas";
@@ -56,6 +57,9 @@ export async function saveProduct(productId: string | null, expectedVersion: num
       return { status: "invalid", errors: { categoryId: "That category no longer exists. Choose another." } };
     case "conflict":
       return { status: "conflict" };
+    // TODO(C5): a company.catalog holder edits through withCatalog here instead of being refused.
+    case "set-by-company":
+      return { status: "invalid", errors: { name: setByCompanyText(result.company) } };
   }
 }
 
@@ -65,6 +69,7 @@ export async function removeProduct(productId: string, expectedVersion: number):
   const { activeStoreId } = check.member;
   if (!uuid.safeParse(productId).success || !isVersion(expectedVersion)) return { status: "conflict" };
   const result = await deleteProduct(activeStoreId, productId, expectedVersion);
+  if (result.status === "set-by-company") return { status: "forbidden" };
   if (result.status !== "saved") return { status: "conflict" };
   // Seed images are shared between products; only a user's own upload goes.
   if (result.imagePath) await deleteImagesQuietly(withoutSeedImages([result.imagePath]));
@@ -80,6 +85,7 @@ export async function addCategory(name: string): Promise<{ status: "saved"; cate
   if (!parsed.success) return { status: "invalid", message: fieldErrors(parsed.error).name ?? "Enter a name." };
   const result = await createCategory(activeStoreId, parsed.data);
   if (result.status === "duplicate") return { status: "invalid", message: "There is already a category with that name." };
+  if (result.status === "set-by-company") return { status: "invalid", message: setByCompanyText(result.company) };
   if (result.status !== "saved") return { status: "invalid", message: "Couldn't add the category. Try again." };
   const category = (await listCategories(activeStoreId)).find((c) => c.id === result.id);
   if (!category) return { status: "invalid", message: "Couldn't add the category. Try again." };

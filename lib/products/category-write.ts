@@ -13,33 +13,35 @@ import {
   productLocations,
   products,
 } from "@/db/schema";
+import { companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import { catalogIdFor } from "@/lib/db/with-catalog";
 import { withStore } from "@/lib/db/with-store";
 import { conflictLabel } from "@/lib/layout/save";
 
 import type { CategoryInput } from "./schemas";
-import { attempt, guarded, type SaveOutcome } from "./write";
+import { attempt, guarded, standaloneOnly, type SaveOutcome } from "./write";
 
 export type DeleteCategoryOutcome =
   | { status: "saved"; imagePaths: string[] }
   | { status: "conflict" }
-  | { status: "count-changed"; count: number };
+  | { status: "count-changed"; count: number }
+  | { status: "set-by-company"; company: string };
 
-const categoryWhere = (catalogId: string, id: string, version: number) =>
+export const categoryWhere = (catalogId: string, id: string, version: number) =>
   and(eq(productCategories.id, id), eq(productCategories.catalogId, catalogId), eq(productCategories.version, version));
 
 export function createCategory(storeId: string, input: CategoryInput): Promise<SaveOutcome<{ id: string }>> {
-  return attempt(async () => {
+  return standaloneOnly(storeId, () => attempt(async () => {
     const catalogId = await catalogIdFor(storeId);
     const [rows] = await withStore(storeId, [
       db.insert(productCategories).values({ catalogId, ...input }).returning({ id: productCategories.id }),
     ] as const);
     return { status: "saved" as const, id: rows[0].id };
-  });
+  }));
 }
 
 export function updateCategory(storeId: string, id: string, expectedVersion: number, input: CategoryInput): Promise<SaveOutcome> {
-  return attempt(async () => {
+  return standaloneOnly(storeId, () => attempt(async () => {
     const catalogId = await catalogIdFor(storeId);
     await withStore(storeId, [
       guarded(
@@ -52,7 +54,7 @@ export function updateCategory(storeId: string, id: string, expectedVersion: num
       ),
     ]);
     return { status: "saved" as const };
-  });
+  }));
 }
 
 export async function deleteCategory(
@@ -61,6 +63,8 @@ export async function deleteCategory(
   expectedVersion: number,
   expectedCount: number,
 ): Promise<DeleteCategoryOutcome> {
+  const company = await companyOfStoreCatalog(storeId);
+  if (company !== null) return { status: "set-by-company", company };
   const catalogId = await catalogIdFor(storeId);
   // The category's products, for the places that point at their carried rows (restrict) and go first.
   const inCategory = db.select({ id: products.id }).from(products).where(and(eq(products.catalogId, catalogId), eq(products.categoryId, id)));
@@ -70,7 +74,7 @@ export async function deleteCategory(
         .select({ path: products.imagePath })
         .from(products)
         .where(and(eq(products.catalogId, catalogId), eq(products.categoryId, id), isNotNull(products.imagePath))),
-      // TODO(C4): a company category is refused while any of its products is placed; this is the standalone path, which removes the places as the old cascade did.
+      // Standalone only: a company category is refused while placed (lib/catalog/delete.ts); here the places go as the old cascade took them.
       db.delete(productLocations).where(and(eq(productLocations.storeId, storeId), inArray(productLocations.productId, inCategory))),
       db.delete(planogramPlacements).where(and(eq(planogramPlacements.storeId, storeId), inArray(planogramPlacements.productId, inCategory))),
       db

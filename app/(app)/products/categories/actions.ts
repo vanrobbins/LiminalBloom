@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
+import { setByCompanyText } from "@/lib/catalog/store-kind";
 import { deleteImagesQuietly, withoutSeedImages } from "@/lib/products/images";
 import { categoryInput, fieldErrors } from "@/lib/products/schemas";
 import { createCategory, deleteCategory, updateCategory } from "@/lib/products/category-write";
@@ -34,6 +35,8 @@ export async function saveCategory(id: string | null, expectedVersion: number | 
     : await createCategory(activeStoreId, parsed.data);
   if (result.status === "saved") return { status: "saved" };
   if (result.status === "duplicate") return { status: "invalid", errors: { name: "There is already a category with that name." } };
+  // TODO(C5): a company.catalog holder edits through withCatalog here instead of being refused.
+  if (result.status === "set-by-company") return { status: "invalid", errors: { name: setByCompanyText(result.company) } };
   return { status: "conflict" };
 }
 
@@ -49,6 +52,7 @@ export async function removeCategory(
     return { status: "conflict" };
   }
   const result = await deleteCategory(activeStoreId, id, expectedVersion, expectedCount);
+  if (result.status === "set-by-company") return { status: "forbidden" };
   if (result.status !== "saved") return result;
   // Seed images are shared between products; only a user's own uploads go.
   await deleteImagesQuietly(withoutSeedImages(result.imagePaths));
