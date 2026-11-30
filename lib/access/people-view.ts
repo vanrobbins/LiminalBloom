@@ -11,6 +11,8 @@ export const NO_ROLE_NAME = "No role";
 
 export type PersonRow = {
   memberId: string;
+  /** Who the person is across stores: what presence and last seen are keyed by. */
+  userId: string;
   name: string;
   /** Only for someone who may manage people; null for everyone else. */
   email: string | null;

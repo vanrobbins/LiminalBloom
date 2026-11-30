@@ -107,6 +107,7 @@ export async function peopleViewFor(viewer: Member, now: Date = new Date()): Pro
     const isYou = p.userId === viewer.user.id;
     return {
       memberId: p.memberId,
+      userId: p.userId,
       name: p.name,
       email: canManage ? p.email : null,
       roleId: p.roleId,

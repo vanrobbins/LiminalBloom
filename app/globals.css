@@ -33,6 +33,8 @@
   --danger-tint: oklch(93% 0.04 30);
   --info: oklch(42% 0.08 250);
   --info-tint: oklch(93% 0.03 250);
+  /* Presence (0.7.2b): Away. Online is --ok and Do not disturb is --danger; each dot also differs in shape. */
+  --away: oklch(55% 0.13 75);
 
   /* Behind a sheet or dialog: dims the page. */
   --scrim: oklch(23.6% 0.013 61.9 / 0.4);
@@ -45,6 +47,13 @@
   --zone-6: oklch(90% 0.04 200);
   --zone-7: oklch(90% 0.04 120);
   --zone-8: oklch(90% 0.04 0);
+  /* Other people's marks on the planogram editor (0.7.2b): outline and initials tag, none of them gold or ink (the app's own selection). */
+  --peer-1: oklch(48% 0.16 255);
+  --peer-2: oklch(48% 0.16 305);
+  --peer-3: oklch(48% 0.10 195);
+  --peer-4: oklch(48% 0.16 350);
+  --peer-5: oklch(48% 0.12 150);
+  --peer-6: oklch(48% 0.14 45);
 }
 
 /* Must come after :root: equal specificity, so the later block wins. */
@@ -67,6 +76,7 @@
   --danger-tint: oklch(30% 0.07 30);
   --info: oklch(85% 0.06 250);
   --info-tint: oklch(30% 0.05 250);
+  --away: oklch(80% 0.12 80);
 
   /* Still dark: ink turns cream here and would lighten the page. */
   --scrim: oklch(10% 0.005 59.1 / 0.6);
@@ -79,6 +89,12 @@
   --zone-6: oklch(34% 0.05 200);
   --zone-7: oklch(34% 0.05 120);
   --zone-8: oklch(34% 0.05 0);
+  --peer-1: oklch(78% 0.12 255);
+  --peer-2: oklch(78% 0.12 305);
+  --peer-3: oklch(78% 0.10 195);
+  --peer-4: oklch(78% 0.12 350);
+  --peer-5: oklch(78% 0.11 150);
+  --peer-6: oklch(78% 0.11 45);
 }
 
 /*
@@ -161,6 +177,7 @@
   --color-danger-tint: var(--danger-tint);
   --color-info: var(--info);
   --color-info-tint: var(--info-tint);
+  --color-away: var(--away);
   --color-zone-1: var(--zone-1);
   --color-zone-2: var(--zone-2);
   --color-zone-3: var(--zone-3);
@@ -169,6 +186,12 @@
   --color-zone-6: var(--zone-6);
   --color-zone-7: var(--zone-7);
   --color-zone-8: var(--zone-8);
+  --color-peer-1: var(--peer-1);
+  --color-peer-2: var(--peer-2);
+  --color-peer-3: var(--peer-3);
+  --color-peer-4: var(--peer-4);
+  --color-peer-5: var(--peer-5);
+  --color-peer-6: var(--peer-6);
 
   --font-sans: var(--font-allo);
   --font-mono: var(--font-dm-mono);

@@ -10,6 +10,7 @@
 import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 
+import { StatusMenuItems } from "@/components/presence/status-menu";
 import { StoreSwitcher } from "@/components/store-switcher";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
@@ -164,6 +165,7 @@ export function UserMenu({
           <span className="block break-all">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <StatusMenuItems />
         <StoreMenuItems
           stores={stores}
           activeStoreId={activeStoreId}

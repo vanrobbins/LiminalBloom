@@ -24,6 +24,9 @@
 	"dependencies": {
 		"@better-auth/drizzle-adapter": "^1.7.6",
 		"@better-auth/passkey": "^1.7.27",
+		"@liveblocks/client": "^3.25.2",
+		"@liveblocks/node": "^3.25.2",
+		"@liveblocks/yjs": "^3.25.2",
 		"@neondatabase/serverless": "^1.1.0",
 		"@vercel/blob": "^2.9.0",
 		"better-auth": "^1.7.6",
@@ -37,6 +40,7 @@
 		"react-dom": "19.2.8",
 		"server-only": "^0.0.1",
 		"vaul": "^1.1.2",
+		"yjs": "^13.6.33",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {

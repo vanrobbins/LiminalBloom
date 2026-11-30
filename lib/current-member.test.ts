@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   resolveAccess: vi.fn(),
   isPlatformAdmin: vi.fn(),
   helpReplies: vi.fn(),
+  readOwnStatus: vi.fn(),
   // Next's redirect() throws to stop rendering; so does this stand-in.
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
@@ -31,6 +32,7 @@ vi.mock("@/lib/access/resolve", () => ({
 vi.mock("@/lib/two-factor/has-second-factor", () => ({ hasSecondFactor: async () => true }));
 vi.mock("@/lib/admin/is-admin", () => ({ isPlatformAdmin: mocks.isPlatformAdmin }));
 vi.mock("@/lib/help/badge", () => ({ helpRepliesFor: mocks.helpReplies }));
+vi.mock("@/lib/presence/status", () => ({ readOwnStatus: mocks.readOwnStatus }));
 // Paused stores are tested in current-member.paused.test.ts; here nothing is paused.
 vi.mock("@/lib/paused", () => ({ pausedAmong: async () => new Set<string>(), pausedStoresOf: async () => [] }));
 
@@ -62,6 +64,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.isPlatformAdmin.mockResolvedValue(false);
   mocks.helpReplies.mockResolvedValue(0);
+  // A person with no saved status row is online, with no text (readOwnStatus's own default).
+  mocks.readOwnStatus.mockResolvedValue({ status: "online", statusText: null });
 });
 
 describe("getCurrentMember", () => {
@@ -101,6 +105,7 @@ describe("getCurrentMember", () => {
       company: null,
       isPlatformAdmin: false,
       helpReplies: 0,
+      ownStatus: { status: "online", statusText: null },
     });
   });
 

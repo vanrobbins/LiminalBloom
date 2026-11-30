@@ -3,9 +3,15 @@
 
 import { UserMinus, UserRoundCog } from "lucide-react";
 
+import { PresenceDot } from "@/components/presence/presence-dot";
 import { Button } from "@/components/ui/button";
 import { CollapseItem } from "@/components/ui/collapse-item";
 import type { PersonRow } from "@/lib/access/people-view";
+import type { PresenceStatus } from "@/lib/presence/merge";
+import { lastSeenText } from "@/lib/time/format";
+
+/** `status` null means not here now: `lastSeen` (ISO) says when they were, or is null for someone never seen. */
+export type RowPresence = { status: PresenceStatus | null; statusText: string | null; lastSeen: string | null; now: number };
 
 type PersonRowProps = {
   person: PersonRow;
@@ -16,16 +22,27 @@ type PersonRowProps = {
   leaving?: boolean;
   /** Said on the row when the reload after a removal failed. */
   problem?: string;
+  presence?: RowPresence;
 };
 
-export function PersonListItem({ person, onChangeRole, onRemove, leaving = false, problem }: PersonRowProps) {
+export function PersonListItem({ person, onChangeRole, onRemove, leaving = false, problem, presence }: PersonRowProps) {
+  const note = presence?.status ? presence.statusText : presence?.lastSeen ? lastSeenText(new Date(presence.lastSeen), new Date(presence.now)) : null;
   return (
     <CollapseItem leaving={leaving} className="flex flex-wrap items-center gap-3 bg-raised px-4 py-3">
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium text-ink wrap-break-word">
-          {person.name}
-          {person.isYou ? <span className="font-normal text-ink-muted"> (you)</span> : null}
+        <span className="flex items-baseline gap-2">
+          {/* The dot, or a gap the same size for someone not here, so names line up down the list. */}
+          <span className="inline-flex size-3 shrink-0 items-center self-center">{presence?.status ? <PresenceDot status={presence.status} /> : null}</span>
+          <span className="font-medium text-ink wrap-break-word">
+            {person.name}
+            {person.isYou ? <span className="font-normal text-ink-muted"> (you)</span> : null}
+          </span>
         </span>
+        {note ? (
+          <span data-presence-note className="pl-5 text-sm text-ink-muted wrap-break-word" suppressHydrationWarning>
+            {note}
+          </span>
+        ) : null}
         {person.email ? <span className="text-sm text-ink-muted wrap-break-word">{person.email}</span> : null}
       </span>
       <span data-person-role className="shrink-0 text-sm text-ink-muted">

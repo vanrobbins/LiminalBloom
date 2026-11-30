@@ -50,6 +50,22 @@ export async function attempt(run: () => Promise<Outcome>): Promise<Outcome> {
   }
 }
 
+/**
+ * The planogram's version guard protects whole-draft rules (overlap and the like), so two saves to different
+ * placements at the same moment both read version N and the second trips it. When that guard alone tripped, run
+ * the whole save again, up to `tries` times: each run re-reads the draft and re-checks every rule against it, so
+ * the rules still referee. A clash on a placement, or anything else, is not retried.
+ */
+export async function retryingPlanogramClash(run: () => Promise<Outcome>, tries = 3): Promise<Outcome> {
+  for (let n = 1; ; n++) {
+    try {
+      return await run();
+    } catch (error) {
+      if (n >= tries || conflictLabel(error) !== "planogram") throw error;
+    }
+  }
+}
+
 export const bumped = () => ({ version: sql`${planograms.version} + 1`, updatedAt: new Date() });
 
 export const planogramWhere = (storeId: string, id: string, version: number) =>

@@ -12,6 +12,7 @@ export const ROLES: RoleChoice[] = [
 export const person = (name: string, roleId: string, roleName: string, rank: number, extra: Partial<PersonRow> = {}): PersonRow => ({
   memberId: `m-${name.replace(/\s/g, "")}`,
   name,
+  userId: `u-${name.replace(/\s/g, "")}`,
   email: null,
   roleId,
   roleName,

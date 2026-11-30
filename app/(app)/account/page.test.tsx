@@ -7,6 +7,8 @@ vi.mock("@/lib/invitations/for-me", () => ({ invitationsForMe: mocks.forMe }));
 vi.mock("@/lib/invitations/settings", () => ({ inAppInvitationsOn: mocks.on }));
 vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn(), declineInvitationAction: vi.fn() }));
 
+vi.mock("@/lib/presence/status", () => ({ readOwnStatus: vi.fn().mockResolvedValue({ status: "away", statusText: "Back at 2" }) }));
+vi.mock("@/app/(app)/account/status-actions", () => ({ setStatusAction: vi.fn() }));
 vi.mock("@/lib/current-member", () => ({ requireAccountPerson: mocks.person }));
 vi.mock("@/lib/two-factor/status", () => ({ twoFactorStatus: mocks.status }));
 vi.mock("@/lib/companies/request-reads", () => ({ standingCompanyOf: mocks.standing, requestCardFor: mocks.card }));
@@ -35,6 +37,12 @@ beforeEach(() => {
 });
 
 describe("AccountPage", () => {
+  it("has a Status section that starts from the saved status", async () => {
+    render(await AccountPage());
+    expect(screen.getByRole("button", { name: "Away" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("textbox", { name: "Status text" })).toHaveValue("Back at 2");
+  });
+
   it("has an Invitations section with a calm line when empty, and a switch that saves as you flip it", async () => {
     const user = userEvent.setup();
     render(await AccountPage());
