@@ -3,7 +3,14 @@
 // bundles in code (company-roles.ts), so the app checks these and never a
 // role's name. People see "permissions", as in the role editor.
 
-export const COMPANY_SWITCHES = ["company.settings", "company.structure", "company.people", "company.roles"] as const;
+export const COMPANY_SWITCHES = [
+  "company.settings",
+  "company.structure",
+  "company.people",
+  "company.roles",
+  "company.catalog",
+  "company.assign",
+] as const;
 
 export type CompanySwitch = (typeof COMPANY_SWITCHES)[number];
 
@@ -25,6 +32,14 @@ export const COMPANY_SWITCH_TEXT: Record<CompanySwitch, { label: string; can: st
     label: "Company-wide roles",
     can: "Add, change and delete roles every store of the company shares",
   },
+  "company.catalog": {
+    label: "Edit the catalog",
+    can: "Add, change and delete products, categories and images for every store",
+  },
+  "company.assign": {
+    label: "Assign products",
+    can: "Choose which stores carry each product",
+  },
 };
 
 export function isCompanySwitch(value: unknown): value is CompanySwitch {
@@ -41,8 +56,11 @@ export function cleanCompanySwitches(stored: unknown): Set<CompanySwitch> {
   return new Set(COMPANY_SWITCHES.filter((s) => found.has(s)));
 }
 
-/** The summary lines for a set of company switches, in list order. */
-export function companySummaryLines(switches: Iterable<CompanySwitch>): string[] {
+/** A regional manager's `company.assign` stops at their region (0.7.3 spec 3). */
+export const ASSIGN_IN_REGION_CAN = "Choose which stores in your region carry each product";
+
+/** The summary lines for a set of company switches, in list order; `regional` words `company.assign` for a region. */
+export function companySummaryLines(switches: Iterable<CompanySwitch>, regional = false): string[] {
   const held = new Set(switches);
-  return COMPANY_SWITCHES.filter((s) => held.has(s)).map((s) => COMPANY_SWITCH_TEXT[s].can);
+  return COMPANY_SWITCHES.filter((s) => held.has(s)).map((s) => (regional && s === "company.assign" ? ASSIGN_IN_REGION_CAN : COMPANY_SWITCH_TEXT[s].can));
 }

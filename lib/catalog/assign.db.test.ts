@@ -190,3 +190,14 @@ describe("deleteRegion", { timeout: 60_000 }, () => {
     expect(await db.select().from(catalogAssignments).where(eq(catalogAssignments.productId, p))).toHaveLength(1);
   });
 });
+
+describe("assignActorFor (0.7.3 C5)", () => {
+  const company = (role: string, switches: string[]) => ({ id: "c1", role, switches });
+  it("is 'all' for an all-company role, 'region' for a regional manager, null without the switch", async () => {
+    const { assignActorFor } = await import("./assign");
+    expect(assignActorFor("u", company("corporate_admin", ["company.assign"]))).toEqual({ userId: "u", companyId: "c1", scope: "all" });
+    expect(assignActorFor("u", company("owner", ["company.assign"]))?.scope).toBe("all");
+    expect(assignActorFor("u", company("regional_manager", ["company.assign"]))?.scope).toBe("region");
+    expect(assignActorFor("u", company("corporate_admin", []))).toBeNull();
+  });
+});

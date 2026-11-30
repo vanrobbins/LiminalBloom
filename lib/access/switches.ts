@@ -83,8 +83,18 @@ export function cleanSwitches(stored: unknown): Set<Switch> {
   return new Set(SWITCHES.filter((s) => found.has(s)));
 }
 
+/** Which catalog a store reads: its own (standalone) or its company's (0.7.3 spec 3). */
+export type StoreKind = "standalone" | "company";
+
+/** In a company store `products.edit` only chooses what the store carries and its own images (0.7.3 spec 3). */
+export const PRODUCTS_EDIT_COMPANY_CAN = "Choose which catalog products this store carries and set its own product images";
+
+/** What a permission lets someone do, in the words for the store's kind. */
+export const canText = (s: Switch, kind: StoreKind = "standalone"): string =>
+  s === "products.edit" && kind === "company" ? PRODUCTS_EDIT_COMPANY_CAN : SWITCH_TEXT[s].can;
+
 /** The summary lines for a set of switches, in list order. */
-export function summaryLines(switches: Iterable<Switch>): string[] {
+export function summaryLines(switches: Iterable<Switch>, kind: StoreKind = "standalone"): string[] {
   const held = new Set(switches);
-  return SWITCHES.filter((s) => held.has(s)).map((s) => SWITCH_TEXT[s].can);
+  return SWITCHES.filter((s) => held.has(s)).map((s) => canText(s, kind));
 }

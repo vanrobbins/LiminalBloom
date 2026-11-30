@@ -67,15 +67,15 @@ describe("mergeAccess", () => {
     expect(out.activeStoreId).toBe("s1");
     expect(out.role).toEqual({ id: "company:owner", name: "Owner", rank: 10, builtin: null });
     expect(sorted(out.switches)).toEqual(sorted(companyRole("owner").storeSwitches));
-    expect(out.company).toEqual({ id: "co-1", name: "Acme", role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people", "company.roles"] });
+    expect(out.company).toEqual({ id: "co-1", name: "Acme", role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people", "company.roles", "company.catalog", "company.assign"] });
   });
 
-  it("gives a regional manager only view and people.manage, and no company switches", () => {
+  it("gives a regional manager only view and people.manage, and only company.assign", () => {
     const north = { id: "r-n", name: "North" };
     const out = mergeAccess({ ...none, company: grant("regional_manager", north), companyStores: [inCompany("s1", north)] }, {});
     expect(sorted(out.switches)).toEqual(["people.manage", "view"]);
     expect(out.role?.id).toBe("company:regional_manager");
-    expect(out.company).toMatchObject({ role: "regional_manager", regionId: "r-n", regionName: "North", switches: [] });
+    expect(out.company).toMatchObject({ role: "regional_manager", regionId: "r-n", regionName: "North", switches: ["company.assign"] });
   });
 
   it("unions the switches of both grants and shows the higher rank", () => {

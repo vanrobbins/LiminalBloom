@@ -24,7 +24,15 @@ export type AssignGroup = { kind: "all" } | { kind: "region"; regionId: string }
  * or "region" only, where the region is the actor's regional-manager assignment read here, never from input.
  */
 export type AssignActor = { userId: string; companyId: string; scope: "all" | "region" };
-// TODO(C5): the action picks `scope` from the person's company.assign switch (all groups vs. their region only).
+
+/**
+ * The actor for a person's `company.assign`: null without the switch, "region" for a regional manager (their
+ * region is read from role_assignments by `check`), "all" for every other company role.
+ */
+export function assignActorFor(userId: string, company: { id: string; role: string; switches: readonly string[] }): AssignActor | null {
+  if (!company.switches.includes("company.assign")) return null;
+  return { userId, companyId: company.id, scope: company.role === "regional_manager" ? "region" : "all" };
+}
 
 export type AssignOutcome =
   | { status: "assigned"; assigned: number }

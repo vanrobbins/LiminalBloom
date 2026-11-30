@@ -7,7 +7,8 @@ import { z } from "zod";
 
 import { statusChangeNeeds } from "@/lib/access/rank";
 import { requireSwitchForAction } from "@/lib/current-member";
-import { setByCompanyText } from "@/lib/catalog/store-kind";
+import { catalogEditableFromStore, setByCompanyText } from "@/lib/catalog/store-kind";
+import { createCatalogCategory, createCatalogProduct, updateCatalogProduct } from "@/lib/catalog/write";
 import { deleteImagesQuietly, withoutSeedImages } from "@/lib/products/images";
 import { listCategories, type CategoryRow } from "@/lib/products/queries";
 import { categoryInput, fieldErrors, productInput } from "@/lib/products/schemas";
@@ -57,9 +58,16 @@ export async function saveProduct(productId: string | null, expectedVersion: num
       return { status: "invalid", errors: { categoryId: "That category no longer exists. Choose another." } };
     case "conflict":
       return { status: "conflict" };
-    // TODO(C5): a company.catalog holder edits through withCatalog here instead of being refused.
-    case "set-by-company":
-      return { status: "invalid", errors: { name: setByCompanyText(result.company) } };
+    case "set-by-company": {
+      // A company.catalog holder of this store's company edits the definition itself, through withCatalog.
+      const catalogId = await catalogEditableFromStore(activeStoreId, check.member.company);
+      if (catalogId === null) return { status: "invalid", errors: { name: setByCompanyText(result.company) } };
+      const edited = isEdit ? await updateCatalogProduct(catalogId, productId, expectedVersion, parsed.data) : await createCatalogProduct(catalogId, parsed.data);
+      if (edited.status === "saved") return { status: "saved", id: "id" in edited && typeof edited.id === "string" ? edited.id : (productId as string) };
+      if (edited.status === "duplicate") return { status: "invalid", errors: { styleNumber: "Another product already uses this style number." } };
+      if (edited.status === "not-found") return { status: "invalid", errors: { categoryId: "That category no longer exists. Choose another." } };
+      return { status: "conflict" };
+    }
   }
 }
 
@@ -85,9 +93,17 @@ export async function addCategory(name: string): Promise<{ status: "saved"; cate
   if (!parsed.success) return { status: "invalid", message: fieldErrors(parsed.error).name ?? "Enter a name." };
   const result = await createCategory(activeStoreId, parsed.data);
   if (result.status === "duplicate") return { status: "invalid", message: "There is already a category with that name." };
-  if (result.status === "set-by-company") return { status: "invalid", message: setByCompanyText(result.company) };
-  if (result.status !== "saved") return { status: "invalid", message: "Couldn't add the category. Try again." };
-  const category = (await listCategories(activeStoreId)).find((c) => c.id === result.id);
+  let id = result.status === "saved" ? result.id : null;
+  if (result.status === "set-by-company") {
+    // A company.catalog holder of this store's company adds it to the company's catalog.
+    const catalogId = await catalogEditableFromStore(activeStoreId, check.member.company);
+    if (catalogId === null) return { status: "invalid", message: setByCompanyText(result.company) };
+    const added = await createCatalogCategory(catalogId, parsed.data);
+    if (added.status === "duplicate") return { status: "invalid", message: "There is already a category with that name." };
+    id = added.status === "saved" ? added.id : null;
+  }
+  if (id === null) return { status: "invalid", message: "Couldn't add the category. Try again." };
+  const category = (await listCategories(activeStoreId)).find((c) => c.id === id);
   if (!category) return { status: "invalid", message: "Couldn't add the category. Try again." };
   return { status: "saved", category };
 }

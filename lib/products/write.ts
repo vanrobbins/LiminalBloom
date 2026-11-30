@@ -69,8 +69,9 @@ export async function attempt<T extends object>(run: () => Promise<{ status: "sa
 }
 
 /**
- * A standalone store edits its own catalog; a company store's definitions belong to the company.
- * TODO(C5): `company.catalog` holders edit through withCatalog (lib/catalog/write.ts) instead of being refused here.
+ * A standalone store edits its own catalog; a company store's definitions belong to the company. A
+ * `company.catalog` holder's edit comes back as "set-by-company" here and is redone by the action through
+ * withCatalog (lib/catalog/write.ts, via catalogEditableFromStore), never through a store write.
  */
 export async function standaloneOnly<T extends object>(storeId: string, run: () => Promise<SaveOutcome<T>>): Promise<SaveOutcome<T>> {
   const company = await companyOfStoreCatalog(storeId);

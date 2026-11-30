@@ -12,6 +12,12 @@ const KEYS = COMPANY_ROLES.map((r) => r.key);
 const LADDER = [...COMPANY_ROLES.map((r) => r.rank), ...BUILTIN_ROLES.map((r) => r.rank)];
 
 describe("the company role table (spec 2.2)", () => {
+  it("owner and corporate admin hold both catalog switches; a regional manager only company.assign", () => {
+    for (const k of ["owner", "corporate_admin"] as const) expect(companyRole(k).companySwitches).toEqual(expect.arrayContaining(["company.catalog", "company.assign"]));
+    expect(companyRole("regional_manager").companySwitches).toContain("company.assign");
+    expect(companyRole("regional_manager").companySwitches).not.toContain("company.catalog");
+  });
+
   it("ranks Owner 10, Corporate Admin 20, Regional Manager 30, all above every store role", () => {
     expect(COMPANY_ROLES.map((r) => [r.key, r.rank])).toEqual([["owner", 10], ["corporate_admin", 20], ["regional_manager", 30]]);
     expect(Math.max(...COMPANY_ROLES.map((r) => r.rank))).toBeLessThan(Math.min(...BUILTIN_ROLES.map((r) => r.rank)));
@@ -25,7 +31,7 @@ describe("the company role table (spec 2.2)", () => {
   });
 
   it("gives a regional manager no company switch and only view and people.manage in a store", () => {
-    expect(companyRole("regional_manager").companySwitches).toEqual([]);
+    expect(companyRole("regional_manager").companySwitches).toEqual(["company.assign"]);
     expect([...companyRole("regional_manager").storeSwitches]).toEqual(["view", "people.manage"]);
   });
 
