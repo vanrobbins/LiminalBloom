@@ -195,7 +195,8 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
       parked.current = read;
       return;
     }
-    if (read.kind === "gone") return leave();
+    // A gone from an older draft (left in a persisted room) is not about the draft held now; a page holding none ignores it.
+    if (read.kind === "gone") return held.current && held.current.planogramVersion <= read.version ? leave() : undefined;
     // The doc carries the draft this device just saved too; the same version is nothing new.
     if (held.current?.planogramVersion === read.draft.planogramVersion) return;
     hold(read.draft);

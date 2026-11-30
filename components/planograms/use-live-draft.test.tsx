@@ -87,8 +87,24 @@ describe("live draft", () => {
   it("leaves when the doc says gone", () => {
     mountA();
     const b = peerRoom();
-    act(() => void b.transact((doc) => writeGone(doc)));
+    act(() => void b.transact((doc) => writeGone(doc, 3)));
     expect(onGone).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a gone left by an older draft when a newer one is held", () => {
+    const b = peerRoom();
+    b.transact((doc) => writeGone(doc, 2));
+    mountA();
+    expect(onGone).not.toHaveBeenCalled();
+    act(() => void b.transact((doc) => writeGone(doc, 2)));
+    expect(onGone).not.toHaveBeenCalled();
+  });
+
+  it("ignores a gone when no draft is held", () => {
+    mountA(true, true, null);
+    const b = peerRoom();
+    act(() => void b.transact((doc) => writeGone(doc, 9)));
+    expect(onGone).not.toHaveBeenCalled();
   });
 
   it("ignores junk in the doc", () => {
@@ -134,8 +150,8 @@ describe("live draft", () => {
   it("writeGone marks the doc for the others", () => {
     const a = mountA();
     const b = peerRoom();
-    act(() => a.result.current.live.writeGone());
-    expect(readDraft(b.doc)).toEqual({ kind: "gone" });
+    act(() => a.result.current.live.writeGone(3));
+    expect(readDraft(b.doc)).toEqual({ kind: "gone", version: 3 });
   });
 
   it("a screen without draft rights does not take drafts in", () => {
@@ -153,6 +169,16 @@ describe("Also here", () => {
     render(<AlsoHere people={a.result.current.live.people} status="live" />);
     expect(screen.getByRole("img", { name: "Bea, Away" })).toBeInTheDocument();
     expect(a.result.current.live.people.map((p) => p.name)).toEqual(["Bea"]);
+  });
+
+  it("leaves out the signed-in person's own other tabs", () => {
+    peerRoom("Abe").awareness.setLocalState(here);
+    peerRoom("Bea").awareness.setLocalState(here);
+    mocks.room = hub.join(who("Abe"), { canWrite: true });
+    const a = renderHook(() => useLiveDraft({ storeId: "store-1", fixtureId: "fx", showDraft: false, selfId: "u-Abe", takeIn: vi.fn() }));
+    render(<AlsoHere people={a.result.current.people} status="live" />);
+    expect(screen.queryByRole("img", { name: /^Abe/ })).toBeNull();
+    expect(screen.getByRole("img", { name: "Bea, Online" })).toBeInTheDocument();
   });
 
   it("shows three and +N for the rest", () => {

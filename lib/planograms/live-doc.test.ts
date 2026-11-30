@@ -53,9 +53,18 @@ describe("live doc", () => {
   it("says gone after writeGone, and a later draft clears it", () => {
     const doc = new Y.Doc();
     writeDraft(doc, draft(4, placed(1)));
-    writeGone(doc);
-    expect(readDraft(doc)).toEqual({ kind: "gone" });
+    writeGone(doc, 4);
+    expect(readDraft(doc)).toEqual({ kind: "gone", version: 4 });
     writeDraft(doc, draft(5));
     expect(readDraft(doc)).toEqual({ kind: "draft", draft: draft(5) });
+    expect(doc.getMap("draft").has("goneVersion")).toBe(false);
+  });
+
+  it("reads a gone without a valid version as nothing", () => {
+    const doc = new Y.Doc();
+    doc.getMap("draft").set("gone", true);
+    expect(readDraft(doc)).toBeNull();
+    doc.getMap("draft").set("goneVersion", "four");
+    expect(readDraft(doc)).toBeNull();
   });
 });

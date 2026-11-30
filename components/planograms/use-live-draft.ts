@@ -24,12 +24,14 @@ type Options = {
   fixtureId: string;
   /** Whether this screen shows a draft at all (those with planograms.draft): others still see who is here. */
   showDraft: boolean;
+  /** The signed-in person: their other tabs are not "also here". */
+  selfId?: string;
   takeIn: (read: LiveRead) => void;
   /** Set here: the draft hook calls it with each draft the server confirmed for this device. */
   onSavedRef?: RefObject<(draft: DraftState) => void>;
 };
 
-export function useLiveDraft({ storeId, fixtureId, showDraft, takeIn, onSavedRef }: Options): { people: PersonPresence[]; status: RealtimeStatus; writeGone: () => void } {
+export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, takeIn, onSavedRef }: Options): { people: PersonPresence[]; status: RealtimeStatus; writeGone: (version: number) => void } {
   const { room, status } = useRoom(storeId ? planogramRoom(storeId, fixtureId) : null);
   // Counts as online on People too.
   useStorePresence(storeId, "planogram");
@@ -93,6 +95,6 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, takeIn, onSavedRef
     if (onSavedRef) onSavedRef.current = (draft) => write((doc) => writeDraft(doc, draft));
   });
 
-  const people = useMemo(() => mergePeople(peers, now), [peers, now]);
-  return { people: room ? people : [], status, writeGone: () => write((doc) => writeGone(doc)) };
+  const people = useMemo(() => mergePeople(peers, now).filter((p) => p.userId !== selfId), [peers, now, selfId]);
+  return { people: room ? people : [], status, writeGone: (version) => write((doc) => writeGone(doc, version)) };
 }
