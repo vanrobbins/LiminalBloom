@@ -15,10 +15,6 @@ import { optionalEnv } from "@/lib/env";
 // value per environment. See docs/DECISIONS.md, 2026-10-12.
 const token = () => optionalEnv("BLOB_READ_WRITE_TOKEN");
 
-export function uploadPath(storeId: string, productId: string, extension: string): string {
-  return `stores/${storeId}/products/${productId}-${randomUUID().slice(0, 8)}.${extension}`;
-}
-
 /** A store's own image for a carried product of its company's catalog (0.7.3 spec §5). */
 export function overridePath(storeId: string, productId: string, extension: string): string {
   return `stores/${storeId}/overrides/${productId}-${randomUUID().slice(0, 8)}.${extension}`;
@@ -57,6 +53,21 @@ export async function deleteImagesQuietly(paths: readonly string[]): Promise<voi
     await deleteImages(paths);
   } catch (error) {
     console.warn("Could not delete product images", paths, error);
+  }
+}
+
+/**
+ * After a store is removed: its own prefix (overrides, and images from before uploads moved to the catalog), and
+ * a standalone store's catalog prefix, which the store's delete cascades to. A company store passes no catalog,
+ * since the company catalog outlives it. Quiet, like the other cleanups: the store is already gone.
+ */
+export async function deleteStoreImagesQuietly(storeId: string, catalogId: string | null): Promise<void> {
+  for (const prefix of [`stores/${storeId}/`, ...(catalogId ? [`catalogs/${catalogId}/`] : [])]) {
+    try {
+      await deleteImages(withoutSeedImages(await listImages(prefix)));
+    } catch (error) {
+      console.warn("Could not delete a removed store's images", prefix, error);
+    }
   }
 }
 

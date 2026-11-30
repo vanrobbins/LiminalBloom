@@ -51,8 +51,9 @@ beforeEach(() => {
   fake.withStore.mockReset().mockImplementation(async () => {
     calls.push("batch");
   });
-  fake.listImages.mockReset().mockImplementation(async () => {
+  fake.listImages.mockReset().mockImplementation(async (prefix: string) => {
     calls.push("list");
+    if (prefix.startsWith("catalogs/")) return ["catalogs/catalog_demo/products/upload.webp"];
     return ["stores/store_demo/products/seed-old.svg", "stores/store_demo/products/upload.webp"];
   });
   fake.deleteImagesQuietly.mockReset().mockImplementation(async () => {
@@ -63,10 +64,14 @@ beforeEach(() => {
 });
 
 describe("seedDemo", () => {
-  it("writes, then removes every old image in the store, the seed's SVGs included", async () => {
+  it("writes, then removes every old image in the store and its catalog, the seed's SVGs included", async () => {
     await run();
-    expect(calls).toEqual(["batch", "list", "delete"]);
-    expect(fake.deleteImagesQuietly).toHaveBeenCalledWith(["stores/store_demo/products/seed-old.svg", "stores/store_demo/products/upload.webp"]);
+    expect(calls).toEqual(["batch", "list", "list", "delete"]);
+    expect(fake.deleteImagesQuietly).toHaveBeenCalledWith([
+      "stores/store_demo/products/seed-old.svg",
+      "stores/store_demo/products/upload.webp",
+      "catalogs/catalog_demo/products/upload.webp",
+    ]);
   });
 
   it("turns two-factor off for the demo store's roles", async () => {

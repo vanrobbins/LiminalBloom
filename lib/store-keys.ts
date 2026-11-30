@@ -18,10 +18,11 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
-import { keyEvents, storeKeys } from "@/db/schema";
+import { catalogs, keyEvents, storeKeys } from "@/db/schema";
 
 import { decrypt, encrypt, generateKey } from "./crypto";
 import { requiredEnv } from "./env";
+import { deleteStoreImagesQuietly } from "./products/images";
 
 /**
  * The master key, read fresh from the environment on each use.
@@ -84,9 +85,12 @@ export async function giveStoreItsKey(storeId: string): Promise<void> {
   }
 }
 
-/** Removes a store whose setup failed, so no half-made store remains. */
+/** Removes a store whose setup failed, so no half-made store remains. Its images go too, after the rows. */
 export async function removeStore(storeId: string): Promise<void> {
+  // A standalone store's catalog cascades with the store, so its id is read first.
+  const [owned] = await db.select({ id: catalogs.id }).from(catalogs).where(eq(catalogs.storeId, storeId));
   await db.delete(organization).where(eq(organization.id, storeId));
+  await deleteStoreImagesQuietly(storeId, owned?.id ?? null);
 }
 
 /**

@@ -8,7 +8,8 @@ import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
 import { IMAGE_EXTENSION, MAX_UPLOAD_BYTES, sniffImageType } from "@/lib/products/image-check";
-import { deleteImagesQuietly, overridePath, putImage, uploadPath, withoutSeedImages } from "@/lib/products/images";
+import { catalogIdFor } from "@/lib/db/with-catalog";
+import { catalogImagePath, deleteImagesQuietly, overridePath, putImage, withoutSeedImages } from "@/lib/products/images";
 import { imageKeyOf } from "@/lib/products/queries";
 import { setStoreImage } from "@/lib/products/store-image";
 import { setProductImage } from "@/lib/products/write";
@@ -30,7 +31,8 @@ export async function uploadProductImage(productId: string, form: FormData): Pro
   const type = sniffImageType(bytes);
   if (!type) return refuse("Use a JPEG, PNG or WebP image.");
 
-  const path = uploadPath(activeStoreId, productId, IMAGE_EXTENSION[type]);
+  // The store's catalog, never the request's: the image belongs to the catalog's product (0.7.3 spec §5).
+  const path = catalogImagePath(await catalogIdFor(activeStoreId), productId, IMAGE_EXTENSION[type]);
   try {
     await putImage(path, Buffer.from(bytes), type);
   } catch (error) {

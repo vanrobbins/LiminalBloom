@@ -53,8 +53,8 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
 
   // The demo has no images any more (Week 6.5 spec §4.6), so every file in the
   // store goes: the old seed- SVGs and users' uploads, on purpose, since a
-  // reseed replaces every product.
-  const stale = await listImages(`stores/${found.storeId}/products/`);
+  // reseed replaces every product. Uploads now land under the catalog (0.7.3 spec §5), so that prefix is swept too.
+  const stale = [...(await listImages(`stores/${found.storeId}/products/`)), ...(await listImages(`catalogs/${catalogId}/products/`))];
   await deleteImagesQuietly(stale);
 
   // One account per built-in role, so a walkthrough can sign in as each (spec 0.7, 4.10).
