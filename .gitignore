@@ -57,3 +57,4 @@ next-env.d.ts
 /.claude#cloudflare worker
 /workers/realtime/.wrangler
 /workers/realtime/.dev.vars
+/workers/realtime/node_modules
