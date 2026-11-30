@@ -7,6 +7,7 @@
 
 import type { Member } from "@/lib/current-member";
 
+import { OwnStatusProvider } from "@/components/presence/own-status";
 import { CommandPalette } from "@/components/palette/command-palette";
 
 import { PaletteTrigger } from "@/components/palette/palette-trigger";
@@ -22,6 +23,7 @@ export function AppShell({ member, children }: { member: Member; children: React
 
   return (
     <ShellProvider value={{ stores, activeStoreId, user: { id: user.id, name: user.name, email: user.email }, switches, isPlatformAdmin, helpReplies, companyName }}>
+      <OwnStatusProvider initial={member.ownStatus ?? { status: "online", statusText: null }}>
       <div className="flex flex-1 flex-col bg-surface md:flex-row">
         <a
           href="#content"
@@ -76,6 +78,7 @@ export function AppShell({ member, children }: { member: Member; children: React
         {/* One palette for every trigger and shortcut; its open state is the shell's "palette" sheet. */}
         <CommandPalette />
       </div>
+      </OwnStatusProvider>
     </ShellProvider>
   );
 }

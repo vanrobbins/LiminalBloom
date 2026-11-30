@@ -6,6 +6,7 @@
 import { ArrowLeftRight, ChevronRight, CircleUser, LifeBuoy, LogOut, ShieldCheck, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
+import { ShellStatusPicker } from "@/components/presence/status-picker";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 
@@ -39,6 +40,7 @@ export function SheetRows({ email, close, showStores, ...rows }: MenuRowsProps &
   return (
     <div className="flex flex-col gap-3">
       <p className="break-all text-sm text-ink-muted">{email}</p>
+      <ShellStatusPicker />
       <Button variant="secondary" data-store-switch onClick={showStores}>
         <ArrowLeftRight {...ICON} />
         Switch store

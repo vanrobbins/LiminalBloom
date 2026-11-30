@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { Plus, Store } from "lucide-react";
 
+import { StatusPicker } from "@/components/presence/status-picker";
 import { AccountInvitations } from "@/components/invite/account-invitations";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { TwoFactorCard } from "@/components/two-factor/account-card";
 import { requestCardFor, standingCompanyOf } from "@/lib/companies/request-reads";
 import { requireAccountPerson } from "@/lib/current-member";
 import { invitationsForMe } from "@/lib/invitations/for-me";
+import { readOwnStatus } from "@/lib/presence/status";
 import { inAppInvitationsOn } from "@/lib/invitations/settings";
 import { twoFactorStatus } from "@/lib/two-factor/status";
 
@@ -31,6 +33,17 @@ import { confirmTwoFactorAction, disableTwoFactorAction, newBackupCodesAction, s
 export const dynamic = "force-dynamic";
 
 const PASSKEY_ACTIONS = { allow: allowPasskeyAddAction, rename: renamePasskeyAction, remove: removePasskeyAction };
+
+/** Own presence status (0.7.2b): the same picker as the account menu, here with room to write the note. */
+function AccountStatus({ initial }: { initial: Awaited<ReturnType<typeof readOwnStatus>> }) {
+  return (
+    <section id="status" aria-label="Status" className="scroll-mt-20">
+      <Card compact>
+        <StatusPicker initial={initial} />
+      </Card>
+    </section>
+  );
+}
 
 function AccountCards({ user, two }: { user: { name: string; email: string }; two: Awaited<ReturnType<typeof twoFactorStatus>> }) {
   return (
@@ -67,12 +80,13 @@ export default async function AccountPage() {
     return <RequiredTwoFactor roleName={person.roleName} start={startTwoFactorAction} confirm={confirmTwoFactorAction} allow={allowPasskeyAddAction} rename={renamePasskeyAction} />;
   }
   const { user } = person;
-  const [two, standing, requestCard, invites, invitesOn] = await Promise.all([
+  const [two, standing, requestCard, invites, invitesOn, ownStatus] = await Promise.all([
     twoFactorStatus(user.id),
     standingCompanyOf(user.id),
     requestCardFor(user.id),
     invitationsForMe({ id: user.id, email: user.email }),
     inAppInvitationsOn(user.id),
+    readOwnStatus(user.id),
   ]);
   if (person.kind === "paused" || person.kind === "company-only") {
     // No app shell: every store is paused, or a company person has no store yet. The account on its own, with a way
@@ -85,6 +99,7 @@ export default async function AccountPage() {
             ← Back
           </Link>
           <AccountCards user={user} two={two} />
+          <AccountStatus initial={ownStatus} />
           <AccountCompanyCard standing={standing} card={requestCard} />
           <AccountInvitations rows={invites} on={invitesOn} />
           <SignOutButton />
@@ -98,6 +113,7 @@ export default async function AccountPage() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <PageHeader title="Account" />
       <AccountCards user={user} two={two} />
+      <AccountStatus initial={ownStatus} />
       <AccountCompanyCard standing={standing} card={requestCard} />
       <AccountInvitations rows={invites} on={invitesOn} />
 

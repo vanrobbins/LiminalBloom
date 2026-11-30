@@ -2,6 +2,7 @@
 
 import type { CompanyAccess } from "@/lib/access/resolve-merge";
 import type { Switch } from "@/lib/access/switches";
+import type { OwnStatus } from "@/lib/presence/status";
 
 /**
  * A store the person reaches, with where it sits: the switcher groups on these (spec 0.7.1, 11). A standalone
@@ -24,6 +25,8 @@ export type Member = {
   isPlatformAdmin: boolean;
   /** Help requests Liminal Bloom has answered since the person last opened them: the avatar's dot and "Help · N replies". */
   helpReplies: number;
+  /** Their own presence status and its text (0.7.2b): the account menu picker starts here and People publishes it. Absent in test fixtures: read as Online. */
+  ownStatus?: OwnStatus;
 };
 
 /** Signed in and in no store yet. They still have an account, so Help and /welcome know who they are. */

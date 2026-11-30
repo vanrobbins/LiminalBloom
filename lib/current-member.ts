@@ -28,6 +28,7 @@ import type { Switch } from "@/lib/access/switches";
 import { auth } from "@/lib/auth";
 import { helpRepliesFor } from "@/lib/help/badge";
 import { pausedStoresOf } from "@/lib/paused";
+import { readOwnStatus } from "@/lib/presence/status";
 import { authHref } from "@/lib/return-path";
 import { hasSecondFactor } from "@/lib/two-factor/has-second-factor";
 
@@ -67,7 +68,7 @@ export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
     return { kind: "no-store", user: person };
   }
 
-  const [isAdmin, helpReplies] = await Promise.all([isPlatformAdmin(session.user.id), helpRepliesFor(session.user.id)]);
+  const [isAdmin, helpReplies, ownStatus] = await Promise.all([isPlatformAdmin(session.user.id), helpRepliesFor(session.user.id), readOwnStatus(session.user.id)]);
 
   return {
     kind: "member",
@@ -84,6 +85,7 @@ export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
     company: access.company,
     isPlatformAdmin: isAdmin,
     helpReplies,
+    ownStatus,
   };
 });
 
