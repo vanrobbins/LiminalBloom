@@ -13,18 +13,23 @@ let client: ReturnType<typeof createClient> | null = null;
 /** A hidden tab keeps its connection a little past the 5 minutes after which others see it as Away (AWAY_AFTER_MS), so it can show Away before it drops. */
 const HIDDEN_KEEP_ALIVE_MS = 360_000;
 
+/** How long Liveblocks waits before it reports a lost connection; a reconnect that takes less is not shown as "paused" either. */
+const LOST_CONNECTION_MS = 5000;
+
 /** The one Liveblocks client, made on first use. A tab hidden over 6 minutes drops its connection. */
 function liveblocks() {
-  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS });
+  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS, lostConnectionTimeout: LOST_CONNECTION_MS });
   return client;
 }
 
 /** Liveblocks' own awareness adds the connection-to-clientID map we need to find who is who. */
 type LiveAwareness = Awareness & { actorToClientMap: Map<number, number> };
 
-function toStatus(s: string): RealtimeStatus {
+/** `reconnecting` is still "connecting" until it has lasted the lost-connection delay (`since` is when it began); `disconnected` is paused at once. */
+function toStatus(s: string, reconnectingFor: number): RealtimeStatus {
   if (s === "connected") return "live";
-  if (s === "reconnecting" || s === "disconnected") return "paused";
+  if (s === "disconnected") return "paused";
+  if (s === "reconnecting" && reconnectingFor >= LOST_CONNECTION_MS) return "paused";
   return "connecting";
 }
 
@@ -38,14 +43,30 @@ export function joinRoom(roomId: string): RealtimeRoom {
 
   const canWrite = () => room.getSelf()?.canWrite === true;
 
+  // When the current reconnecting spell began, or null while not reconnecting.
+  let reconnectingSince: number | null = null;
+  const track = () => {
+    if (room.getStatus() !== "reconnecting") reconnectingSince = null;
+    else reconnectingSince ??= Date.now();
+    return reconnectingSince === null ? 0 : Date.now() - reconnectingSince;
+  };
+
   return {
     doc,
     awareness,
     canWrite,
-    status: () => toStatus(room.getStatus()),
+    status: () => toStatus(room.getStatus(), track()),
     onStatus(fn) {
-      const offStatus = room.subscribe("status", fn);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const offStatus = room.subscribe("status", () => {
+        clearTimeout(timer);
+        const lasted = track();
+        // Reconnecting turns into "paused" when the delay is up, with no event of Liveblocks' own to say so.
+        if (reconnectingSince !== null && lasted < LOST_CONNECTION_MS) timer = setTimeout(fn, LOST_CONNECTION_MS - lasted);
+        fn();
+      });
       const off = () => {
+        clearTimeout(timer);
         offStatus();
         unsubs.delete(off);
       };

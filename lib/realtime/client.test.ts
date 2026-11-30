@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   awarenessOn: vi.fn(),
   awarenessOff: vi.fn(),
   options: [] as Record<string, unknown>[],
+  subs: new Map<string, () => void>(),
 }));
 
 vi.mock("@liveblocks/client", () => ({
@@ -26,7 +27,10 @@ vi.mock("@liveblocks/client", () => ({
           getStatus: () => h.state.status,
           getSelf: () => ({ canWrite: h.state.canWrite }),
           getOthers: () => h.state.others,
-          subscribe: () => h.subscribeOff,
+          subscribe: (event: string, fn: () => void) => {
+            h.subs.set(event, fn);
+            return h.subscribeOff;
+          },
         },
       }),
     };
@@ -60,10 +64,45 @@ describe("joinRoom", () => {
 
   it("maps Liveblocks statuses to ours", () => {
     const room = joinRoom("store:x");
-    const map: Record<string, string> = { initial: "connecting", connecting: "connecting", connected: "live", reconnecting: "paused", disconnected: "paused" };
+    const map: Record<string, string> = { initial: "connecting", connecting: "connecting", connected: "live", reconnecting: "connecting", disconnected: "paused" };
     for (const [from, to] of Object.entries(map)) {
       h.state.status = from;
       expect(room.status(), from).toBe(to);
+    }
+  });
+
+  it("shows reconnecting as paused only after the lost-connection delay, and tells the screen when it does", () => {
+    vi.useFakeTimers();
+    try {
+      joinRoom("store:x");
+      expect(h.options[0]).toMatchObject({ lostConnectionTimeout: 5000 });
+      const room = joinRoom("store:y");
+      const seen = vi.fn();
+      room.onStatus(seen);
+      h.state.status = "reconnecting";
+      h.subs.get("status")!();
+      expect(room.status()).toBe("connecting");
+      vi.advanceTimersByTime(4999);
+      expect(room.status()).toBe("connecting");
+      seen.mockClear();
+      vi.advanceTimersByTime(1);
+      expect(seen).toHaveBeenCalledTimes(1);
+      expect(room.status()).toBe("paused");
+      h.state.status = "connected";
+      h.subs.get("status")!();
+      expect(room.status()).toBe("live");
+      // A short blip never shows.
+      h.state.status = "reconnecting";
+      h.subs.get("status")!();
+      vi.advanceTimersByTime(2000);
+      h.state.status = "connected";
+      h.subs.get("status")!();
+      seen.mockClear();
+      vi.advanceTimersByTime(10_000);
+      expect(seen).not.toHaveBeenCalled();
+      expect(room.status()).toBe("live");
+    } finally {
+      vi.useRealTimers();
     }
   });
 
