@@ -3,24 +3,13 @@
 import { sql } from "drizzle-orm";
 import { check, foreignKey, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
-import { organization } from "../auth-schema";
+import { catalogs } from "./catalogs";
 
 /** The pattern drawn over a product's drawing (Week 6.5 spec §4.4). */
 export const productTexture = pgEnum("product_texture", ["solid", "stripes", "check", "dots", "denim", "rib"]);
 
 /**
- * A product's current state on the floor. Postgres enforces that a row can
- * only hold one of these three values, so a typo can never reach the table.
- * Quick Adjust (3.4) reacts to `sold_out` and `on_sale`.
- */
-export const productStatus = pgEnum("product_status", [
-  "in_stock",
-  "sold_out",
-  "on_sale",
-]);
-
-/**
- * A store's product categories, each with the footprint its products take by
+ * A catalog's product categories, each with the footprint its products take by
  * default (§3.9 item 6). Products only store an override when they differ, so
  * a VM Lead sets a category once and adjusts the exceptions (§10 risk table).
  * Defined above `products` because products reference it.
@@ -29,9 +18,9 @@ export const productCategories = pgTable(
   "product_categories",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    storeId: text("store_id")
+    catalogId: uuid("catalog_id")
       .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
+      .references(() => catalogs.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     sideHungColumns: integer("side_hung_columns").notNull().default(2),
     sideHungRows: integer("side_hung_rows").notNull().default(3),
@@ -46,10 +35,10 @@ export const productCategories = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    // The target of products' (store_id, category_id) key: a product can only
-    // ever point at a category of its own store.
-    uniqueIndex("product_categories_store_id_unique").on(t.storeId, t.id),
-    uniqueIndex("product_categories_name_unique").on(t.storeId, sql`lower(${t.name})`),
+    // The target of products' (catalog_id, category_id) key: a product can only
+    // ever point at a category of its own catalog.
+    uniqueIndex("product_categories_catalog_id_unique").on(t.catalogId, t.id),
+    uniqueIndex("product_categories_name_unique").on(t.catalogId, sql`lower(${t.name})`),
     index("product_categories_name_trgm").using("gin", sql`lower(${t.name}) gin_trgm_ops`),
     // Columns are half a foot (DECISIONS 10-12); rows are levels.
     check(
@@ -60,27 +49,27 @@ export const productCategories = pgTable(
 );
 
 /**
- * The product catalog. One row per style the store carries.
+ * The product catalog. One row per style.
  *
- * Every product belongs to exactly one store. `organization` is Better
- * Auth's table for stores -- see docs/DECISIONS.md for why it owns it.
- * Deleting a store deletes its products with it.
+ * Every product belongs to exactly one catalog (a company's, or a standalone
+ * store's own). A store carries it through `store_products`, which holds the
+ * per-store status. Deleting a catalog deletes its products with it.
  */
 export const products = pgTable(
   "products",
   {
     // `defaultRandom()` makes Postgres generate the id, so the app never has to.
     id: uuid("id").primaryKey().defaultRandom(),
-    // Every query for products must filter on this. Section 8.2.
-    storeId: text("store_id")
+    // Row-level security filters on this (migration 0026).
+    catalogId: uuid("catalog_id")
       .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
+      .references(() => catalogs.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     // Optional since 0.7.1c; the unique index below ignores nulls.
     styleNumber: text("style_number"),
     brand: text("brand"),
     // Deleting a category deletes its products (DECISIONS 10-04); the key is
-    // (store_id, category_id) so it can only name a category of this store.
+    // (catalog_id, category_id) so it can only name a category of this catalog.
     categoryId: uuid("category_id").notNull(),
     color: text("color").notNull(),
     // Null inherits the category's size range (Week 6.5 spec §3.4).
@@ -90,7 +79,6 @@ export const products = pgTable(
     texture: productTexture("texture").notNull().default("solid"),
     // The private Blob pathname; served only through /api/images/[productId].
     imagePath: text("image_path"),
-    status: productStatus("status").notNull().default("in_stock"),
     version: integer("version").notNull().default(1),
     // What text search matches (spec §4.7), kept in step by Postgres itself.
     searchText: text("search_text").generatedAlwaysAs(
@@ -104,16 +92,16 @@ export const products = pgTable(
       .defaultNow(),
   },
   (t) => [
-    uniqueIndex("products_store_id_unique").on(t.storeId, t.id),
+    uniqueIndex("products_catalog_id_unique").on(t.catalogId, t.id),
     check("products_brand_length", sql`${t.brand} is null or char_length(btrim(${t.brand})) between 1 and 60`),
     check("products_swatch_hex", sql`${t.swatch} ~ '^#[0-9a-f]{6}$'`),
-    uniqueIndex("products_style_unique").on(t.storeId, sql`lower(${t.styleNumber})`),
+    uniqueIndex("products_style_unique").on(t.catalogId, sql`lower(${t.styleNumber})`),
     index("products_category_idx").on(t.categoryId),
     index("products_search_trgm").using("gin", sql`${t.searchText} gin_trgm_ops`),
     foreignKey({
       name: "products_category_fk",
-      columns: [t.storeId, t.categoryId],
-      foreignColumns: [productCategories.storeId, productCategories.id],
+      columns: [t.catalogId, t.categoryId],
+      foreignColumns: [productCategories.catalogId, productCategories.id],
     }).onDelete("cascade"),
   ],
 );

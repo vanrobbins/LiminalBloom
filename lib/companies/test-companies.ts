@@ -9,7 +9,7 @@ import { eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
-import { companies, regions, roleAssignments, storeProfiles } from "@/db/schema";
+import { catalogs, companies, regions, roleAssignments, storeCatalogs, storeProfiles } from "@/db/schema";
 import { makePerson, makeStoreWithRoles } from "@/lib/access/test-roles";
 
 const made: string[] = [];
@@ -28,6 +28,7 @@ export async function makeCompany(label: string, owner?: string): Promise<{ id: 
     .values({ name: `Test company ${label}`, slug: `test-co-${label}-${randomUUID().slice(0, 8)}`, ownerUserId: ownerId })
     .returning({ id: companies.id });
   made.push(row.id);
+  await db.insert(catalogs).values({ companyId: row.id });
   return { id: row.id, ownerId };
 }
 
@@ -43,6 +44,10 @@ export async function makeBareAccount(label: string): Promise<string> {
 export async function makeCompanyStore(companyId: string, regionId: string | null, label: string) {
   const made = await makeStoreWithRoles(label);
   await db.insert(storeProfiles).values({ storeId: made.store, companyId, regionId });
+  // The store reads its company's catalog, not the one makeStore gave it (which goes with it).
+  const [company] = await db.select({ id: catalogs.id }).from(catalogs).where(eq(catalogs.companyId, companyId));
+  await db.update(storeCatalogs).set({ catalogId: company.id }).where(eq(storeCatalogs.storeId, made.store));
+  await db.delete(catalogs).where(eq(catalogs.storeId, made.store));
   return made;
 }
 

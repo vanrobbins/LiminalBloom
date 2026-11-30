@@ -15,7 +15,7 @@ import { user } from "../auth-schema";
 import { mapCreatedAt, mapStoreId, mapUpdatedAt, mapVersion } from "./columns";
 import { fixtureFaces, fixtures } from "./fixtures";
 import { presentation } from "./library";
-import { products } from "./products";
+import { storeProducts } from "./catalogs";
 
 /** One per fixture (a table set's sits on its upper table). */
 export const planograms = pgTable(
@@ -84,8 +84,8 @@ export const planogramPlacements = pgTable(
     foreignKey({
       name: "planogram_placements_product_fk",
       columns: [t.storeId, t.productId],
-      foreignColumns: [products.storeId, products.id],
-    }).onDelete("cascade"),
+      foreignColumns: [storeProducts.storeId, storeProducts.productId],
+    }).onDelete("restrict"),
     // The face's own grid, overlap and stack limit are checked in code (faces can be under 24).
     check(
       "planogram_placements_ranges",
