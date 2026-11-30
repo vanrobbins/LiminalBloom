@@ -7,13 +7,13 @@ const id = "6f1c3b4e-8a43-4b8e-9b5d-4f7c2a1e9d10";
 
 describe("search params", () => {
   it("round-trips the query and filters through the URL", () => {
-    const input = fromSearchParams({ q: "pant", category: [id], color: "Black", status: ["sold_out", "on_sale"], place: "floor" });
-    expect(input).toEqual({ q: "pant", categoryIds: [id], colors: ["Black"], statuses: ["sold_out", "on_sale"], places: ["floor"], offset: 0 });
-    expect(toSearchParams(input).toString()).toBe(`q=pant&category=${id}&color=Black&status=sold_out&status=on_sale&place=floor`);
+    const input = fromSearchParams({ q: "pant", category: [id], color: "Black", brand: ["Nike", "Adidas"], catalog: "whole", status: ["sold_out", "on_sale"], place: "floor" });
+    expect(input).toEqual({ q: "pant", categoryIds: [id], colors: ["Black"], brands: ["Nike", "Adidas"], wholeCatalog: true, statuses: ["sold_out", "on_sale"], places: ["floor"], offset: 0 });
+    expect(toSearchParams(input).toString()).toBe(`q=pant&category=${id}&color=Black&brand=Nike&brand=Adidas&catalog=whole&status=sold_out&status=on_sale&place=floor`);
   });
 
   it("drops anything it does not understand instead of failing", () => {
-    expect(fromSearchParams({ q: ["a", "b"], category: "not-a-uuid", status: "lost" })).toEqual({ q: "a", categoryIds: [], colors: [], statuses: [], places: [], offset: 0 });
+    expect(fromSearchParams({ q: ["a", "b"], category: "not-a-uuid", status: "lost" })).toEqual({ q: "a", categoryIds: [], colors: [], brands: [], wholeCatalog: false, statuses: [], places: [], offset: 0 });
   });
 
   it("de-duplicates and caps statuses and places so the server still accepts them", () => {

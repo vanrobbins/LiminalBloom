@@ -83,8 +83,11 @@ export const searchInput = z.object({
   q: z.string().default("").transform((q) => q.slice(0, 80)),
   categoryIds: z.array(z.uuid()).max(MAX_FILTER_CHOICES).default([]),
   colors: z.array(z.string().trim().max(40)).max(MAX_FILTER_CHOICES).default([]),
+  brands: z.array(z.string().trim().max(60)).max(MAX_FILTER_CHOICES).default([]),
   statuses: z.array(z.enum(PRODUCT_STATUSES)).max(3).default([]),
   places: z.array(z.enum(PLACES)).max(3).default([]),
+  /** A company store: also list the catalog's products this store does not carry (0.7.3 spec §4.1). */
+  wholeCatalog: z.boolean().default(false),
   /** Unset means the default: Best match with text, else Name A–Z. */
   sort: z.enum(SORTS).optional(),
   /** Where Show more starts. Never kept in the URL: a refresh shows the first page. */

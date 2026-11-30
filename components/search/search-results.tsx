@@ -4,6 +4,7 @@
 import { Button } from "@/components/ui/button";
 import type { SearchResult } from "@/lib/products/queries";
 
+import { CarryButton } from "./carry-button";
 import { SearchCard } from "./search-card";
 import { SearchCardMenu } from "./search-card-menu";
 
@@ -21,9 +22,21 @@ type SearchResultsProps = {
   isCatalogEmpty?: boolean;
   /** Whether the person may add products; without it the empty state does not tell them to. */
   canEdit?: boolean;
+  /** A company store: a card for a product it does not carry gets Carry, which calls this once the product is carried. Without it (no `products.edit`) there is no Carry. */
+  onCarried?: () => void;
+  /** A company store with nothing carried: the empty state's way into the whole catalog. */
+  onChooseFromCatalog?: () => void;
 };
 
-export function SearchResults({ results, openId = null, query, hasFilters, onOpen, onClear, onDeleted, isCatalogEmpty = false, canEdit = false }: SearchResultsProps) {
+export function SearchResults({ results, openId = null, query, hasFilters, onOpen, onClear, onDeleted, isCatalogEmpty = false, canEdit = false, onCarried, onChooseFromCatalog }: SearchResultsProps) {
+  if (results.length === 0 && isCatalogEmpty && onChooseFromCatalog) {
+    return (
+      <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border border-dashed border-line p-8 text-center">
+        <p className="text-ink-muted">This store doesn&apos;t carry any products yet.</p>
+        <Button onClick={onChooseFromCatalog}>Choose from the catalog</Button>
+      </div>
+    );
+  }
   if (results.length === 0 && isCatalogEmpty) {
     return (
       <p className="mt-6 rounded-lg border border-dashed border-line p-8 text-center text-ink-muted">
@@ -51,16 +64,25 @@ export function SearchResults({ results, openId = null, query, hasFilters, onOpe
     // narrows it, and a card needs about 300 px for the name beside the badge.
     <div className="@container mt-4">
       <ul className="grid gap-3 @2xl:grid-cols-2">
-        {results.map((r) => (
-          <li key={r.id} className="relative">
-            <SearchCard result={r} isOpen={r.id === openId} onOpen={onOpen} hasMenu={onDeleted !== undefined} />
-            {onDeleted ? (
-              <div className="absolute top-2 right-2">
-                <SearchCardMenu productId={r.id} version={r.version} name={r.name} onDeleted={onDeleted} />
-              </div>
-            ) : null}
-          </li>
-        ))}
+        {results.map((r) => {
+          const isCarried = r.carried !== false;
+          const menu = isCarried ? onDeleted !== undefined : onCarried !== undefined;
+          return (
+            <li key={r.id} className="relative">
+              <SearchCard result={r} isOpen={r.id === openId} onOpen={onOpen} hasMenu={menu} />
+              {isCarried && onDeleted ? (
+                <div className="absolute top-2 right-2">
+                  <SearchCardMenu productId={r.id} version={r.version} name={r.name} onDeleted={onDeleted} />
+                </div>
+              ) : null}
+              {!isCarried && onCarried ? (
+                <div className="absolute top-2 right-2">
+                  <CarryButton productId={r.id} name={r.name} onCarried={onCarried} />
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

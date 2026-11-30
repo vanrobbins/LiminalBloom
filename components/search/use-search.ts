@@ -124,6 +124,12 @@ export function useSearch(initial: SearchInput, initialResults: SearchResult[], 
     timer.current = setTimeout(() => void run(next), DEBOUNCE_MS);
   }
 
+  /** Reads the list again now, with the same input: after Carry or Stop carrying changed what it holds. */
+  function refresh() {
+    if (timer.current) clearTimeout(timer.current);
+    void run(input);
+  }
+
   // Merges by id into the latest list, so an Undo that lands after the sheet
   // closed still updates the row.
   function patchProduct(product: ProductRow) {
@@ -136,5 +142,5 @@ export function useSearch(initial: SearchInput, initialResults: SearchResult[], 
     setTotal((count) => Math.max(0, count - 1));
   }
 
-  return { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, showMore, patchProduct, removeProduct };
+  return { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, refresh, showMore, patchProduct, removeProduct };
 }

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ProductsActions } from "@/components/products/products-actions";
 import { PageHeader } from "@/components/shell/page-header";
+import { carryAllShown } from "@/app/(app)/products/carry-actions";
 import { Button } from "@/components/ui/button";
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
 import { can, type Holder } from "@/lib/access/can";
@@ -22,6 +23,7 @@ import { LocationSheet } from "./location-sheet";
 import { SearchField } from "./search-field";
 import { SearchFilters } from "./search-filters";
 import { SearchResults } from "./search-results";
+import type { StoreCatalog } from "./store-catalog";
 import { useAutoLoad } from "./use-auto-load";
 import { useSearch } from "./use-search";
 
@@ -30,6 +32,10 @@ type SearchScreenProps = {
   initialResults: SearchResult[];
   categories: { id: string; name: string }[];
   colors: string[];
+  /** The distinct brands of the carried products; the Brand filter shows with two or more. */
+  brands?: string[];
+  /** A company store: its company, and the colors and brands of the whole catalog (the facets under "Whole catalog"). Absent for a standalone store. */
+  catalog?: (StoreCatalog & { colors: string[]; brands: string[] }) | null;
   layout: Layout;
   /** Whose switches decide which controls show; the server checks them again. */
   member: Holder;
@@ -42,8 +48,8 @@ type SearchScreenProps = {
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-export function SearchScreen({ initial, initialResults, categories, colors, layout, member, initialTotal = initialResults.length, isCatalogEmpty = false, initialOpenId }: SearchScreenProps) {
-  const { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, showMore, patchProduct, removeProduct } = useSearch(initial, initialResults, initialTotal);
+export function SearchScreen({ initial, initialResults, categories, colors, brands = [], catalog = null, layout, member, initialTotal = initialResults.length, isCatalogEmpty = false, initialOpenId }: SearchScreenProps) {
+  const { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, refresh, showMore, patchProduct, removeProduct } = useSearch(initial, initialResults, initialTotal);
   const isPhone = useMediaQuery(PHONE_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [openId, setOpenId] = useState<string | null>(initialOpenId && initialResults.some((r) => r.id === initialOpenId) ? initialOpenId : null);
@@ -95,7 +101,28 @@ export function SearchScreen({ initial, initialResults, categories, colors, layo
   // A newer search left the open product out: forget it, so it can't reopen
   // by itself when a later search brings it back.
   if (openId !== null && open === null) setOpenId(null);
-  const clear = () => update({ categoryIds: [], colors: [], statuses: [], places: [] });
+  const clear = () => update({ categoryIds: [], colors: [], brands: [], statuses: [], places: [] });
+  const canEdit = can(member, "products.edit");
+  // Whole catalog lists what the store doesn't carry too: its colors and brands are the catalog's.
+  const isWhole = catalog !== null && input.wholeCatalog;
+  const uncarried = results.filter((r) => r.carried === false);
+  const [carryAllNotice, setCarryAllNotice] = useState<string | null>(null);
+  const [isCarryingAll, setIsCarryingAll] = useState(false);
+
+  // "Carry all shown": the uncarried products on screen, in one statement (the server refuses past its cap and says so).
+  async function carryAllUncarried() {
+    setIsCarryingAll(true);
+    setCarryAllNotice(null);
+    try {
+      const result = await carryAllShown(uncarried.map((r) => r.id));
+      if (result.status === "saved") refresh();
+      else setCarryAllNotice(result.status === "too-many" ? result.message : result.status === "forbidden" ? "Your role can't choose what this store carries." : "Some of those products are no longer in the catalog.");
+    } catch {
+      setCarryAllNotice("Couldn't carry them. Check your connection and try again.");
+    } finally {
+      setIsCarryingAll(false);
+    }
+  }
 
   // The address no longer names an open product (it did only for the palette's entry link).
   function dropOpenParam() {
@@ -122,13 +149,25 @@ export function SearchScreen({ initial, initialResults, categories, colors, layo
       <div className="min-w-0">
         <PageHeader title="Products" actions={<ProductsActions member={member} />} />
         <form role="search" onSubmit={(event) => event.preventDefault()}>
-          <SearchFilters input={input} categories={categories} colors={colors} onChange={update}>
+          <SearchFilters input={input} categories={categories} colors={isWhole ? catalog.colors : colors} brands={isWhole ? catalog.brands : brands} hasCatalogChoice={catalog !== null} onChange={update}>
             <SearchField value={input.q} onChange={(event) => update({ q: event.target.value })} ref={searchBox} />
           </SearchFilters>
         </form>
         <p className="mt-4 min-h-6 text-sm text-ink-muted">
           {isOffline ? "You're offline. These are the last results." : isPending ? "Searching…" : resultCount(results.length, total)}
         </p>
+        {isWhole && canEdit && uncarried.length > 0 ? (
+          <div className="mt-4 flex flex-col items-start gap-2">
+            <Button variant="secondary" onClick={() => void carryAllUncarried()} loading={isCarryingAll} loadingText="Carrying…">
+              Carry all shown
+            </Button>
+            {carryAllNotice ? (
+              <p role="alert" className="text-sm text-danger">
+                {carryAllNotice}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         <SearchResults
           results={results}
           openId={open?.id ?? null}
@@ -136,9 +175,12 @@ export function SearchScreen({ initial, initialResults, categories, colors, layo
           hasFilters={hasFilters(input)}
           onOpen={openCard}
           onClear={clear}
-          onDeleted={isDesktop && can(member, "products.edit") ? removeProduct : undefined}
-          isCatalogEmpty={isCatalogEmpty && results.length === 0 && total === 0}
-          canEdit={can(member, "products.edit")}
+          // A company store's definitions are the company's: only its catalog editors get Edit and Delete on a card.
+          onDeleted={isDesktop && canEdit && (catalog === null || catalog.canEditCatalog) ? removeProduct : undefined}
+          isCatalogEmpty={isCatalogEmpty && results.length === 0 && total === 0 && !input.wholeCatalog}
+          canEdit={canEdit}
+          onCarried={catalog !== null && canEdit ? refresh : undefined}
+          onChooseFromCatalog={catalog !== null ? () => update({ wholeCatalog: true }) : undefined}
         />
         {canShowMore ? (
           <div className="mt-4 flex flex-col items-center gap-2">
@@ -163,6 +205,8 @@ export function SearchScreen({ initial, initialResults, categories, colors, layo
         member={member}
         onClose={close}
         onChanged={patchProduct}
+        catalog={catalog}
+        onCarryChanged={refresh}
       />
     </div>
   );
