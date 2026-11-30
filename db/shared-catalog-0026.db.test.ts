@@ -41,9 +41,10 @@ const refusedBy = async (constraint: string, run: () => Promise<unknown>) => {
 
 describe("after migration 0026", () => {
   it("gives every store one catalog and every product a carried row of its own catalog", async () => {
-    const stores = await db.execute(sql`select count(*)::int as n from organization o where (select count(*) from store_catalogs sc where sc.store_id = o.id) <> 1`);
+    // Rows older than any running test: other DB test files make stores and products in parallel.
+    const stores = await db.execute(sql`select count(*)::int as n from organization o where o.created_at < now() - interval '10 minutes' and (select count(*) from store_catalogs sc where sc.store_id = o.id) <> 1`);
     expect(stores.rows[0].n).toBe(0);
-    const uncarried = await db.execute(sql`select count(*)::int as n from products p where not exists (select 1 from store_products sp where sp.product_id = p.id)`);
+    const uncarried = await db.execute(sql`select count(*)::int as n from products p where p.created_at < now() - interval '10 minutes' and not exists (select 1 from store_products sp where sp.product_id = p.id)`);
     expect(uncarried.rows[0].n).toBe(0);
     const crossed = await db.execute(sql`select count(*)::int as n from store_products sp join store_catalogs sc on sc.store_id = sp.store_id where sc.catalog_id <> sp.catalog_id`);
     expect(crossed.rows[0].n).toBe(0);
