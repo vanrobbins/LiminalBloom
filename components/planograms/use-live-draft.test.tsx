@@ -110,7 +110,7 @@ describe("live draft", () => {
   it("ignores junk in the doc", () => {
     const a = mountA();
     const b = peerRoom();
-    act(() => void b.transact((doc) => doc.getMap("draft").set("planogramVersion", "x")));
+    act(() => void b.transact((doc) => doc.getMap("drafts").set("v9", { kind: "draft", draft: { planogramVersion: 9, placements: "x" } })));
     expect(a.result.current.d.draft).toEqual(draft(3, placed(1)));
     expect(onGone).not.toHaveBeenCalled();
   });

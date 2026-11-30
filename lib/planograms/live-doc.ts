@@ -1,54 +1,53 @@
-// The live planogram doc (0.7.2b spec 5.1): one Y.Map `draft` holding the latest draft the server confirmed.
+// The live planogram doc (0.7.2b spec 5.1): one Y.Map `drafts`, one key `v{n}` per draft version, each a whole plain value (a draft or a gone). Yjs resolves every key on its own, so a draft is never a mix of two writers' halves; readers take the highest valid key.
 // Pure functions over a Y.Doc, no network. Nothing here is saved anywhere; the server stays referee.
 
 import * as Y from "yjs";
 import { z } from "zod";
 
 import { draftStateSchema } from "./schemas";
-import type { DraftState, PlacementView } from "./types";
+import type { DraftState } from "./types";
 
-const goneVersionSchema = z.number().int().min(0);
+const entrySchema = z.discriminatedUnion("kind", [z.object({ kind: z.literal("draft"), draft: draftStateSchema }), z.object({ kind: z.literal("gone") })]);
+const KEY = /^v(\d+)$/;
 
 export type LiveRead = { kind: "draft"; draft: DraftState } | { kind: "gone"; version: number } | null;
 
-/** The whole draft in one transaction: placements set and removed to match exactly, `gone` cleared. */
-export function writeDraft(doc: Y.Doc, draft: DraftState) {
+/** Puts one whole value under its version's key, then drops the lower keys (a crossing writer's higher key survives either way). */
+function put(doc: Y.Doc, version: number, value: unknown) {
   doc.transact(() => {
-    const map = doc.getMap("draft");
-    map.set("planogramVersion", draft.planogramVersion);
-    map.set("gone", false);
-    map.delete("goneVersion");
-    let placements = map.get("placements") as Y.Map<PlacementView> | undefined;
-    if (!(placements instanceof Y.Map)) {
-      placements = new Y.Map<PlacementView>();
-      map.set("placements", placements);
-    }
-    const keep = new Set(draft.placements.map((p) => p.id));
-    for (const id of [...placements.keys()]) if (!keep.has(id)) placements.delete(id);
+    const map = doc.getMap("drafts");
     // A JSON round trip drops undefined fields, which a doc can't carry.
-    for (const p of draft.placements) placements.set(p.id, JSON.parse(JSON.stringify(p)) as PlacementView);
+    map.set(`v${version}`, JSON.parse(JSON.stringify(value)));
+    for (const key of [...map.keys()]) {
+      const n = KEY.exec(key);
+      if (n && Number(n[1]) < version) map.delete(key);
+    }
   });
+}
+
+/** The whole draft under its own version. */
+export function writeDraft(doc: Y.Doc, draft: DraftState) {
+  put(doc, draft.planogramVersion, { kind: "draft", draft });
 }
 
 /** Published or discarded: others reload. `version` is the planogramVersion of the draft that went, so a gone left in a persisted room never ends a newer draft. */
 export function writeGone(doc: Y.Doc, version: number) {
-  doc.transact(() => {
-    const map = doc.getMap("draft");
-    map.set("goneVersion", version);
-    map.set("gone", true);
-  });
+  put(doc, version, { kind: "gone" });
 }
 
-/** What the doc says now: a draft that passes the check, gone, or null (empty or junk: ignored). */
+/** What the doc says now: the highest version whose value passes the check (a junk key is skipped, never hides a valid one), or null. */
 export function readDraft(doc: Y.Doc): LiveRead {
-  const map = doc.getMap("draft");
-  if (map.get("gone") === true) {
-    const gone = goneVersionSchema.safeParse(map.get("goneVersion"));
-    // A gone without a valid version can't be placed against any draft: ignored like junk.
-    return gone.success ? { kind: "gone", version: gone.data } : null;
+  const map = doc.getMap("drafts");
+  let best: { version: number; read: NonNullable<LiveRead> } | null = null;
+  for (const [key, value] of map.entries()) {
+    const n = KEY.exec(key);
+    if (!n) continue;
+    const version = Number(n[1]);
+    if (best && version <= best.version) continue;
+    const parsed = entrySchema.safeParse(value);
+    if (!parsed.success) continue;
+    if (parsed.data.kind === "gone") best = { version, read: { kind: "gone", version } };
+    else if (parsed.data.draft.planogramVersion === version) best = { version, read: { kind: "draft", draft: parsed.data.draft as DraftState } };
   }
-  const placements = map.get("placements");
-  if (!(placements instanceof Y.Map)) return null;
-  const parsed = draftStateSchema.safeParse({ planogramVersion: map.get("planogramVersion"), placements: [...placements.values()] });
-  return parsed.success ? { kind: "draft", draft: parsed.data as DraftState } : null;
+  return best ? best.read : null;
 }
