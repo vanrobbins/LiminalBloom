@@ -22,11 +22,11 @@ export type CarryAllOutcome = { status: "carried"; count: number } | { status: "
 /** One insert for these products; the store's catalog comes from store_catalogs, and RLS hides other catalogs' products. */
 const carryRows = (storeId: string, ids: readonly string[]) =>
   db.execute(sql`
-    insert into store_products (store_id, catalog_id, product_id)
-    select ${storeId}, p.catalog_id, p.id
+    insert into store_products (store_id, catalog_id, product_id, carried_by)
+    select ${storeId}, p.catalog_id, p.id, 'store'
     from products p join store_catalogs sc on sc.store_id = ${storeId} and sc.catalog_id = p.catalog_id
     where p.id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})
-    on conflict do nothing
+    on conflict (store_id, product_id) do update set carried_by = 'store' where store_products.carried_by = 'assignment'
     returning product_id`);
 
 export async function carryProduct(storeId: string, productId: string): Promise<CarryOutcome> {

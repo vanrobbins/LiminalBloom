@@ -68,6 +68,8 @@ export const storeProducts = pgTable(
     productId: uuid("product_id").notNull(),
     status: productStatus("status").notNull().default("in_stock"),
     imageOverride: text("image_override"),
+    // Who put the row there: the store's own Carry, or a company assignment's fan-out. Un-assign removes only the latter.
+    carriedBy: text("carried_by").notNull().default("store"),
     version: integer("version").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -85,6 +87,7 @@ export const storeProducts = pgTable(
       foreignColumns: [products.catalogId, products.id],
     }).onDelete("cascade"),
     index("store_products_catalog_product_idx").on(t.catalogId, t.productId),
+    check("store_products_carried_by", sql`${t.carriedBy} in ('store', 'assignment')`),
   ],
 );
 

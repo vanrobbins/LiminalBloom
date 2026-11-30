@@ -7,8 +7,9 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { catalogAssignments, planogramAdjustmentChanges, planogramPlacements, productLocations, products, storeProfiles, storeProducts } from "@/db/schema";
+import { catalogAssignments, companies, planogramAdjustmentChanges, planogramPlacements, productLocations, products, storeProfiles, storeProducts } from "@/db/schema";
 import { dropPeople } from "@/lib/access/test-roles";
+import { assignProduct, unassignProduct } from "@/lib/catalog/assign";
 import { carryAndPlace, companyStoreWithPlanogram, placeEverywhere } from "@/lib/catalog/test-catalog";
 import { dropCompanies, makeCompany, makeCompanyStore, makeRegion } from "@/lib/companies/test-companies";
 import { addAdjustment, change } from "@/lib/planograms/test-adjustments";
@@ -45,6 +46,22 @@ describe("carry", () => {
     expect(await carriedBy(b, p)).toBe(true);
     expect(await carryProduct(b, p)).toEqual({ status: "already" });
     expect(await carriedBy(a.store, p)).toBe(false);
+  });
+
+  it("makes an assigned row the store's own when it presses Carry, so un-assign leaves it", async () => {
+    const { id: companyId } = await makeCompany("carry-own");
+    const a = await companyStoreWithPlanogram(companyId, null, "carry-own-a");
+    const b = (await makeCompanyStore(companyId, null, "carry-own-b")).store;
+    const p = await loose(a.catalogId, a.f.categoryId, "Assigned");
+    const actor = { userId: (await db.select({ id: companies.ownerUserId }).from(companies).where(eq(companies.id, companyId)))[0].id, companyId, scope: "all" as const };
+    await assignProduct(a.catalogId, actor, [p], { kind: "all" });
+    const by = async () => (await db.select({ by: storeProducts.carriedBy }).from(storeProducts).where(and(eq(storeProducts.storeId, b), eq(storeProducts.productId, p)))).map((r) => r.by);
+    expect(await by()).toEqual(["assignment"]);
+    expect(await carryProduct(b, p)).toEqual({ status: "carried" });
+    expect(await by()).toEqual(["store"]);
+    expect(await carryProduct(b, p)).toEqual({ status: "already" });
+    await unassignProduct(a.catalogId, actor, p, { kind: "all" });
+    expect(await by()).toEqual(["store"]);
   });
 
   it("refuses another catalog's product, as if it were missing", async () => {

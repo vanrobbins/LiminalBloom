@@ -1,0 +1,2 @@
+ALTER TABLE "store_products" ADD COLUMN "carried_by" text DEFAULT 'store' NOT NULL;--> statement-breakpoint
+ALTER TABLE "store_products" ADD CONSTRAINT "store_products_carried_by" CHECK ("store_products"."carried_by" in ('store', 'assignment'));
