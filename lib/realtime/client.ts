@@ -10,9 +10,12 @@ import type { Awareness, Peer, RealtimeRoom, RealtimeStatus } from "./types";
 
 let client: ReturnType<typeof createClient> | null = null;
 
-/** The one Liveblocks client, made on first use. A tab hidden over 2 minutes drops its connection. */
+/** A hidden tab keeps its connection a little past the 5 minutes after which others see it as Away (AWAY_AFTER_MS), so it can show Away before it drops. */
+const HIDDEN_KEEP_ALIVE_MS = 360_000;
+
+/** The one Liveblocks client, made on first use. A tab hidden over 6 minutes drops its connection. */
 function liveblocks() {
-  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: 120_000 });
+  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS });
   return client;
 }
 

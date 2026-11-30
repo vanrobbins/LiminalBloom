@@ -13,20 +13,24 @@ const h = vi.hoisted(() => ({
   subscribeOff: vi.fn(),
   awarenessOn: vi.fn(),
   awarenessOff: vi.fn(),
+  options: [] as Record<string, unknown>[],
 }));
 
 vi.mock("@liveblocks/client", () => ({
-  createClient: () => ({
-    enterRoom: () => ({
-      leave: h.leave,
-      room: {
-        getStatus: () => h.state.status,
-        getSelf: () => ({ canWrite: h.state.canWrite }),
-        getOthers: () => h.state.others,
-        subscribe: () => h.subscribeOff,
-      },
-    }),
-  }),
+  createClient: (options: Record<string, unknown>) => {
+    h.options.push(options);
+    return {
+      enterRoom: () => ({
+        leave: h.leave,
+        room: {
+          getStatus: () => h.state.status,
+          getSelf: () => ({ canWrite: h.state.canWrite }),
+          getOthers: () => h.state.others,
+          subscribe: () => h.subscribeOff,
+        },
+      }),
+    };
+  },
 }));
 
 const doc = new Y.Doc();
@@ -61,6 +65,11 @@ describe("joinRoom", () => {
       h.state.status = from;
       expect(room.status(), from).toBe(to);
     }
+  });
+
+  it("keeps a hidden tab connected past the 5 minutes after which it shows Away", () => {
+    joinRoom("store:x");
+    expect(h.options[0]).toMatchObject({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: 360_000 });
   });
 
   it("takes identity from the token, not from the awareness payload", () => {

@@ -15,11 +15,27 @@ import { useOwnStatus } from "./own-status";
 
 const TICK_MS = 30_000;
 
+let beaconAt = 0;
+/** A tab that just hid tells the server it was here (last seen, same 5 minute throttle there). Two hooks watch the same tab, so only one beacon goes. */
+function sendSeen() {
+  if (Date.now() - beaconAt < 1000) return;
+  beaconAt = Date.now();
+  try {
+    navigator.sendBeacon?.("/api/realtime/seen");
+  } catch {
+    // Last seen is best effort.
+  }
+}
+
 /** Whether this tab is hidden, and since when; the 5-minute Away rule counts from here. */
 export function useHiddenSince(): number | null {
   const [hiddenSince, setHiddenSince] = useState<number | null>(null);
   useEffect(() => {
-    const read = () => setHiddenSince(document.visibilityState === "hidden" ? Date.now() : null);
+    const read = () => {
+      const hidden = document.visibilityState === "hidden";
+      if (hidden) sendSeen();
+      setHiddenSince(hidden ? Date.now() : null);
+    };
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the browser's current state once on mount
     read();
     document.addEventListener("visibilitychange", read);
