@@ -73,10 +73,11 @@ test("a change A saves shows on B's screen without a reload", async ({}, info) =
 test("A and B edit different products and both changes land on both screens", async ({}, info) => {
   const pant = await where(a.page, "E2E High-Rise Pant");
   const tee = await where(a.page, "E2E Pocket Tee");
-  // One after the other, B straight after A without waiting to see A's change: the server's own check on two saves landing in the
-  // same instant is a separate rule (the next case), and it would turn this one into a coin toss.
-  await change(a.page, "E2E High-Rise Pant", "From back (ft)", "0", info);
-  await change(b.page, "E2E Pocket Tee", "From back (ft)", "1", info);
+  // Both at the same moment, neither waiting for the other: the server runs the later save again against the fresh draft.
+  await Promise.all([
+    change(a.page, "E2E High-Rise Pant", "From back (ft)", "0", info),
+    change(b.page, "E2E Pocket Tee", "From back (ft)", "1", info),
+  ]);
   await bothAt("E2E High-Rise Pant", pant);
   await bothAt("E2E Pocket Tee", tee);
 });

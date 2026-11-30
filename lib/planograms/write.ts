@@ -29,6 +29,7 @@ import {
   NOT_FOUND,
   placementInserts,
   planogramWhere,
+  retryingPlanogramClash,
   SAVED,
   scopeFor,
   type Outcome,
@@ -130,29 +131,31 @@ export function changeStatements(storeId: string, row: PlanogramRow, change: Cha
 }
 
 export function saveChange(storeId: string, fixtureId: string, change: Change): Promise<Outcome> {
-  return attempt(async () => {
-    const scope = await scopeFor(storeId, fixtureId);
-    const { row, draft } = await loadPlanogram(storeId, fixtureId);
-    if (!scope || !row) return NOT_FOUND;
-    if (!draft) return CONFLICT;
-    const target = change.kind === "add" ? null : draft.placements.find((p) => p.id === change.id);
-    if (change.kind !== "add" && !target) return CONFLICT;
-    const productId = change.kind === "add" ? change.productId : (target?.productId ?? "");
+  return attempt(() => retryingPlanogramClash(() => saveChangeOnce(storeId, fixtureId, change)));
+}
 
-    let saved: Change = change;
-    if (change.kind !== "remove") {
-      const fit = (await productFits(storeId, [productId])).get(productId);
-      if (!fit) return { status: "invalid", message: "That product is no longer in the library." };
-      saved = onRail(change, scope, fit.footprints.side_hung.columns);
-      if (saved.kind === "remove") return CONFLICT;
-      const refusal = checkPlacement({ ...saved.fields, id: target?.id ?? null }, draft.placements, scope.faces);
-      if (refusal) return { status: "invalid", message: refusal.message };
-    }
-    const id = randomUUID();
-    await withStore(storeId, changeStatements(storeId, row, saved, productId, layersAfter(draft.placements, saved), id));
-    if (change.kind === "add") return { status: "saved", id };
-    return saved === change ? SAVED : { status: "saved", switchedToSideHung: true };
-  });
+async function saveChangeOnce(storeId: string, fixtureId: string, change: Change): Promise<Outcome> {
+  const scope = await scopeFor(storeId, fixtureId);
+  const { row, draft } = await loadPlanogram(storeId, fixtureId);
+  if (!scope || !row) return NOT_FOUND;
+  if (!draft) return CONFLICT;
+  const target = change.kind === "add" ? null : draft.placements.find((p) => p.id === change.id);
+  if (change.kind !== "add" && !target) return CONFLICT;
+  const productId = change.kind === "add" ? change.productId : (target?.productId ?? "");
+
+  let saved: Change = change;
+  if (change.kind !== "remove") {
+    const fit = (await productFits(storeId, [productId])).get(productId);
+    if (!fit) return { status: "invalid", message: "That product is no longer in the library." };
+    saved = onRail(change, scope, fit.footprints.side_hung.columns);
+    if (saved.kind === "remove") return CONFLICT;
+    const refusal = checkPlacement({ ...saved.fields, id: target?.id ?? null }, draft.placements, scope.faces);
+    if (refusal) return { status: "invalid", message: refusal.message };
+  }
+  const id = randomUUID();
+  await withStore(storeId, changeStatements(storeId, row, saved, productId, layersAfter(draft.placements, saved), id));
+  if (change.kind === "add") return { status: "saved", id };
+  return saved === change ? SAVED : { status: "saved", switchedToSideHung: true };
 }
 
 export function discardDraft(storeId: string, fixtureId: string, expectedVersion: number): Promise<Outcome> {
