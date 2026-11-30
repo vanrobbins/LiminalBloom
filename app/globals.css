@@ -47,6 +47,13 @@
   --zone-6: oklch(90% 0.04 200);
   --zone-7: oklch(90% 0.04 120);
   --zone-8: oklch(90% 0.04 0);
+  /* Other people's marks on the planogram editor (0.7.2b): outline and initials tag, none of them gold or ink (the app's own selection). */
+  --peer-1: oklch(48% 0.16 255);
+  --peer-2: oklch(48% 0.16 305);
+  --peer-3: oklch(48% 0.10 195);
+  --peer-4: oklch(48% 0.16 350);
+  --peer-5: oklch(48% 0.12 150);
+  --peer-6: oklch(48% 0.14 45);
 }
 
 /* Must come after :root: equal specificity, so the later block wins. */
@@ -82,6 +89,12 @@
   --zone-6: oklch(34% 0.05 200);
   --zone-7: oklch(34% 0.05 120);
   --zone-8: oklch(34% 0.05 0);
+  --peer-1: oklch(78% 0.12 255);
+  --peer-2: oklch(78% 0.12 305);
+  --peer-3: oklch(78% 0.10 195);
+  --peer-4: oklch(78% 0.12 350);
+  --peer-5: oklch(78% 0.11 150);
+  --peer-6: oklch(78% 0.11 45);
 }
 
 /*

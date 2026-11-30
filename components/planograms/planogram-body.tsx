@@ -5,6 +5,8 @@
 
 "use client";
 
+import type { PeerMark } from "@/lib/presence/marks";
+import type { PresenceDrag } from "@/lib/presence/merge";
 import type { GridLayout } from "@/lib/planograms/set-grid";
 import type { PlacementFields, PlacementView, PlanogramFace, PlanogramScope } from "@/lib/planograms/types";
 
@@ -48,6 +50,9 @@ type PlanogramBodyProps = {
   onInvalid?: (message: string) => void;
   /** Move forward / Move back on a shared rail; absent where nothing may move. */
   onReorder?: (item: GridItem, direction: "forward" | "back") => void;
+  /** Other people's selection and drag (live room), and where this device's drag would land. */
+  peers?: readonly PeerMark[];
+  onLanding?: (spot: PresenceDrag | null) => void;
 };
 
 export function PlanogramBody({
@@ -75,6 +80,8 @@ export function PlanogramBody({
   onMoveToFace,
   onInvalid,
   onReorder,
+  peers,
+  onLanding,
 }: PlanogramBodyProps) {
   const orphans = isEditing ? items.filter((i) => !scope.faces.some((f) => f.faceId === i.faceId)) : [];
 
@@ -107,6 +114,8 @@ export function PlanogramBody({
           onSwipe={onSwipe}
           builder={builder}
           editing={isEditing}
+          peers={peers}
+          onLanding={onLanding}
         />
         <div className="flex flex-col gap-4">
           <ProductSheet open={sheetId !== null} item={sheetItem} face={scope.faces.find((f) => f.faceId === sheetItem?.faceId) ?? null} onClose={() => (isEditing ? setSelectedId(null) : openSheet(null))}>

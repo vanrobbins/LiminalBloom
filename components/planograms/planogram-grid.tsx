@@ -9,7 +9,7 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { dragTarget } from "@/lib/planograms/builder/drag";
 import { layerGroups, layerOffset, layerRanks, sharesSpace } from "@/lib/planograms/layers";
@@ -20,6 +20,7 @@ import { shortSpot, spotSummary } from "@/lib/products/location-words";
 
 import { DragChip, DragGuides, DropGhost } from "./drag-guides";
 import { BlockView } from "./block-view";
+import { PeerMarks } from "./peer-marks";
 import type { GridBuilder } from "./grid-builder";
 import type { PlanogramGridProps } from "./planogram-grid-props";
 import { GridTile } from "./grid-tile";
@@ -42,7 +43,7 @@ export type { GridBuilder };
 const sameSpot = (a: PlacementFields, b: PlacementFields) =>
   a.faceId === b.faceId && a.col === b.col && a.row === b.row && a.colSpan === b.colSpan && a.rowSpan === b.rowSpan;
 
-export function PlanogramGrid({ layout, items, label, selectedId, highlightProductId, issues, onSelect, slideFrom = null, onSwipe, builder, editing = false, fit = false, readOnly = false }: PlanogramGridProps) {
+export function PlanogramGrid({ layout, items, label, selectedId, highlightProductId, issues, onSelect, slideFrom = null, onSwipe, builder, editing = false, fit = false, readOnly = false, peers, onLanding }: PlanogramGridProps) {
   const faceKey = layout.blocks.map((b) => b.faceId).join();
   const { ref, edges } = useScrollEdges<HTMLDivElement>(faceKey);
   const space = useRef<HTMLDivElement>(null);
@@ -71,6 +72,13 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
   }
   const target = drag ? landing(drag) : null;
   const targetBlock = target ? (layout.blocks.find((b) => b.faceId === target.faceId) ?? null) : null;
+  // Others see where the tile would land while it is dragged; cleared when it drops or the press is cancelled.
+  const [lId, lFace, lCol, lRow, lColSpan, lRowSpan] = moving && target ? [moving.id, target.faceId, target.col, target.row, target.colSpan, target.rowSpan] : [];
+  useEffect(() => {
+    if (lId === undefined) return;
+    onLanding?.({ placementId: lId, faceId: lFace, col: lCol!, row: lRow!, colSpan: lColSpan!, rowSpan: lRowSpan! });
+    return () => onLanding?.(null);
+  }, [onLanding, lId, lFace, lCol, lRow, lColSpan, lRowSpan]);
   const refusal = drag && moving ? (target ? (builder?.check(moving, target) ?? null) : OFF_FACE) : null;
   // Landing on hung product it didn't share space with: it joins at the back (layers.ts).
   const joining = drag && moving && target && !refusal ? drawn.filter((o) => sharesSpace({ ...target, id: moving.id }, o) && !sharesSpace(moving, o)) : [];
@@ -181,6 +189,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
                 />
               );
             })}
+            {peers && peers.length > 0 ? <PeerMarks marks={peers} items={drawn} layout={layout} /> : null}
             {drag && chipAt ? (
               <DragChip rect={chipAt} invalid={refusal !== null} text={refusal ?? (target && targetBlock ? `${shortSpot(spotOf(targetBlock, target))}${behind}` : OFF_FACE)} />
             ) : null}

@@ -11,12 +11,17 @@ import { useOwnStatus } from "@/components/presence/own-status";
 import { useHiddenSince, useStorePresence } from "@/components/presence/use-store-presence";
 import { readDraft, writeDraft, writeGone, type LiveRead } from "@/lib/planograms/live-doc";
 import type { DraftState } from "@/lib/planograms/types";
-import { mergePeople, ownPresence, type PersonPresence } from "@/lib/presence/merge";
+import { peerMarks, type PeerMark } from "@/lib/presence/marks";
+import { mergePeople, ownPresence, type PersonPresence, type PresenceDrag, type PresenceStatus } from "@/lib/presence/merge";
 import { planogramRoom } from "@/lib/realtime/rooms";
 import type { Peer, RealtimeStatus } from "@/lib/realtime/types";
 import { useRoom } from "@/lib/realtime/use-room";
 
 const TICK_MS = 30_000;
+/** Selection and drag go out at most 20 times a second; the last one always follows. */
+export const FOCUS_GAP_MS = 50;
+
+type Own = { status: PresenceStatus; statusText: string | null; hidden: boolean; hiddenSince?: number; selection?: string; drag?: PresenceDrag };
 
 type Options = {
   /** Null: no live room (tests, a screen without a store). */
@@ -26,12 +31,15 @@ type Options = {
   showDraft: boolean;
   /** The signed-in person: their other tabs are not "also here". */
   selfId?: string;
+  /** What this device has selected, and where its drag would land: shared through awareness, never saved. */
+  selection?: string | null;
+  drag?: PresenceDrag | null;
   takeIn: (read: LiveRead) => void;
   /** Set here: the draft hook calls it with each draft the server confirmed for this device. */
   onSavedRef?: RefObject<(draft: DraftState) => void>;
 };
 
-export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, takeIn, onSavedRef }: Options): { people: PersonPresence[]; status: RealtimeStatus; writeGone: (version: number) => void } {
+export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection, drag, takeIn, onSavedRef }: Options): { people: PersonPresence[]; marks: PeerMark[]; status: RealtimeStatus; writeGone: (version: number) => void } {
   const { room, status } = useRoom(storeId ? planogramRoom(storeId, fixtureId) : null);
   // Counts as online on People too.
   useStorePresence(storeId, "planogram");
@@ -47,9 +55,35 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, takeIn, on
     takeRef.current = takeIn;
   });
 
+  // What this tab says about itself, as of the last render; the effects below send it.
+  const latest = useRef<Own>({ status: "online", statusText: null, hidden: false });
+  const sentAt = useRef(0);
+  const sentKey = useRef("");
+  const dragKey = drag ? [drag.placementId, drag.faceId, drag.col, drag.row, drag.colSpan, drag.rowSpan].join() : "";
+  const focusKey = `${selection ?? ""}|${dragKey}`;
   useEffect(() => {
-    room?.awareness.setLocalState(ownPresence({ status: own?.status ?? "online", statusText: own?.statusText ?? null, page: "planogram", hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined }));
+    latest.current = { status: own?.status ?? "online", statusText: own?.statusText ?? null, hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined, selection: selection ?? undefined, drag: drag ?? undefined };
+  });
+
+  const publish = (r: NonNullable<typeof room>) => {
+    sentAt.current = Date.now();
+    sentKey.current = focusKey;
+    r.awareness.setLocalState(ownPresence({ ...latest.current, page: "planogram" }));
+  };
+
+  useEffect(() => {
+    if (room) publish(room);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the status and the room send at once; selection and drag have their own throttled effect
   }, [room, own?.status, own?.statusText, hiddenSince]);
+
+  useEffect(() => {
+    if (!room || sentKey.current === focusKey) return;
+    const wait = sentAt.current + FOCUS_GAP_MS - Date.now();
+    if (wait <= 0) return publish(room);
+    const t = setTimeout(() => publish(room), wait);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sends the latest value when the gap has passed
+  }, [room, focusKey]);
 
   useEffect(() => {
     if (!room) return;
@@ -96,5 +130,6 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, takeIn, on
   });
 
   const people = useMemo(() => mergePeople(peers, now).filter((p) => p.userId !== selfId), [peers, now, selfId]);
-  return { people: room ? people : [], status, writeGone: (version) => write((doc) => writeGone(doc, version)) };
+  const marks = useMemo(() => peerMarks(peers, selfId), [peers, selfId]);
+  return { people: room ? people : [], marks: room ? marks : [], status, writeGone: (version) => write((doc) => writeGone(doc, version)) };
 }

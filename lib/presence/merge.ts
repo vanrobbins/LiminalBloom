@@ -12,6 +12,8 @@ export const STATUS_TEXT_MAX = 60;
 const statusSchema = z.enum(["online", "away", "dnd"]);
 const dragSchema = z.object({
   placementId: z.string().max(100),
+  /** Where the tile would land, when that is not the face it is on (a table set). */
+  faceId: z.string().max(100).optional(),
   col: z.number().finite(),
   row: z.number().finite(),
   colSpan: z.number().finite(),
