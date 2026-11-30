@@ -65,7 +65,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const canDraft = can(member, "planograms.draft");
   // A draft is for those who may draft: without the switch the page reads as the published planogram only.
   const initialDraft = canDraft ? pageDraft : null;
-  const { draft, status, save, adopt, takeIn, leave, refuse, note, onLeaveRef, onTakeRef, onSavedRef } = usePlanogramDraft(scope.fixtureId, initialDraft, () => router.refresh());
+  const { draft, status, save, adopt, takeIn, leave, refuse, note, onLeaveRef, onTakeRef, onSavedRef } = usePlanogramDraft(scope.fixtureId, initialDraft, () => router.refresh(), row?.version ?? null);
   const [view, setView] = useState<"draft" | "published">(initialDraft ? "draft" : "published");
   const { face, slideFrom, showFace, onSwipe } = useFaceView(scope, () => startFace(scope, (viewing ?? latest)?.placements ?? [], viewing ? null : initialDraft, highlightProductId));
   // The Add dialog, and the empty cell a tap opened it at (none from + or Enter: the first open spot).

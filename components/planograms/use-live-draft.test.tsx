@@ -29,10 +29,10 @@ const here = { status: "online", statusText: null, page: "planogram", hidden: fa
 let hub: ReturnType<typeof createFakeHub>;
 let onGone: Mock<() => void>;
 
-function mountA(canWrite = true, showDraft = true, initial: DraftState | null = draft(3, placed(1))) {
+function mountA(canWrite = true, showDraft = true, initial: DraftState | null = draft(3, placed(1)), loadedVersion: number | null = null) {
   mocks.room = hub.join(who("Abe"), { canWrite });
   return renderHook(() => {
-    const d = usePlanogramDraft("fx", initial, onGone);
+    const d = usePlanogramDraft("fx", initial, onGone, loadedVersion);
     const live = useLiveDraft({ storeId: "store-1", fixtureId: "fx", showDraft, takeIn: d.takeIn, onSavedRef: d.onSavedRef });
     return { d, live };
   });
@@ -105,6 +105,33 @@ describe("live draft", () => {
     const b = peerRoom();
     act(() => void b.transact((doc) => writeGone(doc, 9)));
     expect(onGone).not.toHaveBeenCalled();
+  });
+
+  it("a page holding no draft takes in only a doc draft above the version it loaded with", () => {
+    const a = mountA(true, true, null, 6);
+    const b = peerRoom();
+    act(() => void b.transact((doc) => writeDraft(doc, draft(6, placed(1)))));
+    expect(a.result.current.d.draft).toBeNull();
+    act(() => void b.transact((doc) => writeDraft(doc, draft(7, placed(1)))));
+    expect(a.result.current.d.draft).toEqual(draft(7, placed(1)));
+  });
+
+  it("sends the latest write refused while connecting once the room is live, and only the latest", async () => {
+    actions.saveChangeAction.mockResolvedValueOnce({ status: "saved", draft: draft(4) }).mockResolvedValueOnce({ status: "saved", draft: draft(5, placed(2)) });
+    mocks.status = "connecting";
+    const a = mountA();
+    const room = mocks.room!;
+    const real = room.transact.bind(room);
+    let connected = false;
+    room.transact = (fn) => (connected ? real(fn) : false);
+    const b = peerRoom();
+    await act(() => a.result.current.d.save(remove));
+    await act(() => a.result.current.d.save(remove));
+    expect(readDraft(b.doc)).toBeNull();
+    connected = true;
+    mocks.status = "live";
+    a.rerender();
+    expect(readDraft(b.doc)).toEqual({ kind: "draft", draft: draft(5, placed(2)) });
   });
 
   it("ignores junk in the doc", () => {

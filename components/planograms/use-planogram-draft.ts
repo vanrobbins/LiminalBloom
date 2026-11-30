@@ -35,7 +35,8 @@ const NOTHING: SaveResult = { saved: false, message: null };
 /** Published or discarded on another device: not a failed connection, and the page reloads. */
 const GONE: SaveResult = { saved: false, message: null, gone: true };
 
-export function usePlanogramDraft(fixtureId: string, initial: DraftState | null, onGone: () => void) {
+/** `loadedVersion`: the planogram's version when the page loaded; a page holding no draft takes in only a doc draft above it (publish, discard and start all bump it). */
+export function usePlanogramDraft(fixtureId: string, initial: DraftState | null, onGone: () => void, loadedVersion: number | null = null) {
   const [draft, setDraft] = useState(initial);
   const [status, setStatus] = useState<DraftStatus>({ kind: "idle" });
   // The draft as of the latest reply, before React renders it: a queued change reads it on its turn.
@@ -197,6 +198,8 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
     }
     // A gone from an older draft (left in a persisted room) is not about the draft held now; a page holding none ignores it.
     if (read.kind === "gone") return held.current && held.current.planogramVersion <= read.version ? leave() : undefined;
+    // A page that holds no draft was loaded after whatever ended the last one: a draft at or below that version is a stale one left in the room.
+    if (!held.current && loadedVersion !== null && read.draft.planogramVersion <= loadedVersion) return;
     // The doc carries the draft this device just saved too; the same version is nothing new.
     if (held.current?.planogramVersion === read.draft.planogramVersion) return;
     hold(read.draft);

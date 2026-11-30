@@ -7,6 +7,8 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
+import type * as Y from "yjs";
+
 import { useOwnStatus } from "@/components/presence/own-status";
 import { useHiddenSince, useStorePresence } from "@/components/presence/use-store-presence";
 import { readDraft, writeDraft, writeGone, type LiveRead } from "@/lib/planograms/live-doc";
@@ -21,6 +23,7 @@ const TICK_MS = 30_000;
 /** Selection and drag go out at most 20 times a second; the last one always follows. */
 export const FOCUS_GAP_MS = 50;
 
+type Write = (doc: Y.Doc) => void;
 type Own = { status: PresenceStatus; statusText: string | null; hidden: boolean; hiddenSince?: number; selection?: string; drag?: PresenceDrag };
 
 type Options = {
@@ -101,17 +104,29 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
     };
   }, [room]);
 
-  const write = (fn: Parameters<NonNullable<typeof room>["transact"]>[0]) => {
-    if (!room) return;
+  // The latest write the room refused because it was not connected yet (or again): sent once it is live and can write.
+  // A newer write replaces it, since each carries a whole draft or a gone.
+  const unsent = useRef<Write | null>(null);
+  const attempt = (r: NonNullable<typeof room>, fn: Write) => {
     writing.current = true;
     try {
-      room.transact(fn);
+      return r.transact(fn);
     } catch {
       // Live updates are best effort: a failed write never fails the save that was confirmed.
+      return true;
     } finally {
       writing.current = false;
     }
   };
+  const write = (fn: Write) => {
+    if (!room) return;
+    unsent.current = attempt(room, fn) ? null : fn;
+  };
+
+  useEffect(() => {
+    if (room && status === "live" && unsent.current && attempt(room, unsent.current)) unsent.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the connection comes back; attempt only uses refs
+  }, [room, status]);
 
   useEffect(() => {
     if (!room || !showDraft) return;
