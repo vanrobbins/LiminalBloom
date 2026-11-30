@@ -11,6 +11,7 @@ import { touchLastSeen } from "@/lib/presence/last-seen";
 import { parseRoom } from "@/lib/realtime/rooms";
 import { issueToken } from "@/lib/realtime/server";
 
+import { sameOrigin } from "../same-origin";
 import { fixtureInStore } from "./fixture";
 
 const body = z.object({ room: z.string().max(120) });
@@ -19,7 +20,7 @@ const refuse = () => new Response(null, { status: 403, headers: PRIVATE_HEADERS 
 
 export async function POST(request: Request) {
   // Server actions refuse a foreign Origin; a route handler gets no such check, so do the same here.
-  if (request.headers.get("origin") !== new URL(request.url).origin) return refuse();
+  if (!sameOrigin(request)) return refuse();
 
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return refuse();
@@ -36,5 +37,7 @@ export async function POST(request: Request) {
   const person = { userId: member.user.id, name: member.user.name, initials: personInitial(member.user.name, member.user.email) };
   const token = await issueToken(person, parsed.data.room, access);
   await touchLastSeen(member.user.id).catch(() => {});
-  return new Response(token.body, { status: token.status, headers: { ...PRIVATE_HEADERS, "Content-Type": "application/json" } });
+  // Liveblocks' own status and body never pass through: anything but a good token is a bare 502.
+  if (token.status !== 200) return new Response(null, { status: 502, headers: PRIVATE_HEADERS });
+  return new Response(token.body, { status: 200, headers: { ...PRIVATE_HEADERS, "Content-Type": "application/json" } });
 }

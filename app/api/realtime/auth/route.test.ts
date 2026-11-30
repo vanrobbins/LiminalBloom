@@ -24,11 +24,11 @@ const ORIGIN = "http://localhost:3000";
 const asMember = (switches: string[]) => {
   mocks.member.current = { kind: "member", activeStoreId: STORE, switches, user: { id: "u1", name: "Ada Lovelace", email: "ada@example.com" } };
 };
-const post = (body: unknown, origin: string | null = ORIGIN) =>
+const post = (body: unknown, origin: string | null = ORIGIN, extra: Record<string, string> = {}) =>
   POST(
     new Request(`${ORIGIN}/api/realtime/auth`, {
       method: "POST",
-      headers: origin ? { origin, "content-type": "application/json" } : { "content-type": "application/json" },
+      headers: origin ? { origin, "content-type": "application/json", ...extra } : { "content-type": "application/json", ...extra },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
@@ -114,8 +114,18 @@ describe("POST /api/realtime/auth", () => {
     expect((await post({ room: planogram })).status).toBe(200);
   });
 
-  it("passes on Liveblocks' own status", async () => {
-    mocks.issueToken.mockResolvedValue({ status: 500, body: "{}" });
-    expect((await post({ room: planogram })).status).toBe(500);
+  it("compares the Origin host with x-forwarded-host, else host", async () => {
+    expect((await post({ room: planogram }, "https://app.example.com", { "x-forwarded-host": "app.example.com", host: "internal:3000" })).status).toBe(200);
+    expect((await post({ room: planogram }, "https://app.example.com", { host: "app.example.com" })).status).toBe(200);
+    await expectRefused(await post({ room: planogram }, "https://app.example.com", { "x-forwarded-host": "other.example.com", host: "app.example.com" }));
+    await expectRefused(await post({ room: planogram }, "https://app.example.com", { host: "internal:3000" }));
+  });
+
+  it("never passes on Liveblocks' own status or body: a bare 502", async () => {
+    mocks.issueToken.mockResolvedValue({ status: 500, body: '{"error":"secret detail"}' });
+    const response = await post({ room: planogram });
+    expect(response.status).toBe(502);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 });
