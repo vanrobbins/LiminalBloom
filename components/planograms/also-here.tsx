@@ -18,7 +18,7 @@ export function AlsoHere({ people, status }: { people: PersonPresence[]; status:
     <div data-also-here aria-live="polite" className={visible ? "flex flex-wrap items-center justify-end gap-2 text-sm text-ink-muted" : "sr-only"}>
       {people.length > 0 ? <span>Also here</span> : null}
       {shown.map((p) => (
-        <span key={p.userId} role="img" aria-label={`${p.name}, ${WORDS[p.status]}`} title={p.statusText ? `${p.name}: ${p.statusText}` : p.name} className="relative flex size-8 items-center justify-center rounded-full bg-raised text-xs font-medium text-ink ring-1 ring-line">
+        <span key={p.userId} role="img" aria-label={`${p.name}, ${WORDS[p.status]}${p.statusText ? `: ${p.statusText}` : ""}`} title={p.statusText ? `${p.name}: ${p.statusText}` : p.name} className="relative flex size-8 items-center justify-center rounded-full bg-raised text-xs font-medium text-ink ring-1 ring-line">
           {p.initials}
           <span aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 flex rounded-full bg-raised">
             <PresenceDot status={p.status} />

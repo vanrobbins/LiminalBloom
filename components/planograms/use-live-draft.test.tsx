@@ -198,6 +198,13 @@ describe("Also here", () => {
     expect(a.result.current.live.people.map((p) => p.name)).toEqual(["Bea"]);
   });
 
+  it("puts the status note in the accessible name, not only the tooltip", () => {
+    peerRoom("Bea").awareness.setLocalState({ ...here, status: "dnd", statusText: "in a meeting" });
+    const a = mountA();
+    render(<AlsoHere people={a.result.current.live.people} status="live" />);
+    expect(screen.getByRole("img", { name: "Bea, Do not disturb: in a meeting" })).toBeInTheDocument();
+  });
+
   it("leaves out the signed-in person's own other tabs", () => {
     peerRoom("Abe").awareness.setLocalState(here);
     peerRoom("Bea").awareness.setLocalState(here);
