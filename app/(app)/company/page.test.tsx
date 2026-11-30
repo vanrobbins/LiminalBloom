@@ -81,9 +81,22 @@ describe("/company", () => {
     await draw();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings.indexOf("Roles")).toBe(headings.indexOf("Stores") + 1);
-    expect(headings.indexOf("People")).toBe(headings.indexOf("Roles") + 1);
+    expect(headings.indexOf("Catalog")).toBe(headings.indexOf("Roles") + 1);
+    expect(headings.indexOf("People")).toBe(headings.indexOf("Catalog") + 1);
     expect(screen.getByText("3 company-wide roles · used in 6 stores")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Manage roles" })).toHaveAttribute("href", "/company/roles");
+  });
+
+  it("links to the catalog: Edit catalog with company.catalog, View catalog without it", async () => {
+    mocks.requireCompanyPerson.mockResolvedValue({ kind: "member", user: USER, company: company("owner", [...ALL, "company.catalog"]), activeStoreId: "s1" });
+    await draw();
+    expect(screen.getByRole("link", { name: "Edit catalog" })).toHaveAttribute("href", "/company/catalog");
+  });
+
+  it("offers View catalog to a regional manager, and no link without a store", async () => {
+    mocks.requireCompanyPerson.mockResolvedValue({ kind: "member", user: USER, company: company("regional_manager", [], "North"), activeStoreId: "s1" });
+    await draw();
+    expect(screen.getByRole("link", { name: "View catalog" })).toHaveAttribute("href", "/company/catalog");
   });
 
   it("offers View roles to a regional manager", async () => {

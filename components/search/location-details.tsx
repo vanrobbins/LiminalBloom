@@ -18,6 +18,7 @@ import type { ProductRow, SearchResult } from "@/lib/products/queries";
 import { CarryButton } from "./carry-button";
 import { FaceGrid } from "./face-grid";
 import { LocationMap } from "./location-map";
+import { ProductFacts } from "./product-facts";
 import { StatusControl } from "./status-control";
 import { StopCarrying } from "./stop-carrying";
 import type { StoreCatalog } from "./store-catalog";
@@ -44,30 +45,7 @@ export function LocationDetails({ result, layout, member, onChanged, catalog = n
     <div className="flex flex-col gap-5">
       <div className="flex gap-4">
         <ProductImage productId={result.id} name={result.name} categoryName={result.categoryName} imageKey={result.imageKey} swatch={result.swatch} texture={result.texture} colorWord={result.color} size="lg" />
-        <dl className="grid content-start gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_1fr]">
-          {result.brand ? (
-            <>
-              <dt className="text-ink-muted">Brand</dt>
-              <dd className="text-ink">{result.brand}</dd>
-            </>
-          ) : null}
-          {result.styleNumber ? (
-            <>
-              <dt className="text-ink-muted">Style</dt>
-              <dd className="font-mono text-ink">{result.styleNumber}</dd>
-            </>
-          ) : null}
-          <dt className="text-ink-muted">Category</dt>
-          <dd className="text-ink">{result.categoryName}</dd>
-          <dt className="text-ink-muted">Color</dt>
-          <dd className="text-ink">{result.color}</dd>
-          {result.sizeRange ? (
-            <>
-              <dt className="text-ink-muted">Sizes</dt>
-              <dd className="text-ink">{result.sizeRange}</dd>
-            </>
-          ) : null}
-        </dl>
+        <ProductFacts product={result} />
       </div>
       {catalog && !catalog.canEditCatalog ? <p className="text-sm text-ink-muted">Set by {catalog.company}</p> : null}
       {!isCarried ? (

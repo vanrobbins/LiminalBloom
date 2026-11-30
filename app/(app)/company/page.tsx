@@ -4,6 +4,7 @@
 // scope a regional manager to their own region; every action checks its switch again. People and invitations
 // need company.people; Ownership is the owner's alone (a fact on the company, not a switch).
 
+import { CatalogSection } from "@/components/company/catalog-section";
 import { CompanyFrame } from "@/components/company/company-frame";
 import { OwnershipSection } from "@/components/company/ownership-section";
 import { PeopleSection } from "@/components/company/people-section";
@@ -35,6 +36,7 @@ export default async function CompanyPage() {
       <RegionsSection regions={view.regions} canEdit={can("company.structure")} />
       <StoresSection stores={view.stores} regions={view.regions} canEdit={can("company.structure")} activeStoreId={person.activeStoreId} />
       <RolesSection roles={wide.roles} stores={wide.stores} canEdit={can("company.roles")} hasStore={person.kind === "member"} />
+      <CatalogSection canEdit={can("company.catalog")} hasStore={person.kind === "member"} />
       {people ? <PeopleSection people={people.people} invitations={people.invitations} roles={roles} regions={regions} /> : null}
       {people && company.role === "owner" ? (
         <OwnershipSection companyName={view.name} admins={people.people.filter((p) => p.role === "corporate_admin").map((p) => ({ userId: p.userId, name: p.name }))} version={people.version} roles={roles} regions={regions} />
