@@ -11,6 +11,10 @@
   "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "vars": { "ALLOWED_ORIGINS": "https://liminalbloom.app" },
+  // Cloudflare makes the DNS record and certificate for this host on deploy.
+  "routes": [{ "pattern": "realtime.liminalbloom.app", "custom_domain": true }],
+  // Production answers only on its own domain.
+  "workers_dev": false,
   "env": {
     "dev": {
       "name": "liminal-bloom-realtime-dev",
