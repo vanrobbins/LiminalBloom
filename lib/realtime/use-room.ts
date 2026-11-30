@@ -3,7 +3,7 @@
 
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { joinRoom } from "./client";
 import type { RealtimeRoom, RealtimeStatus } from "./types";
@@ -26,8 +26,10 @@ export function useRoom(roomId: string | null): { room: RealtimeRoom | null; sta
   }, [roomId]);
 
   const room = joined && joined.id === roomId ? joined.room : null;
+  // Stable per room: a new function each render would make useSyncExternalStore unsubscribe and resubscribe every time.
+  const subscribe = useCallback((fn: () => void) => (room ? room.onStatus(fn) : NEVER()), [room]);
   const status = useSyncExternalStore(
-    room ? (fn) => room.onStatus(fn) : NEVER,
+    subscribe,
     () => (room ? room.status() : "connecting"),
     () => "connecting" as const,
   );

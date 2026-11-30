@@ -39,6 +39,19 @@ describe("useRoom", () => {
     expect(leaves[0]).toHaveBeenCalledTimes(1);
   });
 
+  it("subscribes to status once per room, not on every render", () => {
+    const onStatus = vi.fn();
+    h.joinRoom.mockImplementation(() => {
+      const room = hub.join({ userId: "me", name: "Me", initials: "M" }, { canWrite: true });
+      return { ...room, onStatus: (fn: () => void) => (onStatus(), room.onStatus(fn)) };
+    });
+    const { rerender } = renderHook(() => useRoom("store:a"));
+    const first = onStatus.mock.calls.length;
+    rerender();
+    rerender();
+    expect(onStatus).toHaveBeenCalledTimes(first);
+  });
+
   it("follows status changes", () => {
     const { result } = renderHook(() => useRoom("store:a"));
     act(() => hub.setStatus("paused"));
