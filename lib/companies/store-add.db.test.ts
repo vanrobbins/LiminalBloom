@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { member, organization } from "@/db/auth-schema";
-import { companyEvents, roleDefinitions, storeKeys, storeProfiles, storeSettings } from "@/db/schema";
+import { catalogs, companyEvents, roleDefinitions, storeCatalogs, storeKeys, storeProfiles, storeSettings } from "@/db/schema";
 import { dropPeople } from "@/lib/access/test-roles";
 import { auth } from "@/lib/auth";
 import { dropStores } from "@/lib/products/test-stores";
@@ -61,6 +61,10 @@ describe("addCompanyStore", { timeout: 60_000 }, () => {
     expect(rows.settings).toEqual([{ timezone: "America/Chicago", version: 2 }]);
     const events = await db.select({ event: companyEvents.event, detail: companyEvents.detail }).from(companyEvents).where(eq(companyEvents.companyId, company.id));
     expect(events).toEqual([{ event: "store_added", detail: { store: "Pioneer Place", region: "North" } }]);
+    // It reads the company's catalog, and the one the creation hook gave it is gone.
+    const [companyCatalog] = await db.select({ id: catalogs.id }).from(catalogs).where(eq(catalogs.companyId, company.id));
+    expect(await db.select({ catalogId: storeCatalogs.catalogId }).from(storeCatalogs).where(eq(storeCatalogs.storeId, outcome.storeId))).toEqual([{ catalogId: companyCatalog.id }]);
+    expect(await db.select({ id: catalogs.id }).from(catalogs).where(eq(catalogs.storeId, outcome.storeId))).toEqual([]);
   });
 
   it("removes the store completely when the batch fails: no organization, member, role, key or settings row", async () => {

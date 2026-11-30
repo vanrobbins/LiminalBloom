@@ -154,8 +154,11 @@ export const auth = betterAuth({
           // The five built-in roles, and the creator as Store Manager (0.7.0).
           // Same rule: a store never exists without them.
           const { giveStoreItsRoles } = await import("./access/seed");
+          const { giveStoreItsCatalog } = await import("./store-catalog");
           try {
             await giveStoreItsRoles(organization.id);
+            // Its own catalog (0.7.3); a company store has it swapped for the company's.
+            await giveStoreItsCatalog(organization.id);
           } catch (error) {
             const { removeStore } = await import("./store-keys");
             await removeStore(organization.id);

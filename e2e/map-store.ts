@@ -29,11 +29,15 @@ export async function storeId(name: string): Promise<string> {
   return id;
 }
 
-/** The catalog a store reads (0.7.3): products and categories belong to it, and a store carries products through store_products. */
+/** The catalog a store reads (0.7.3), made if the store has none yet: products and categories belong to it, and a store carries products through store_products. */
 export async function catalogOf(store: string): Promise<string> {
-  const [row] = await sql()`select catalog_id as id from store_catalogs where store_id = ${store}`;
-  if (!row) throw new Error(`Store ${store} has no catalog.`);
-  return String(row.id);
+  const db = sql();
+  const [row] = await db`select catalog_id as id from store_catalogs where store_id = ${store}`;
+  if (row) return String(row.id);
+  // A store made by sign-up has none until creation gives it one (C8); the helper stands in for that.
+  const [made] = await db`insert into catalogs (store_id) values (${store}) returning id`;
+  await db`insert into store_catalogs (store_id, catalog_id) values (${store}, ${made.id})`;
+  return String(made.id);
 }
 
 /**

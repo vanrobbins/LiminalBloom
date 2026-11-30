@@ -69,6 +69,9 @@ export async function addCompanyStore(input: AddStoreInput, actor: AddStoreActor
         insert into role_definitions (store_id, name, rank, switches, requires_two_factor, company_role_id)
         select ${storeId}::text, name, rank, switches, requires_two_factor, id from company_wide_roles where company_id = ${actor.companyId}`),
       db.update(storeSettings).set({ timezone, version: sql`${storeSettings.version} + 1`, updatedAt: new Date() }).where(eq(storeSettings.storeId, storeId)),
+      // The store reads the company's catalog; the empty one the creation hook gave it goes (update first: deleting it would take the row).
+      db.execute(sql`update store_catalogs set catalog_id = (select id from catalogs where company_id = ${actor.companyId}) where store_id = ${storeId}`),
+      db.execute(sql`delete from catalogs where store_id = ${storeId}`),
       db.delete(member).where(and(eq(member.organizationId, storeId), eq(member.userId, actor.userId))),
       db.insert(companyEvents).values({ companyId: actor.companyId, actorId: actor.userId, actorName: actor.name, event: "store_added", detail: { store: name, region: regionName } }),
     ]);

@@ -1,6 +1,6 @@
 // Approving a company request (spec 0.7.1 5.3): ONE statement, so the company, the person leaving their old one,
 // the decision and the log all happen or none do. Pinned to the request still being pending at the version the
-// admin looked at. It makes the company (the requester its owner), deletes their company role and their member
+// admin looked at. It makes the company (the requester its owner) and its catalog, deletes their company role and their member
 // rows in that company's stores (each with a store log line, "left for another company"), leaves every other
 // membership alone (a standalone store stays: DECISIONS 11-11), marks the request approved and closes its help
 // thread. A taken slug or a requester who owns a company changes nothing and says so.
@@ -68,6 +68,7 @@ export async function approveRequest(actor: AdminActor, input: { id: string; ver
       select company_name, ${slug}::text, requester_id from req
       on conflict (slug) do nothing
       returning id, name, owner_user_id),
+    catalog as (insert into catalogs (company_id) select id from made),
     old as (
       select ra.company_id from role_assignments ra where ra.user_id in (select owner_user_id from made)
       union
