@@ -22,6 +22,9 @@ import { useRoom } from "@/lib/realtime/use-room";
 const TICK_MS = 30_000;
 /** Selection and drag go out at most 20 times a second; the last one always follows. */
 export const FOCUS_GAP_MS = 50;
+/** A queued write refused at "live" (not yet allowed to write) is tried again this many times in all, this far apart. */
+const RETRY_TRIES = 3;
+const RETRY_GAP_MS = 500;
 
 type Write = (doc: Y.Doc) => void;
 type Own = { status: PresenceStatus; statusText: string | null; statusAt?: number; hidden: boolean; hiddenSince?: number; selection?: string; drag?: PresenceDrag };
@@ -125,8 +128,22 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
     unsent.current = attempt(room, fn) ? null : fn;
   };
 
+  // Live can arrive a moment before the room says this person may write (getSelf lags), so a refused try is repeated, up to
+  // 3 times 500 ms apart, with whatever is queued then (a newer write replaces it; none left, nothing to send).
   useEffect(() => {
-    if (room && status === "live" && unsent.current && attempt(room, unsent.current)) unsent.current = null;
+    if (!room || status !== "live") return;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const flush = () => {
+      if (!unsent.current) return;
+      if (attempt(room, unsent.current)) {
+        unsent.current = null;
+        return;
+      }
+      if (++tries < RETRY_TRIES) timer = setTimeout(flush, RETRY_GAP_MS);
+    };
+    flush();
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the connection comes back; attempt only uses refs
   }, [room, status]);
 

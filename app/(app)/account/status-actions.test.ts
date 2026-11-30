@@ -18,12 +18,13 @@ import { setStatusAction } from "./status-actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.writeOwnStatus.mockResolvedValue(4242);
   mocks.requireSignedIn.mockResolvedValue({ kind: "member", user: { id: "u1" } });
 });
 
 describe("setStatusAction", () => {
   it("saves the status for the session's own person, text trimmed", async () => {
-    expect(await setStatusAction({ status: "dnd", statusText: "  heads down " })).toEqual({ status: "saved" });
+    expect(await setStatusAction({ status: "dnd", statusText: "  heads down " })).toEqual({ status: "saved", statusAt: 4242 });
     expect(mocks.writeOwnStatus).toHaveBeenCalledWith("u1", { status: "dnd", statusText: "heads down" });
   });
 
@@ -34,7 +35,7 @@ describe("setStatusAction", () => {
 
   it("works for a signed-in person with no store", async () => {
     mocks.requireSignedIn.mockResolvedValue({ kind: "no-store", user: { id: "u2" } });
-    expect(await setStatusAction({ status: "online", statusText: null })).toEqual({ status: "saved" });
+    expect(await setStatusAction({ status: "online", statusText: null })).toEqual({ status: "saved", statusAt: 4242 });
     expect(mocks.writeOwnStatus).toHaveBeenCalledWith("u2", { status: "online", statusText: null });
   });
 

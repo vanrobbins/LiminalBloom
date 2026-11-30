@@ -37,14 +37,17 @@ export async function readOwnStatus(userId: string): Promise<OwnStatus> {
   return { status: row.status as OwnStatus["status"], statusText: row.statusText, statusAt: row.updatedAt.getTime() };
 }
 
-export async function writeOwnStatus(userId: string, own: OwnStatus): Promise<void> {
-  await db
+/** Saves the status and returns the saved row's `updated_at` (ms epoch): the server's clock, which every tab uses as `statusAt`. */
+export async function writeOwnStatus(userId: string, own: OwnStatus): Promise<number> {
+  const [row] = await db
     .insert(accountSettings)
     .values({ userId, status: own.status, statusText: own.statusText })
     .onConflictDoUpdate({
       target: accountSettings.userId,
       set: { status: own.status, statusText: own.statusText, updatedAt: new Date() },
-    });
+    })
+    .returning({ updatedAt: accountSettings.updatedAt });
+  return row.updatedAt.getTime();
 }
 
 /** When each of these people was last seen. People never seen are left out. */

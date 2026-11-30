@@ -16,9 +16,9 @@ const HIDDEN_KEEP_ALIVE_MS = 360_000;
 /** How long Liveblocks waits before it reports a lost connection; a reconnect that takes less is not shown as "paused" either. */
 const LOST_CONNECTION_MS = 5000;
 
-/** The one Liveblocks client, made on first use. A tab hidden over 6 minutes drops its connection. */
+/** The one Liveblocks client, made on first use. A tab hidden over 6 minutes drops its connection. The free-plan badge sits bottom-left: top-left covered the phone editor's back arrow (Van chose bottom-left, 11-30). */
 function liveblocks() {
-  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS, lostConnectionTimeout: LOST_CONNECTION_MS, badgeLocation: "top-left" });
+  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS, lostConnectionTimeout: LOST_CONNECTION_MS, badgeLocation: "bottom-left" });
   return client;
 }
 

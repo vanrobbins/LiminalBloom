@@ -20,7 +20,7 @@ const withStatus = (ui: React.ReactElement, own: { status: "online" | "away" | "
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.set.mockResolvedValue({ status: "saved" });
+  mocks.set.mockResolvedValue({ status: "saved", statusAt: 1000 });
 });
 
 describe("UserMenu own status", () => {

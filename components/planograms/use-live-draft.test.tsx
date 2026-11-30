@@ -134,6 +134,48 @@ describe("live draft", () => {
     expect(readDraft(b.doc)).toEqual({ kind: "draft", draft: draft(5, placed(2)) });
   });
 
+  it("retries a queued write when the room is live but cannot write yet, and sends it once it can", async () => {
+    vi.useFakeTimers();
+    try {
+      actions.saveChangeAction.mockResolvedValueOnce({ status: "saved", draft: draft(4) });
+      mocks.status = "connecting";
+      const a = mountA();
+      const room = mocks.room!;
+      const real = room.transact.bind(room);
+      let allowed = false;
+      room.transact = (fn) => (allowed ? real(fn) : false);
+      const b = peerRoom();
+      await act(() => a.result.current.d.save(remove));
+      mocks.status = "live";
+      a.rerender();
+      expect(readDraft(b.doc)).toBeNull();
+      allowed = true;
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      expect(readDraft(b.doc)).toEqual({ kind: "draft", draft: draft(4) });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("gives up on a queued write after 3 refused tries", async () => {
+    vi.useFakeTimers();
+    try {
+      actions.saveChangeAction.mockResolvedValueOnce({ status: "saved", draft: draft(4) });
+      mocks.status = "connecting";
+      const a = mountA();
+      const room = mocks.room!;
+      const tried = vi.fn(() => false);
+      room.transact = tried;
+      await act(() => a.result.current.d.save(remove));
+      mocks.status = "live";
+      a.rerender();
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(tried).toHaveBeenCalledTimes(4); // the save itself, then 3 tries once live
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ignores junk in the doc", () => {
     const a = mountA();
     const b = peerRoom();

@@ -89,7 +89,7 @@ describe("People presence", () => {
 
   it("republishes at once when the own status changes in this tab", () => {
     const watcher = hub.join(peer("Zoe Sales"), { canWrite: false });
-    let set: (s: { status: "online" | "away" | "dnd"; statusText: string | null }) => void = () => {};
+    let set: (s: { status: "online" | "away" | "dnd"; statusText: string | null }, at: number) => void = () => {};
     mocks.room = hub.join(peer("Abe Me"), { canWrite: false });
     function Grab() {
       set = useOwnStatus()!.setOwn;
@@ -101,7 +101,7 @@ describe("People presence", () => {
         <PeopleScreen view={viewOf([me, zoe])} storeName="Spring Street" storeId="s1" />
       </OwnStatusProvider>,
     );
-    act(() => set({ status: "away", statusText: "Lunch" }));
+    act(() => set({ status: "away", statusText: "Lunch" }, 1000));
     expect(watcher.peers().find((p) => p.userId === "u-AbeMe")?.state).toMatchObject({ status: "away", statusText: "Lunch" });
   });
 

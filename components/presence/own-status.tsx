@@ -1,7 +1,7 @@
 // The signed-in person's own presence status, held once for the whole shell so the account menu's picker, the
 // Account page's picker and the live presence that People publishes all read the same value (0.7.2b spec 4.2.5).
 // After a save the picker sets it here and the room republishes: shared state, not a reload. `statusAt` is when it was
-// chosen (the saved time from the server on load); it rides with the published presence so, among a person's tabs,
+// saved, always the server's clock (on load, and the saved time a save returns; never the browser's); it rides with the published presence so, among a person's tabs,
 // the newest choice wins. A BroadcastChannel hands a choice to the person's other tabs at once.
 
 "use client";
@@ -10,7 +10,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 
 import type { OwnStatus } from "@/lib/presence/status";
 
-type Value = { own: OwnStatus; statusAt: number; setOwn: (next: OwnStatus) => void };
+type Value = { own: OwnStatus; statusAt: number; setOwn: (next: OwnStatus, statusAt: number) => void };
 
 const OwnStatusContext = createContext<Value | null>(null);
 
@@ -19,7 +19,7 @@ export const STATUS_CHANNEL = "lb-status";
 type Held = { own: OwnStatus; statusAt: number };
 
 export function OwnStatusProvider({ initial, children }: { initial: OwnStatus; children: React.ReactNode }) {
-  const [held, setHeld] = useState<Held>(() => ({ own: initial, statusAt: initial.statusAt ?? Date.now() }));
+  const [held, setHeld] = useState<Held>(() => ({ own: initial, statusAt: initial.statusAt ?? 0 }));
   const channel = useRef<BroadcastChannel | null>(null);
 
   useEffect(() => {
@@ -43,8 +43,8 @@ export function OwnStatusProvider({ initial, children }: { initial: OwnStatus; c
     () => ({
       own: held.own,
       statusAt: held.statusAt,
-      setOwn: (next) => {
-        const chosen: Held = { own: { status: next.status, statusText: next.statusText }, statusAt: Date.now() };
+      setOwn: (next, savedAt) => {
+        const chosen: Held = { own: { status: next.status, statusText: next.statusText }, statusAt: savedAt };
         setHeld(chosen);
         channel.current?.postMessage(chosen);
       },

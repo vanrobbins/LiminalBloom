@@ -12,7 +12,7 @@ const ONLINE = { status: "online", statusText: null } as const;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.set.mockResolvedValue({ status: "saved" });
+  mocks.set.mockResolvedValue({ status: "saved", statusAt: 1000 });
 });
 
 describe("StatusPicker", () => {

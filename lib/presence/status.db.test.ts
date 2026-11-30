@@ -28,8 +28,8 @@ describe("own status", () => {
 
   it("writes then reads back, and a second write replaces the first", async () => {
     const p = await person("status-write");
-    await writeOwnStatus(p.userId, { status: "dnd", statusText: "in a meeting" });
-    expect(await readOwnStatus(p.userId)).toEqual({ status: "dnd", statusText: "in a meeting", statusAt: expect.any(Number) });
+    const savedAt = await writeOwnStatus(p.userId, { status: "dnd", statusText: "in a meeting" });
+    expect(await readOwnStatus(p.userId)).toEqual({ status: "dnd", statusText: "in a meeting", statusAt: savedAt });
     await writeOwnStatus(p.userId, { status: "away", statusText: null });
     expect(await readOwnStatus(p.userId)).toEqual({ status: "away", statusText: null, statusAt: expect.any(Number) });
   });

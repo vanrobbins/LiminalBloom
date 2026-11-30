@@ -35,7 +35,7 @@ export function useSaveStatus(initial: OwnStatus) {
         setStatus({ kind: "refused", message: "Couldn't save" });
         return;
       }
-      if (shared) shared.setOwn(next);
+      if (shared) shared.setOwn(next, reply.statusAt);
       else setLocal(next);
       setStatus({ kind: "saved" });
     } catch {

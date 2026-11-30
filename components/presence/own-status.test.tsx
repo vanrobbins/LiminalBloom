@@ -42,24 +42,34 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("OwnStatusProvider", () => {
-  it("starts at the saved time the server gave, else at load time", () => {
-    const before = Date.now();
+  it("starts at the saved time the server gave, else at 0 (never the browser's clock)", () => {
     expect(tab({ status: "dnd", statusText: null, statusAt: 123 } as never).current!.statusAt).toBe(123);
-    expect(tab().current!.statusAt).toBeGreaterThanOrEqual(before);
+    expect(tab().current!.statusAt).toBe(0);
   });
 
   it("hands a choice to the person's other tabs at once", () => {
     const one = tab();
     const two = tab();
-    act(() => one.current!.setOwn({ status: "dnd", statusText: "focus" }));
+    act(() => one.current!.setOwn({ status: "dnd", statusText: "focus" }, 5000));
     expect(two.current!.own).toEqual({ status: "dnd", statusText: "focus" });
-    expect(two.current!.statusAt).toBe(one.current!.statusAt);
+    expect(two.current!.statusAt).toBe(5000);
+  });
+
+  it("uses the server's saved time, so a browser clock far behind still outranks an older loaded tab", () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_000); // this browser's clock is far behind the server's
+    const one = tab({ status: "online", statusText: null, statusAt: 0 } as never);
+    const two = tab({ status: "away", statusText: null, statusAt: 50_000 } as never);
+    act(() => one.current!.setOwn({ status: "dnd", statusText: "focus" }, 90_000));
+    expect(one.current!.statusAt).toBe(90_000);
+    expect(two.current!.own.status).toBe("dnd");
+    expect(two.current!.statusAt).toBe(90_000);
+    vi.mocked(Date.now).mockRestore();
   });
 
   it("ignores a choice older than the one it holds, and a malformed one", () => {
     const one = tab();
     const two = tab({ status: "away", statusText: null, statusAt: Date.now() + 60_000 } as never);
-    act(() => one.current!.setOwn({ status: "dnd", statusText: null }));
+    act(() => one.current!.setOwn({ status: "dnd", statusText: null }, Date.now()));
     expect(two.current!.own.status).toBe("away");
     const other = [...channels][0];
     act(() => other.postMessage({ own: { status: "bogus" }, statusAt: Date.now() + 120_000 }));
