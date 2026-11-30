@@ -15,16 +15,9 @@ import { useOwnStatus } from "./own-status";
 
 const TICK_MS = 30_000;
 
-export function useStorePresence(storeId: string | null): { people: Map<string, PersonPresence>; now: number; status: RealtimeStatus } {
-  const { room, status } = useRoom(storeId ? storeRoom(storeId) : null);
-  const own = useOwnStatus()?.own;
-  const ownStatus = own?.status ?? "online";
-  const ownText = own?.statusText ?? null;
+/** Whether this tab is hidden, and since when; the 5-minute Away rule counts from here. */
+export function useHiddenSince(): number | null {
   const [hiddenSince, setHiddenSince] = useState<number | null>(null);
-  const [peers, setPeers] = useState<Peer[]>([]);
-  const [now, setNow] = useState(() => Date.now());
-
-  // Whether this tab is hidden, and since when; the 5-minute Away rule counts from here.
   useEffect(() => {
     const read = () => setHiddenSince(document.visibilityState === "hidden" ? Date.now() : null);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the browser's current state once on mount
@@ -32,11 +25,23 @@ export function useStorePresence(storeId: string | null): { people: Map<string, 
     document.addEventListener("visibilitychange", read);
     return () => document.removeEventListener("visibilitychange", read);
   }, []);
+  return hiddenSince;
+}
+
+/** `page` is where this tab is: People by default, or the planogram editor, which counts as online on People too. */
+export function useStorePresence(storeId: string | null, page: "people" | "planogram" = "people"): { people: Map<string, PersonPresence>; now: number; status: RealtimeStatus } {
+  const { room, status } = useRoom(storeId ? storeRoom(storeId) : null);
+  const own = useOwnStatus()?.own;
+  const ownStatus = own?.status ?? "online";
+  const ownText = own?.statusText ?? null;
+  const hiddenSince = useHiddenSince();
+  const [peers, setPeers] = useState<Peer[]>([]);
+  const [now, setNow] = useState(() => Date.now());
 
   // A connection only shows up for others once it has published, so this runs on join and on every change.
   useEffect(() => {
-    room?.awareness.setLocalState(ownPresence({ status: ownStatus, statusText: ownText, page: "people", hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined }));
-  }, [room, ownStatus, ownText, hiddenSince]);
+    room?.awareness.setLocalState(ownPresence({ status: ownStatus, statusText: ownText, page, hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined }));
+  }, [room, ownStatus, ownText, hiddenSince, page]);
 
   useEffect(() => {
     if (!room) return;

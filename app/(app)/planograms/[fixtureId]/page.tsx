@@ -91,6 +91,7 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
         replacedSpots={replacedSpots(state.adjustments.published?.changes ?? [])}
         afterStatus={state.latest && !viewing ? <AdjustmentLines fixtureId={owner.id} scope={scope} adjustments={sees ? state.adjustments : { ...state.adjustments, draft: null }} version={state.latest} looks={looks} member={member} /> : undefined}
         member={member}
+        storeId={activeStoreId}
       />
     </div>
   );

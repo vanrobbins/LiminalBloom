@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { reloadDraftAction, saveChangeAction } from "@/app/(app)/planograms/actions";
 import { aheadOf, type Ahead } from "@/lib/planograms/builder/undo";
+import type { LiveRead } from "@/lib/planograms/live-doc";
 import type { Change, DraftState, PlacementView } from "@/lib/planograms/types";
 import { toast } from "@/lib/toast";
 
@@ -51,11 +52,15 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
   // Counts refuse() calls: a save whose count moved while it was out must not say Saved over that refusal.
   const refusals = useRef(0);
   const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // What the live doc said while changes were waiting: only the latest is kept, and it is taken in once the queue drains.
+  const parked = useRef<LiveRead>(null);
   const goneRef = useRef(onGone);
   // Set by the builder: its undo history clears when the draft goes (published, discarded, gone), so no step writes to a dead draft.
   const onLeaveRef = useRef<() => void>(() => {});
   // Set by the builder: the history maps its depths through each draft taken in (use-history.ts).
   const onTakeRef = useRef<OnTake>(() => {});
+  // Set by the live draft hook: told of every draft this device's own save confirmed, to hand on through the live doc.
+  const onSavedRef = useRef<(draft: DraftState) => void>(() => {});
 
   useEffect(() => {
     goneRef.current = onGone;
@@ -123,6 +128,7 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
       const cause = change.kind !== "add" ? change.id : reply.status === "saved" ? reply.id : undefined;
       if (next) hold(next, cause);
       if (reply.status === "saved") {
+        onSavedRef.current(reply.draft);
         if (change.kind === "update") {
           const steps = own.current.get(change.id) ?? new Map<number, number>();
           own.current.set(change.id, steps.set(change.version, change.version + 1));
@@ -170,7 +176,29 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
       }),
     );
     tail.current = turn;
+    // Two hops, so the caller has handled its reply (recorded its undo step) before a parked doc draft is taken in.
+    void turn
+      .then(() => undefined)
+      .then(() => {
+        const read = parked.current;
+        if (waiting.current > 0 || !read) return;
+        parked.current = null;
+        takeIn(read);
+      });
     return turn;
+  }
+
+  /** What the live doc says (live-doc.ts): taken in like a reply, but never in the middle of changes waiting to go (spec 5.2 rule 3). */
+  function takeIn(read: LiveRead) {
+    if (!read) return;
+    if (waiting.current > 0) {
+      parked.current = read;
+      return;
+    }
+    if (read.kind === "gone") return leave();
+    // The doc carries the draft this device just saved too; the same version is nothing new.
+    if (held.current?.planogramVersion === read.draft.planogramVersion) return;
+    hold(read.draft);
   }
 
   /** A draft this page started (beginDraftAction): held as if it came with the page. */
@@ -192,5 +220,5 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
     noteTimer.current = setTimeout(() => setStatus((s) => (s.kind === "saved" && s.note === message ? { kind: "saved" } : s)), NOTE_MS);
   }
 
-  return { draft, status, save, adopt, leave, refuse, note, onLeaveRef: onLeaveRef as RefObject<() => void>, onTakeRef: onTakeRef as RefObject<OnTake> };
+  return { draft, status, save, adopt, takeIn, leave, refuse, note, onLeaveRef: onLeaveRef as RefObject<() => void>, onTakeRef: onTakeRef as RefObject<OnTake>, onSavedRef: onSavedRef as RefObject<(draft: DraftState) => void> };
 }

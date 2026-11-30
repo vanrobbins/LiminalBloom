@@ -1,0 +1,175 @@
+// Live drafts (0.7.2b spec 5): use-room is mocked to hand back a room from the fake hub, so a write by one peer
+// reaches another through real Yjs updates. The draft hook is the real one; the server actions are mocked.
+
+import { act, render, renderHook, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+
+import { readDraft, writeDraft, writeGone } from "@/lib/planograms/live-doc";
+import type { DraftState, PlacementView } from "@/lib/planograms/types";
+import { createFakeHub } from "@/lib/realtime/fake";
+import type { RealtimeRoom, RealtimeStatus } from "@/lib/realtime/types";
+
+const actions = vi.hoisted(() => ({ saveChangeAction: vi.fn(), reloadDraftAction: vi.fn() }));
+vi.mock("@/app/(app)/planograms/actions", () => actions);
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
+const mocks = vi.hoisted(() => ({ room: null as RealtimeRoom | null, status: "live" as RealtimeStatus }));
+vi.mock("@/lib/realtime/use-room", () => ({ useRoom: () => ({ room: mocks.room, status: mocks.status }) }));
+
+import { AlsoHere } from "./also-here";
+import { useLiveDraft } from "./use-live-draft";
+import { usePlanogramDraft } from "./use-planogram-draft";
+
+const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+const placed = (n: number, version = 1): PlacementView => ({ id: ID(n), productId: ID(9), faceId: ID(8), presentation: "side_hung", col: n, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 1, version, depth: 0, productName: "Pant", styleNumber: null, imageKey: null, categoryName: "Pants" });
+const draft = (v: number, ...tiles: PlacementView[]): DraftState => ({ planogramVersion: v, placements: tiles });
+const remove = { kind: "remove" as const, id: ID(1), version: 1 };
+const who = (name: string) => ({ userId: `u-${name}`, name, initials: name.slice(0, 2) });
+const here = { status: "online", statusText: null, page: "planogram", hidden: false };
+
+let hub: ReturnType<typeof createFakeHub>;
+let onGone: Mock<() => void>;
+
+function mountA(canWrite = true, showDraft = true, initial: DraftState | null = draft(3, placed(1))) {
+  mocks.room = hub.join(who("Abe"), { canWrite });
+  return renderHook(() => {
+    const d = usePlanogramDraft("fx", initial, onGone);
+    const live = useLiveDraft({ storeId: "store-1", fixtureId: "fx", showDraft, takeIn: d.takeIn, onSavedRef: d.onSavedRef });
+    return { d, live };
+  });
+}
+const peerRoom = (name = "Bea", canWrite = true) => hub.join(who(name), { canWrite });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  hub = createFakeHub();
+  mocks.status = "live";
+  onGone = vi.fn();
+});
+
+describe("live draft", () => {
+  it("takes in a draft a peer wrote", () => {
+    const a = mountA();
+    const b = peerRoom();
+    act(() => void b.transact((doc) => writeDraft(doc, draft(5, placed(1, 2), placed(2)))));
+    expect(a.result.current.d.draft).toEqual(draft(5, placed(1, 2), placed(2)));
+  });
+
+  it("drops an older planogramVersion from the doc", () => {
+    const a = mountA();
+    const b = peerRoom();
+    act(() => void b.transact((doc) => writeDraft(doc, draft(2))));
+    expect(a.result.current.d.draft).toEqual(draft(3, placed(1)));
+  });
+
+  it("takes in the draft already in the doc when joining late", () => {
+    const b = peerRoom();
+    b.transact((doc) => writeDraft(doc, draft(7, placed(3))));
+    const a = mountA();
+    expect(a.result.current.d.draft).toEqual(draft(7, placed(3)));
+  });
+
+  it("applies a doc draft that arrives while a save is waiting only after the save returns", async () => {
+    let finish!: (v: unknown) => void;
+    actions.saveChangeAction.mockReturnValue(new Promise((r) => (finish = r)));
+    const a = mountA();
+    const b = peerRoom();
+    let saving!: Promise<unknown>;
+    act(() => void (saving = a.result.current.d.save(remove)));
+    act(() => void b.transact((doc) => writeDraft(doc, draft(9, placed(2)))));
+    expect(a.result.current.d.draft).toEqual(draft(3, placed(1)));
+    await act(async () => {
+      finish({ status: "saved", draft: draft(4) });
+      await saving;
+    });
+    expect(a.result.current.d.draft).toEqual(draft(9, placed(2)));
+  });
+
+  it("leaves when the doc says gone", () => {
+    mountA();
+    const b = peerRoom();
+    act(() => void b.transact((doc) => writeGone(doc)));
+    expect(onGone).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores junk in the doc", () => {
+    const a = mountA();
+    const b = peerRoom();
+    act(() => void b.transact((doc) => doc.getMap("draft").set("planogramVersion", "x")));
+    expect(a.result.current.d.draft).toEqual(draft(3, placed(1)));
+    expect(onGone).not.toHaveBeenCalled();
+  });
+
+  it("writes a saved reply into the doc for the others, and does not read it back as theirs", async () => {
+    actions.saveChangeAction.mockResolvedValue({ status: "saved", draft: draft(4) });
+    const a = mountA();
+    const b = peerRoom();
+    const onTake = vi.fn();
+    a.result.current.d.onTakeRef.current = onTake;
+    await act(() => a.result.current.d.save(remove));
+    expect(readDraft(b.doc)).toEqual({ kind: "draft", draft: draft(4) });
+    expect(onTake).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not write a refused save into the doc", async () => {
+    actions.saveChangeAction.mockResolvedValue({ status: "refused", message: "Changed on another device", draft: draft(6, placed(1, 2)) });
+    const a = mountA();
+    const b = peerRoom();
+    await act(() => a.result.current.d.save(remove));
+    expect(readDraft(b.doc)).toBeNull();
+  });
+
+  it("a read-only connection sees drafts but never writes", async () => {
+    actions.saveChangeAction.mockResolvedValue({ status: "saved", draft: draft(4) });
+    const a = mountA(false);
+    const b = peerRoom("Bea", true);
+    act(() => void b.transact((doc) => writeDraft(doc, draft(5, placed(2)))));
+    expect(a.result.current.d.draft).toEqual(draft(5, placed(2)));
+    const transact = vi.spyOn(mocks.room as RealtimeRoom, "transact");
+    await act(() => a.result.current.d.save(remove));
+    // It tried; the room refused, so the doc still holds the peer's draft.
+    expect(transact.mock.results.every((r) => r.value === false)).toBe(true);
+    expect(readDraft(b.doc)).toEqual({ kind: "draft", draft: draft(5, placed(2)) });
+  });
+
+  it("writeGone marks the doc for the others", () => {
+    const a = mountA();
+    const b = peerRoom();
+    act(() => a.result.current.live.writeGone());
+    expect(readDraft(b.doc)).toEqual({ kind: "gone" });
+  });
+
+  it("a screen without draft rights does not take drafts in", () => {
+    const a = mountA(false, false, null);
+    const b = peerRoom();
+    act(() => void b.transact((doc) => writeDraft(doc, draft(5))));
+    expect(a.result.current.d.draft).toBeNull();
+  });
+});
+
+describe("Also here", () => {
+  it("lists the others with their status in each label", () => {
+    peerRoom("Bea").awareness.setLocalState({ ...here, status: "away" });
+    const a = mountA();
+    render(<AlsoHere people={a.result.current.live.people} status="live" />);
+    expect(screen.getByRole("img", { name: "Bea, Away" })).toBeInTheDocument();
+    expect(a.result.current.live.people.map((p) => p.name)).toEqual(["Bea"]);
+  });
+
+  it("shows three and +N for the rest", () => {
+    ["Bea", "Cy", "Di", "Ed", "Flo"].forEach((n) => peerRoom(n).awareness.setLocalState(here));
+    const a = mountA();
+    render(<AlsoHere people={a.result.current.live.people} status="live" />);
+    expect(screen.getAllByRole("img")).toHaveLength(3);
+    expect(screen.getByText("+2")).toBeInTheDocument();
+  });
+
+  it("says Live updates paused, in a polite live region", () => {
+    const view = render(<AlsoHere people={[]} status="paused" />);
+    expect(view.container.querySelector("[aria-live=polite]")).toContainElement(screen.getByText("Live updates paused"));
+  });
+
+  it("keeps the live region on the page, empty, when no one is here", () => {
+    const view = render(<AlsoHere people={[]} status="live" />);
+    expect(view.container.querySelector("[aria-live=polite]")?.textContent).toBe("");
+  });
+});

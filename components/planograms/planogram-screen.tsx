@@ -19,6 +19,7 @@ import { combinedBlocks, singleBlock } from "@/lib/planograms/set-grid";
 import type { DraftState, PlanogramScope, ProductLook } from "@/lib/planograms/types";
 
 import { AddProductDialog } from "./add-product-dialog";
+import { AlsoHere } from "./also-here";
 import { CornerBar } from "./corner-bar";
 import type { Cell } from "./grid-builder";
 import { itemsFromDraft, itemsFromSnapshot, startFace } from "./grid-items";
@@ -30,6 +31,7 @@ import { useAddProduct } from "./use-add-product";
 import { useBuilder } from "./use-builder";
 import { useFaceView } from "./use-face-view";
 import { spotWords, usePlacementActions } from "./use-placement-actions";
+import { useLiveDraft } from "./use-live-draft";
 import { usePlanogramDraft } from "./use-planogram-draft";
 import { useSelection } from "./use-selection";
 
@@ -51,14 +53,18 @@ type PlanogramScreenProps = {
   afterStatus?: React.ReactNode;
   /** Whose switches decide which controls show; the server checks them again. */
   member: Holder;
+  /** The store this planogram is in: the live room is named from it. Without it the screen has no live room. */
+  storeId?: string;
 };
 
-export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member }: PlanogramScreenProps) {
+export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member, storeId }: PlanogramScreenProps) {
   const router = useRouter();
   const canDraft = can(member, "planograms.draft");
   // A draft is for those who may draft: without the switch the page reads as the published planogram only.
   const initialDraft = canDraft ? pageDraft : null;
-  const { draft, status, save, adopt, leave, refuse, note, onLeaveRef, onTakeRef } = usePlanogramDraft(scope.fixtureId, initialDraft, () => router.refresh());
+  const { draft, status, save, adopt, takeIn, leave, refuse, note, onLeaveRef, onTakeRef, onSavedRef } = usePlanogramDraft(scope.fixtureId, initialDraft, () => router.refresh());
+  // The live room: drafts the server confirmed pass through it (use-live-draft.ts), and who else is here.
+  const live = useLiveDraft({ storeId: storeId && !viewing ? storeId : null, fixtureId: scope.fixtureId, showDraft: canDraft, takeIn, onSavedRef });
   const [view, setView] = useState<"draft" | "published">(initialDraft ? "draft" : "published");
   const { face, slideFrom, showFace, onSwipe } = useFaceView(scope, () => startFace(scope, (viewing ?? latest)?.placements ?? [], viewing ? null : initialDraft, highlightProductId));
   // The Add dialog, and the empty cell a tap opened it at (none from + or Enter: the first open spot).
@@ -164,7 +170,11 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       onRedo={() => void builder.redo()}
       dueDate={dueDate}
       canSetDueDate={canPublish}
-      onLeave={leave}
+      // Published or discarded here: others in the room reload as they do when another device did it.
+      onLeave={() => {
+        live.writeGone();
+        leave();
+      }}
       panelOpen={isEditing && sheetId !== null}
     />
   ) : null;
@@ -176,6 +186,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
           {cornerBar}
         </StatusRow>
       )}
+      {storeId ? <AlsoHere people={live.people} status={live.status} /> : null}
       {afterStatus}
       {isEmpty ? (
         <div data-empty className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-line p-8">
