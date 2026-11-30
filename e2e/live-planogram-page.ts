@@ -56,6 +56,16 @@ export async function changeToOther(page: Page, product: string, field: string, 
   await closeSheet(page, product, info);
 }
 
+/** What a field holds now, read without changing it. */
+export async function currentValue(page: Page, product: string, field: string, info: Info) {
+  const pencil = page.getByRole("button", { name: `Edit ${product}` });
+  if (!(await pencil.isVisible())) await tile(page, product).click();
+  await pencil.click();
+  const now = await page.getByLabel(field).inputValue();
+  await closeSheet(page, product, info);
+  return Number(now);
+}
+
 /** On a phone the edit sheet is a modal that hides the page behind it: close it. Elsewhere the panel stays beside the grid. */
 export async function closeSheet(page: Page, product: string, info: Info) {
   if (sizeOf(info) !== "phone") return;

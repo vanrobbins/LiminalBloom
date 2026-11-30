@@ -11,7 +11,7 @@ import { clearAccounts } from "./account-store";
 import { joinStore } from "./company-store";
 import { expect, hydrated, test } from "./fixtures";
 import { newPerson, type Person } from "./invite-in-app-page";
-import { alsoHere, addTee, change, changeToOther, mark, marked, openTable, setStatus, startDraft, tile, where } from "./live-planogram-page";
+import { alsoHere, addTee, change, changeToOther, currentValue, mark, marked, openTable, setStatus, startDraft, tile, where } from "./live-planogram-page";
 import { seedLiveStore, storeOf } from "./live-planogram-store";
 import "./map-store"; // loads .env.local, so the key check below sees it
 
@@ -84,7 +84,10 @@ test("A and B edit different products and both changes land on both screens", as
 
 test("both edit the same product: the loser is told, and both screens show the winner", async ({}, info) => {
   const was = await where(a.page, "E2E Pocket Tee");
+  const now = await currentValue(a.page, "E2E Pocket Tee", "From left (ft)", info);
   // B's save is held on its way while A's goes through and wins; B's screen waits to take the doc in until its save is answered.
+  // Two different values, neither what the field holds now, so both are real changes to the same placement whatever ran before.
+  const [mineValue, theirValue] = ["1", "0", "2"].filter((v) => Number(v) !== now);
   let release = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
   let held = false;
@@ -99,9 +102,9 @@ test("both edit the same product: the loser is told, and both screens show the w
     await route.continue();
   });
   try {
-    const mine = change(b.page, "E2E Pocket Tee", "From left (ft)", "1", info).catch(() => {});
+    const mine = change(b.page, "E2E Pocket Tee", "From left (ft)", mineValue, info).catch(() => {});
     await heldRequest;
-    await change(a.page, "E2E Pocket Tee", "From left (ft)", "0", info);
+    await change(a.page, "E2E Pocket Tee", "From left (ft)", theirValue, info);
     release();
     await mine;
   } finally {
