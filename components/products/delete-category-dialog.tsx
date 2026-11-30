@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import type { CategoryRow } from "@/lib/products/queries";
 
+import { useCatalogScope } from "./catalog-scope";
+
 type DeleteCategoryDialogProps = {
   category: CategoryRow;
   open: boolean;
@@ -30,11 +32,12 @@ export function DeleteCategoryDialog({ category, open, onOpenChange, onDeleted, 
   // The category changed elsewhere: this dialog's version is stale for good.
   const [isStale, setIsStale] = useState(false);
   const router = useRouter();
+  const scope = useCatalogScope();
 
   async function confirm() {
     setIsDeleting(true);
     try {
-      const result = await removeCategory(category.id, category.version, count);
+      const result = await (scope.actions?.removeCategory ?? removeCategory)(category.id, category.version, count);
       if (result.status === "count-changed") {
         setCount(result.count);
         setNotice("Someone added or removed products meanwhile. Check the new count.");

@@ -101,20 +101,28 @@ export function placeCondition(place: Place): SQL {
   return sql`not ${located(sql`true`)}`;
 }
 
-// The total is a window count taken before the limit, so one query answers both.
-async function searchRows(storeId: string, input: SearchInput, limit: number): Promise<{ rows: ProductRow[]; total: number }> {
+/**
+ * The conditions on a product's own definition: text, category, color and brand. Parameters, never string-built:
+ * quotes, % and _ are just characters here. Shared with the company catalog's search (lib/catalog/queries.ts).
+ */
+export function definitionConditions(input: SearchInput): SQL[] {
   const q = normalizeQuery(input.q);
-  const isText = isTextQuery(q);
-  const categoryName = sql`lower(${productCategories.name})`;
-
   const conditions: SQL[] = [];
-  // Parameters, never string-built: quotes, % and _ are just characters here.
-  if (isText) conditions.push(sql`(${q} <% ${products.searchText} or ${q} <% ${categoryName})`);
+  if (isTextQuery(q)) conditions.push(sql`(${q} <% ${products.searchText} or ${q} <% lower(${productCategories.name}))`);
   if (input.categoryIds.length > 0) conditions.push(inArray(products.categoryId, input.categoryIds));
   if (input.colors.length > 0) {
     conditions.push(inArray(sql`lower(${products.color})`, input.colors.map((c) => c.toLowerCase())));
   }
   if (input.brands.length > 0) conditions.push(inArray(sql`lower(${products.brand})`, input.brands.map((b) => b.toLowerCase())));
+  return conditions;
+}
+
+// The total is a window count taken before the limit, so one query answers both.
+async function searchRows(storeId: string, input: SearchInput, limit: number): Promise<{ rows: ProductRow[]; total: number }> {
+  const q = normalizeQuery(input.q);
+  const categoryName = sql`lower(${productCategories.name})`;
+
+  const conditions: SQL[] = definitionConditions(input);
   if (input.statuses.length > 0) conditions.push(inArray(storeProducts.status, input.statuses));
   // The carried-only list is the inner join; Whole catalog keeps the products this store does not carry (status then reads as in stock, `carried` false).
   if (!input.wholeCatalog) conditions.push(sql`${storeProducts.productId} is not null`);
@@ -162,7 +170,7 @@ export async function search(storeId: string, input: SearchInput, limit = SEARCH
 }
 
 // Counts the products this store carries in the category (its confirm text names them).
-const categoryColumns = (storeId: string, wholeCatalog = false) => ({
+export const categoryColumns = (storeId: string, wholeCatalog = false) => ({
   id: productCategories.id,
   name: productCategories.name,
   ...{ sideHungColumns: productCategories.sideHungColumns, sideHungRows: productCategories.sideHungRows },

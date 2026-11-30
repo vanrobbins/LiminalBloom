@@ -14,10 +14,13 @@ import { Input } from "@/components/ui/input";
 import { forceDeleteText } from "@/lib/catalog/reach-text";
 import { toast } from "@/lib/toast";
 
+import { useCatalogScope } from "./catalog-scope";
+
 type ForceDeleteProductButtonProps = { productId: string; version: number; name: string };
 
 export function ForceDeleteProductButton({ productId, version, name }: ForceDeleteProductButtonProps) {
   const router = useRouter();
+  const scope = useCatalogScope();
   const [isOpen, setIsOpen] = useState(false);
   const [reach, setReach] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -30,7 +33,7 @@ export function ForceDeleteProductButton({ productId, version, name }: ForceDele
     setTyped("");
     setNotice(null);
     try {
-      const preview = await forceDeletePreview(productId);
+      const preview = await (scope.actions?.forceDeletePreview ?? forceDeletePreview)(productId);
       if (preview.status === "ok") setReach(forceDeleteText(preview));
       else setNotice(preview.status === "forbidden" ? "Your role can't force delete products." : "That product no longer exists.");
     } catch {
@@ -42,11 +45,11 @@ export function ForceDeleteProductButton({ productId, version, name }: ForceDele
     setIsDeleting(true);
     setNotice(null);
     try {
-      const result = await forceRemoveProduct(productId, version, typed);
+      const result = await (scope.actions?.forceRemoveProduct ?? forceRemoveProduct)(productId, version, typed);
       if (result.status === "saved") {
         toast({ tone: "success", title: `Deleted ${name}` });
         setIsOpen(false);
-        router.push("/products");
+        router.push(scope.base);
       } else if (result.status === "name-mismatch") setNotice(result.message);
       else if (result.status === "conflict") setNotice("This product changed on another device. Close and look again.");
       else setNotice(result.status === "forbidden" ? "Your role can't force delete products." : "That product no longer exists.");

@@ -16,6 +16,7 @@ import { MAX_FOOTPRINT_COLUMNS, MAX_FOOTPRINT_ROWS, PRESENTATIONS, PRESENTATION_
 import type { CategoryRow } from "@/lib/products/queries";
 import { toast } from "@/lib/toast";
 
+import { useCatalogScope } from "./catalog-scope";
 import { SizeRangeInput } from "./size-range-field";
 import { SpaceDrawing } from "./space-drawing";
 
@@ -27,6 +28,7 @@ const KEYS = {
 } as const;
 
 export function CategoryForm({ category, onDone }: { category?: CategoryRow; onDone: () => void }) {
+  const scope = useCatalogScope();
   const [name, setName] = useState(category?.name ?? "");
   const [sizes, setSizes] = useState<CategoryDefaults>(category ?? DEFAULTS);
   const [sizeRange, setSizeRange] = useState(category?.sizeRange ?? "");
@@ -38,7 +40,7 @@ export function CategoryForm({ category, onDone }: { category?: CategoryRow; onD
     setIsSaving(true);
     const { sideHungColumns, sideHungRows, faceOutColumns, faceOutRows, foldedColumns, foldedRows } = sizes;
     try {
-      const result = await saveCategory(category?.id ?? null, category?.version ?? null, { name, sideHungColumns, sideHungRows, faceOutColumns, faceOutRows, foldedColumns, foldedRows, sizeRange });
+      const result = await (scope.actions?.saveCategory ?? saveCategory)(category?.id ?? null, category?.version ?? null, { name, sideHungColumns, sideHungRows, faceOutColumns, faceOutRows, foldedColumns, foldedRows, sizeRange });
       if (result.status === "invalid") {
         setErrors(result.errors);
         return;

@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 
+import { useCatalogScope } from "./catalog-scope";
+
 type Target = { productId: string; version: number; name: string };
 
 type DeleteProductDialogProps = Target & {
@@ -25,6 +27,7 @@ type DeleteProductDialogProps = Target & {
 
 export function DeleteProductDialog({ productId, version, name, open, onOpenChange, onDeleted }: DeleteProductDialogProps) {
   const router = useRouter();
+  const scope = useCatalogScope();
   const [isDeleting, setIsDeleting] = useState(false);
   // A company catalog's delete is refused while the product is placed: the dialog stays open and says so.
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -33,7 +36,7 @@ export function DeleteProductDialog({ productId, version, name, open, onOpenChan
     setIsDeleting(true);
     setRefusal(null);
     try {
-      const result = await removeProduct(productId, version);
+      const result = await (scope.actions?.removeProduct ?? removeProduct)(productId, version);
       if (result.status === "placed") {
         setRefusal(result.message);
         return;
@@ -52,7 +55,7 @@ export function DeleteProductDialog({ productId, version, name, open, onOpenChan
       toast({ tone: "success", title: `Deleted ${name}` });
       onOpenChange(false);
       if (onDeleted) onDeleted();
-      else router.push("/products");
+      else router.push(scope.base);
     } catch {
       toast({ tone: "error", title: "Couldn't delete", description: "Check your connection and try again." });
     } finally {

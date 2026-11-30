@@ -8,7 +8,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 import { db } from "@/db";
@@ -74,4 +74,27 @@ export function updateCatalogCategory(catalogId: string, id: string, expectedVer
     ]);
     return { status: "saved" as const };
   });
+}
+
+/**
+ * Sets the product's image, returning the one it replaced. A separate statement from the form's save, as for a
+ * store (lib/products/write.ts setProductImage), so a form left open while a photo uploads can still save. A
+ * product not in this catalog finds nothing and is "not-found".
+ */
+export async function setCatalogProductImage(catalogId: string, id: string, path: string): Promise<SaveOutcome<{ previous: string | null }>> {
+  const outcome = await attempt(async () => {
+    const [previous] = await withCatalog(catalogId, [
+      db.select({ path: products.imagePath }).from(products).where(and(eq(products.id, id), eq(products.catalogId, catalogId))),
+      guarded(
+        db
+          .update(products)
+          .set({ imagePath: path, updatedAt: new Date() })
+          .where(and(eq(products.id, id), eq(products.catalogId, catalogId)))
+          .returning({ id: products.id }),
+        "product",
+      ),
+    ] as const);
+    return { status: "saved" as const, previous: previous[0]?.path ?? null };
+  });
+  return outcome.status === "conflict" ? { status: "not-found" } : outcome;
 }
