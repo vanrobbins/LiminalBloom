@@ -9,7 +9,7 @@ import { organization } from "@/db/auth-schema";
 import { fixtures, planogramAdjustmentChanges, planogramAdjustments, products } from "@/db/schema";
 import { dbRefusal } from "@/lib/db/test-errors";
 import { withStore } from "@/lib/db/with-store";
-import { dropStores } from "@/lib/products/test-stores";
+import { deleteProductAndPlaces, dropStores } from "@/lib/products/test-stores";
 
 import { addAdjustment, adjustment, change, empty, storeWithPlanogram } from "./test-adjustments";
 
@@ -60,14 +60,16 @@ describe("row-level security", () => {
 });
 
 describe("cascades", () => {
-  it("deleting a product removes the changes that target it or replace it with it, and keeps the adjustment", async () => {
+  it("deleting a product is refused while changes point at it; once they go, the adjustment stays", async () => {
     const s = await storeWithPlanogram("cas-product");
     const id = await addAdjustment(s);
     await db.insert(planogramAdjustmentChanges).values(change(s, id));
     await db.insert(planogramAdjustmentChanges).values({ ...change(s, id, { col: 4 }), ...empty });
-    await db.delete(products).where(eq(products.id, s.otherProductId));
+    // Changes point at the carried rows with restrict (0.7.3); the app removes them with the product, as the old cascade did.
+    expect(await dbRefusal(db.delete(products).where(eq(products.id, s.otherProductId)))).toMatch(/"planogram_adjustment_changes_replacement_fk"/);
+    await deleteProductAndPlaces(s.otherProductId);
     expect((await changesOf(id)).map((c) => c.col)).toEqual([4]);
-    await db.delete(products).where(eq(products.id, s.f.productId));
+    await deleteProductAndPlaces(s.f.productId);
     expect(await changesOf(id)).toEqual([]);
     expect(await adjustmentsOf(id)).toHaveLength(1);
   });

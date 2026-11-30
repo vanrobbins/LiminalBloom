@@ -7,7 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { productCategories, productFootprints, products } from "@/db/schema";
+import { productCategories, productFootprints, products, storeProducts } from "@/db/schema";
 import { dbRefusal } from "@/lib/db/test-errors";
 
 import { createCategory, deleteCategory, updateCategory } from "./category-write";
@@ -169,16 +169,25 @@ describe("products", () => {
     const store = await makeStore("updated-at");
     const f = await seedStoreFixtures(store);
     const old = new Date(Date.UTC(2020, 0, 1));
-    const stamp = async () => (await db.select({ at: products.updatedAt }).from(products).where(eq(products.id, f.productId)))[0].at;
+    // A status write moves the carried row, the rest move the product; the later of the two is what "Recently updated" sorts by.
+    const stamp = async () =>
+      (
+        await db
+          .select({ at: sql<Date>`greatest(${products.updatedAt}, ${storeProducts.updatedAt})` })
+          .from(products)
+          .innerJoin(storeProducts, eq(storeProducts.productId, products.id))
+          .where(eq(products.id, f.productId))
+      )[0].at;
     const writes: [string, () => Promise<unknown>][] = [
       ["form save with an override", () => updateProduct(store, f.productId, 1, productInput(f.categoryId, { overrides: { side_hung: { columns: 2, rows: 4 }, face_out: null, folded: null } }))],
-      ["status", () => setProductStatus(store, f.productId, 2, "in_stock", "sold_out")],
+      ["status", () => setProductStatus(store, f.productId, 1, "in_stock", "sold_out")],
       ["image", () => setProductImage(store, f.productId, "p/new.webp")],
     ];
     for (const [what, write] of writes) {
       await db.update(products).set({ updatedAt: old }).where(eq(products.id, f.productId));
+      await db.update(storeProducts).set({ updatedAt: old }).where(eq(storeProducts.productId, f.productId));
       await write();
-      expect((await stamp()).getTime(), what).toBeGreaterThan(old.getTime());
+      expect(new Date(await stamp()).getTime(), what).toBeGreaterThan(old.getTime());
     }
   });
 

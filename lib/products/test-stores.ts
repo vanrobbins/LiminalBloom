@@ -4,13 +4,15 @@
 
 import { randomUUID } from "node:crypto";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
 import {
   fixtureFaces,
   catalogs,
+  planogramAdjustmentChanges,
+  planogramPlacements,
   fixtures,
   productCategories,
   productLocations,
@@ -90,6 +92,19 @@ export async function seedStoreFixtures(storeId: string, name = "High-Rise Pant"
     binId: bin.id,
     locationId: location.id
   };
+}
+
+/**
+ * Deletes a product the way a standalone store's app code does since 0.7.3: places point at the carried row with
+ * restrict, so its locations, placements and adjustment changes go first (as the old cascade took them).
+ */
+export async function deleteProductAndPlaces(productId: string): Promise<void> {
+  await db.delete(productLocations).where(eq(productLocations.productId, productId));
+  await db.delete(planogramPlacements).where(eq(planogramPlacements.productId, productId));
+  await db
+    .delete(planogramAdjustmentChanges)
+    .where(or(eq(planogramAdjustmentChanges.targetProductId, productId), eq(planogramAdjustmentChanges.replacementProductId, productId)));
+  await db.delete(products).where(eq(products.id, productId));
 }
 
 export async function productCount(storeId: string): Promise<number> {

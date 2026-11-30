@@ -7,7 +7,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
 import { fixtureFaces, planogramVersions, productLocations, products } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
-import { dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
+import { deleteProductAndPlaces, dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
 
 import { publishDraft, publishStatements, previewPublish, restoreVersion } from "./publish";
 import { draftState, loadPlanogram } from "./queries";
@@ -109,7 +109,7 @@ describe("publishDraft", () => {
     hooks.beforeBatch = async (size) => {
       if (size !== 5) return;
       hooks.beforeBatch = null;
-      await db.delete(products).where(eq(products.id, tee));
+      await deleteProductAndPlaces(tee);
     };
     expect(await publishDraft(store, f.fixtureId, preview?.planogramVersion ?? 0, null, null, VAN)).toEqual({ status: "draft-changed" });
     expect(await db.select().from(planogramVersions).where(eq(planogramVersions.storeId, store))).toEqual([]);
@@ -174,7 +174,7 @@ describe("restoreVersion", () => {
     await saveChange(store, f.fixtureId, { kind: "add", productId: tee, fields: { faceId: f.faceId, presentation: "folded", col: 3, row: 0, colSpan: 2, rowSpan: 2, pieceCount: 5 } });
     const preview = await previewPublish(store, f.fixtureId);
     await publishDraft(store, f.fixtureId, preview?.planogramVersion ?? 0, null, null, VAN);
-    await db.delete(products).where(eq(products.id, tee));
+    await deleteProductAndPlaces(tee);
 
     const { row } = await loadPlanogram(store, f.fixtureId);
     expect(await restoreVersion(store, f.fixtureId, (row?.version ?? 0) + 1, 1)).toEqual({ status: "conflict" });

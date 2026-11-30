@@ -8,11 +8,20 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, or, sql, type SQLWrapper } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 import { db } from "@/db";
-import { productCategories, productFootprints, products } from "@/db/schema";
+import {
+  planogramAdjustmentChanges,
+  planogramPlacements,
+  productCategories,
+  productFootprints,
+  productLocations,
+  products,
+  storeProducts,
+} from "@/db/schema";
+import { catalogIdFor } from "@/lib/db/with-catalog";
 import { withStore } from "@/lib/db/with-store";
 import { conflictLabel } from "@/lib/layout/save";
 import type { ProductStatus } from "@/lib/product-status";
@@ -56,8 +65,11 @@ export async function attempt<T extends object>(run: () => Promise<{ status: "sa
   }
 }
 
-const productWhere = (storeId: string, id: string, version: number) =>
-  and(eq(products.id, id), eq(products.storeId, storeId), eq(products.version, version));
+// A product is found by its catalog (the store's own, from store_catalogs, never the request).
+const productWhere = (catalogId: string, id: string, version: number) =>
+  and(eq(products.id, id), eq(products.catalogId, catalogId), eq(products.version, version));
+
+const carriedWhere = (storeId: string, id: string) => and(eq(storeProducts.storeId, storeId), eq(storeProducts.productId, id));
 
 const productRow = (input: ProductInput) => ({
   name: input.name,
@@ -69,7 +81,6 @@ const productRow = (input: ProductInput) => ({
   sizeRange: input.sizeRange,
   swatch: input.swatch,
   texture: input.texture,
-  status: input.status,
 });
 
 /**
@@ -77,7 +88,7 @@ const productRow = (input: ProductInput) => ({
  * (Week 6.5 spec §3.2): the insert reads the category in the same statement,
  * so numbers that match it store nothing, whatever the form sent.
  */
-function overrideInserts(storeId: string, productId: string, categoryId: string, overrides: ProductInput["overrides"]): BatchItem<"pg">[] {
+function overrideInserts(catalogId: string, productId: string, categoryId: string, overrides: ProductInput["overrides"]): BatchItem<"pg">[] {
   return PRESENTATIONS.flatMap((presentation) => {
     const f = overrides[presentation];
     if (!f) return [];
@@ -89,10 +100,10 @@ function overrideInserts(storeId: string, productId: string, categoryId: string,
           : [productCategories.foldedColumns, productCategories.foldedRows];
     return [
       db.execute(sql`
-        insert into ${productFootprints} (store_id, product_id, presentation, grid_columns, grid_rows)
-        select ${storeId}, ${productId}, ${presentation}, ${f.columns}, ${f.rows}
+        insert into ${productFootprints} (catalog_id, product_id, presentation, grid_columns, grid_rows)
+        select ${catalogId}, ${productId}, ${presentation}, ${f.columns}, ${f.rows}
         from ${productCategories}
-        where ${productCategories.id} = ${categoryId} and ${productCategories.storeId} = ${storeId}
+        where ${productCategories.id} = ${categoryId} and ${productCategories.catalogId} = ${catalogId}
           and not (${columns} = ${f.columns} and ${rows} = ${f.rows})`),
     ];
   });
@@ -102,9 +113,12 @@ export function createProduct(storeId: string, input: ProductInput): Promise<Sav
   return attempt(async () => {
     // Made here so the overrides can go in the same batch as the product.
     const id = randomUUID();
+    const catalogId = await catalogIdFor(storeId);
     const statements: Statements = [
-      db.insert(products).values({ id, storeId, ...productRow(input) }),
-      ...overrideInserts(storeId, id, input.categoryId, input.overrides),
+      db.insert(products).values({ id, catalogId, ...productRow(input) }),
+      // The store carries what it creates, in the status the form chose.
+      db.insert(storeProducts).values({ storeId, catalogId, productId: id, status: input.status }),
+      ...overrideInserts(catalogId, id, input.categoryId, input.overrides),
     ];
     await withStore(storeId, statements);
     return { status: "saved" as const, id };
@@ -113,17 +127,27 @@ export function createProduct(storeId: string, input: ProductInput): Promise<Sav
 
 export function updateProduct(storeId: string, id: string, expectedVersion: number, input: ProductInput): Promise<SaveOutcome> {
   return attempt(async () => {
+    const catalogId = await catalogIdFor(storeId);
     const statements: Statements = [
       guarded(
         db
           .update(products)
           .set({ ...productRow(input), version: sql`${products.version} + 1`, updatedAt: new Date() })
-          .where(productWhere(storeId, id, expectedVersion))
+          .where(productWhere(catalogId, id, expectedVersion))
           .returning({ id: products.id }),
         "product",
       ),
-      db.delete(productFootprints).where(and(eq(productFootprints.storeId, storeId), eq(productFootprints.productId, id))),
-      ...overrideInserts(storeId, id, input.categoryId, input.overrides),
+      // The form's status is this store's own; its version moves only when the status does.
+      db
+        .update(storeProducts)
+        .set({
+          status: input.status,
+          version: sql`case when ${storeProducts.status} = ${input.status} then ${storeProducts.version} else ${storeProducts.version} + 1 end`,
+          updatedAt: sql`case when ${storeProducts.status} = ${input.status} then ${storeProducts.updatedAt} else now() end`,
+        })
+        .where(carriedWhere(storeId, id)),
+      db.delete(productFootprints).where(eq(productFootprints.productId, id)),
+      ...overrideInserts(catalogId, id, input.categoryId, input.overrides),
     ];
     await withStore(storeId, statements);
     return { status: "saved" as const };
@@ -132,9 +156,22 @@ export function updateProduct(storeId: string, id: string, expectedVersion: numb
 
 export function deleteProduct(storeId: string, id: string, expectedVersion: number): Promise<SaveOutcome<{ imagePath: string | null }>> {
   return attempt(async () => {
+    const catalogId = await catalogIdFor(storeId);
+    // TODO(C4): a company catalog refuses while the product is placed anywhere; this is the standalone path.
+    // Places point at the carried row with restrict, so they go first, as the old cascade took them (same batch: a stale version rolls them back).
     const [images] = await withStore(storeId, [
-      db.select({ path: products.imagePath }).from(products).where(and(eq(products.id, id), eq(products.storeId, storeId))),
-      guarded(db.delete(products).where(productWhere(storeId, id, expectedVersion)).returning({ id: products.id }), "product"),
+      db.select({ path: products.imagePath }).from(products).where(and(eq(products.id, id), eq(products.catalogId, catalogId))),
+      db.delete(productLocations).where(and(eq(productLocations.storeId, storeId), eq(productLocations.productId, id))),
+      db.delete(planogramPlacements).where(and(eq(planogramPlacements.storeId, storeId), eq(planogramPlacements.productId, id))),
+      db
+        .delete(planogramAdjustmentChanges)
+        .where(
+          and(
+            eq(planogramAdjustmentChanges.storeId, storeId),
+            or(eq(planogramAdjustmentChanges.targetProductId, id), eq(planogramAdjustmentChanges.replacementProductId, id)),
+          ),
+        ),
+      guarded(db.delete(products).where(productWhere(catalogId, id, expectedVersion)).returning({ id: products.id }), "product"),
     ] as const);
     return { status: "saved" as const, imagePath: images[0]?.path ?? null };
   });
@@ -143,12 +180,13 @@ export function deleteProduct(storeId: string, id: string, expectedVersion: numb
 /** A product's status as the database holds it now, or null when this store has no such product. */
 export async function productStatus(storeId: string, id: string): Promise<ProductStatus | null> {
   const [rows] = await withStore(storeId, [
-    db.select({ status: products.status }).from(products).where(and(eq(products.id, id), eq(products.storeId, storeId))),
+    db.select({ status: storeProducts.status }).from(storeProducts).where(carriedWhere(storeId, id)),
   ] as const);
   return rows[0]?.status ?? null;
 }
 
 /**
+ * `expectedVersion` is the carried row's (store_products.version), not the product's.
  * `from` is the status the caller read (and checked the person's switch against); the write
  * matches only while the product still has it, so a change in between is a conflict, not a
  * write the check never saw.
@@ -164,10 +202,10 @@ export function setProductStatus(
     await withStore(storeId, [
       guarded(
         db
-          .update(products)
-          .set({ status, version: sql`${products.version} + 1`, updatedAt: new Date() })
-          .where(and(productWhere(storeId, id, expectedVersion), eq(products.status, from)))
-          .returning({ id: products.id }),
+          .update(storeProducts)
+          .set({ status, version: sql`${storeProducts.version} + 1`, updatedAt: new Date() })
+          .where(and(carriedWhere(storeId, id), eq(storeProducts.version, expectedVersion), eq(storeProducts.status, from)))
+          .returning({ productId: storeProducts.productId }),
         "product",
       ),
     ]);
@@ -183,9 +221,17 @@ export function setProductStatus(
 export async function setProductImage(storeId: string, id: string, path: string): Promise<SaveOutcome<{ previous: string | null }>> {
   const outcome = await attempt(async () => {
     const [previous] = await withStore(storeId, [
-      db.select({ path: products.imagePath }).from(products).where(and(eq(products.id, id), eq(products.storeId, storeId))),
+      db
+        .select({ path: products.imagePath })
+        .from(products)
+        .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
+        .where(eq(products.id, id)),
       guarded(
-        db.update(products).set({ imagePath: path, updatedAt: new Date() }).where(and(eq(products.id, id), eq(products.storeId, storeId))).returning({ id: products.id }),
+        db
+          .update(products)
+          .set({ imagePath: path, updatedAt: new Date() })
+          .where(and(eq(products.id, id), sql`exists (select 1 from ${storeProducts} where ${storeProducts.productId} = ${products.id} and ${storeProducts.storeId} = ${storeId})`))
+          .returning({ id: products.id }),
         "product",
       ),
     ] as const);
