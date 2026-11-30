@@ -8,8 +8,9 @@ import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
 import { IMAGE_EXTENSION, MAX_UPLOAD_BYTES, sniffImageType } from "@/lib/products/image-check";
-import { deleteImagesQuietly, putImage, uploadPath, withoutSeedImages } from "@/lib/products/images";
+import { deleteImagesQuietly, overridePath, putImage, uploadPath, withoutSeedImages } from "@/lib/products/images";
 import { imageKeyOf } from "@/lib/products/queries";
+import { setStoreImage } from "@/lib/products/store-image";
 import { setProductImage } from "@/lib/products/write";
 
 export type UploadResult = { status: "saved"; imageKey: string } | { status: "error"; message: string } | { status: "forbidden" };
@@ -45,4 +46,46 @@ export async function uploadProductImage(productId: string, form: FormData): Pro
   }
   if (result.previous) await deleteImagesQuietly(withoutSeedImages([result.previous]));
   return { status: "saved", imageKey: imageKeyOf(path) ?? "" };
+}
+
+/** A company store's own image for a carried product ("Use our own image", 0.7.3 spec §4.1, §5). */
+export async function uploadStoreImage(productId: string, form: FormData): Promise<UploadResult> {
+  const check = await requireSwitchForAction("products.edit");
+  if (check.status === "forbidden") return { status: "forbidden" };
+  const { activeStoreId } = check.member;
+  if (!z.uuid().safeParse(productId).success) return refuse("That product no longer exists.");
+
+  const file = form.get("image");
+  if (!(file instanceof File) || file.size === 0) return refuse("Choose an image.");
+  if (file.size > MAX_UPLOAD_BYTES) return refuse("That image is over 2 MB.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffImageType(bytes);
+  if (!type) return refuse("Use a JPEG, PNG or WebP image.");
+
+  const path = overridePath(activeStoreId, productId, IMAGE_EXTENSION[type]);
+  try {
+    await putImage(path, Buffer.from(bytes), type);
+  } catch (error) {
+    console.error("Could not upload store image", path, error);
+    return refuse("Couldn't save the image. Try again.");
+  }
+
+  const result = await setStoreImage(activeStoreId, productId, path);
+  if (result.status !== "saved") {
+    await deleteImagesQuietly([path]);
+    return refuse(result.status === "standalone" ? "This store's product images are set on the product." : "That product no longer exists.");
+  }
+  if (result.previous) await deleteImagesQuietly([result.previous]);
+  return { status: "saved", imageKey: imageKeyOf(path) ?? "" };
+}
+
+/** "Use the company image": clears the override and deletes its file. The key is the company image's, or "" when it has none. */
+export async function clearStoreImage(productId: string): Promise<UploadResult> {
+  const check = await requireSwitchForAction("products.edit");
+  if (check.status === "forbidden") return { status: "forbidden" };
+  if (!z.uuid().safeParse(productId).success) return refuse("That product no longer exists.");
+  const result = await setStoreImage(check.member.activeStoreId, productId, null);
+  if (result.status !== "saved") return refuse("That product no longer exists.");
+  if (result.previous) await deleteImagesQuietly([result.previous]);
+  return { status: "saved", imageKey: imageKeyOf(result.companyImage) ?? "" };
 }

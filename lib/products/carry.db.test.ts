@@ -105,6 +105,7 @@ describe("stop carrying", () => {
       status: "stopped",
       removed: { locations: 1, placements: 1, changes: 1 },
       assignedBy: null,
+      imageOverride: null,
     });
 
     expect(await carriedBy(mine.store, mine.f.productId)).toBe(false);

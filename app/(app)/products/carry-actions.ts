@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
+import { deleteImagesQuietly } from "@/lib/products/images";
 import { carryAll, carryProduct, stopCarrying, stopCarryingReach, type StopCarryingReach } from "@/lib/products/carry";
 
 const uuid = z.uuid();
@@ -41,5 +42,8 @@ export async function stopCarryingProduct(productId: string): Promise<{ status: 
   if (check.status === "forbidden") return { status: "forbidden" };
   if (!uuid.safeParse(productId).success) return { status: "not-found" };
   const result = await stopCarrying(check.member.activeStoreId, productId);
-  return result.status === "stopped" ? { status: "saved", assignedBy: result.assignedBy } : { status: "not-found" };
+  if (result.status !== "stopped") return { status: "not-found" };
+  // The store's own image goes with the carried row; the file goes once the database has committed.
+  if (result.imageOverride) await deleteImagesQuietly([result.imageOverride]);
+  return { status: "saved", assignedBy: result.assignedBy };
 }

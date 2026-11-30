@@ -70,7 +70,7 @@ export async function stopCarryingReach(storeId: string, productId: string): Pro
 }
 
 export type StopCarryingOutcome =
-  | { status: "stopped"; removed: { locations: number; placements: number; changes: number }; assignedBy: string | null }
+  | { status: "stopped"; removed: { locations: number; placements: number; changes: number }; assignedBy: string | null; imageOverride: string | null }
   | { status: "not-found" }
   | { status: "standalone" };
 
@@ -92,12 +92,14 @@ export async function stopCarrying(storeId: string, productId: string): Promise<
         ),
       )
       .returning({ id: planogramAdjustmentChanges.id }),
-    db.delete(storeProducts).where(and(eq(storeProducts.storeId, storeId), eq(storeProducts.productId, productId))).returning({ id: storeProducts.productId }),
+    db.delete(storeProducts).where(and(eq(storeProducts.storeId, storeId), eq(storeProducts.productId, productId))).returning({ id: storeProducts.productId, imageOverride: storeProducts.imageOverride }),
   ] as const);
   if (carried.length === 0) return { status: "not-found" };
   return {
     status: "stopped",
     removed: { locations: locations.length, placements: placements.length, changes: changes.length },
     assignedBy: await assignedBy(storeId, productId),
+    // The caller deletes the file once this has committed (spec §5).
+    imageOverride: carried[0].imageOverride,
   };
 }

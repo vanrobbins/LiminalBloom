@@ -19,6 +19,11 @@ export function uploadPath(storeId: string, productId: string, extension: string
   return `stores/${storeId}/products/${productId}-${randomUUID().slice(0, 8)}.${extension}`;
 }
 
+/** A store's own image for a carried product of its company's catalog (0.7.3 spec §5). */
+export function overridePath(storeId: string, productId: string, extension: string): string {
+  return `stores/${storeId}/overrides/${productId}-${randomUUID().slice(0, 8)}.${extension}`;
+}
+
 export async function putImage(path: string, body: Buffer | string, contentType: string): Promise<void> {
   await put(path, body, { access: "private", contentType, addRandomSuffix: false, allowOverwrite: true, token: token() });
 }
