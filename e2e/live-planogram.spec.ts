@@ -11,7 +11,7 @@ import { clearAccounts } from "./account-store";
 import { joinStore } from "./company-store";
 import { expect, hydrated, test } from "./fixtures";
 import { newPerson, type Person } from "./invite-in-app-page";
-import { alsoHere, addTee, change, mark, marked, openTable, setStatus, startDraft, tile, where } from "./live-planogram-page";
+import { alsoHere, addTee, change, changeToOther, mark, marked, openTable, setStatus, startDraft, tile, where } from "./live-planogram-page";
 import { seedLiveStore, storeOf } from "./live-planogram-store";
 import "./map-store"; // loads .env.local, so the key check below sees it
 
@@ -63,7 +63,7 @@ test("a change A saves shows on B's screen without a reload", async ({}, info) =
   await mark(b.page);
   const url = b.page.url();
   const was = await where(b.page, "E2E High-Rise Pant");
-  await change(a.page, "E2E High-Rise Pant", "From back (ft)", "1", info);
+  await changeToOther(a.page, "E2E High-Rise Pant", "From back (ft)", ["1", "0"], info);
   await expect.poll(async () => (await where(b.page, "E2E High-Rise Pant")).y, LIVE).not.toBe(was.y);
   await bothAt("E2E High-Rise Pant", was);
   expect(await marked(b.page), "B's page was not reloaded").toBe(true);
@@ -75,8 +75,8 @@ test("A and B edit different products and both changes land on both screens", as
   const tee = await where(a.page, "E2E Pocket Tee");
   // Both at the same moment, neither waiting for the other: the server runs the later save again against the fresh draft.
   await Promise.all([
-    change(a.page, "E2E High-Rise Pant", "From back (ft)", "0", info),
-    change(b.page, "E2E Pocket Tee", "From back (ft)", "1", info),
+    changeToOther(a.page, "E2E High-Rise Pant", "From back (ft)", ["0", "1"], info),
+    changeToOther(b.page, "E2E Pocket Tee", "From back (ft)", ["1", "0"], info),
   ]);
   await bothAt("E2E High-Rise Pant", pant);
   await bothAt("E2E Pocket Tee", tee);

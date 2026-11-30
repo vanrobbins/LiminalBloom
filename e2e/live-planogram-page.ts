@@ -42,6 +42,20 @@ export async function editNumbers(page: Page, product: string, field: string, va
   await page.getByLabel(field).press("Tab");
 }
 
+/** Like `change`, but for a case that must run alone or after any other: sends the first of `values` that is not what the field holds now. */
+export async function changeToOther(page: Page, product: string, field: string, values: string[], info: Info) {
+  const pencil = page.getByRole("button", { name: `Edit ${product}` });
+  if (!(await pencil.isVisible())) await tile(page, product).click();
+  await pencil.click();
+  const input = page.getByLabel(field);
+  const now = await input.inputValue();
+  await input.fill(values.find((v) => Number(v) !== Number(now)) ?? values[0]);
+  await input.press("Tab");
+  await expect(page.locator("[data-panel-status]")).toHaveText("Saved");
+  await saved(page);
+  await closeSheet(page, product, info);
+}
+
 /** On a phone the edit sheet is a modal that hides the page behind it: close it. Elsewhere the panel stays beside the grid. */
 export async function closeSheet(page: Page, product: string, info: Info) {
   if (sizeOf(info) !== "phone") return;
