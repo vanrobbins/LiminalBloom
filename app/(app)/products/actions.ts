@@ -8,6 +8,7 @@ import { z } from "zod";
 import { statusChangeNeeds } from "@/lib/access/rank";
 import { requireSwitchForAction } from "@/lib/current-member";
 import { catalogEditableFromStore, setByCompanyText } from "@/lib/catalog/store-kind";
+import { deleteCatalogProduct } from "@/lib/catalog/delete";
 import { createCatalogCategory, createCatalogProduct, updateCatalogProduct } from "@/lib/catalog/write";
 import { deleteImagesQuietly, withoutSeedImages } from "@/lib/products/images";
 import { listCategories, type CategoryRow } from "@/lib/products/queries";
@@ -71,13 +72,25 @@ export async function saveProduct(productId: string | null, expectedVersion: num
   }
 }
 
-export async function removeProduct(productId: string, expectedVersion: number): Promise<{ status: "saved" } | { status: "conflict" } | { status: "forbidden" }> {
+export async function removeProduct(
+  productId: string,
+  expectedVersion: number,
+): Promise<{ status: "saved" } | { status: "conflict" } | { status: "forbidden" } | { status: "placed"; message: string }> {
   const check = await requireSwitchForAction("products.edit");
   if (check.status === "forbidden") return { status: "forbidden" };
   const { activeStoreId } = check.member;
   if (!uuid.safeParse(productId).success || !isVersion(expectedVersion)) return { status: "conflict" };
   const result = await deleteProduct(activeStoreId, productId, expectedVersion);
-  if (result.status === "set-by-company") return { status: "forbidden" };
+  if (result.status === "set-by-company") {
+    // A company.catalog holder of this store's company deletes from the company's catalog, which refuses while it is placed anywhere.
+    const catalogId = await catalogEditableFromStore(activeStoreId, check.member.company);
+    if (catalogId === null) return { status: "forbidden" };
+    const deleted = await deleteCatalogProduct(catalogId, productId, expectedVersion);
+    if (deleted.status === "placed") return { status: "placed", message: deleted.message };
+    if (deleted.status !== "saved") return { status: "conflict" };
+    if (deleted.imagePath) await deleteImagesQuietly(withoutSeedImages([deleted.imagePath]));
+    return { status: "saved" };
+  }
   if (result.status !== "saved") return { status: "conflict" };
   // Seed images are shared between products; only a user's own upload goes.
   if (result.imagePath) await deleteImagesQuietly(withoutSeedImages([result.imagePath]));

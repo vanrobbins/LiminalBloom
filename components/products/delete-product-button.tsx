@@ -26,11 +26,18 @@ type DeleteProductDialogProps = Target & {
 export function DeleteProductDialog({ productId, version, name, open, onOpenChange, onDeleted }: DeleteProductDialogProps) {
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
+  // A company catalog's delete is refused while the product is placed: the dialog stays open and says so.
+  const [refusal, setRefusal] = useState<string | null>(null);
 
   async function confirm() {
     setIsDeleting(true);
+    setRefusal(null);
     try {
       const result = await removeProduct(productId, version);
+      if (result.status === "placed") {
+        setRefusal(result.message);
+        return;
+      }
       if (result.status === "forbidden") {
         toast({ tone: "error", title: "Your role can't delete products" });
         return;
@@ -55,6 +62,11 @@ export function DeleteProductDialog({ productId, version, name, open, onOpenChan
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={`Delete ${name}?`} description="Its places on fixtures and in the stockroom go with it. This can't be undone.">
+      {refusal ? (
+        <p role="alert" className="text-sm text-danger">
+          {refusal}
+        </p>
+      ) : null}
       <Button variant="danger" onClick={confirm} loading={isDeleting} loadingText="Deleting…">
         Delete product
       </Button>

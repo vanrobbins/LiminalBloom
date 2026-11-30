@@ -40,6 +40,10 @@ export function DeleteCategoryDialog({ category, open, onOpenChange, onDeleted, 
         setNotice("Someone added or removed products meanwhile. Check the new count.");
         return;
       }
+      if (result.status === "placed") {
+        setNotice(result.message);
+        return;
+      }
       if (result.status === "forbidden") {
         setNotice("Your role can't delete categories.");
         return;

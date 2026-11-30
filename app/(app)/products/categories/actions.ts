@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
 import { catalogEditableFromStore, setByCompanyText } from "@/lib/catalog/store-kind";
+import { deleteCatalogCategory } from "@/lib/catalog/delete";
 import { createCatalogCategory, updateCatalogCategory } from "@/lib/catalog/write";
 import { deleteImagesQuietly, withoutSeedImages } from "@/lib/products/images";
 import { categoryInput, fieldErrors } from "@/lib/products/schemas";
@@ -51,7 +52,7 @@ export async function removeCategory(
   id: string,
   expectedVersion: number,
   expectedCount: number,
-): Promise<{ status: "saved" } | { status: "conflict" } | { status: "count-changed"; count: number } | { status: "forbidden" }> {
+): Promise<{ status: "saved" } | { status: "conflict" } | { status: "count-changed"; count: number } | { status: "forbidden" } | { status: "placed"; message: string }> {
   const check = await requireSwitchForAction("products.edit");
   if (check.status === "forbidden") return { status: "forbidden" };
   const { activeStoreId } = check.member;
@@ -59,7 +60,17 @@ export async function removeCategory(
     return { status: "conflict" };
   }
   const result = await deleteCategory(activeStoreId, id, expectedVersion, expectedCount);
-  if (result.status === "set-by-company") return { status: "forbidden" };
+  if (result.status === "set-by-company") {
+    // A company.catalog holder of this store's company deletes from the company's catalog, refused while any of its products is placed.
+    const catalogId = await catalogEditableFromStore(activeStoreId, check.member.company);
+    if (catalogId === null) return { status: "forbidden" };
+    const deleted = await deleteCatalogCategory(catalogId, id, expectedVersion, expectedCount);
+    if (deleted.status === "placed") return { status: "placed", message: deleted.message };
+    if (deleted.status === "not-found") return { status: "conflict" };
+    if (deleted.status !== "saved") return deleted;
+    await deleteImagesQuietly(withoutSeedImages(deleted.imagePaths));
+    return { status: "saved" };
+  }
   if (result.status !== "saved") return result;
   // Seed images are shared between products; only a user's own uploads go.
   await deleteImagesQuietly(withoutSeedImages(result.imagePaths));

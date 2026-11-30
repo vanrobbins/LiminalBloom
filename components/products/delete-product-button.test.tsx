@@ -46,6 +46,20 @@ describe("DeleteProductButton", () => {
 
   });
 
+  describe("a company catalog's delete", () => {
+    it("shows the refusal while the product is placed and stays open", async () => {
+      const user = userEvent.setup();
+      actions.removeProduct.mockResolvedValueOnce({ status: "placed", message: "Placed in 3 stores. Stores must stop carrying it first, or use Force delete." });
+      render(<DeleteProductButton productId="p1" version={1} name="Jacket" />);
+
+      await user.click(screen.getByRole("button", { name: "Delete product" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete product" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Placed in 3 stores. Stores must stop carrying it first, or use Force delete.");
+      expect(router.push).not.toHaveBeenCalled();
+    });
+  });
+
   describe("error handling", () => {
     it("shows error toast when the delete throws", async () => {
       const user = userEvent.setup();
