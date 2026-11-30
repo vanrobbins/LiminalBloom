@@ -18,7 +18,7 @@ const LOST_CONNECTION_MS = 5000;
 
 /** The one Liveblocks client, made on first use. A tab hidden over 6 minutes drops its connection. */
 function liveblocks() {
-  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS, lostConnectionTimeout: LOST_CONNECTION_MS });
+  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS, lostConnectionTimeout: LOST_CONNECTION_MS, badgeLocation: "top-left" });
   return client;
 }
 
