@@ -37,6 +37,31 @@ describe("mergePeople", () => {
     expect(dnd.statusText).toBe("focus");
   });
 
+  it("shows the status of the tab chosen last, so an old do not disturb does not stick", () => {
+    const old = visible({ status: "dnd", statusText: "focus", statusAt: NOW - 60 * MIN });
+    const fresh = visible({ status: "online", statusText: null, statusAt: NOW - MIN });
+    expect(mergePeople([peer(1, "a", old), peer(2, "a", fresh)], NOW)[0]).toMatchObject({ status: "online", statusText: null });
+    expect(mergePeople([peer(1, "a", fresh), peer(2, "a", old)], NOW)[0]).toMatchObject({ status: "online", statusText: null });
+    const newDnd = visible({ status: "dnd", statusText: "focus", statusAt: NOW });
+    expect(mergePeople([peer(1, "a", fresh), peer(2, "a", newDnd)], NOW)[0]).toMatchObject({ status: "dnd", statusText: "focus" });
+  });
+
+  it("applies the auto-away rules to the status of the newest tab", () => {
+    const hiddenAway = hiddenFor(9, { statusAt: NOW - MIN });
+    expect(mergePeople([peer(1, "a", hiddenAway), peer(2, "a", hiddenFor(9, { status: "dnd", statusAt: NOW - 30 * MIN }))], NOW)[0].status).toBe("away");
+    expect(mergePeople([peer(1, "a", hiddenFor(9, { status: "dnd", statusAt: NOW }))], NOW)[0].status).toBe("dnd");
+  });
+
+  it("without times, still takes the first tab that is not plain online", () => {
+    expect(mergePeople([peer(1, "a", visible()), peer(2, "a", visible({ status: "away" }))], NOW)[0].status).toBe("away");
+  });
+
+  it("reads statusAt as a number only, and publishes it", () => {
+    expect(parsePresence({ statusAt: "soon" }).statusAt).toBeUndefined();
+    expect(parsePresence({ statusAt: 5 }).statusAt).toBe(5);
+    expect(ownPresence({ status: "online", statusText: null, statusAt: 7, page: "people", hidden: false }).statusAt).toBe(7);
+  });
+
   it("takes identity from the Peer even when the payload lies", () => {
     const lying = visible({ userId: "boss", name: "The Boss", initials: "TB" });
     const [p] = mergePeople([peer(1, "a", lying, "Real Name")], NOW);

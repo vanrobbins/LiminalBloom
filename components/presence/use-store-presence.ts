@@ -47,7 +47,9 @@ export function useHiddenSince(): number | null {
 /** `page` is where this tab is: People by default, or the planogram editor, which counts as online on People too. */
 export function useStorePresence(storeId: string | null, page: "people" | "planogram" = "people"): { people: Map<string, PersonPresence>; now: number; status: RealtimeStatus } {
   const { room, status } = useRoom(storeId ? storeRoom(storeId) : null);
-  const own = useOwnStatus()?.own;
+  const shared = useOwnStatus();
+  const own = shared?.own;
+  const statusAt = shared?.statusAt;
   const ownStatus = own?.status ?? "online";
   const ownText = own?.statusText ?? null;
   const hiddenSince = useHiddenSince();
@@ -56,8 +58,8 @@ export function useStorePresence(storeId: string | null, page: "people" | "plano
 
   // A connection only shows up for others once it has published, so this runs on join and on every change.
   useEffect(() => {
-    room?.awareness.setLocalState(ownPresence({ status: ownStatus, statusText: ownText, page, hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined }));
-  }, [room, ownStatus, ownText, hiddenSince, page]);
+    room?.awareness.setLocalState(ownPresence({ status: ownStatus, statusText: ownText, statusAt, page, hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined }));
+  }, [room, ownStatus, ownText, statusAt, hiddenSince, page]);
 
   useEffect(() => {
     if (!room) return;

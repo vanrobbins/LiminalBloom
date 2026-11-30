@@ -25,6 +25,8 @@ export type PresenceDrag = z.infer<typeof dragSchema>;
 export type PresencePayload = {
   status: PresenceStatus;
   statusText: string | null;
+  /** ms epoch of when this status was chosen (or loaded): the tab with the newest one speaks for the person. */
+  statusAt?: number;
   page: "people" | "planogram";
   hidden: boolean;
   hiddenSince?: number;
@@ -45,6 +47,7 @@ export function parsePresence(state: unknown): PresencePayload {
   return {
     status: ok ? status.data : "online",
     statusText: ok && text ? text : null,
+    statusAt: typeof o.statusAt === "number" && Number.isFinite(o.statusAt) ? o.statusAt : undefined,
     page: o.page === "planogram" ? "planogram" : "people",
     hidden,
     hiddenSince: hidden && typeof o.hiddenSince === "number" && Number.isFinite(o.hiddenSince) ? o.hiddenSince : undefined,
@@ -71,8 +74,13 @@ export function mergePeople(peers: Peer[], now: number): PersonPresence[] {
     byUser.set(peer.userId, entry);
   }
   return [...byUser.values()].map(({ peer, payloads }) => {
-    // Their chosen status is the same in every tab; take the first tab that is not plain online, else online.
-    const chosen = payloads.find((p) => p.status !== "online") ?? payloads[0];
+    // The tab whose status was chosen last speaks for the person (a status set in one tab may not have reached the others);
+    // a tie, or tabs that carry no time, goes to the first that is not plain online.
+    const chosen = payloads.reduce((best, p) => {
+      const a = p.statusAt ?? -Infinity;
+      const b = best.statusAt ?? -Infinity;
+      return a > b || (a === b && best.status === "online" && p.status !== "online") ? p : best;
+    });
     const allHidden = payloads.every((p) => p.hidden && p.hiddenSince !== undefined && now - p.hiddenSince >= AWAY_AFTER_MS);
     const status: PresenceStatus = chosen.status === "dnd" ? "dnd" : chosen.status === "away" || allHidden ? "away" : "online";
     return {
@@ -90,6 +98,7 @@ export function mergePeople(peers: Peer[], now: number): PersonPresence[] {
 export function ownPresence(args: {
   status: PresenceStatus;
   statusText: string | null;
+  statusAt?: number;
   page: "people" | "planogram";
   hidden: boolean;
   hiddenSince?: number;
@@ -99,6 +108,7 @@ export function ownPresence(args: {
   return {
     status: args.status,
     statusText: args.statusText,
+    statusAt: args.statusAt,
     page: args.page,
     hidden: args.hidden,
     hiddenSince: args.hidden ? args.hiddenSince : undefined,

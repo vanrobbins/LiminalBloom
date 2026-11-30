@@ -24,7 +24,7 @@ const TICK_MS = 30_000;
 export const FOCUS_GAP_MS = 50;
 
 type Write = (doc: Y.Doc) => void;
-type Own = { status: PresenceStatus; statusText: string | null; hidden: boolean; hiddenSince?: number; selection?: string; drag?: PresenceDrag };
+type Own = { status: PresenceStatus; statusText: string | null; statusAt?: number; hidden: boolean; hiddenSince?: number; selection?: string; drag?: PresenceDrag };
 
 type Options = {
   /** Null: no live room (tests, a screen without a store). */
@@ -46,7 +46,9 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
   const { room, status } = useRoom(storeId ? planogramRoom(storeId, fixtureId) : null);
   // Counts as online on People too.
   useStorePresence(storeId, "planogram");
-  const own = useOwnStatus()?.own;
+  const shared = useOwnStatus();
+  const own = shared?.own;
+  const statusAt = shared?.statusAt;
   const hiddenSince = useHiddenSince();
   const [peers, setPeers] = useState<Peer[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -65,7 +67,7 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
   const dragKey = drag ? [drag.placementId, drag.faceId, drag.col, drag.row, drag.colSpan, drag.rowSpan].join() : "";
   const focusKey = `${selection ?? ""}|${dragKey}`;
   useEffect(() => {
-    latest.current = { status: own?.status ?? "online", statusText: own?.statusText ?? null, hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined, selection: selection ?? undefined, drag: drag ?? undefined };
+    latest.current = { status: own?.status ?? "online", statusText: own?.statusText ?? null, statusAt, hidden: hiddenSince !== null, hiddenSince: hiddenSince ?? undefined, selection: selection ?? undefined, drag: drag ?? undefined };
   });
 
   const publish = (r: NonNullable<typeof room>) => {
@@ -77,7 +79,7 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
   useEffect(() => {
     if (room) publish(room);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the status and the room send at once; selection and drag have their own throttled effect
-  }, [room, own?.status, own?.statusText, hiddenSince]);
+  }, [room, own?.status, own?.statusText, statusAt, hiddenSince]);
 
   useEffect(() => {
     if (!room || sentKey.current === focusKey) return;

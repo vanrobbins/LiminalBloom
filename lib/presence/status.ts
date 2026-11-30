@@ -25,15 +25,16 @@ export const ownStatusInput = z.object({
     .transform((t) => (t === "" ? null : t)),
 });
 
-export type OwnStatus = { status: "online" | "away" | "dnd"; statusText: string | null };
+/** `statusAt`: ms epoch of when the status was saved, where the server knows it (a person with no row has none). */
+export type OwnStatus = { status: "online" | "away" | "dnd"; statusText: string | null; statusAt?: number };
 
 export async function readOwnStatus(userId: string): Promise<OwnStatus> {
   const [row] = await db
-    .select({ status: accountSettings.status, statusText: accountSettings.statusText })
+    .select({ status: accountSettings.status, statusText: accountSettings.statusText, updatedAt: accountSettings.updatedAt })
     .from(accountSettings)
     .where(eq(accountSettings.userId, userId));
   if (!row) return { status: "online", statusText: null };
-  return { status: row.status as OwnStatus["status"], statusText: row.statusText };
+  return { status: row.status as OwnStatus["status"], statusText: row.statusText, statusAt: row.updatedAt.getTime() };
 }
 
 export async function writeOwnStatus(userId: string, own: OwnStatus): Promise<void> {
