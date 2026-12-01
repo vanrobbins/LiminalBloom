@@ -22,14 +22,16 @@ type ReviewSendDialogProps = {
   adjustmentId: string | null;
   /** Waits for every pending save, then resolves to the draft's version as the last reply left it (null: no draft). */
   flush: () => Promise<number | null>;
-  /** The draft was sent: the screen tells its peers and reloads. */
-  onSent: () => void;
+  /** The draft was sent (`sent` is the round, when this send made one): the screen tells its peers and reloads. */
+  onSent: (sent?: SentRound) => void;
   onCloseAutoFocus?: (event: Event) => void;
 };
 
-type Shown = { changes: FaceChanges[]; isEmpty: boolean };
+/** The round a send made, and the draft's version after it (the send moves it). */
+export type SentRound = { id: string; at: string; version: number };
+type Shown = { changes: FaceChanges[]; isEmpty: boolean; blocked: boolean };
 
-function SendBody({ fixtureId, adjustmentId, flush, onSent, onDone }: { fixtureId: string; adjustmentId: string | null; flush: () => Promise<number | null>; onSent: () => void; onDone: () => void }) {
+function SendBody({ fixtureId, adjustmentId, flush, onSent, onDone }: { fixtureId: string; adjustmentId: string | null; flush: () => Promise<number | null>; onSent: (sent?: SentRound) => void; onDone: () => void }) {
   const [preview, setPreview] = useState<Shown | null | "loading">("loading");
   const [note, setNote] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -40,7 +42,7 @@ function SendBody({ fixtureId, adjustmentId, flush, onSent, onDone }: { fixtureI
   useEffect(() => {
     let live = true;
     const read: Promise<Shown | null> =
-      adjustmentId === null ? previewDraftAction(fixtureId).then((p) => (p ? { changes: p.changes, isEmpty: p.isEmpty } : null)) : previewAdjustmentAction(fixtureId, "draft").then((p) => (p ? { changes: p.changes, isEmpty: false } : null));
+      adjustmentId === null ? previewDraftAction(fixtureId).then((p) => (p ? { changes: p.changes, isEmpty: p.isEmpty, blocked: p.issues.length > 0 } : null)) : previewAdjustmentAction(fixtureId, "draft").then((p) => (p ? { changes: p.changes, isEmpty: false, blocked: false } : null));
     read.then((p) => live && setPreview(p)).catch(() => live && setPreview(null));
     return () => {
       live = false;
@@ -58,7 +60,7 @@ function SendBody({ fixtureId, adjustmentId, flush, onSent, onDone }: { fixtureI
       }
       const reply = await sendForReviewAction(fixtureId, adjustmentId, version, note);
       if (reply.status === "sent") {
-        onSent();
+        onSent({ id: reply.id, at: reply.at, version: reply.version });
         if (reply.noPublisher && reply.message) setWarning(reply.message);
         else onDone();
         return;
@@ -94,7 +96,8 @@ function SendBody({ fixtureId, adjustmentId, flush, onSent, onDone }: { fixtureI
         <ul className="flex flex-col gap-1 text-ink">{preview.changes.length === 0 ? <li>No changes from the published version.</li> : preview.changes.map((c) => <li key={c.faceId}>{faceSummary(c)}</li>)}</ul>
       )}
       <Textarea label="Note for the reviewer (optional)" value={note} maxLength={NOTE_MAX} rows={3} onChange={(e) => setNote(e.target.value)} hint={`${note.length} of ${NOTE_MAX}`} error={message ?? undefined} />
-      <Button onClick={send} loading={busy} loadingText="Sending…">
+      {preview.blocked ? <p className="text-sm text-danger">Fix the marked placements before sending.</p> : null}
+      <Button onClick={send} loading={busy} loadingText="Sending…" disabled={preview.blocked}>
         Send
       </Button>
     </div>

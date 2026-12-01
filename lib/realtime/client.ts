@@ -150,6 +150,14 @@ export function joinRoom(roomId: string): RealtimeRoom {
       doc.transact(() => fn(doc));
       return true;
     },
+    reconnect() {
+      if (refused) return;
+      hiddenDrop = false;
+      provider.disconnect();
+      // The provider's own close handling reconnects once connect() has asked for it, and fetches a new token (params above).
+      void provider.connect().catch(() => {});
+      emit(statusFns);
+    },
     leave() {
       statusFns.clear();
       peerFns.clear();

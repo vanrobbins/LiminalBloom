@@ -55,7 +55,7 @@ describe("CornerBar review", () => {
   });
 
   it("Send for review opens its dialog, showing what changed", async () => {
-    review.previewDraftAction.mockResolvedValue({ changes: [{ faceId: "f1", label: "Front", added: [{}], removed: [], moved: [], recounted: [] }], isEmpty: false });
+    review.previewDraftAction.mockResolvedValue({ changes: [{ faceId: "f1", label: "Front", added: [{}], removed: [], moved: [], recounted: [] }], isEmpty: false, issues: [] });
     const user = userEvent.setup();
     show();
     await user.click(screen.getByRole("button", { name: "Send for review" }));

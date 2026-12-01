@@ -98,7 +98,7 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
         member={member}
         storeId={activeStoreId}
         userId={member.user.id}
-        userName={member.user.name || member.user.email}
+        latestRound={rounds[0] ? { id: rounds[0].id, state: rounds[0].state, at: rounds[0].createdAt.getTime() } : null}
         review={review}
         now={new Date().toISOString()}
         hasReviews={rounds.length > 0}

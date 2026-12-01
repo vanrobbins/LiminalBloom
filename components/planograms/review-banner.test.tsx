@@ -25,6 +25,8 @@ const round = (over: Partial<Round> = {}): Round => ({
   decidedByName: null,
   decidedNote: null,
   decidedAt: null,
+  draftEnded: false,
+  publishedNumber: null,
   version: 1,
   createdAt: new Date("2026-12-01T10:00:00Z"),
   ...over,
@@ -72,13 +74,22 @@ describe("ReviewBanner", () => {
     expect(actions.withdrawReviewAction).toHaveBeenCalledWith("r1", 4);
   });
 
-  it("a withdraw someone else beat shows why, and the screen reloads", async () => {
+  it("a withdraw someone else beat shows why, and reloads only after the words have been on screen a while", async () => {
     actions.withdrawReviewAction.mockResolvedValue({ status: "refused", message: "Already published by Sam" });
     const user = userEvent.setup();
     show({}, "jo", false);
     await user.click(screen.getByRole("button", { name: "Withdraw" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Already published by Sam");
-    expect(onChanged).toHaveBeenCalled();
+    expect(onChanged).not.toHaveBeenCalled();
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(), { timeout: 4000 });
+  }, 8000);
+
+  it("a withdraw that went through says which way the round closed", async () => {
+    actions.withdrawReviewAction.mockResolvedValue({ status: "saved" });
+    const user = userEvent.setup();
+    show({}, "jo", false);
+    await user.click(screen.getByRole("button", { name: "Withdraw" }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith("withdrawn"));
   });
 
   it("a refusal that is not about the round stays on the banner without reloading", async () => {

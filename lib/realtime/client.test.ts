@@ -228,6 +228,18 @@ describe("joinRoom", () => {
     expect(room.status()).toBe("connecting");
   });
 
+  it("reconnect drops the connection and asks to connect again (a new token is fetched on connect)", () => {
+    const { room, p } = join();
+    p.open("read");
+    expect(room.canWrite()).toBe(false);
+    room.reconnect();
+    expect(p.disconnect).toHaveBeenCalledTimes(1);
+    expect(p.connect).toHaveBeenCalledTimes(1);
+    expect(room.status()).toBe("connecting");
+    p.open("write");
+    expect(room.canWrite()).toBe(true);
+  });
+
   it("leave unsubscribes everything, then destroys the provider and the doc", () => {
     const { room, p } = join();
     const fn = vi.fn();

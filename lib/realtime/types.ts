@@ -33,5 +33,7 @@ export type RealtimeRoom = {
   onPeers(fn: () => void): () => void;
   /** Runs `fn` against the doc as one transaction. Returns false, touching nothing, when !canWrite. */
   transact(fn: (doc: Y.Doc) => void): boolean;
+  /** Drops the connection and joins again, which fetches a fresh token: access (read or write) is decided at connect. */
+  reconnect(): void;
   leave(): void;
 };

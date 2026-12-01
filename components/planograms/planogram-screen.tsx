@@ -6,7 +6,7 @@
 // Draft | Published, the due date and the actions (UX audit U20); on a phone
 // the corner bar (corner-bar.tsx) ends that row; + or a first change starts a draft.
 // With nothing yet, Start planogram sits in the empty box (U19). A draft waiting for review (0.7.5) is read-only here, under the
-// review banner; the sender tells the live room, and a refused save flips the editor too.
+// review banner; whoever sent or closed a round tells the live room (awareness), and a refused save flips the editor too.
 
 "use client";
 
@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { can, type Holder } from "@/lib/access/can";
 import type { PlanogramRow, PublishedVersion } from "@/lib/planograms/queries";
 import type { Round } from "@/lib/planograms/review";
+import { outOfDate, type LatestRound, type ReviewSignal } from "@/lib/planograms/review-signal";
 import { draftIssues } from "@/lib/planograms/rules";
 import { combinedBlocks, singleBlock } from "@/lib/planograms/set-grid";
 import type { DraftState, PlanogramScope, ProductLook } from "@/lib/planograms/types";
@@ -40,6 +41,9 @@ import { useLiveDraft } from "./use-live-draft";
 import { usePlanogramDraft } from "./use-planogram-draft";
 import { useSelection } from "./use-selection";
 
+/** A peer's review signals cause at most one reload in this long. */
+const REFRESH_GAP_MS = 5000;
+
 type PlanogramScreenProps = {
   scope: PlanogramScope;
   row: PlanogramRow | null;
@@ -62,8 +66,8 @@ type PlanogramScreenProps = {
   storeId?: string;
   /** The signed-in person, so their other tabs are left out of "Also here". */
   userId?: string;
-  /** The signed-in person's name, for the live room's review marker. */
-  userName?: string;
+  /** The newest round the server put on this page, any state (not only the one shown): what a peer's live signal is judged against. */
+  latestRound?: LatestRound | null;
   /** The round to show over the draft: waiting for review, or the last one sent back (review-words.ts `shownRound`). */
   review?: Round | null;
   /** Server time (ISO), for the banner's "2 h ago". */
@@ -72,7 +76,7 @@ type PlanogramScreenProps = {
   hasReviews?: boolean;
 };
 
-export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member, storeId, userId, userName, review = null, now, hasReviews = false }: PlanogramScreenProps) {
+export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member, storeId, userId, latestRound = null, review = null, now, hasReviews = false }: PlanogramScreenProps) {
   const router = useRouter();
   const canDraft = can(member, "planograms.draft");
   // A draft is for those who may draft: without the switch the page reads as the published planogram only.
@@ -104,15 +108,21 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   // Where this device's drag would land (from the grid); with the selection it is what the room's others see.
   const [landing, setLanding] = useState<PresenceDrag | null>(null);
   // The live room: drafts the server confirmed pass through it (use-live-draft.ts), and who else is here.
-  // The room says the draft went to review (or came back): reload to the server's word, once per change.
-  const flipped = useRef("");
-  // A marker this device could not clear (its room connection was read-only) leaves peers waiting on a stale lock: coming back to the tab asks the server.
-  useEffect(() => {
-    if (!locked) return;
-    const ask = () => router.refresh();
-    window.addEventListener("focus", ask);
-    return () => window.removeEventListener("focus", ask);
-  }, [locked, router]);
+  // A peer says a round was sent or closed: reload to the server's word, once per (round, state), and at most once in REFRESH_GAP_MS.
+  const seen = useRef(new Set<string>());
+  const refreshedAt = useRef(0);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(refreshTimer.current), []);
+  function onReview(signal: ReviewSignal) {
+    const key = `${signal.id}-${signal.state}`;
+    if (seen.current.has(key) || !outOfDate(signal, latestRound)) return;
+    seen.current.add(key);
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => {
+      refreshedAt.current = Date.now();
+      router.refresh();
+    }, Math.max(0, refreshedAt.current + REFRESH_GAP_MS - Date.now()));
+  }
   const live = useLiveDraft({
     storeId: storeId && !viewing ? storeId : null,
     fixtureId: scope.fixtureId,
@@ -121,14 +131,15 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
     selection: isEditing ? selectedId : null,
     drag: isEditing ? landing : null,
     takeIn,
-    onReview: (marker) => {
-      const key = `${marker !== null}-${locked}`;
-      if ((marker !== null) === locked || flipped.current === key) return;
-      flipped.current = key;
-      router.refresh();
-    },
+    onReview,
+    locked,
     onSavedRef,
   });
+
+  // The round this screen shows, as the signal this device announces after it acts on it.
+  const announce = (state: ReviewSignal["state"], round: Pick<Round, "id" | "createdAt"> | null = review) => {
+    if (round) live.signalReview({ id: round.id, state, at: round.createdAt.getTime() });
+  };
 
   const builder = useBuilder({
     fixtureId: scope.fixtureId,
@@ -202,10 +213,10 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   }
 
   const canPublish = can(member, "planograms.publish");
-  // Published or discarded here: others in the room reload as they do when another device did it; a review marker ends with it.
+  // Published or discarded here: others in the room reload as they do when another device did it; a round that was waiting says it was published.
   function leaveDraft() {
     if (draft) live.writeGone(draft.planogramVersion);
-    live.writeReview(null);
+    if (review?.state === "waiting") announce("published");
     leave();
   }
   // A publisher without the draft switch still gets the ⋯ (the due date).
@@ -231,8 +242,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       canSend={canDraft && !canPublish}
       // Every pending save has gone and the send carries the version it left: the review is of what is on screen.
       flush={async () => (await settled())?.planogramVersion ?? null}
-      onSent={() => {
-        live.writeReview({ state: "waiting", by: userName ?? "Someone" });
+      onSent={(sent) => {
+        if (sent) announce("waiting", { id: sent.id, createdAt: new Date(sent.at) });
         router.refresh();
       }}
       hasReviews={hasReviews}
@@ -255,8 +266,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
           viewerId={userId}
           canPublish={canPublish}
           onPublish={() => setReviewPublishing(true)}
-          onChanged={() => {
-            live.writeReview(null);
+          onChanged={(state) => {
+            if (state) announce(state);
             router.refresh();
           }}
         />

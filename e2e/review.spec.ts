@@ -12,7 +12,7 @@ import { newPerson, type Person } from "./invite-in-app-page";
 import { addTee, closeSheet, mark, marked, openTable, startDraft, tile } from "./live-planogram-page";
 import { storeOf } from "./live-planogram-store";
 import "./map-store"; // loads .env.local, so the key check below sees it
-import { becomeRole, joinAs, reviewStates, seedReviewStore, SLIM, type ReviewSeed } from "./review-store";
+import { becomeRole, joinAs, PANT, reviewStates, seedReviewStore, SLIM, type ReviewSeed } from "./review-store";
 
 test.skip(!process.env.REALTIME_SIGNING_KEY || !process.env.NEXT_PUBLIC_REALTIME_HOST, "Needs the development realtime Worker (REALTIME_SIGNING_KEY, NEXT_PUBLIC_REALTIME_HOST).");
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -63,18 +63,8 @@ async function sendForReview(page: Page, note: string) {
   await expect(dialog).toBeHidden();
 }
 
-/**
- * Moves one number of the tee and waits for the save. After a round the reviewer's read-only connection cannot clear the room's
- * "waiting" marker, so a page opened on the draft meets it as the room syncs and reloads itself (planogram-screen onReview), which
- * can swallow the edit's status line: each try moves the field to the value it does not hold, so trying again is safe.
- */
+/** Moves one number of the tee and waits for the save. */
 async function editTee(page: Page, field: string, values: string[], info: TestInfo) {
-  await expect(async () => {
-    await editTeeOnce(page, field, values, info);
-  }).toPass({ timeout: 40_000, intervals: [1000] });
-}
-
-async function editTeeOnce(page: Page, field: string, values: string[], info: TestInfo) {
   const pencil = page.getByRole("button", { name: "Edit E2E Pocket Tee" });
   if (!(await pencil.isVisible())) await tile(page, "E2E Pocket Tee").click();
   await pencil.click();
@@ -130,11 +120,11 @@ test("Withdraw: the sender takes the draft back, the editor is editable again, a
   await expect(page.getByRole("button", { name: "Add product" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send for review" })).toBeVisible();
   expect(await reviewStates(seed.store)).toEqual(["planogram:withdrawn"]);
-  // B's room marker is stale (the sender's connection was read-only while it waited): B finds out on its next load.
-  await b.page.reload();
-  await expect(b.page.getByRole("button", { name: "Add product" })).toBeVisible();
+  // The sender's withdraw reaches B through the room, with no reload; B's connection is made again with write access.
+  await expect(b.page.getByRole("button", { name: "Add product" })).toBeVisible(LIVE);
   await expect(banner(b.page)).toHaveCount(0);
   expect(await roomAccess(b.page), "the room gives write access again after a withdraw").toBe("write");
+  expect(await roomAccess(page), "and the sender's own connection too, with no reload").toBe("write");
 
   await sendForReview(page, "Please check the tee");
   await expect(banner(page)).toHaveAttribute("data-state", "waiting");
@@ -166,9 +156,9 @@ test("the manager finds it on the Hub and in /planograms, and sends it back with
 });
 
 test("A hears on the Hub and the banner, edits and sends again, and the manager publishes; history shows every round", async ({}, info) => {
-  // The reviewer's own connection was read-only while it waited, so it cannot clear the room's marker: a peer finds out on its next load or focus.
-  await b.page.reload();
-  await expect(b.page.getByRole("button", { name: "Add product" })).toBeVisible();
+  // The reviewer's request reaches B through the room even though the reviewer's connection is read-only: B edits again without a reload.
+  await expect(b.page.getByRole("button", { name: "Add product" })).toBeVisible(LIVE);
+  await expect(banner(b.page)).toHaveAttribute("data-state", "changes_requested", LIVE);
   await a.page.goto("/home");
   await hydrated(a.page);
   await expect(card(a.page, "Your drafts")).toContainText("Changes requested · Acct Tester");
@@ -197,13 +187,13 @@ test("A hears on the Hub and the banner, edits and sends again, and the manager 
   }).toPass({ timeout: 20_000 });
   const rounds = page.getByRole("dialog", { name: "Review history" }).getByTestId("review-round");
   await expect(rounds).toHaveCount(3);
-  await expect(rounds.nth(0)).toContainText("Published by Acct Tester");
+  await expect(rounds.nth(0)).toContainText("Published as version 1");
   await expect(rounds.nth(0)).toContainText("Moved it");
   await expect(rounds.nth(1)).toContainText("Changes requested by Acct Tester · Move the tee to the right");
   await expect(rounds.nth(2)).toContainText("Withdrawn by Wren Worker");
 });
 
-test("Quick Adjust: the worker sends an adjustment and the manager publishes it from the banner", async ({}, info) => {
+test("Quick Adjust: the worker sends an adjustment and the manager publishes it from Compare", async ({}, info) => {
   const page = a.page;
   await page.goto(adjustUrl());
   const choices = page.getByRole("radiogroup", { name: "Replace with" });
@@ -225,6 +215,8 @@ test("Quick Adjust: the worker sends an adjustment and the manager publishes it 
   await expect(m).toHaveURL(new RegExp(`/planograms/${seed.fixtureId}/adjust`));
   await expect(banner(m)).toHaveAttribute("data-state", "waiting");
   await banner(m).getByRole("button", { name: "Publish" }).click();
+  // The banner's Publish opens Compare with the Publish confirm (spec 8): the change is in its words.
+  await expect(m.getByRole("dialog", { name: /^Publish to / })).toContainText(`${PANT} → ${SLIM}`);
   await m.getByRole("button", { name: /^Publish to / }).click();
   await expect(m).toHaveURL(new RegExp(`/planograms/${seed.fixtureId}$`));
   await expect(m.locator('[data-adjustment="published"]')).toContainText("Quick Adjust · since");

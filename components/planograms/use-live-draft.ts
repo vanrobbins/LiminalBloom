@@ -11,7 +11,8 @@ import type * as Y from "yjs";
 
 import { useOwnStatus } from "@/components/presence/own-status";
 import { useHiddenSince, useStorePresence } from "@/components/presence/use-store-presence";
-import { readDraft, readReview, writeDraft, writeGone, writeReview, type LiveReview, type LiveRead } from "@/lib/planograms/live-doc";
+import { readDraft, writeDraft, writeGone, type LiveRead } from "@/lib/planograms/live-doc";
+import { signalsOf, type ReviewSignal } from "@/lib/planograms/review-signal";
 import type { DraftState } from "@/lib/planograms/types";
 import { peerMarks, type PeerMark } from "@/lib/presence/marks";
 import { mergePeople, ownPresence, type PersonPresence, type PresenceDrag, type PresenceStatus } from "@/lib/presence/merge";
@@ -41,13 +42,15 @@ type Options = {
   selection?: string | null;
   drag?: PresenceDrag | null;
   takeIn: (read: LiveRead) => void;
-  /** The review marker changed in the doc, written by someone else (never at joining, when the page already shows the server's word). */
-  onReview?: (review: LiveReview | null) => void;
+  /** A peer's review signal (review-signal.ts), once for each time the room's people change; the screen judges it against what the server rendered. */
+  onReview?: (signal: ReviewSignal) => void;
+  /** Whether the draft is waiting for review: the connection's access follows it, so a change reconnects for a fresh token. */
+  locked?: boolean;
   /** Set here: the draft hook calls it with each draft the server confirmed for this device. */
   onSavedRef?: RefObject<(draft: DraftState) => void>;
 };
 
-export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection, drag, takeIn, onReview, onSavedRef }: Options): { people: PersonPresence[]; marks: PeerMark[]; status: RealtimeStatus; writeGone: (version: number) => void; writeReview: (review: LiveReview | null) => void } {
+export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection, drag, takeIn, onReview, locked = false, onSavedRef }: Options): { people: PersonPresence[]; marks: PeerMark[]; status: RealtimeStatus; writeGone: (version: number) => void; signalReview: (signal: ReviewSignal) => void } {
   const { room, status } = useRoom(storeId ? planogramRoom(storeId, fixtureId) : null);
   // Counts as online on People too.
   useStorePresence(storeId, "planogram");
@@ -71,6 +74,8 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
   const latest = useRef<Own>({ status: "online", statusText: null, hidden: false });
   const sentAt = useRef(0);
   const sentKey = useRef("");
+  // The review event this tab last announced; it stays in awareness until the tab leaves, so late joiners judge it too.
+  const signal = useRef<ReviewSignal | undefined>(undefined);
   const dragKey = drag ? [drag.placementId, drag.faceId, drag.col, drag.row, drag.colSpan, drag.rowSpan].join() : "";
   const focusKey = `${selection ?? ""}|${dragKey}`;
   useEffect(() => {
@@ -80,7 +85,7 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
   const publish = (r: NonNullable<typeof room>) => {
     sentAt.current = Date.now();
     sentKey.current = focusKey;
-    r.awareness.setLocalState(ownPresence({ ...latest.current, page: "planogram" }));
+    r.awareness.setLocalState(ownPresence({ ...latest.current, review: signal.current, page: "planogram" }));
   };
 
   useEffect(() => {
@@ -112,6 +117,14 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
       clearInterval(tick);
     };
   }, [room]);
+
+  // Access follows the lock: the token said read while it waited, write after, and a token is fetched only on connect.
+  const wasLocked = useRef(locked);
+  useEffect(() => {
+    if (wasLocked.current === locked) return;
+    wasLocked.current = locked;
+    room?.reconnect();
+  }, [room, locked]);
 
   // The latest write the room refused because it was not connected yet (or again): sent once it is live and can write.
   // A newer write replaces it, since each carries a whole draft or a gone.
@@ -155,9 +168,7 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
     if (!room || !showDraft) return;
     const read = () => takeRef.current(readDraft(room.doc));
     const onUpdate = () => {
-      if (writing.current) return;
-      read();
-      reviewRef.current?.(readReview(room.doc));
+      if (!writing.current) read();
     };
     room.doc.on("update", onUpdate);
     // Joining late: whatever the doc already holds goes the same way (an older draft is dropped there).
@@ -171,5 +182,13 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
 
   const people = useMemo(() => mergePeople(peers, now).filter((p) => p.userId !== selfId), [peers, now, selfId]);
   const marks = useMemo(() => peerMarks(peers, selfId), [peers, selfId]);
-  return { people: room ? people : [], marks: room ? marks : [], status, writeGone: (version) => write((doc) => writeGone(doc, version)), writeReview: (review) => write((doc) => writeReview(doc, review)) };
+  // Peers' review events, read as the room's people change (a joiner's earlier one too: the page judges whether it is news).
+  useEffect(() => {
+    for (const s of signalsOf(peers)) reviewRef.current?.(s);
+  }, [peers]);
+  return { people: room ? people : [], marks: room ? marks : [], status, writeGone: (version) => write((doc) => writeGone(doc, version)), signalReview: (s) => {
+      signal.current = s;
+      if (room) publish(room);
+    },
+  };
 }

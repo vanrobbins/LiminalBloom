@@ -5,7 +5,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { withdrawReviewAction } from "@/app/(app)/planograms/review-actions";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,9 @@ import type { Round } from "@/lib/planograms/review";
 import { bannerText } from "@/lib/planograms/review-words";
 
 import { ReviewChangesDialog } from "./review-changes-dialog";
+
+/** How long a lost race's message stays before the screen reloads. */
+const LOST_RACE_MS = 3000;
 
 type ReviewBannerProps = {
   /** The round shown: waiting, or the last one sent back. */
@@ -23,8 +26,8 @@ type ReviewBannerProps = {
   canPublish: boolean;
   /** Publish: the screen opens its publish confirm (the editor) or Compare (the adjust page). */
   onPublish: () => void;
-  /** The round was closed from here (withdrawn or sent back, or found already closed): the screen reloads. */
-  onChanged: () => void;
+  /** The round was closed from here (`state`: withdrawn or sent back; none when it was found already closed): the screen tells its peers and reloads. */
+  onChanged: (state?: "withdrawn" | "changes_requested") => void;
 };
 
 export function ReviewBanner({ round, now, viewerId, canPublish, onPublish, onChanged }: ReviewBannerProps) {
@@ -32,6 +35,9 @@ export function ReviewBanner({ round, now, viewerId, canPublish, onPublish, onCh
   const [busy, setBusy] = useState(false);
   const [changing, setChanging] = useState(false);
   const waiting = round.state === "waiting";
+  // A lost race shows its words for a moment before the reload takes them away.
+  const reload = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(reload.current), []);
   const isSender = viewerId !== undefined && round.sentBy === viewerId;
 
   async function withdraw() {
@@ -39,10 +45,10 @@ export function ReviewBanner({ round, now, viewerId, canPublish, onPublish, onCh
     setMessage(null);
     try {
       const reply = await withdrawReviewAction(round.id, round.version);
-      if (reply.status === "saved") return onChanged();
+      if (reply.status === "saved") return onChanged("withdrawn");
       setMessage(reply.message);
       // Someone else got there first: what is on screen is out of date.
-      if (reply.status === "refused") onChanged();
+      if (reply.status === "refused") reload.current = setTimeout(() => onChanged(), LOST_RACE_MS);
     } catch {
       setMessage("Couldn't withdraw. Check the connection and try again.");
     } finally {
@@ -73,7 +79,7 @@ export function ReviewBanner({ round, now, viewerId, canPublish, onPublish, onCh
           {message}
         </p>
       ) : null}
-      {waiting && canPublish ? <ReviewChangesDialog open={changing} onOpenChange={setChanging} round={round} onSent={onChanged} /> : null}
+      {waiting && canPublish ? <ReviewChangesDialog open={changing} onOpenChange={setChanging} round={round} onSent={() => onChanged("changes_requested")} /> : null}
     </div>
   );
 }

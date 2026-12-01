@@ -12,7 +12,7 @@ vi.mock("@/app/(app)/planograms/adjust-actions", () => adjust);
 
 import { ReviewSendDialog } from "./review-send-dialog";
 
-const PREVIEW = { changes: [{ faceId: "f1", label: "Front", added: [{ productName: "Denim" }], removed: [], moved: [], recounted: [] }], isEmpty: false };
+const PREVIEW = { changes: [{ faceId: "f1", label: "Front", added: [{ productName: "Denim" }], removed: [], moved: [], recounted: [] }], isEmpty: false, issues: [] };
 const onSent = vi.fn();
 const onOpenChange = vi.fn();
 function show(flush = vi.fn().mockResolvedValue(5), adjustmentId: string | null = null) {
@@ -33,6 +33,13 @@ describe("ReviewSendDialog", () => {
     expect(screen.getByText("0 of 300")).toBeInTheDocument();
   });
 
+  it("with marked placements it says so and Send stays off", async () => {
+    review.previewDraftAction.mockResolvedValue({ ...PREVIEW, issues: [{ id: "p1", productName: "Denim", message: "Overlaps" }] });
+    show();
+    expect(await screen.findByText("Fix the marked placements before sending.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
   it("flushes pending saves first, then sends the version the flush returned with the note", async () => {
     const order: string[] = [];
     const flush = vi.fn(async () => {
@@ -41,14 +48,14 @@ describe("ReviewSendDialog", () => {
     });
     review.sendForReviewAction.mockImplementation(async () => {
       order.push("send");
-      return { status: "sent", noPublisher: false };
+      return { status: "sent", id: "r9", at: "2026-12-01T10:00:00.000Z", version: 8, noPublisher: false };
     });
     const user = userEvent.setup();
     show(flush);
     await screen.findByText(/Front/);
     await user.type(screen.getByRole("textbox"), "Moved denim");
     await user.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith({ id: "r9", at: "2026-12-01T10:00:00.000Z", version: 8 }));
     expect(order).toEqual(["flush", "send"]);
     expect(review.sendForReviewAction).toHaveBeenCalledWith("fx", null, 7, "Moved denim");
     expect(onOpenChange).toHaveBeenCalledWith(false);

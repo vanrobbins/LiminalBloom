@@ -51,23 +51,3 @@ export function readDraft(doc: Y.Doc): LiveRead {
   }
   return best ? best.read : null;
 }
-
-// The review marker (0.7.5 spec 4.2): a separate Y.Map `meta`, key `review`, display only. The sender writes it after a send
-// that went through so peers flip to read-only at once; the token route and the server's guards are the real lock.
-const reviewSchema = z.object({ state: z.literal("waiting"), by: z.string().max(200) });
-export type LiveReview = z.infer<typeof reviewSchema>;
-
-/** Sets the marker, or clears it (withdrawn, sent back, published). */
-export function writeReview(doc: Y.Doc, review: LiveReview | null) {
-  doc.transact(() => {
-    const map = doc.getMap("meta");
-    if (review) map.set("review", JSON.parse(JSON.stringify(review)));
-    else map.delete("review");
-  });
-}
-
-/** The marker, or null when there is none or it fails the check. */
-export function readReview(doc: Y.Doc): LiveReview | null {
-  const parsed = reviewSchema.safeParse(doc.getMap("meta").get("review"));
-  return parsed.success ? parsed.data : null;
-}

@@ -24,7 +24,7 @@ import { toast } from "@/lib/toast";
 import { CornerMenu } from "./corner-menu";
 import { SaveIndicator } from "./draft-status";
 import { PublishDialog } from "./publish-dialog";
-import { ReviewSendDialog } from "./review-send-dialog";
+import { ReviewSendDialog, type SentRound } from "./review-send-dialog";
 import type { DraftStatus } from "./use-planogram-draft";
 
 type CornerBarProps = {
@@ -57,7 +57,7 @@ type CornerBarProps = {
   /** Waits for every pending save, then resolves to the draft's version (null: no draft). */
   flush?: () => Promise<number | null>;
   /** The draft was sent for review. */
-  onSent?: () => void;
+  onSent?: (sent?: SentRound) => void;
   /** Something has been sent for review before: the ⋯ has Review history. */
   hasReviews?: boolean;
 };
@@ -199,7 +199,7 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
           fixtureId={fixtureId}
           adjustmentId={null}
           flush={flush}
-          onSent={() => onSent?.()}
+          onSent={(sent) => onSent?.(sent)}
           // Back to the Send button, which goes once the screen reloads read-only: then to the main area.
           onCloseAutoFocus={(event) => {
             event.preventDefault();
