@@ -5,14 +5,15 @@
 
 import "server-only";
 
-import { and, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import { planogramAdjustmentChanges, planogramPlacements, productCategories, productLocations, products } from "@/db/schema";
+import { planogramAdjustmentChanges, planogramPlacements, productCategories, productLocations, products, storeProducts } from "@/db/schema";
 import { logCompanyEvent, type CompanyActor } from "@/lib/companies/events";
 import { withCatalog } from "@/lib/db/with-catalog";
 import { conflictLabel } from "@/lib/layout/save";
 import { isRestrictViolation } from "@/lib/products/errors";
+import { deleteImagesQuietly } from "@/lib/products/images";
 import { categoryWhere } from "@/lib/products/category-write";
 import { guarded, productWhere } from "@/lib/products/write";
 
@@ -32,6 +33,13 @@ export type DeleteProductOutcome =
   | { status: "conflict" }
   | { status: "not-found" };
 
+/**
+ * The stores' own images (store_products.image_override) of these products: the carried rows go with the product by cascade, and
+ * their files must go too (spec §5). Read before the delete (the rows are gone after) and deleted once it has committed, quietly.
+ */
+const overridesOf = async (where: SQL | undefined) =>
+  (await db.select({ path: storeProducts.imageOverride }).from(storeProducts).innerJoin(products, eq(products.id, storeProducts.productId)).where(and(isNotNull(storeProducts.imageOverride), where))).flatMap((r) => (r.path ? [r.path] : []));
+
 /** The product as this catalog holds it now (the catalog filter is what keeps another company's id a miss). */
 async function catalogProduct(catalogId: string, id: string) {
   const [row] = await db
@@ -47,6 +55,7 @@ export async function deleteCatalogProduct(catalogId: string, id: string, expect
   if (!product) return { status: "not-found" };
   const reach = await productReach(id);
   if (reach.stores > 0) return { status: "placed", stores: reach.stores, message: placedProductText(reach.stores) };
+  const overrides = await overridesOf(eq(products.id, id));
   try {
     await withCatalog(catalogId, [guarded(db.delete(products).where(productWhere(catalogId, id, expectedVersion)).returning({ id: products.id }), "product")]);
   } catch (error) {
@@ -58,6 +67,7 @@ export async function deleteCatalogProduct(catalogId: string, id: string, expect
     if (conflictLabel(error) === null) throw error;
     return { status: "conflict" };
   }
+  await deleteImagesQuietly(overrides);
   return { status: "saved", imagePath: product.imagePath };
 }
 
@@ -91,6 +101,7 @@ export async function forceDeleteCatalogProduct(
   // A place made after the batch's own deletes makes the product delete fail on the restrict key: read again and redo, once, which removes the new place too.
   for (let tries = 0; tries < 2; tries++) {
     const reach = await productReach(id);
+    const overrides = await overridesOf(eq(products.id, id));
     try {
       await db.batch([
         db.delete(productLocations).where(eq(productLocations.productId, id)),
@@ -109,6 +120,7 @@ export async function forceDeleteCatalogProduct(
           )})
           select layout_assert((select count(*) from d) = 1, 'product')`),
       ]);
+      await deleteImagesQuietly(overrides);
       return { status: "saved", imagePath: product.imagePath, reach };
     } catch (error) {
       if (isRestrict(error)) continue;
@@ -140,6 +152,7 @@ export async function deleteCatalogCategory(
   if (!category) return { status: "not-found" };
   const reach = await categoryReach(id);
   if (reach.stores > 0) return { status: "placed", stores: reach.stores, message: placedCategoryText(reach.stores) };
+  const overrides = await overridesOf(and(eq(products.catalogId, catalogId), eq(products.categoryId, id)));
   try {
     const [images] = await withCatalog(catalogId, [
       db
@@ -160,6 +173,7 @@ export async function deleteCatalogCategory(
         "category",
       ),
     ] as const);
+    await deleteImagesQuietly(overrides);
     return { status: "saved", imagePaths: images.flatMap((r) => (r.path ? [r.path] : [])) };
   } catch (error) {
     if (isRestrict(error)) {

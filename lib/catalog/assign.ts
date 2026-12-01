@@ -11,6 +11,7 @@ import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { catalogAssignments, catalogs, regions, roleAssignments } from "@/db/schema";
 import { isRestrictViolation } from "@/lib/products/errors";
+import { deleteImagesQuietly } from "@/lib/products/images";
 
 /** The most products one bulk assign takes (as Carry all shown). */
 export const ASSIGN_MAX = 500;
@@ -131,7 +132,10 @@ export async function unassignProduct(catalogId: string, actor: AssignActor, pro
   // (23001) and the batch, one transaction, writes nothing. Run it again once: the new place keeps its row and is reported.
   for (let tries = 0; tries < 2; tries++) {
     try {
-      return await unassignBatch(catalogId, productId, group, groupId, store, product);
+      const outcome = await unassignBatch(catalogId, productId, group, groupId, store, product);
+      // The rows it removed take their stores' own images with them: the files go now that the batch has committed.
+      await deleteImagesQuietly(outcome.overrides);
+      return outcome.reply;
     } catch (error) {
       if (!isRestrictViolation(error)) throw error;
     }
@@ -139,7 +143,14 @@ export async function unassignProduct(catalogId: string, actor: AssignActor, pro
   return { status: "refused", message: "A store placed it while this ran, so nothing changed. Try again." };
 }
 
-async function unassignBatch(catalogId: string, productId: string, group: AssignGroup, groupId: string | null, store: SQL, product: SQL): Promise<UnassignOutcome> {
+async function unassignBatch(
+  catalogId: string,
+  productId: string,
+  group: AssignGroup,
+  groupId: string | null,
+  store: SQL,
+  product: SQL,
+): Promise<{ reply: UnassignOutcome; overrides: string[] }> {
   const [, removed, left] = await db.batch([
     db.execute(sql`
       delete from catalog_assignments where catalog_id = ${catalogId}::uuid and product_id = ${productId}::uuid
@@ -149,7 +160,7 @@ async function unassignBatch(catalogId: string, productId: string, group: Assign
       where sp.catalog_id = ${catalogId}::uuid and sp.product_id = ${productId}::uuid
         and sp.carried_by = 'assignment' and sp.store_id in (${groupStores(catalogId, group)})
         and not ${placedIn(store, product)} and not ${covered(store, product)}
-      returning sp.store_id`),
+      returning sp.store_id, sp.image_override`),
     db.execute(sql`
       select sp.store_id from store_products sp
       where sp.catalog_id = ${catalogId}::uuid and sp.product_id = ${productId}::uuid
@@ -157,7 +168,8 @@ async function unassignBatch(catalogId: string, productId: string, group: Assign
         and ${placedIn(store, product)} and not ${covered(store, product)}`),
   ]);
   const stillCarried = left.rows.length;
-  return { status: "unassigned", removed: removed.rows.length, stillCarried, message: stillCarried > 0 ? stillCarriedText(stillCarried) : null };
+  const overrides = (removed.rows as { image_override: string | null }[]).flatMap((r) => (r.image_override ? [r.image_override] : []));
+  return { reply: { status: "unassigned", removed: removed.rows.length, stillCarried, message: stillCarried > 0 ? stillCarriedText(stillCarried) : null }, overrides };
 }
 
 export type AssignmentRow = { kind: "all" | "region"; regionId: string | null; regionName: string | null; createdAt: Date };
