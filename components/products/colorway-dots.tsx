@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 
+import { Tooltip } from "@/components/ui/tooltip";
 import { css, tintFor } from "@/lib/products/colors";
 
 export const MAX_DOTS = 6;
@@ -34,22 +35,23 @@ export function ColorwayDots({ dots, selectedId, onSelect, label = "Colorways" }
         const fill = tint ? css(tint) : "var(--line)";
         const hollow = d.carried === false;
         return (
-          <button
-            key={d.id}
-            type="button"
-            aria-label={d.color}
-            aria-pressed={d.id === selectedId}
-            data-colorway-id={d.id}
-            data-hollow={hollow || undefined}
-            onClick={() => onSelect(d.id)}
-            className="group inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
-          >
-            <span
-              aria-hidden="true"
-              style={hollow ? { borderColor: fill } : { backgroundColor: fill }}
-              className={`size-6 rounded-full border-2 ${hollow ? "bg-transparent" : "border-line"} group-aria-pressed:ring-2 group-aria-pressed:ring-ink group-aria-pressed:ring-offset-2 group-aria-pressed:ring-offset-raised`}
-            />
-          </button>
+          <Tooltip key={d.id} label={d.color}>
+            <button
+              type="button"
+              aria-label={d.color}
+              aria-pressed={d.id === selectedId}
+              data-colorway-id={d.id}
+              data-hollow={hollow || undefined}
+              onClick={() => onSelect(d.id)}
+              className="group inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink"
+            >
+              <span
+                aria-hidden="true"
+                style={hollow ? { borderColor: fill } : { backgroundColor: fill }}
+                className={`size-6 rounded-full border-2 ${hollow ? "bg-transparent" : "border-line"} group-aria-pressed:ring-2 group-aria-pressed:ring-ink group-aria-pressed:ring-offset-2 group-aria-pressed:ring-offset-raised`}
+              />
+            </button>
+          </Tooltip>
         );
       })}
       {hidden > 0 ? (
