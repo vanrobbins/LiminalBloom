@@ -16,6 +16,7 @@ import { productCategories, productFootprints, products } from "@/db/schema";
 import { withCatalog } from "@/lib/db/with-catalog";
 import { categoryWhere } from "@/lib/products/category-write";
 import type { CategoryInput, ProductInput } from "@/lib/products/schemas";
+import { styleCategoryAssert } from "@/lib/products/style-guards";
 import { attempt, guarded, overrideInserts, productRow, productWhere, type SaveOutcome } from "@/lib/products/write";
 
 type Statements = [BatchItem<"pg">, ...BatchItem<"pg">[]];
@@ -43,6 +44,7 @@ export function updateCatalogProduct(catalogId: string, id: string, expectedVers
           .returning({ id: products.id }),
         "product",
       ),
+      styleCategoryAssert(id),
       db.delete(productFootprints).where(eq(productFootprints.productId, id)),
       ...overrideInserts(catalogId, id, input.categoryId, input.overrides),
     ];

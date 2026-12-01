@@ -15,6 +15,7 @@ import { deleteImagesQuietly, withoutSeedImages } from "@/lib/products/images";
 import { listCategories, type CategoryRow } from "@/lib/products/queries";
 import { categoryInput, fieldErrors, productInput } from "@/lib/products/schemas";
 import { createCategory } from "@/lib/products/category-write";
+import { styleCategoryText } from "@/lib/products/style-reply";
 import { createProduct, deleteProduct, productStatus, productStatusRow, setProductStatus, updateProduct } from "@/lib/products/write";
 
 export type FormResult =
@@ -58,6 +59,8 @@ export async function saveProduct(productId: string | null, expectedVersion: num
       return { status: "invalid", errors: { styleNumber: "Another product already uses this style number." } };
     case "not-found":
       return { status: "invalid", errors: { categoryId: "That category no longer exists. Choose another." } };
+    case "style-category":
+      return { status: "invalid", errors: { categoryId: styleCategoryText } };
     case "conflict":
       return { status: "conflict" };
     case "set-by-company": {
@@ -85,6 +88,7 @@ export async function saveProduct(productId: string | null, expectedVersion: num
       }
       if (edited.status === "duplicate") return { status: "invalid", errors: { styleNumber: "Another product already uses this style number." } };
       if (edited.status === "not-found") return { status: "invalid", errors: { categoryId: "That category no longer exists. Choose another." } };
+      if (edited.status === "style-category") return { status: "invalid", errors: { categoryId: styleCategoryText } };
       return { status: "conflict" };
     }
   }

@@ -30,11 +30,14 @@ import type { ProductStatus } from "@/lib/product-status";
 import { databaseError } from "./errors";
 import { PRESENTATIONS } from "./footprint";
 import type { ProductInput } from "./schemas";
+import { dropEmptyStyles, STYLE_CATEGORY_LABEL, styleCategoryAssert } from "./style-guards";
 
 export type Refusal =
   | { status: "conflict" }
-  | { status: "duplicate"; field: "name" | "styleNumber" }
+  | { status: "duplicate"; field: "name" | "styleNumber" | "sku" | "label" }
   | { status: "not-found" }
+  // A colorway's category differs from the rest of its style (0.7.4 spec §12.1).
+  | { status: "style-category" }
   // A company store does not edit definitions: the company's catalog does (0.7.3 spec §4.1).
   | { status: "set-by-company"; company: string };
 
@@ -49,9 +52,13 @@ export function guarded(query: SQLWrapper, label: string): BatchItem<"pg"> {
 
 /** A refusal the person can act on, or null for a real failure to rethrow. */
 function refusal(error: unknown): Refusal | null {
-  if (conflictLabel(error) !== null) return { status: "conflict" };
+  const label = conflictLabel(error);
+  if (label === STYLE_CATEGORY_LABEL) return { status: "style-category" };
+  if (label !== null) return { status: "conflict" };
   const failure = databaseError(error);
-  if (failure?.code === "23505" && failure.constraint === "products_style_unique") return { status: "duplicate", field: "styleNumber" };
+  if (failure?.code === "23505" && (failure.constraint === "products_style_unique" || failure.constraint === "product_styles_number_unique")) return { status: "duplicate", field: "styleNumber" };
+  if (failure?.code === "23505" && failure.constraint === "product_sizes_sku_unique") return { status: "duplicate", field: "sku" };
+  if (failure?.code === "23505" && failure.constraint === "product_sizes_label_unique") return { status: "duplicate", field: "label" };
   if (failure?.code === "23505" && failure.constraint === "product_categories_name_unique") return { status: "duplicate", field: "name" };
   // A foreign key: the category is not this store's, or is gone.
   if (failure?.code === "23503") return { status: "not-found" };
@@ -150,6 +157,7 @@ export function updateProduct(storeId: string, id: string, expectedVersion: numb
           .returning({ id: products.id }),
         "product",
       ),
+      styleCategoryAssert(id),
       // The form's status is this store's own; its version moves only when the status does.
       db
         .update(storeProducts)
@@ -185,6 +193,7 @@ export function deleteProduct(storeId: string, id: string, expectedVersion: numb
           ),
         ),
       guarded(db.delete(products).where(productWhere(catalogId, id, expectedVersion)).returning({ id: products.id }), "product"),
+      dropEmptyStyles(catalogId),
     ] as const);
     return { status: "saved" as const, imagePath: images[0]?.path ?? null };
   }));
