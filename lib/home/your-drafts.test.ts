@@ -13,10 +13,15 @@ const round = (over: Partial<OwnRound> & { id: string }): OwnRound => ({
   decidedAt: daysAgo(1),
   createdAt: daysAgo(2),
   resent: false,
+  draftEnded: false,
   ...over,
 });
 
 describe("yourDrafts (0.7.5 spec §5.3)", () => {
+  it("drops a sent-back round whose draft was published or discarded", () => {
+    expect(yourDrafts([round({ id: "x", draftEnded: true })], NOW)).toEqual([]);
+  });
+
   it("keeps a round that came back 13 days ago and drops one from 15 days ago", () => {
     const rows = yourDrafts([round({ id: "13", decidedAt: daysAgo(13) }), round({ id: "15", decidedAt: daysAgo(15) })], NOW);
     expect(rows.map((r) => r.id)).toEqual(["13"]);

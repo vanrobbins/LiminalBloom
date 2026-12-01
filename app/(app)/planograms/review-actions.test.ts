@@ -6,12 +6,14 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
-  sendForReview: vi.fn(async () => ({ status: "sent", id: "r1" }) as unknown),
+  sendForReview: vi.fn(async () => ({ status: "sent", id: "r1", version: 3, at: new Date("2026-12-01T10:00:00Z") }) as unknown),
   requestChanges: vi.fn(async () => ({ status: "saved" }) as unknown),
   withdrawReview: vi.fn(async () => ({ status: "saved" }) as unknown),
   reviewById: vi.fn(async () => ({ id: "r1", sentBy: "member-123" }) as unknown),
   reviewHistory: vi.fn(async () => [{ id: "r1" }] as unknown),
-  loadPlanogram: vi.fn(async () => ({ row: { id: "plan" } })),
+  loadPlanogram: vi.fn(async () => ({ row: { id: "plan" }, draft: null as unknown })),
+  scopeFor: vi.fn(async () => null as unknown),
+  draftIssues: vi.fn(() => new Map<string, string>()),
   storeHasPublisher: vi.fn(async () => true),
 }));
 vi.mock("@/lib/current-member");
@@ -24,6 +26,8 @@ vi.mock("@/lib/planograms/review", async (original) => ({
   reviewHistory: fake.reviewHistory,
 }));
 vi.mock("@/lib/planograms/queries", () => ({ loadPlanogram: fake.loadPlanogram }));
+vi.mock("@/lib/planograms/write-core", () => ({ scopeFor: fake.scopeFor }));
+vi.mock("@/lib/planograms/rules", () => ({ draftIssues: fake.draftIssues }));
 vi.mock("@/lib/planograms/review-publishers", () => ({ storeHasPublisher: fake.storeHasPublisher }));
 
 import type { Switch } from "@/lib/access/switches";
@@ -67,10 +71,19 @@ describe("sendForReviewAction", () => {
 
   it("sends in the member's store as the member, and says when no one can publish", async () => {
     as("view", "planograms.draft");
-    expect(await sendForReviewAction(f, adj, 2, "Moved denim")).toEqual({ status: "sent", noPublisher: false });
+    expect(await sendForReviewAction(f, adj, 2, "Moved denim")).toEqual({ status: "sent", id: "r1", version: 3, at: "2026-12-01T10:00:00.000Z", noPublisher: false });
     expect(fake.sendForReview).toHaveBeenCalledWith("store_a", f, adj, 2, { id: "member-123", name: "Test User" }, "Moved denim");
     fake.storeHasPublisher.mockResolvedValue(false);
-    expect(await sendForReviewAction(f, null, 2, "")).toEqual({ status: "sent", noPublisher: true, message: "No one here can publish yet. A manager can give a role 'Publish planograms'." });
+    expect(await sendForReviewAction(f, null, 2, "")).toEqual({ status: "sent", id: "r1", version: 3, at: "2026-12-01T10:00:00.000Z", noPublisher: true, message: "No one here can publish yet. A manager can give a role 'Publish planograms'." });
+  });
+
+  it("refuses a planogram draft with marked placements, as a publish would, and writes nothing", async () => {
+    as("view", "planograms.draft");
+    fake.scopeFor.mockResolvedValueOnce({ faces: [] });
+    fake.loadPlanogram.mockResolvedValueOnce({ row: { id: "plan" }, draft: { placements: [] } });
+    fake.draftIssues.mockReturnValueOnce(new Map([["p1", "Overlaps"]]));
+    expect(await sendForReviewAction(f, null, 2, "")).toEqual({ status: "refused", message: "Fix the marked placements before sending." });
+    nothingWritten();
   });
 
   it("refuses bad input and a note over 300 without writing", async () => {

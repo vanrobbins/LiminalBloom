@@ -50,13 +50,14 @@ export async function homeReads(storeId: string, wants: HomeWants = { soldOut: f
             decidedByName: reviews.decidedByName,
             decidedAt: reviews.decidedAt,
             createdAt: reviews.createdAt,
+            draftEnded: reviews.draftEnded,
             resent: sql<boolean>`exists (select 1 from planogram_reviews n where n.store_id = ${reviews.storeId} and n.planogram_id = ${reviews.planogramId} and n.adjustment_id is not distinct from ${reviews.adjustmentId} and n.created_at > ${reviews.createdAt})`,
           })
           .from(reviews)
           .innerJoin(planograms, and(eq(planograms.storeId, reviews.storeId), eq(planograms.id, reviews.planogramId)))
           .innerJoin(fixtures, and(eq(fixtures.storeId, planograms.storeId), eq(fixtures.id, planograms.fixtureId)))
           .leftJoin(frameRuns, frameRunJoin)
-          .where(and(eq(reviews.storeId, storeId), eq(reviews.sentBy, wants.ownRoundsOf), or(eq(reviews.state, "waiting"), and(eq(reviews.state, "changes_requested"), gte(reviews.decidedAt, draftsCutoff(wants.now ?? new Date()))))))
+          .where(and(eq(reviews.storeId, storeId), eq(reviews.sentBy, wants.ownRoundsOf), or(eq(reviews.state, "waiting"), and(eq(reviews.state, "changes_requested"), eq(reviews.draftEnded, false), gte(reviews.decidedAt, draftsCutoff(wants.now ?? new Date()))))))
           .orderBy(desc(reviews.createdAt)),
       ] as const)
     : ([] as const);

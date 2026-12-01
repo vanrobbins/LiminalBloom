@@ -14,14 +14,16 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { db } from "@/db";
 import { planogramPlacements, planograms } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
+import { conflictLabel } from "@/lib/layout/save";
 import { guarded } from "@/lib/products/write";
 
+import { guardedWith } from "./adjust-core";
 import { floorLocations, productFits } from "./draft-sources";
 import { layersAfter, type Layers } from "./layer-depths";
 import { loadPlanogram, type PlanogramRow } from "./queries";
 import { restoreRows } from "./restore";
 import { openReview } from "./review";
-import { notInReview } from "./review-sql";
+import { endDraftRounds, notInReview } from "./review-sql";
 import { checkPlacement } from "./rules";
 import type { Change, PlacementFields, PlanogramScope } from "./types";
 import {
@@ -133,7 +135,19 @@ export function changeStatements(storeId: string, row: PlanogramRow, change: Cha
 }
 
 export async function saveChange(storeId: string, fixtureId: string, change: Change): Promise<Outcome> {
-  return inReviewAfterClash(storeId, fixtureId, await attempt(() => retryingPlanogramClash(() => saveChangeOnce(storeId, fixtureId, change))));
+  // A planogram clash that is the review guard answers "in review" at once; only a true version clash goes round the retry again.
+  const once = async (): Promise<Outcome> => {
+    try {
+      return await saveChangeOnce(storeId, fixtureId, change);
+    } catch (error) {
+      if (conflictLabel(error) === "planogram") {
+        const waiting = await inReviewAfterClash(storeId, fixtureId, CONFLICT);
+        if (waiting.status === "in-review") return waiting;
+      }
+      throw error;
+    }
+  };
+  return inReviewAfterClash(storeId, fixtureId, await attempt(() => retryingPlanogramClash(once)));
 }
 
 /** A clash is "in review" when a round is waiting on the draft; read only now, for the reply (the guard is in the write's SQL). */
@@ -178,13 +192,15 @@ function discardDraftOnce(storeId: string, fixtureId: string, expectedVersion: n
     if (!row) return NOT_FOUND;
     await withStore(storeId, [
       db.delete(planogramPlacements).where(and(eq(planogramPlacements.storeId, storeId), eq(planogramPlacements.planogramId, row.id))),
-      guarded(
+      // The same statement marks the draft's old rounds as belonging to a draft that is gone.
+      guardedWith(
         db
           .update(planograms)
           .set({ hasDraft: false, basedOnVersion: null, ...bumped() })
           .where(and(planogramWhere(storeId, row.id, expectedVersion), eq(planograms.hasDraft, true), notInReview(storeId, row.id)))
           .returning({ id: planograms.id }),
         "planogram",
+        endDraftRounds(storeId, row.id, null),
       ),
     ]);
     return SAVED;

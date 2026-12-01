@@ -5,6 +5,7 @@
 import "server-only";
 
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 
 import { db } from "@/db";
 import { fixtures, frameRuns, planogramReviews as reviews, planograms } from "@/db/schema";
@@ -31,6 +32,10 @@ export type Round = {
   decidedByName: string | null;
   decidedNote: string | null;
   decidedAt: Date | null;
+  /** The draft this round belonged to is gone (published or discarded). */
+  draftEnded: boolean;
+  /** The version a publish made when it closed this round (planogram rounds only). */
+  publishedNumber: number | null;
   version: number;
   createdAt: Date;
 };
@@ -48,6 +53,8 @@ const roundColumns = {
   decidedByName: reviews.decidedByName,
   decidedNote: reviews.decidedNote,
   decidedAt: reviews.decidedAt,
+  draftEnded: reviews.draftEnded,
+  publishedNumber: reviews.publishedNumber,
   version: reviews.version,
   createdAt: reviews.createdAt,
 };
@@ -76,12 +83,13 @@ export async function reviewHistory(storeId: string, planogramId: string, adjust
   return rows;
 }
 
-export type SendOutcome = { status: "sent"; id: string } | { status: "draft-changed" } | { status: "already-waiting"; round: Round | null };
+/** `version` is the draft's version after the send (the send bumps it), `at` the round's creation time: what the sender's screen carries on. */
+export type SendOutcome = { status: "sent"; id: string; version: number; at: Date } | { status: "draft-changed" } | { status: "already-waiting"; round: Round | null };
 
 /**
- * One insert … select: the round exists only if the draft is still at `expectedVersion` (a planogram: has a draft at
- * that version; an adjustment: still a draft at that version, on this fixture's planogram). The waiting indexes decide
- * two sends at once.
+ * One statement: the draft's version moves up and the round is inserted only if that guarded update hit a row (a planogram: has a draft
+ * at `expectedVersion`; an adjustment: still a draft at that version, on this fixture's planogram). Moving the version serialises the send
+ * with every guarded save and publish through the row lock, so a write racing the send loses cleanly. The waiting indexes decide two sends at once.
  */
 export async function sendForReview(
   storeId: string,
@@ -92,39 +100,64 @@ export async function sendForReview(
   note: string | null,
 ): Promise<SendOutcome> {
   const sentNote = cleanNote(note);
-  const source =
+  const bump =
     adjustmentId === null
-      ? sql`select p.store_id, p.id, null::uuid, p.version from planograms p
-          where p.store_id = ${storeId} and p.fixture_id = ${fixtureId}::uuid and p.has_draft and p.version = ${expectedVersion}`
-      : sql`select a.store_id, a.planogram_id, a.id, a.version from planogram_adjustments a
-          join planograms p on p.store_id = a.store_id and p.id = a.planogram_id
-          where a.store_id = ${storeId} and p.fixture_id = ${fixtureId}::uuid and a.id = ${adjustmentId}::uuid and a.state = 'draft' and a.version = ${expectedVersion}`;
+      ? sql`update planograms set version = version + 1, updated_at = now()
+          where store_id = ${storeId} and fixture_id = ${fixtureId}::uuid and has_draft and version = ${expectedVersion}
+          returning store_id, id as planogram_id, null::uuid as adjustment_id, version`
+      : sql`update planogram_adjustments set version = version + 1, updated_at = now()
+          where store_id = ${storeId} and id = ${adjustmentId}::uuid and state = 'draft' and version = ${expectedVersion}
+            and planogram_id in (select id from planograms where store_id = ${storeId} and fixture_id = ${fixtureId}::uuid)
+          returning store_id, planogram_id, id as adjustment_id, version`;
   try {
     const [written] = await withStore(storeId, [
-      db.execute(sql`insert into planogram_reviews (store_id, planogram_id, adjustment_id, draft_version, sent_by, sent_by_name, sent_note)
-        select s.*, ${sender.id}::text, ${sender.name}::text, ${sentNote}::text from (${source}) s returning id`),
+      db.execute(sql`with bumped as (${bump})
+        insert into planogram_reviews (store_id, planogram_id, adjustment_id, draft_version, sent_by, sent_by_name, sent_note)
+        select b.store_id, b.planogram_id, b.adjustment_id, b.version, ${sender.id}::text, ${sender.name}::text, ${sentNote}::text from bumped b
+        returning id, draft_version, created_at`),
     ] as const);
-    const made = (written.rows as { id: string }[])[0];
-    return made ? { status: "sent", id: made.id } : { status: "draft-changed" };
+    const made = (written.rows as { id: string; draft_version: number; created_at: string | Date }[])[0];
+    if (made) return { status: "sent", id: made.id, version: made.draft_version, at: new Date(made.created_at) };
+    // Not sent: the draft moved, or another send got there first and moved it (that one is what the sender should hear about).
+    const waiting = await waitingOn(storeId, fixtureId, adjustmentId);
+    return waiting ? { status: "already-waiting", round: waiting } : { status: "draft-changed" };
   } catch (error) {
     const failure = databaseError(error);
     if (failure?.code !== "23505" || !failure.constraint?.startsWith("planogram_reviews_one_waiting")) throw error;
-    const [draft] = await withStore(storeId, [db.select({ id: planograms.id }).from(planograms).where(and(eq(planograms.storeId, storeId), eq(planograms.fixtureId, fixtureId)))] as const);
-    return { status: "already-waiting", round: draft[0] ? await openReview(storeId, draft[0].id, adjustmentId) : null };
+    return { status: "already-waiting", round: await waitingOn(storeId, fixtureId, adjustmentId) };
   }
+}
+
+/** The round waiting on this fixture's draft (planogram or Quick Adjust), or null. */
+async function waitingOn(storeId: string, fixtureId: string, adjustmentId: string | null): Promise<Round | null> {
+  const [draft] = await withStore(storeId, [db.select({ id: planograms.id }).from(planograms).where(and(eq(planograms.storeId, storeId), eq(planograms.fixtureId, fixtureId)))] as const);
+  return draft[0] ? openReview(storeId, draft[0].id, adjustmentId) : null;
 }
 
 export type DecideOutcome = { status: "saved" } | { status: "already-decided"; state: ReviewState; by: string | null } | { status: "not-found" };
 
-/** Closes the round if it is still waiting at `expectedVersion`; otherwise says what happened to it. */
+/**
+ * Closes the round if it is still waiting at `expectedVersion`; otherwise says what happened to it. When it closes, the same statement moves the draft's
+ * version, so a publish or save that read the draft before this decision is refused rather than landing on a draft that was just sent back or pulled.
+ */
 async function decide(storeId: string, reviewId: string, expectedVersion: number, state: "changes_requested" | "withdrawn", decider: Decider, note: string | null): Promise<DecideOutcome> {
   const [current] = await withStore(storeId, [db.select({ planogramId: reviews.planogramId, adjustmentId: reviews.adjustmentId }).from(reviews).where(and(eq(reviews.storeId, storeId), eq(reviews.id, reviewId)))] as const);
   const round = current[0];
   if (!round) return { status: "not-found" };
+  const closed = closeRound(storeId, round.planogramId, round.adjustmentId, state, decider, note, and(eq(reviews.id, reviewId), eq(reviews.version, expectedVersion))).returning({
+    id: reviews.id,
+    planogramId: reviews.planogramId,
+    adjustmentId: reviews.adjustmentId,
+  });
   const [done] = await withStore(storeId, [
-    closeRound(storeId, round.planogramId, round.adjustmentId, state, decider, note, and(eq(reviews.id, reviewId), eq(reviews.version, expectedVersion))).returning({ id: reviews.id }),
-  ] as const);
-  if (done.length === 1) return { status: "saved" };
+    db.execute(sql`with closed as ${closed},
+      bump as (update planograms set version = version + 1, updated_at = now()
+        where store_id = ${storeId} and id in (select "planogram_id" from closed where "adjustment_id" is null) and has_draft returning id),
+      bump_adjustment as (update planogram_adjustments set version = version + 1, updated_at = now()
+        where store_id = ${storeId} and id in (select "adjustment_id" from closed where "adjustment_id" is not null) and state = 'draft' returning id)
+      select id from closed`),
+  ] as const satisfies readonly BatchItem<"pg">[]);
+  if (done.rows.length === 1) return { status: "saved" };
   const [now] = await withStore(storeId, [db.select({ state: reviews.state, by: reviews.decidedByName }).from(reviews).where(and(eq(reviews.storeId, storeId), eq(reviews.id, reviewId)))] as const);
   return now[0] ? { status: "already-decided", state: now[0].state, by: now[0].by } : { status: "not-found" };
 }

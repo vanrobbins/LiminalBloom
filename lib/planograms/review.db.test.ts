@@ -15,6 +15,7 @@ import { discardAdjustment, setChange } from "./adjust-write";
 import { publishDraft, publishStatements, restoreVersion } from "./publish";
 import { loadPlanogram } from "./queries";
 import { cleanNote, openReview, requestChanges, reviewHistory, sendForReview, waitingReviews, withdrawReview } from "./review";
+import { shownRound } from "./review-words";
 import { openDraft, publishedPlanogram, VAN, type Published } from "./test-adjust-flow";
 import { discardDraft, saveChange, startDraft } from "./write";
 import { scopeFor } from "./write-core";
@@ -52,8 +53,10 @@ describe("sendForReview", () => {
     const s = await withPlanogramDraft("rev-send");
     const version = (await rowOf(s))?.version ?? 0;
     const sent = await sendPlanogram(s, "  Moved denim  ");
-    expect(sent).toMatchObject({ status: "sent" });
-    expect(await roundsOf(s.store)).toMatchObject([{ state: "waiting", adjustmentId: null, draftVersion: version, sentByName: "Jo", sentNote: "Moved denim", decidedAt: null }]);
+    // The send moves the draft's version up, and the round and the screen carry that new one.
+    expect(sent).toMatchObject({ status: "sent", version: version + 1, at: expect.any(Date) });
+    expect((await rowOf(s))?.version).toBe(version + 1);
+    expect(await roundsOf(s.store)).toMatchObject([{ state: "waiting", adjustmentId: null, draftVersion: version + 1, sentByName: "Jo", sentNote: "Moved denim", decidedAt: null }]);
     expect(await openReview(s.store, (await rowOf(s))?.id ?? "", null)).toMatchObject({ sentByName: "Jo", state: "waiting" });
     expect(await waitingReviews(s.store)).toMatchObject([{ kind: "planogram", sentByName: "Jo", sentNote: "Moved denim", fixtureId: s.f.fixtureId }]);
   });
@@ -72,7 +75,7 @@ describe("sendForReview", () => {
     const draft = await adjustmentOf(s);
     expect(await sendForReview(s.store, s.f.fixtureId, draftId, (draft?.version ?? 0) - 1, JO, null)).toEqual({ status: "draft-changed" });
     expect(await sendAdjustment(s, draftId)).toMatchObject({ status: "sent" });
-    expect(await roundsOf(s.store)).toMatchObject([{ state: "waiting", adjustmentId: draftId, draftVersion: draft?.version }]);
+    expect(await roundsOf(s.store)).toMatchObject([{ state: "waiting", adjustmentId: draftId, draftVersion: (draft?.version ?? 0) + 1 }]);
     expect(await waitingReviews(s.store)).toMatchObject([{ kind: "adjustment" }]);
   });
 
@@ -84,6 +87,48 @@ describe("sendForReview", () => {
     expect(await roundsOf(s.store)).toHaveLength(1);
     const loser = results.find((r) => r.status === "already-waiting");
     expect(loser).toMatchObject({ round: { state: "waiting" } });
+  });
+
+  it("a send racing a save on the old version: only one lands, and a waiting round always holds the draft as it is", async () => {
+    for (const n of [1, 2, 3]) {
+      const s = await withPlanogramDraft(`rev-race-save-${n}`);
+      const version = (await rowOf(s))?.version ?? 0;
+      const [sent, saved] = await Promise.all([sendForReview(s.store, s.f.fixtureId, null, version, JO, null), addTee(s, 2)]);
+      const rounds = await roundsOf(s.store);
+      const row = await rowOf(s);
+      if (sent.status === "sent") {
+        // The send won: the save is refused as locked, and the round is of the draft that is there.
+        expect(saved).toMatchObject({ status: "in-review" });
+        expect(rounds).toMatchObject([{ state: "waiting", draftVersion: row?.version }]);
+      } else {
+        expect(sent).toEqual({ status: "draft-changed" });
+        expect(saved).toMatchObject({ status: "saved" });
+        expect(rounds).toEqual([]);
+      }
+    }
+  }, 60_000);
+
+  it("a send racing a publish: never leaves a waiting round on a planogram with no draft", async () => {
+    for (const n of [1, 2, 3]) {
+      const s = await withPlanogramDraft(`rev-race-pub-${n}`);
+      const row = await rowOf(s);
+      const [sent, published] = await Promise.all([
+        sendForReview(s.store, s.f.fixtureId, null, row?.version ?? 0, JO, null),
+        publishDraft(s.store, s.f.fixtureId, row?.version ?? 0, row?.basedOnVersion ?? null, null, SAM),
+      ]);
+      expect([sent.status, published.status].filter((x) => x === "sent" || x === "saved")).toHaveLength(1);
+      const after = await rowOf(s);
+      const waiting = (await roundsOf(s.store)).filter((r) => r.state === "waiting");
+      expect(waiting.length > 0).toBe(after?.hasDraft === true);
+    }
+  }, 60_000);
+
+  it("a Quick Adjust send moves the adjustment's version, so a change racing it on the old version is refused", async () => {
+    const { s, draftId } = await withAdjustmentDraft("rev-race-adj");
+    const draft = await adjustmentOf(s);
+    expect(await sendAdjustment(s, draftId)).toMatchObject({ status: "sent", version: (draft?.version ?? 0) + 1 });
+    expect((await adjustmentOf(s))?.version).toBe((draft?.version ?? 0) + 1);
+    expect(await sendForReview(s.store, s.f.fixtureId, draftId, draft?.version ?? 0, JO, null)).toMatchObject({ status: "already-waiting" });
   });
 
   it("trims a note to 300 characters, and empty means none", () => {
@@ -165,6 +210,55 @@ describe("deciding a round", () => {
     expect(after.version).toBe(round.version + 1);
   });
 
+  it.each(["changes_requested", "withdrawn"] as const)("%s moves the draft's version, so a publish that read it before is refused and the draft stays", async (how) => {
+    const s = await withPlanogramDraft(`rev-decide-then-publish-${how}`);
+    await sendPlanogram(s);
+    const read = await rowOf(s); // what a publisher's confirm had loaded
+    const [round] = await roundsOf(s.store);
+    const closed = how === "withdrawn" ? await withdrawReview(s.store, round.id, round.version, SAM) : await requestChanges(s.store, round.id, round.version, SAM, "Swap the knit");
+    expect(closed).toEqual({ status: "saved" });
+    expect((await rowOf(s))?.version).toBe((read?.version ?? 0) + 1);
+    expect(await publishDraft(s.store, s.f.fixtureId, read?.version ?? 0, read?.basedOnVersion ?? null, null, SAM)).toEqual({ status: "draft-changed" });
+    expect(await rowOf(s)).toMatchObject({ hasDraft: true, publishedVersion: 1 });
+  });
+
+  it("a publish that landed first leaves the late decision refused, with nothing moved", async () => {
+    const s = await withPlanogramDraft("rev-publish-then-decide");
+    await sendPlanogram(s);
+    const row = await rowOf(s);
+    const [round] = await roundsOf(s.store);
+    expect(await publishDraft(s.store, s.f.fixtureId, row?.version ?? 0, row?.basedOnVersion ?? null, null, SAM)).toEqual({ status: "saved", number: 2 });
+    const after = await rowOf(s);
+    expect(await requestChanges(s.store, round.id, round.version, JO, "Too late")).toMatchObject({ status: "already-decided", state: "published", by: "Sam" });
+    expect(await rowOf(s)).toEqual(after);
+  });
+
+  it("a decision racing a publish: the publish and a sent-back round never both land", async () => {
+    for (const n of [1, 2, 3]) {
+      const s = await withPlanogramDraft(`rev-race-decide-pub-${n}`);
+      await sendPlanogram(s);
+      const row = await rowOf(s);
+      const [round] = await roundsOf(s.store);
+      const [decided, published] = await Promise.all([
+        requestChanges(s.store, round.id, round.version, JO, "Too crowded"),
+        publishDraft(s.store, s.f.fixtureId, row?.version ?? 0, row?.basedOnVersion ?? null, null, SAM),
+      ]);
+      expect([decided.status === "saved", published.status === "saved"].filter(Boolean)).toHaveLength(1);
+      const [after] = await roundsOf(s.store);
+      expect(after.state).toBe(published.status === "saved" ? "published" : "changes_requested");
+    }
+  }, 60_000);
+
+  it("a Quick Adjust decision moves the adjustment's version, so a publish on the old one is refused", async () => {
+    const { s, draftId } = await withAdjustmentDraft("rev-decide-adj");
+    await sendAdjustment(s, draftId);
+    const read = await adjustmentOf(s);
+    const [round] = await roundsOf(s.store);
+    expect(await withdrawReview(s.store, round.id, round.version, SAM)).toEqual({ status: "saved" });
+    expect((await adjustmentOf(s))?.version).toBe((read?.version ?? 0) + 1);
+    expect(await publishAdjustment(s.store, s.f.fixtureId, draftId, read?.version ?? 0, VAN)).toEqual({ status: "draft-changed" });
+  });
+
   it("refuses a stale version, needs a note to send back, and keeps the history newest first", async () => {
     const s = await withPlanogramDraft("rev-history");
     await sendPlanogram(s, "first");
@@ -185,8 +279,32 @@ describe("publishing closes the round in its own batch", () => {
     await sendPlanogram(s);
     const row = await rowOf(s);
     expect(await publishDraft(s.store, s.f.fixtureId, row?.version ?? 0, row?.basedOnVersion ?? null, null, SAM)).toEqual({ status: "saved", number: 2 });
-    expect(await roundsOf(s.store)).toMatchObject([{ state: "published", decidedByName: "Sam" }]);
+    expect(await roundsOf(s.store)).toMatchObject([{ state: "published", decidedByName: "Sam", publishedNumber: 2, draftEnded: true }]);
     expect((await roundsOf(s.store))[0].decidedAt).toBeInstanceOf(Date);
+  });
+
+  it("a direct publish ends the draft of a sent-back round, so a fresh draft shows no old note", async () => {
+    const s = await withPlanogramDraft("rev-publish-direct-after-back");
+    await sendPlanogram(s);
+    const [round] = await roundsOf(s.store);
+    await requestChanges(s.store, round.id, round.version, SAM, "Swap the knit");
+    const row = await rowOf(s);
+    await publishDraft(s.store, s.f.fixtureId, row?.version ?? 0, row?.basedOnVersion ?? null, null, SAM);
+    expect(await roundsOf(s.store)).toMatchObject([{ state: "changes_requested", draftEnded: true }]);
+    expect(await startDraft(s.store, s.f.fixtureId, (await rowOf(s))?.version ?? 0)).toEqual({ status: "saved" });
+    expect(shownRound(await reviewHistory(s.store, (await rowOf(s))?.id ?? "", null), true)).toBeNull();
+  });
+
+  it("discarding a sent-back draft ends its rounds too, in the same statement", async () => {
+    const s = await withPlanogramDraft("rev-discard-ends");
+    await sendPlanogram(s);
+    const [round] = await roundsOf(s.store);
+    await requestChanges(s.store, round.id, round.version, SAM, "Swap the knit");
+    expect(await discardDraft(s.store, s.f.fixtureId, (await rowOf(s))?.version ?? 0)).toEqual({ status: "saved" });
+    expect(await startDraft(s.store, s.f.fixtureId, (await rowOf(s))?.version ?? 0)).toEqual({ status: "saved" });
+    const history = await reviewHistory(s.store, (await rowOf(s))?.id ?? "", null);
+    expect(history).toMatchObject([{ state: "changes_requested", draftEnded: true }]);
+    expect(shownRound(history, true)).toBeNull();
   });
 
   it("a publish with no round touches nothing", async () => {
@@ -221,6 +339,6 @@ describe("publishing closes the round in its own batch", () => {
     await sendAdjustment(s, draftId);
     const draft = await adjustmentOf(s);
     expect(await publishAdjustment(s.store, s.f.fixtureId, draftId, draft?.version ?? 0, VAN)).toEqual({ status: "saved" });
-    expect(await roundsOf(s.store)).toMatchObject([{ adjustmentId: draftId, state: "published", decidedByName: "Van" }]);
+    expect(await roundsOf(s.store)).toMatchObject([{ adjustmentId: draftId, state: "published", decidedByName: "Van", publishedNumber: null, draftEnded: true }]);
   });
 });

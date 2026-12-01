@@ -113,6 +113,7 @@ export async function planogramSummaries(storeId: string, seesDrafts = true): Pr
         sentNote: planogramReviews.sentNote,
         decidedByName: planogramReviews.decidedByName,
         decidedNote: planogramReviews.decidedNote,
+        draftEnded: planogramReviews.draftEnded,
         createdAt: planogramReviews.createdAt,
       })
       .from(planogramReviews)

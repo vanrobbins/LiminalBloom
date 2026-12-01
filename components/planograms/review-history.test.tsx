@@ -23,6 +23,8 @@ const round = (over: Partial<Round>): Round => ({
   decidedByName: null,
   decidedNote: null,
   decidedAt: null,
+  draftEnded: false,
+  publishedNumber: null,
   version: 1,
   createdAt: new Date("2026-11-30T15:00:00Z"),
   ...over,

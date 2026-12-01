@@ -22,7 +22,7 @@ import { productLooks } from "./product-looks";
 import { loadPlanogram, loadVersion, type PlanogramRow } from "./queries";
 import { restoreRows, type Skipped } from "./restore";
 import { openReview } from "./review";
-import { closeRound, endAdjustmentRounds, notInReview } from "./review-sql";
+import { closeRound, endAdjustmentRounds, endDraftRounds, notInReview } from "./review-sql";
 import { draftIssues } from "./rules";
 import { buildSnapshot } from "./snapshot";
 import type { DraftState, PlanogramScope } from "./types";
@@ -99,7 +99,7 @@ export function publishStatements(
         )
         .returning({ id: planograms.id }),
       "planogram",
-      [endOpenAdjustments(storeId, row.id), closeRound(storeId, row.id, null, "published", publisher), endAdjustmentRounds(storeId, row.id)],
+      [endOpenAdjustments(storeId, row.id), closeRound(storeId, row.id, null, "published", publisher, null, undefined, number), endAdjustmentRounds(storeId, row.id), endDraftRounds(storeId, row.id)],
     ),
     db.insert(planogramVersions).values({
       storeId,
@@ -153,7 +153,11 @@ export async function restoreVersion(storeId: string, fixtureId: string, expecte
   const scope = await scopeFor(storeId, fixtureId);
   const { row } = await loadPlanogram(storeId, fixtureId);
   if (!scope || !row) return { status: "not-found" };
-  if (row.version !== expectedVersion) return { status: "conflict" };
+  if (row.version !== expectedVersion) {
+    // A send moves the draft's version, so a screen that was open before it is stale and locked: say so, not "changed".
+    const waiting = await openReview(storeId, row.id, null);
+    return waiting ? { status: "in-review", by: waiting.sentByName, at: waiting.createdAt } : { status: "conflict" };
+  }
   const version = await loadVersion(storeId, row.id, number);
   if (!version) return { status: "not-found" };
   const { rows, skipped } = restoreRows(version.placements, scope.faces, await productFits(storeId, version.placements.map((p) => p.productId)));

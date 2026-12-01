@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { user } from "../auth-schema";
 
@@ -36,12 +36,18 @@ export const planogramReviews = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     // For 'ended': 'new_version' only.
     endedReason: text("ended_reason"),
+    // True once the draft this round belonged to is gone (published or discarded): old notes stop showing on a fresh draft.
+    draftEnded: boolean("draft_ended").notNull().default(false),
+    // The version a publish made, when this round ended in one (planogram rounds only).
+    publishedNumber: integer("published_number"),
     version: mapVersion(),
     createdAt: mapCreatedAt(),
     updatedAt: mapUpdatedAt(),
   },
   (t) => [
     index("planogram_reviews_store_state_idx").on(t.storeId, t.state, t.createdAt),
+    index("planogram_reviews_store_planogram_idx").on(t.storeId, t.planogramId, t.createdAt.desc()),
+    index("planogram_reviews_adjustment_idx").on(t.adjustmentId).where(sql`${t.adjustmentId} is not null`),
     // One open round per draft: the indexes decide a race.
     uniqueIndex("planogram_reviews_one_waiting_planogram").on(t.planogramId).where(sql`${t.state} = 'waiting' and ${t.adjustmentId} is null`),
     uniqueIndex("planogram_reviews_one_waiting_adjustment").on(t.adjustmentId).where(sql`${t.state} = 'waiting'`),

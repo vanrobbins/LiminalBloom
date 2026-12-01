@@ -33,7 +33,7 @@ vi.mock("next/navigation", () => ({
 
 import AdjustPage from "./page";
 
-const member = { activeStoreId: "store", switches: ["view", "planograms.draft"] };
+const member = { activeStoreId: "store", switches: ["view", "planograms.draft"], user: { id: "u1", name: "Jo", email: "jo@example.com" } };
 const published = { number: 3, placements: [] };
 const state = (over: object = {}) => ({ row: { id: "p", publishedVersion: 3 }, latest: published, draft: null, adjustments: { draft: null, published: null }, ...over });
 const render = (params: { fixtureId: string }, query: Record<string, string> = {}) => AdjustPage({ params: Promise.resolve(params), searchParams: Promise.resolve(query) });

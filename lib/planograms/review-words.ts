@@ -13,6 +13,10 @@ export type RoundWords = {
   sentNote: string | null;
   decidedByName: string | null;
   decidedNote: string | null;
+  /** The draft the round belonged to is gone: its note no longer shows over a fresh draft. */
+  draftEnded?: boolean;
+  /** The version a publish made (planogram rounds only). */
+  publishedNumber?: number | null;
   createdAt: Date;
 };
 
@@ -30,10 +34,10 @@ export function agoText(at: Date, now: Date): string {
 }
 
 /** The round a screen shows for a draft (rounds newest first): the one waiting, or the last one sent back while the draft still exists; otherwise none. */
-export function shownRound<T extends { state: RoundWords["state"] }>(rounds: readonly T[], hasDraft: boolean): T | null {
+export function shownRound<T extends { state: RoundWords["state"]; draftEnded?: boolean }>(rounds: readonly T[], hasDraft: boolean): T | null {
   const latest = rounds[0];
   if (!latest) return null;
-  return latest.state === "waiting" || (latest.state === "changes_requested" && hasDraft) ? latest : null;
+  return latest.state === "waiting" || (latest.state === "changes_requested" && hasDraft && !latest.draftEnded) ? latest : null;
 }
 
 /** First line of a note, for a list row. */
@@ -61,8 +65,9 @@ export function bannerText(round: RoundWords | null, now: Date): string | null {
 /** History, first line of a round: "Sent by Jo · Nov 30 · note". */
 export const sentLine = (round: RoundWords): string => `Sent by ${round.sentByName} · ${dayOf(round.createdAt)}${noted(round.sentNote)}`;
 
-/** History, second line: how the round ended; null while it is waiting. `number` is the version a publish made (a Quick Adjust has none). */
-export function outcomeLine(round: RoundWords, number: number | null = null): string | null {
+/** History, second line: how the round ended; null while it is waiting. A publish says the version it made (a Quick Adjust's has none). */
+export function outcomeLine(round: RoundWords): string | null {
+  const number = round.publishedNumber ?? null;
   const by = round.decidedByName ?? "a reviewer";
   switch (round.state) {
     case "waiting":

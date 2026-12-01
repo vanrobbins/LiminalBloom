@@ -14,6 +14,8 @@ CREATE TABLE "planogram_reviews" (
 	"decided_note" text,
 	"decided_at" timestamp with time zone,
 	"ended_reason" text,
+	"draft_ended" boolean DEFAULT false NOT NULL,
+	"published_number" integer,
 	"version" integer DEFAULT 1 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -31,6 +33,8 @@ ALTER TABLE "planogram_reviews" ADD CONSTRAINT "planogram_reviews_decided_by_use
 ALTER TABLE "planogram_reviews" ADD CONSTRAINT "planogram_reviews_planogram_fk" FOREIGN KEY ("store_id","planogram_id") REFERENCES "public"."planograms"("store_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planogram_reviews" ADD CONSTRAINT "planogram_reviews_adjustment_fk" FOREIGN KEY ("store_id","adjustment_id") REFERENCES "public"."planogram_adjustments"("store_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "planogram_reviews_store_state_idx" ON "planogram_reviews" USING btree ("store_id","state","created_at");--> statement-breakpoint
+CREATE INDEX "planogram_reviews_store_planogram_idx" ON "planogram_reviews" USING btree ("store_id","planogram_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "planogram_reviews_adjustment_idx" ON "planogram_reviews" USING btree ("adjustment_id") WHERE "planogram_reviews"."adjustment_id" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "planogram_reviews_one_waiting_planogram" ON "planogram_reviews" USING btree ("planogram_id") WHERE "planogram_reviews"."state" = 'waiting' and "planogram_reviews"."adjustment_id" is null;--> statement-breakpoint
 CREATE UNIQUE INDEX "planogram_reviews_one_waiting_adjustment" ON "planogram_reviews" USING btree ("adjustment_id") WHERE "planogram_reviews"."state" = 'waiting';--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE ON "planogram_reviews" TO app_store_user;--> statement-breakpoint

@@ -1,5 +1,5 @@
 {
-  "id": "85960a86-480f-4b7c-bc08-e16c525ce93f",
+  "id": "2404ad73-792b-4249-872e-fcef4cefb4d8",
   "prevId": "94c6e6d3-7b32-4bc6-b7ca-0b13014e48c5",
   "version": "7",
   "dialect": "postgresql",
@@ -6823,6 +6823,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "draft_ended": {
+          "name": "draft_ended",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "published_number": {
+          "name": "published_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -6869,6 +6882,49 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "planogram_reviews_store_planogram_idx": {
+          "name": "planogram_reviews_store_planogram_idx",
+          "columns": [
+            {
+              "expression": "store_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "planogram_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "planogram_reviews_adjustment_idx": {
+          "name": "planogram_reviews_adjustment_idx",
+          "columns": [
+            {
+              "expression": "adjustment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"planogram_reviews\".\"adjustment_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

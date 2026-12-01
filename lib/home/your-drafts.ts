@@ -18,6 +18,8 @@ export type OwnRound = {
   decidedAt: Date | null;
   createdAt: Date;
   resent: boolean;
+  /** The draft it belonged to was published or discarded. */
+  draftEnded: boolean;
 };
 
 /** The earliest `decided_at` that still counts; the query uses it too, so old rows are not read. */
@@ -30,7 +32,7 @@ export const draftStatus = (round: Pick<OwnRound, "state" | "decidedByName">): s
 export function yourDrafts(rounds: readonly OwnRound[], now: Date): DraftRow[] {
   const cutoff = draftsCutoff(now).getTime();
   return rounds
-    .filter((r) => r.state === "waiting" || (r.state === "changes_requested" && !r.resent && r.decidedAt !== null && r.decidedAt.getTime() >= cutoff))
+    .filter((r) => r.state === "waiting" || (r.state === "changes_requested" && !r.resent && !r.draftEnded && r.decidedAt !== null && r.decidedAt.getTime() >= cutoff))
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, DRAFTS_SHOWN)
     .map((r) => ({ id: r.id, fixtureId: r.fixtureId, fixtureName: r.fixtureName, kind: r.kind, status: draftStatus(r) }));

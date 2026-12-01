@@ -79,5 +79,7 @@ describe("planogramList review words (0.7.5 spec §5.1)", () => {
     expect(textOf({ review: round({ state: "withdrawn" }) })).toBeNull();
     expect(textOf({ review: round({ state: "published" }) })).toBeNull();
     expect(textOf({ review: round({ state: "changes_requested", decidedByName: "Sam" }), hasDraft: false })).toBeNull();
+    // A fresh draft over a sent-back round whose draft ended (published or discarded) carries no old chip.
+    expect(textOf({ review: round({ state: "changes_requested", decidedByName: "Sam", draftEnded: true }), hasDraft: true })).toBeNull();
   });
 });

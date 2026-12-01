@@ -19,7 +19,7 @@ import { productFits } from "./draft-sources";
 import { floorStatements } from "./floor-rows";
 import type { Publisher } from "./publish";
 import { loadPlanogram, type PlanogramRow } from "./queries";
-import { closeRound } from "./review-sql";
+import { closeRound, endDraftRounds } from "./review-sql";
 import type { PlanogramScope, SnapshotEntry } from "./types";
 import { scopeFor, type Statements } from "./write-core";
 
@@ -52,7 +52,7 @@ export function publishAdjustmentStatements(
         .where(and(eq(adjustments.storeId, storeId), eq(adjustments.id, draft.id), eq(adjustments.state, "draft"), eq(adjustments.version, draft.version)))
         .returning({ id: adjustments.id }),
       "adjustment",
-      closeRound(storeId, row.id, draft.id, "published", publisher),
+      [closeRound(storeId, row.id, draft.id, "published", publisher), endDraftRounds(storeId, row.id, draft.id)],
     ),
     ...floorStatements(storeId, scope.faces.map((f) => f.faceId), floor),
   ];

@@ -10,13 +10,15 @@ import { can } from "@/lib/access/can";
 import { requireSwitchForAction } from "@/lib/current-member";
 import { previewPublish, type Preview } from "@/lib/planograms/publish";
 import { loadPlanogram } from "@/lib/planograms/queries";
+import { draftIssues } from "@/lib/planograms/rules";
+import { scopeFor } from "@/lib/planograms/write-core";
 import { storeHasPublisher } from "@/lib/planograms/review-publishers";
 import { NOTE_MAX, requestChanges, reviewById, reviewHistory, sendForReview, withdrawReview, type DecideOutcome, type Round } from "@/lib/planograms/review";
 import { alreadyDecidedText, DRAFT_CHANGED_TEXT, NO_PUBLISHER_TEXT } from "@/lib/planograms/review-words";
 import { versionInput } from "@/lib/planograms/schemas";
 
 export type SendReply =
-  | { status: "sent"; noPublisher: boolean; message?: string }
+  | { status: "sent"; id: string; version: number; at: string; noPublisher: boolean; message?: string }
   | { status: "already-waiting"; message: string; round: Round | null }
   | { status: "refused"; message: string }
   | { status: "forbidden"; message: string };
@@ -26,6 +28,7 @@ const NOT_ALLOWED_DRAFT = "Your role can't send planograms for review.";
 const NOT_ALLOWED_PUBLISH = "Your role can't review planograms.";
 const NOT_ALLOWED_WITHDRAW = "Only the sender or a publisher can withdraw it.";
 const PUBLISH_YOURSELF = "You can publish this yourself.";
+const FIX_FIRST = "Fix the marked placements before sending.";
 const RELOAD = "Couldn't save that. Reload and try again.";
 const GONE = "This review is no longer there.";
 const isId = (id: string) => z.uuid().safeParse(id).success;
@@ -39,11 +42,17 @@ export async function sendForReviewAction(fixtureId: string, adjustmentId: strin
   if (can(check.member, "planograms.publish")) return { status: "refused", message: PUBLISH_YOURSELF };
   const text = noteInput.safeParse(note ?? "");
   if (!isId(fixtureId) || (adjustmentId !== null && !isId(adjustmentId)) || !versionInput.safeParse(expectedVersion).success || !text.success) return { status: "refused", message: RELOAD };
+  // The same check a publish makes: a draft with problems can't be published, and while it waits nobody can fix it.
+  if (adjustmentId === null) {
+    const scope = await scopeFor(activeStoreId, fixtureId);
+    const { draft } = await loadPlanogram(activeStoreId, fixtureId);
+    if (scope && draft && draftIssues(draft.placements, scope.faces).size > 0) return { status: "refused", message: FIX_FIRST };
+  }
   const result = await sendForReview(activeStoreId, fixtureId, adjustmentId, expectedVersion, { id: user.id, name: user.name || user.email }, text.data);
   switch (result.status) {
     case "sent": {
       const noPublisher = !(await storeHasPublisher(activeStoreId));
-      return { status: "sent", noPublisher, ...(noPublisher ? { message: NO_PUBLISHER_TEXT } : {}) };
+      return { status: "sent", id: result.id, version: result.version, at: result.at.toISOString(), noPublisher, ...(noPublisher ? { message: NO_PUBLISHER_TEXT } : {}) };
     }
     case "draft-changed":
       return { status: "refused", message: DRAFT_CHANGED_TEXT };

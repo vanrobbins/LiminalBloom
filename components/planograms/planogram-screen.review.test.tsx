@@ -53,6 +53,8 @@ const round = (over: Partial<Round> = {}): Round => ({
   decidedByName: null,
   decidedNote: null,
   decidedAt: null,
+  draftEnded: false,
+  publishedNumber: null,
   version: 1,
   createdAt: new Date("2026-12-01T10:00:00Z"),
   ...over,
@@ -72,7 +74,6 @@ const show = (switches: Switch[], viewer: string, review: Round | null) =>
       dueDate={null}
       today="2026-12-01"
       userId={viewer}
-      userName="Name"
       review={review}
       now="2026-12-01T12:00:00Z"
       hasReviews

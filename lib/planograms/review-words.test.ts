@@ -51,8 +51,9 @@ describe("history lines", () => {
   it("reads each way a round ends", () => {
     expect(outcomeLine(round())).toBeNull();
     expect(outcomeLine(round({ state: "changes_requested", decidedByName: "Sam", decidedNote: "Too crowded" }))).toBe("Changes requested by Sam · Too crowded");
-    expect(outcomeLine(round({ state: "published", decidedByName: "Sam" }), 5)).toBe("Published as version 5");
+    expect(outcomeLine(round({ state: "published", decidedByName: "Sam", publishedNumber: 5 }))).toBe("Published as version 5");
     expect(outcomeLine(round({ state: "published", decidedByName: "Sam" }))).toBe("Published by Sam");
+    expect(outcomeLine(round({ state: "published", decidedByName: "Sam", publishedNumber: null }))).toBe("Published by Sam");
     expect(outcomeLine(round({ state: "withdrawn", decidedByName: "Jo" }))).toBe("Withdrawn by Jo");
     expect(outcomeLine(round({ state: "ended" }))).toBe("Ended: a new version was published");
   });
@@ -78,6 +79,10 @@ describe("shownRound", () => {
     expect(shownRound([r("waiting"), r("changes_requested")], true)).toEqual(r("waiting"));
     expect(shownRound([r("changes_requested")], true)).toEqual(r("changes_requested"));
     expect(shownRound([r("changes_requested")], false)).toBeNull();
+  });
+  it("hides a sent-back round whose draft ended (published or discarded), so a fresh draft shows no old note", () => {
+    expect(shownRound([{ state: "changes_requested" as const, draftEnded: true }], true)).toBeNull();
+    expect(shownRound([{ state: "changes_requested" as const, draftEnded: false }], true)).not.toBeNull();
   });
   it("shows nothing for a round that ended or none at all", () => {
     for (const state of ["withdrawn", "published", "ended"] as const) expect(shownRound([r(state)], true)).toBeNull();

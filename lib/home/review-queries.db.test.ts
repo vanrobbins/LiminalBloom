@@ -32,12 +32,12 @@ async function makeUser(label: string): Promise<string> {
   return id;
 }
 
-type Round = { sentBy?: string | null; sentByName?: string; adjustmentId?: string | null; state?: "waiting" | "changes_requested"; createdAt: Date; decidedAt?: Date; decidedByName?: string };
+type Round = { draftEnded?: boolean; sentBy?: string | null; sentByName?: string; adjustmentId?: string | null; state?: "waiting" | "changes_requested"; createdAt: Date; decidedAt?: Date; decidedByName?: string };
 async function round(store: string, planogramId: string, r: Round): Promise<string> {
   const state = r.state ?? "waiting";
   const [row] = await db
     .insert(planogramReviews)
-    .values({ storeId: store, planogramId, adjustmentId: r.adjustmentId ?? null, state, draftVersion: 1, sentBy: r.sentBy ?? null, sentByName: r.sentByName ?? "Jo", createdAt: r.createdAt, decidedAt: state === "waiting" ? null : (r.decidedAt ?? r.createdAt), decidedByName: state === "waiting" ? null : (r.decidedByName ?? "Sam"), decidedNote: state === "waiting" ? null : "Swap it" })
+    .values({ storeId: store, planogramId, adjustmentId: r.adjustmentId ?? null, state, draftEnded: r.draftEnded ?? false, draftVersion: 1, sentBy: r.sentBy ?? null, sentByName: r.sentByName ?? "Jo", createdAt: r.createdAt, decidedAt: state === "waiting" ? null : (r.decidedAt ?? r.createdAt), decidedByName: state === "waiting" ? null : (r.decidedByName ?? "Sam"), decidedNote: state === "waiting" ? null : "Swap it" })
     .returning({ id: planogramReviews.id });
   return row.id;
 }
@@ -103,6 +103,14 @@ describe("homeReads ownRounds (Your drafts)", () => {
     // Bob sees his own and nothing of Ann's; a stranger sees nothing.
     expect((await homeReads(s.store, { soldOut: false, ownRoundsOf: bob, now: NOW })).ownRounds?.map((r) => [r.id, r.state, r.resent])).toEqual([[bobs, "waiting", false]]);
     expect((await homeReads(s.store, { soldOut: false, ownRoundsOf: await makeUser("cy"), now: NOW })).ownRounds).toEqual([]);
+  });
+
+  it("drops a sent-back round whose draft was published or discarded", async () => {
+    const store = await makeStore("hd-ended");
+    const ann = await makeUser("ann3");
+    const { planogramId } = await bare(store, "Ended rack");
+    await round(store, planogramId, { sentBy: ann, createdAt: daysAgo(3), state: "changes_requested", decidedAt: daysAgo(2), draftEnded: true });
+    expect((await homeReads(store, { soldOut: false, ownRoundsOf: ann, now: NOW })).ownRounds).toEqual([]);
   });
 
   it("never reaches another store's rounds", async () => {

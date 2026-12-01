@@ -3,7 +3,7 @@
 
 import "server-only";
 
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import { planogramAdjustments, planogramReviews as reviews } from "@/db/schema";
@@ -18,7 +18,10 @@ export const adjustmentNotInReview = (storeId: string, adjustmentId: string) =>
 
 export type Decider = { id: string | null; name: string };
 
-/** Closes the draft's open round (adjustmentId null = the planogram's own); touches no rows when nothing is waiting. `only` narrows it (the reviewer's version guard). */
+/**
+ * Closes the draft's open round (adjustmentId null = the planogram's own); touches no rows when nothing is waiting. `only` narrows it
+ * (the reviewer's version guard). A publish also ends the draft the round belonged to (`draftEnded`) and records the version it made.
+ */
 export const closeRound = (
   storeId: string,
   planogramId: string,
@@ -27,10 +30,20 @@ export const closeRound = (
   decider: Decider,
   note: string | null = null,
   only?: SQL,
+  publishedNumber: number | null = null,
 ) =>
   db
     .update(reviews)
-    .set({ state, decidedAt: new Date(), decidedBy: decider.id, decidedByName: decider.name, decidedNote: note, version: sql`${reviews.version} + 1`, updatedAt: new Date() })
+    .set({
+      state,
+      decidedAt: new Date(),
+      decidedBy: decider.id,
+      decidedByName: decider.name,
+      decidedNote: note,
+      ...(state === "published" ? { draftEnded: true, publishedNumber } : {}),
+      version: sql`${reviews.version} + 1`,
+      updatedAt: new Date(),
+    })
     .where(
       and(
         eq(reviews.storeId, storeId),
@@ -45,12 +58,31 @@ export const closeRound = (
 export const endAdjustmentRounds = (storeId: string, planogramId: string) =>
   db
     .update(reviews)
-    .set({ state: "ended", endedReason: "new_version", decidedAt: new Date(), version: sql`${reviews.version} + 1`, updatedAt: new Date() })
+    .set({ state: "ended", endedReason: "new_version", draftEnded: true, decidedAt: new Date(), version: sql`${reviews.version} + 1`, updatedAt: new Date() })
     .where(
       and(
         eq(reviews.storeId, storeId),
         eq(reviews.planogramId, planogramId),
         eq(reviews.state, "waiting"),
         sql`${reviews.adjustmentId} in (select a.id from ${planogramAdjustments} a where a.store_id = ${storeId} and a.planogram_id = ${planogramId}::uuid and a.state = 'draft')`,
+      ),
+    );
+
+/**
+ * The rounds already closed on a draft that is now gone (published or discarded): their notes stop showing. The waiting round, if any,
+ * is closed by its own statement (in the same snapshot it still reads as waiting, so the two never touch one row).
+ * `adjustmentId` undefined = every layer of the planogram; null = the planogram's own draft; an id = that Quick Adjust.
+ */
+export const endDraftRounds = (storeId: string, planogramId: string, adjustmentId?: string | null) =>
+  db
+    .update(reviews)
+    .set({ draftEnded: true })
+    .where(
+      and(
+        eq(reviews.storeId, storeId),
+        eq(reviews.planogramId, planogramId),
+        adjustmentId === undefined ? undefined : adjustmentId === null ? isNull(reviews.adjustmentId) : eq(reviews.adjustmentId, adjustmentId),
+        ne(reviews.state, "waiting"),
+        eq(reviews.draftEnded, false),
       ),
     );
