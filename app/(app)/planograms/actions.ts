@@ -136,7 +136,7 @@ export async function restoreAction(fixtureId: string, expectedVersion: number, 
   }
   const result = await restoreVersion(activeStoreId, fixtureId, expectedVersion, number);
   if (result.status === "saved") return { status: "saved", message: restoreMessage(number, result.skipped) };
-  return { status: "refused", message: result.status === "conflict" ? CONFLICT : "That version no longer exists." };
+  return { status: "refused", message: result.status === "not-found" ? "That version no longer exists." : CONFLICT };
 }
 
 /** The add form's product search: the library's own trigram search, with footprints. */

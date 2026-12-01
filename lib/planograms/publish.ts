@@ -21,10 +21,12 @@ import { floorStatements } from "./floor-rows";
 import { productLooks } from "./product-looks";
 import { loadPlanogram, loadVersion, type PlanogramRow } from "./queries";
 import { restoreRows, type Skipped } from "./restore";
+import { openReview } from "./review";
+import { closeRound, endAdjustmentRounds, notInReview } from "./review-sql";
 import { draftIssues } from "./rules";
 import { buildSnapshot } from "./snapshot";
 import type { DraftState, PlanogramScope } from "./types";
-import { bumped, isClash, placementInserts, planogramWhere, scopeFor, type Statements } from "./write-core";
+import { bumped, isClash, placementInserts, planogramWhere, scopeFor, type InReview, type Statements } from "./write-core";
 
 export type Preview = {
   planogramVersion: number;
@@ -45,7 +47,7 @@ export type PublishOutcome =
   | { status: "published-elsewhere"; number: number }
   | { status: "invalid"; message: string }
   | { status: "not-found" };
-export type RestoreOutcome = { status: "saved"; skipped: Skipped } | { status: "conflict" } | { status: "not-found" };
+export type RestoreOutcome = { status: "saved"; skipped: Skipped } | { status: "conflict" } | { status: "not-found" } | InReview;
 
 export async function previewPublish(storeId: string, fixtureId: string): Promise<Preview | null> {
   const scope = await scopeFor(storeId, fixtureId);
@@ -82,7 +84,7 @@ export function publishStatements(
 ): Statements {
   const number = (row.publishedVersion ?? 0) + 1;
   return [
-    // The same statement ends the planogram's open Quick Adjusts, so a refused publish leaves them as they were.
+    // The same statement ends the planogram's open Quick Adjusts and closes its review rounds, so a refused publish leaves them as they were.
     guardedWith(
       db
         .update(planograms)
@@ -97,7 +99,7 @@ export function publishStatements(
         )
         .returning({ id: planograms.id }),
       "planogram",
-      endOpenAdjustments(storeId, row.id),
+      [endOpenAdjustments(storeId, row.id), closeRound(storeId, row.id, null, "published", publisher), endAdjustmentRounds(storeId, row.id)],
     ),
     db.insert(planogramVersions).values({
       storeId,
@@ -162,15 +164,16 @@ export async function restoreVersion(storeId: string, fixtureId: string, expecte
         db
           .update(planograms)
           .set({ hasDraft: true, basedOnVersion: sql`${planograms.publishedVersion}`, ...bumped() })
-          .where(planogramWhere(storeId, row.id, expectedVersion))
+          .where(and(planogramWhere(storeId, row.id, expectedVersion), notInReview(storeId, row.id)))
           .returning({ id: planograms.id }),
         "planogram",
       ),
       ...placementInserts(storeId, row.id, rows),
     ]);
   } catch (error) {
-    if (isClash(error)) return { status: "conflict" };
-    throw error;
+    if (!isClash(error)) throw error;
+    const open = await openReview(storeId, row.id, null);
+    return open ? { status: "in-review", by: open.sentByName, at: open.createdAt } : { status: "conflict" };
   }
   return { status: "saved", skipped };
 }

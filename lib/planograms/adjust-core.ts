@@ -13,7 +13,9 @@ import { conflictLabel } from "@/lib/layout/save";
 import { databaseError } from "@/lib/products/errors";
 import { guarded } from "@/lib/products/write";
 
-export type AdjustOutcome = { status: "saved" } | { status: "conflict" } | { status: "invalid"; message: string } | { status: "not-found" };
+import type { InReview } from "./write-core";
+
+export type AdjustOutcome = { status: "saved" } | { status: "conflict" } | { status: "invalid"; message: string } | { status: "not-found" } | InReview;
 export type AdjustPublishOutcome =
   | { status: "saved" }
   | { status: "draft-changed" }
@@ -46,8 +48,9 @@ export const endOpenAdjustments = (storeId: string, planogramId: string) =>
     .where(and(eq(planogramAdjustments.storeId, storeId), eq(planogramAdjustments.planogramId, planogramId), inArray(planogramAdjustments.state, ["draft", "published"])));
 
 /** `guarded` with one more statement run in the same one (a data-modifying CTE), so a batch keeps its statement count. */
-export function guardedWith(query: SQLWrapper, label: string, also: SQLWrapper): BatchItem<"pg"> {
-  return db.execute(sql`with changed as ${query}, also as ${also} select layout_assert((select count(*) from changed) = 1, ${label})`);
+export function guardedWith(query: SQLWrapper, label: string, also: SQLWrapper | readonly SQLWrapper[]): BatchItem<"pg"> {
+  const extra = (Array.isArray(also) ? (also as SQLWrapper[]) : [also as SQLWrapper]).map((q, i) => sql`, ${sql.raw(`also${i}`)} as ${q}`);
+  return db.execute(sql`with changed as ${query}${sql.join(extra, sql``)} select layout_assert((select count(*) from changed) = 1, ${label})`);
 }
 
 const CLASHES = ["planogram_adjustment_changes_target_unique", "planogram_adjustments_one_draft", "planogram_adjustments_one_published"];

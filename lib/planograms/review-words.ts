@@ -1,0 +1,86 @@
+// The words of the review queue (0.7.5 spec §2, §4, §5), pure so the screens and tests share them.
+// People see "Send for review", "Waiting for review", "Changes requested", "Withdraw"; never "submission", "round", "approve".
+
+import { formatDay } from "./dates";
+
+/** The shape these helpers read from a review round (a subset of review.ts's Round, so this file stays client-safe). */
+export type RoundWords = {
+  state: "waiting" | "changes_requested" | "withdrawn" | "published" | "ended";
+  sentByName: string;
+  sentNote: string | null;
+  decidedByName: string | null;
+  decidedNote: string | null;
+  createdAt: Date;
+};
+
+const dayOf = (at: Date) => formatDay(at.toISOString().slice(0, 10));
+
+/** "just now", "5 min ago", "2 h ago", "3 d ago"; a week or older reads as a date ("Nov 24"). */
+export function agoText(at: Date, now: Date): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  return days < 7 ? `${days} d ago` : dayOf(at);
+}
+
+/** First line of a note, for a list row. */
+export const firstLine = (note: string | null): string | null => note?.split("\n")[0]?.trim() || null;
+
+const quoted = (note: string | null) => (note ? ` · '${note}'` : "");
+const noted = (note: string | null) => (note ? ` · ${note}` : "");
+
+/** A row's state in place of "Draft": null when no round applies (withdrawn, published and ended rounds say nothing). */
+export function rowStateText(round: RoundWords | null, now: Date): string | null {
+  if (!round) return null;
+  if (round.state === "waiting") return `Waiting for review · ${round.sentByName}, ${agoText(round.createdAt, now)}`;
+  if (round.state === "changes_requested") return `Changes requested · ${round.decidedByName ?? "a reviewer"}`;
+  return null;
+}
+
+/** The banner over the editor or adjust page: sent for review, or sent back, with the note when there is one. */
+export function bannerText(round: RoundWords | null, now: Date): string | null {
+  if (!round) return null;
+  if (round.state === "waiting") return `Sent for review by ${round.sentByName}, ${agoText(round.createdAt, now)}${quoted(round.sentNote)}`;
+  if (round.state === "changes_requested") return `Changes requested by ${round.decidedByName ?? "a reviewer"}${quoted(round.decidedNote)}`;
+  return null;
+}
+
+/** History, first line of a round: "Sent by Jo · Nov 30 · note". */
+export const sentLine = (round: RoundWords): string => `Sent by ${round.sentByName} · ${dayOf(round.createdAt)}${noted(round.sentNote)}`;
+
+/** History, second line: how the round ended; null while it is waiting. `number` is the version a publish made (a Quick Adjust has none). */
+export function outcomeLine(round: RoundWords, number: number | null = null): string | null {
+  const by = round.decidedByName ?? "a reviewer";
+  switch (round.state) {
+    case "waiting":
+      return null;
+    case "changes_requested":
+      return `Changes requested by ${by}${noted(round.decidedNote)}`;
+    case "published":
+      return number !== null ? `Published as version ${number}` : `Published by ${by}`;
+    case "withdrawn":
+      return `Withdrawn by ${by}`;
+    case "ended":
+      return "Ended: a new version was published";
+  }
+}
+
+/** "Already published by Sam", "Already sent back by Sam": what a reviewer who lost the race is told. */
+export function alreadyDecidedText(state: RoundWords["state"], by: string | null): string {
+  const who = by ? ` by ${by}` : "";
+  switch (state) {
+    case "published":
+      return `Already published${who}`;
+    case "changes_requested":
+      return `Already sent back${who}`;
+    case "withdrawn":
+      return `Already withdrawn${who}`;
+    case "ended":
+      return "A new version was published meanwhile";
+    case "waiting":
+      return "Still waiting for review";
+  }
+}

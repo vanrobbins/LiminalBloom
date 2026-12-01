@@ -12,13 +12,14 @@ import { withStore } from "@/lib/db/with-store";
 import { guarded } from "@/lib/products/write";
 
 import { applyAdjustment, type AdjustmentState } from "./adjust";
-import { attemptAdjust, CONFLICT, isAdjustClash, isGone, NOT_FOUND, pinVersion, SAVED, type AdjustOutcome, type AdjustPublishOutcome } from "./adjust-core";
+import { attemptAdjust, CONFLICT, guardedWith, isAdjustClash, isGone, NOT_FOUND, pinVersion, SAVED, type AdjustOutcome, type AdjustPublishOutcome } from "./adjust-core";
 import { loadAdjustments } from "./adjust-queries";
 import { fitProblem, othersOf } from "./adjust-suggest";
 import { productFits } from "./draft-sources";
 import { floorStatements } from "./floor-rows";
 import type { Publisher } from "./publish";
 import { loadPlanogram, type PlanogramRow } from "./queries";
+import { closeRound } from "./review-sql";
 import type { PlanogramScope, SnapshotEntry } from "./types";
 import { scopeFor, type Statements } from "./write-core";
 
@@ -43,13 +44,15 @@ export function publishAdjustmentStatements(
     pinVersion(storeId, row.id, draft.basedOnVersion),
     // The one-published index allows a single row, so the old one ends first; a failed guard below rolls this back with the rest.
     db.update(adjustments).set(ended("superseded")).where(and(eq(adjustments.storeId, storeId), eq(adjustments.planogramId, row.id), eq(adjustments.state, "published"))),
-    guarded(
+    // The same statement closes the adjustment's waiting round as published, so a refused publish leaves the round as it was.
+    guardedWith(
       db
         .update(adjustments)
         .set({ state: "published", publishedAt: new Date(), publishedBy: publisher.id, publishedByName: publisher.name, version: sql`${adjustments.version} + 1`, updatedAt: new Date() })
         .where(and(eq(adjustments.storeId, storeId), eq(adjustments.id, draft.id), eq(adjustments.state, "draft"), eq(adjustments.version, draft.version)))
         .returning({ id: adjustments.id }),
       "adjustment",
+      closeRound(storeId, row.id, draft.id, "published", publisher),
     ),
     ...floorStatements(storeId, scope.faces.map((f) => f.faceId), floor),
   ];
