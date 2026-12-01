@@ -20,4 +20,12 @@ describe("ProductsActions", () => {
     const { container } = render(<ProductsActions member={editor} canEditDefinitions={false} />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("links the Weekly stock log for stock.report holders, and for no one else", () => {
+    const { rerender } = render(<ProductsActions member={{ switches: ["view", "stock.report"] as never }} />);
+    expect(screen.getByRole("link", { name: "Weekly stock log" })).toHaveAttribute("href", "/products/stock-log");
+    expect(screen.queryByRole("link", { name: "Add product" })).not.toBeInTheDocument();
+    rerender(<ProductsActions member={editor} />);
+    expect(screen.queryByRole("link", { name: "Weekly stock log" })).not.toBeInTheDocument();
+  });
 });

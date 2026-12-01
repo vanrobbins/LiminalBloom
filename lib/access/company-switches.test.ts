@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { COMPANY_SWITCHES, COMPANY_SWITCH_TEXT, cleanCompanySwitches, companySummaryLines, isCompanySwitch } from "./company-switches";
 
 describe("company switches", () => {
-  it("are the six in the spec, in list order", () => {
-    expect(COMPANY_SWITCHES).toEqual(["company.settings", "company.structure", "company.people", "company.roles", "company.catalog", "company.assign"]);
+  it("are the seven in the spec, in list order", () => {
+    expect(COMPANY_SWITCHES).toEqual(["company.settings", "company.structure", "company.people", "company.roles", "company.catalog", "company.assign", "company.stock"]);
   });
 
   it("each has a label and a sentence that starts with a capital and has no full stop", () => {
@@ -24,6 +24,12 @@ describe("company switches", () => {
     expect(COMPANY_SWITCH_TEXT["company.assign"]).toEqual({ label: "Assign products", can: "Choose which stores carry each product" });
     expect(companySummaryLines(["company.assign"], true)).toEqual(["Choose which stores in your region carry each product"]);
     expect(companySummaryLines(["company.assign"])).toEqual(["Choose which stores carry each product"]);
+  });
+
+  it("company.stock reads as Send stock, and a regional manager's line stops at their region (0.7.4 spec 6)", () => {
+    expect(COMPANY_SWITCH_TEXT["company.stock"]).toEqual({ label: "Send stock", can: "Send stock to stores and see every store's stock, sales and weekly logs" });
+    expect(companySummaryLines(["company.stock"])).toEqual(["Send stock to stores and see every store's stock, sales and weekly logs"]);
+    expect(companySummaryLines(["company.stock"], true)).toEqual(["Send stock to stores in your region and see their stock"]);
   });
 
   it("isCompanySwitch accepts only listed names (a store switch is not one)", () => {

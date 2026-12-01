@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("./actions", () => ({ renameStoreAction: vi.fn(), saveTimezoneAction: vi.fn() }));
 
-import { StoreDetails } from "./store-details";
+import { StoreDetails, groupsText } from "./store-details";
 
 const DETAILS = { name: "Pioneer Place", zone: "America/Los_Angeles", version: 1 };
 
@@ -48,5 +48,18 @@ describe("StoreDetails, part of a company", () => {
   it("has no line for a standalone store", () => {
     render(<StoreDetails {...DETAILS} canManage={false} />);
     expect(screen.queryByText(/^Part of/)).toBeNull();
+  });
+});
+
+describe("StoreDetails, volume and climate", () => {
+  it("says the volume and where the climate comes from, read-only for everyone", () => {
+    render(<StoreDetails {...DETAILS} canManage groups={{ volume: "High", climate: "cold", climateOverridden: false, regionName: "West" }} />);
+    expect(screen.getByText("Volume: High · Climate: Cold (from West)")).toBeInTheDocument();
+  });
+
+  it("says when the climate is the store's own, and shows nothing for a standalone store", () => {
+    expect(groupsText({ volume: null, climate: "hot", climateOverridden: true, regionName: "West" })).toBe("Volume: None · Climate: Hot (set for this store)");
+    render(<StoreDetails {...DETAILS} canManage={false} />);
+    expect(screen.queryByText(/Volume:/)).toBeNull();
   });
 });

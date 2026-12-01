@@ -16,6 +16,8 @@ import {
   planogramPlacements,
   productCategories,
   productLocations,
+  productSizes,
+  productStyles,
   products,
   stockroomBins,
   storeLayouts,
@@ -28,7 +30,7 @@ import { writeStatements } from "@/lib/layout/write";
 import { categoryFootprint, type Presentation } from "@/lib/products/footprint";
 import type { Texture } from "@/lib/products/schemas";
 
-import { DEMO_BIN_CODES, DEMO_CATEGORIES, DEMO_PRODUCTS } from "./catalog";
+import { DEMO_BIN_CODES, DEMO_CATEGORIES, DEMO_PRODUCTS, DEMO_SIZED } from "./catalog";
 import { demoMap } from "./map";
 import { pack, type FaceSlot, type PlaceRequest } from "./packer";
 
@@ -36,7 +38,10 @@ export type DemoPlan = {
   layout: Layout;
   bins: (typeof stockroomBins.$inferInsert)[];
   categories: (typeof productCategories.$inferInsert)[];
+  /** Colorways that share a name are one style (0.7.4): two Everyday Crew Tees, two Cloud Crew Sweaters, two Straight Jeans. */
+  styles: (typeof productStyles.$inferInsert & { id: string })[];
   products: (typeof products.$inferInsert & { id: string })[];
+  sizes: (typeof productSizes.$inferInsert & { id: string })[];
   /** The demo store carries every product, each in its own status (the status is a store's, not the catalog's). */
   carried: (typeof storeProducts.$inferInsert)[];
   locations: (typeof productLocations.$inferInsert & { id: string })[];
@@ -64,11 +69,24 @@ export function buildDemo(storeId: string, catalogId: string, newId: () => strin
   const categories = DEMO_CATEGORIES.map((c) => ({ id: newId(), catalogId, ...c }));
   const categoryOf = new Map(categories.map((c) => [c.name, c]));
   // No images: the app draws every product from its swatch and texture (Week 6.5 spec §4.6).
-  const productRows = DEMO_PRODUCTS.map((p) => ({
-    id: newId(), catalogId, name: p.name, styleNumber: p.styleNumber, brand: p.brand, categoryId: categoryOf.get(p.category)!.id,
-    color: p.color, sizeRange: p.sizeRange, imagePath: null,
-    swatch: p.hex.toLowerCase(), texture: textureFor(p.category, p.name),
-  }));
+  const names = DEMO_PRODUCTS.map((p) => p.name);
+  const styles = [...new Set(names.filter((name, i) => names.indexOf(name) !== i))].map((name) => ({ id: newId(), catalogId, name }));
+  const styleOf = new Map(styles.map((s) => [s.name, s.id]));
+  const colorwaysSeen = new Map<string, number>();
+  const productRows = DEMO_PRODUCTS.map((p) => {
+    const styleId = styleOf.get(p.name) ?? null;
+    const colorwayPosition = styleId ? (colorwaysSeen.set(p.name, (colorwaysSeen.get(p.name) ?? -1) + 1), colorwaysSeen.get(p.name)!) : null;
+    return {
+      id: newId(), catalogId, name: p.name, styleNumber: p.styleNumber, brand: p.brand, categoryId: categoryOf.get(p.category)!.id,
+      color: p.color, sizeRange: p.sizeRange, imagePath: null,
+      swatch: p.hex.toLowerCase(), texture: textureFor(p.category, p.name), styleId, colorwayPosition,
+    };
+  });
+  // The sized pant: one row per size, each with its own SKU for the weekly log to match.
+  const sizes = DEMO_SIZED.flatMap(({ styleNumber, labels }) => {
+    const productId = productRows[DEMO_PRODUCTS.findIndex((p) => p.styleNumber === styleNumber)].id;
+    return labels.map((label, position) => ({ id: newId(), catalogId, productId, label, sku: `${styleNumber}-${label}`, position }));
+  });
 
   const carried = DEMO_PRODUCTS.map((p, i) => ({ storeId, catalogId, productId: productRows[i].id, status: p.status }));
 
@@ -91,7 +109,7 @@ export function buildDemo(storeId: string, catalogId: string, newId: () => strin
       : [],
   );
 
-  return { layout, bins, categories, products: productRows, carried, locations: [...floor, ...binned] };
+  return { layout, bins, categories, styles, products: productRows, sizes, carried, locations: [...floor, ...binned] };
 }
 
 export function demoStatements(storeId: string, catalogId: string, plan: DemoPlan): [BatchItem<"pg">, ...BatchItem<"pg">[]] {
@@ -102,6 +120,8 @@ export function demoStatements(storeId: string, catalogId: string, plan: DemoPla
     db.delete(planogramPlacements).where(sql`${planogramPlacements.storeId} = ${storeId}`),
     db.delete(productLocations).where(sql`${productLocations.storeId} = ${storeId}`),
     db.delete(productCategories).where(sql`${productCategories.catalogId} = ${catalogId}`),
+    // Categories took the products (and their sizes); the styles stay until dropped here.
+    db.delete(productStyles).where(sql`${productStyles.catalogId} = ${catalogId}`),
     db.delete(stockroomBins).where(sql`${stockroomBins.storeId} = ${storeId}`),
     // Fixtures take their faces and table sets; then the rest of the map.
     db.delete(fixtures).where(sql`${fixtures.storeId} = ${storeId}`),
@@ -113,7 +133,9 @@ export function demoStatements(storeId: string, catalogId: string, plan: DemoPla
     ...writeStatements(storeId, diff(EMPTY_LAYOUT, plan.layout), EMPTY_LAYOUT),
     db.insert(stockroomBins).values(plan.bins),
     db.insert(productCategories).values(plan.categories),
+    db.insert(productStyles).values(plan.styles),
     db.insert(products).values(plan.products),
+    db.insert(productSizes).values(plan.sizes),
     db.insert(storeProducts).values(plan.carried),
     db.insert(productLocations).values(plan.locations),
   ];

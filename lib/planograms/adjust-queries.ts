@@ -150,10 +150,10 @@ export async function loadCandidates(storeId: string, where: { categoryId?: stri
   });
 }
 
-/** The look of one product (the tile being replaced): its category, colour and swatch. */
-export async function productLook(storeId: string, productId: string): Promise<{ categoryId: string; color: string; swatch: string | null } | null> {
+/** The look of one product (the tile being replaced): its category, colour, swatch and style. */
+export async function productLook(storeId: string, productId: string): Promise<{ categoryId: string; color: string; swatch: string | null; styleId: string | null } | null> {
   const [rows] = await withStore(storeId, [
-    db.select({ categoryId: products.categoryId, color: products.color, swatch: products.swatch }).from(products)
+    db.select({ categoryId: products.categoryId, color: products.color, swatch: products.swatch, styleId: products.styleId }).from(products)
       .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
       .where(eq(products.id, productId)),
   ] as const);

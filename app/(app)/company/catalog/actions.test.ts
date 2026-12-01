@@ -8,11 +8,13 @@ const mocks = vi.hoisted(() => ({
   requireCompanyPerson: vi.fn(),
   requireCompanyForAction: vi.fn(),
   assignProduct: vi.fn(async () => ({ status: "assigned", assigned: 1 })),
-  unassignProduct: vi.fn(async () => ({ status: "unassigned", removed: 1, stillCarried: 2, message: "Still carried in 2 stores where it's placed." })),
+  unassignProduct: vi.fn(async () => ({ status: "unassigned", removed: 1, stillCarried: 2, message: "Still carried in 2 stores where it's placed or has stock." })),
   assignmentsFor: vi.fn(async () => [{ kind: "region", regionId: "r1", regionName: "North", createdAt: new Date() }]),
   searchCatalog: vi.fn(async () => ({ results: [], total: 0, storeCount: 4 })),
   searchCatalogIds: vi.fn(async () => ["a", "b"]),
+  styleProductIds: vi.fn(async () => ["c1", "c2", "c3"]),
 }));
+vi.mock("@/lib/products/styles-read", () => ({ styleProductIds: mocks.styleProductIds }));
 vi.mock("@/lib/companies/guard", () => ({ requireCompanyPerson: mocks.requireCompanyPerson, requireCompanyForAction: mocks.requireCompanyForAction }));
 vi.mock("@/lib/db/with-catalog", () => ({ catalogIdForCompany: async (companyId: string) => `catalog-of-${companyId}` }));
 vi.mock("@/lib/catalog/assign", async (original) => ({
@@ -25,7 +27,7 @@ vi.mock("@/lib/catalog/queries", () => ({ searchCatalog: mocks.searchCatalog, se
 
 import { ASSIGN_MAX } from "@/lib/catalog/assign";
 
-import { assignFilteredAction, assignProductsAction, unassignProductAction } from "./actions";
+import { assignFilteredAction, assignProductsAction, assignStyleAction, unassignProductAction } from "./actions";
 import { assignmentsOfAction, searchCatalogAction } from "./read-actions";
 
 const P1 = "6f1b8f9e-3f0e-4c57-9a4d-2f6a0a5c1b11";
@@ -94,6 +96,22 @@ describe("assign", () => {
     expect(mocks.assignProduct).not.toHaveBeenCalled();
   });
 
+  it("assigns a whole style: its colorways, one assignment each, through the same fan-out", async () => {
+    expect(await assignStyleAction(P1, { kind: "all" })).toEqual({ status: "assigned", assigned: 1 });
+    expect(mocks.styleProductIds).toHaveBeenCalledWith("catalog-of-c1", P1);
+    expect(mocks.assignProduct).toHaveBeenCalledWith("catalog-of-c1", { userId: "u1", companyId: "c1", scope: "all" }, ["c1", "c2", "c3"], { kind: "all" });
+  });
+
+  it("refuses a style without company.assign, and finds nothing for a bad id or an empty style", async () => {
+    mocks.styleProductIds.mockResolvedValueOnce([]);
+    expect(await assignStyleAction(P1, { kind: "all" })).toEqual({ status: "not-found" });
+    expect(await assignStyleAction("x", { kind: "all" })).toEqual({ status: "not-found" });
+    expect(mocks.assignProduct).not.toHaveBeenCalled();
+    as("corporate_admin", ["company.catalog"]);
+    expect(await assignStyleAction(P1, { kind: "all" })).toEqual({ status: "forbidden" });
+    expect(mocks.assignProduct).not.toHaveBeenCalled();
+  });
+
   it("bulk assign reads the ids from the filter, one past the cap, and sends them on", async () => {
     await assignFilteredAction({ q: "tee", brands: ["Nike"] }, { kind: "all" });
     expect(mocks.searchCatalogIds).toHaveBeenCalledWith("catalog-of-c1", expect.objectContaining({ q: "tee", brands: ["Nike"] }), ASSIGN_MAX + 1);
@@ -101,6 +119,6 @@ describe("assign", () => {
   });
 
   it("un-assign returns the report of placed stores", async () => {
-    expect(await unassignProductAction(P1, { kind: "all" })).toMatchObject({ status: "unassigned", stillCarried: 2, message: "Still carried in 2 stores where it's placed." });
+    expect(await unassignProductAction(P1, { kind: "all" })).toMatchObject({ status: "unassigned", stillCarried: 2, message: "Still carried in 2 stores where it's placed or has stock." });
   });
 });

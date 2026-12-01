@@ -10,13 +10,14 @@ import type { BuiltinRoleKey } from "../lib/access/roles";
 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products"];
 const MANAGE_PRODUCTS = ["Add product", "Categories"];
+const STOCK_LOG = ["Weekly stock log"]; // stock.report: Store Manager + Assistant Manager (0.7.4)
 const MAP = ["Edit the store map"];
 const ROLES = ["Roles and permissions"];
 const ALWAYS = ["Create a store"];
 
 const ACTIONS: Record<BuiltinRoleKey, string[]> = {
-  store_manager: [...MANAGE_PRODUCTS, ...MAP, ...ROLES, ...ALWAYS],
-  assistant_manager: [...MANAGE_PRODUCTS, ...MAP, ...ROLES, ...ALWAYS],
+  store_manager: [...MANAGE_PRODUCTS, ...STOCK_LOG, ...MAP, ...ROLES, ...ALWAYS],
+  assistant_manager: [...MANAGE_PRODUCTS, ...STOCK_LOG, ...MAP, ...ROLES, ...ALWAYS],
   vm_manager: [...MANAGE_PRODUCTS, ...MAP, ...ALWAYS],
   vm_worker: ALWAYS,
   sales_associate: ALWAYS,

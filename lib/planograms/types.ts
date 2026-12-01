@@ -89,4 +89,5 @@ export type Change =
   | { kind: "remove"; id: string; version: number };
 
 /** A product as the add form needs it: both footprints, so switching presentation re-fills the span. */
-export type ProductFit = { id: string; name: string; styleNumber: string | null; brand?: string | null; color?: string; footprints: Record<Presentation, Footprint> };
+/** `styleId` and `styleName` are present only for a colorway in a style (0.7.4): the pickers group by them. */
+export type ProductFit = { id: string; name: string; styleNumber: string | null; brand?: string | null; color?: string; styleId?: string; styleName?: string; footprints: Record<Presentation, Footprint> };

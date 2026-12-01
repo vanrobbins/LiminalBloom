@@ -8,11 +8,11 @@ import { SWITCHES, type Switch } from "./switches";
 // after view, in list order. "x" is held, "-" is not; the three locked cells of
 // the Store Manager are "x" too.
 const TABLE: Record<BuiltinRoleKey, { name: string; rank: number; cells: string }> = {
-  store_manager: { name: "Store Manager", rank: 100, cells: "xxxxxxxxx" },
-  assistant_manager: { name: "Assistant Manager", rank: 200, cells: "xxxxxxxx-" },
-  vm_manager: { name: "Visual Merchandising Manager", rank: 300, cells: "xxxxxxx--" },
-  vm_worker: { name: "Visual Merchandising Worker", rank: 400, cells: "xxx------" },
-  sales_associate: { name: "Sales Associate", rank: 500, cells: "x--------" },
+  store_manager: { name: "Store Manager", rank: 100, cells: "xxxxxxxxxx" },
+  assistant_manager: { name: "Assistant Manager", rank: 200, cells: "xxxxxxxx-x" },
+  vm_manager: { name: "Visual Merchandising Manager", rank: 300, cells: "xxxxxxx---" },
+  vm_worker: { name: "Visual Merchandising Worker", rank: 400, cells: "xxx-------" },
+  sales_associate: { name: "Sales Associate", rank: 500, cells: "x---------" },
 };
 
 const subsets = fc.subarray([...SWITCHES]).map((list) => new Set<Switch>(list));
@@ -52,7 +52,7 @@ describe("built-in data", () => {
   it("cannot be changed at runtime", () => {
     const list = builtinRole("store_manager").switches as Switch[];
     expect(() => list.push("view")).toThrow();
-    expect(SWITCHES).toHaveLength(10);
+    expect(SWITCHES).toHaveLength(11);
     expect(Object.isFrozen(BUILTIN_ROLES)).toBe(true);
     expect(Object.isFrozen(LOCKED_SWITCHES)).toBe(true);
     expect(Object.isFrozen(LOCKED_SWITCHES.store_manager)).toBe(true);

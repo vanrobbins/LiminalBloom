@@ -19,19 +19,22 @@ import { useSearch } from "@/components/search/use-search";
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { CatalogResult } from "@/lib/catalog/queries";
+import type { CatalogRow } from "@/lib/catalog/queries";
 import { MAX_OFFSET, type SearchInput } from "@/lib/products/schemas";
 import { hasFilters, resultCount } from "@/lib/products/search-params";
 
+import type { SendOptions } from "@/components/company/send-target-select";
+
 import { BulkAssign } from "./bulk-assign";
 import { CatalogCard } from "./catalog-card";
+import { catalogViewOf } from "./catalog-view";
 import { CatalogSheet } from "./catalog-sheet";
 import { CompanyCatalogScope } from "./company-scope";
 import type { AssignOptions } from "./group-select";
 
 type CatalogScreenProps = {
   initial: SearchInput;
-  initialResults: CatalogResult[];
+  initialResults: CatalogRow[];
   initialTotal: number;
   /** The stores the counts are out of: the company's, or a regional manager's region's. */
   storeCount: number;
@@ -44,6 +47,8 @@ type CatalogScreenProps = {
   canEdit: boolean;
   /** Null without `company.assign`. */
   assign: AssignOptions | null;
+  /** Null without `company.stock`: no Stock section on the sheet. */
+  stock?: SendOptions | null;
   /** The company has no products at all (not just none matching). */
   isCatalogEmpty: boolean;
 };
@@ -83,7 +88,7 @@ function CatalogActions() {
   );
 }
 
-export function CatalogScreen({ initial, initialResults, initialTotal, storeCount, regionName, categories, colors, brands, canEdit, assign, isCatalogEmpty }: CatalogScreenProps) {
+export function CatalogScreen({ initial, initialResults, initialTotal, storeCount, regionName, categories, colors, brands, canEdit, assign, stock = null, isCatalogEmpty }: CatalogScreenProps) {
   // The list's counts come with each answer, so a regional manager's and the company's stay the server's to say.
   const [stores, setStores] = useState(storeCount);
   const searcher = async (raw: unknown) => {
@@ -91,14 +96,20 @@ export function CatalogScreen({ initial, initialResults, initialTotal, storeCoun
     if (found) setStores(found.storeCount);
     return found;
   };
-  const { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, refresh, showMore, removeProduct } = useSearch<CatalogResult>(initial, initialResults, initialTotal, searcher);
+  const { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, refresh, showMore, removeProduct } = useSearch<CatalogRow>(initial, initialResults, initialTotal, searcher);
   const isPhone = useMediaQuery(PHONE_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const [openId, setOpenId] = useState<string | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const canShowMore = results.length < total && results.length <= MAX_OFFSET;
-  const open = results.find((r) => r.id === openId) ?? null;
-  if (openId !== null && open === null) setOpenId(null);
+  // The colorway each style's card shows, by the card's id (0.7.4); a card absent here shows its own.
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const card = results.find((r) => r.id === openId) ?? null;
+  const open = card ? catalogViewOf(card, picked[card.id]) : null;
+  if (openId !== null && card === null) setOpenId(null);
+  const pick = (cardId: string, colorwayId: string) => setPicked((p) => ({ ...p, [cardId]: colorwayId }));
+  // A style with other colorways stays (its list is read again); a lone product leaves it.
+  const deleted = (id: string) => (results.some((r) => r.colorways?.some((c) => c.id === id)) ? refresh() : removeProduct(id));
 
   // Straight to typing on a touch screen, as /products does.
   useEffect(() => {
@@ -153,14 +164,15 @@ export function CatalogScreen({ initial, initialResults, initialTotal, storeCoun
           ) : (
             <div className="@container mt-4">
               <ul className="grid gap-3 @2xl:grid-cols-2">
-                {results.map((r) => {
+                {results.map((base) => {
                   const hasMenu = isDesktop && canEdit;
+                  const r = catalogViewOf(base, picked[base.id]);
                   return (
-                    <li key={r.id} className="relative">
-                      <CatalogCard result={r} storeCount={stores} regionName={regionName} isOpen={r.id === openId} onOpen={setOpenId} hasMenu={hasMenu} />
+                    <li key={base.id} className="relative">
+                      <CatalogCard result={r} cardId={base.id} onPick={(colorwayId) => pick(base.id, colorwayId)} storeCount={stores} regionName={regionName} isOpen={base.id === openId} onOpen={setOpenId} hasMenu={hasMenu} />
                       {hasMenu ? (
                         <div className="absolute top-2 right-2">
-                          <SearchCardMenu productId={r.id} version={r.version} name={r.name} onDeleted={removeProduct} />
+                          <SearchCardMenu productId={r.id} version={r.version} name={r.name} onDeleted={deleted} />
                         </div>
                       ) : null}
                     </li>
@@ -189,9 +201,11 @@ export function CatalogScreen({ initial, initialResults, initialTotal, storeCoun
           regionName={regionName}
           canEdit={canEdit}
           assign={assign}
+          stock={stock}
           onClose={close}
           onAssignChanged={refresh}
-          onDeleted={removeProduct}
+          onDeleted={deleted}
+          onPickColorway={card ? (colorwayId) => pick(card.id, colorwayId) : undefined}
         />
       </div>
     </CompanyCatalogScope>

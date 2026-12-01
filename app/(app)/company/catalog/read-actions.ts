@@ -21,9 +21,9 @@ export async function searchCatalogAction(raw: unknown): Promise<CatalogPage | n
 }
 
 /** A product's assignments, for its sheet. */
-export async function assignmentsOfAction(productId: string): Promise<{ status: "ok"; rows: Pick<AssignmentRow, "kind" | "regionId" | "regionName">[] } | { status: "not-found" }> {
+export async function assignmentsOfAction(productId: string): Promise<{ status: "ok"; rows: Pick<AssignmentRow, "kind" | "regionId" | "regionName" | "volumeName">[] } | { status: "not-found" }> {
   const { catalogId } = await requireCatalogReader();
   if (!uuid.safeParse(productId).success) return { status: "not-found" };
   const rows = await assignmentsFor(catalogId, productId);
-  return { status: "ok", rows: rows.map(({ kind, regionId, regionName }) => ({ kind, regionId, regionName })) };
+  return { status: "ok", rows: rows.map(({ kind, regionId, regionName, volumeName }) => ({ kind, regionId, regionName, volumeName })) };
 }

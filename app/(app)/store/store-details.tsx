@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
 import { InfoPopover } from "@/components/ui/info-popover";
+import { climateLabel } from "@/lib/companies/climate-words";
 import { zoneLabel } from "@/lib/time/zones";
 
 import { StoreNameForm } from "./store-name-form";
@@ -14,9 +15,18 @@ import { TimezoneForm } from "./timezone-form";
 /** Where a company store sits (spec 0.7.1 6.6). `href` is /company for a company person, else null (plain text). */
 export type PartOf = { company: string; region: string | null; href: string | null };
 
-type StoreDetailsProps = { name: string; zone: string; version: number; canManage: boolean; partOf?: PartOf | null };
+/** A company store's volume group and climate (0.7.4 spec 5.2), read-only here; `climate` is as it resolves. */
+export type StoreGroups = { volume: string | null; climate: string | null; climateOverridden: boolean; regionName: string | null };
 
-export function StoreDetails({ name, zone, version, canManage, partOf = null }: StoreDetailsProps) {
+type StoreDetailsProps = { name: string; zone: string; version: number; canManage: boolean; partOf?: PartOf | null; groups?: StoreGroups | null };
+
+/** "Volume: High · Climate: Cold (from West)" or "Climate: Cold (set for this store)". */
+export function groupsText({ volume, climate, climateOverridden, regionName }: StoreGroups): string {
+  const where = climateOverridden ? " (set for this store)" : regionName ? ` (from ${regionName})` : "";
+  return `Volume: ${volume ?? "None"} · Climate: ${climate === null ? "None" : `${climateLabel(climate)}${where}`}`;
+}
+
+export function StoreDetails({ name, zone, version, canManage, partOf = null, groups = null }: StoreDetailsProps) {
   return (
     <Card compact className="mb-6" role="region" aria-labelledby="store-details-heading">
       <h2 id="store-details-heading" className="mb-3 text-lg font-semibold text-ink">
@@ -35,6 +45,7 @@ export function StoreDetails({ name, zone, version, canManage, partOf = null }: 
           {partOf.region ? ` · ${partOf.region}` : null}
         </p>
       ) : null}
+      {groups ? <p className="mb-3 text-sm text-ink-muted">{groupsText(groups)}</p> : null}
       {canManage ? (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">

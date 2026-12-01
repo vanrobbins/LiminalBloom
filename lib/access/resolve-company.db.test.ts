@@ -42,7 +42,7 @@ describe("an owner", { timeout: 30_000 }, () => {
     expect(access.activeStoreId).toBe(stores.south.store);
     expect(access.role).toEqual({ id: "company:owner", name: "Owner", rank: 10, builtin: null });
     expect(sorted(access.switches)).toEqual(sorted(SWITCHES));
-    expect(access.company).toEqual({ id: company.id, name: expect.any(String), role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people", "company.roles", "company.catalog", "company.assign"] });
+    expect(access.company).toEqual({ id: company.id, name: expect.any(String), role: "owner", regionId: null, regionName: null, switches: ["company.settings", "company.structure", "company.people", "company.roles", "company.catalog", "company.assign", "company.stock"] });
     expect(access.stores.find((s) => s.id === stores.north.store)).toMatchObject({ companyId: company.id, regionName: "North" });
   });
 
@@ -88,7 +88,7 @@ describe("a regional manager", { timeout: 30_000 }, () => {
     expect(access.role?.id).toBe("company:regional_manager");
     expect(sorted(access.switches)).toEqual(sorted(companyRole("regional_manager").storeSwitches));
     expect(sorted(access.switches)).toEqual(["people.manage", "view"]);
-    expect(access.company).toMatchObject({ role: "regional_manager", regionId: regions.north, regionName: "North", switches: ["company.assign"] });
+    expect(access.company).toMatchObject({ role: "regional_manager", regionId: regions.north, regionName: "North", switches: ["company.assign", "company.stock"] });
   });
 
   it("follows a store moved to another region on the very next call, and reaches nothing in an empty region", async () => {

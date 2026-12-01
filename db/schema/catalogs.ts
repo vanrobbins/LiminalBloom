@@ -68,6 +68,8 @@ export const storeProducts = pgTable(
     productId: uuid("product_id").notNull(),
     status: productStatus("status").notNull().default("in_stock"),
     imageOverride: text("image_override"),
+    // On hand, a cache of the stock_movements ledger; null = no log yet (0.7.4 spec 3.3).
+    quantity: integer("quantity"),
     // Who put the row there: the store's own Carry, or a company assignment's fan-out. Un-assign removes only the latter.
     carriedBy: text("carried_by").notNull().default("store"),
     version: integer("version").notNull().default(1),
@@ -88,6 +90,7 @@ export const storeProducts = pgTable(
     }).onDelete("cascade"),
     index("store_products_catalog_product_idx").on(t.catalogId, t.productId),
     check("store_products_carried_by", sql`${t.carriedBy} in ('store', 'assignment')`),
+    check("store_products_quantity", sql`${t.quantity} between 0 and 99999`),
   ],
 );
 
@@ -100,7 +103,7 @@ export const catalogAssignments = pgTable(
       .notNull()
       .references(() => catalogs.id, { onDelete: "cascade" }),
     productId: uuid("product_id").notNull(),
-    // Text with a check, not an enum: 0.7.4 adds kinds by changing the check only.
+    // Text with a check, not an enum: 0.7.4 added 'volume' (group_id = a volume group id) and 'climate' (hot, cold, temperate) by changing the check only.
     groupKind: text("group_kind").notNull(),
     groupId: text("group_id"),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
@@ -112,8 +115,9 @@ export const catalogAssignments = pgTable(
       columns: [t.catalogId, t.productId],
       foreignColumns: [products.catalogId, products.id],
     }).onDelete("cascade"),
-    check("catalog_assignments_group_kind", sql`${t.groupKind} in ('all', 'region')`),
+    check("catalog_assignments_group_kind", sql`${t.groupKind} in ('all', 'region', 'volume', 'climate')`),
     check("catalog_assignments_group_id", sql`(${t.groupKind} = 'all') = (${t.groupId} is null)`),
+    check("catalog_assignments_climate_id", sql`${t.groupKind} <> 'climate' or ${t.groupId} in ('hot', 'cold', 'temperate')`),
     uniqueIndex("catalog_assignments_unique").on(t.productId, t.groupKind, sql`coalesce(${t.groupId}, '')`),
     index("catalog_assignments_group_idx").on(t.catalogId, t.groupKind, t.groupId),
   ],

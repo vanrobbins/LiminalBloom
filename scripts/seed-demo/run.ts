@@ -51,11 +51,16 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
   const { withStore } = await import("@/lib/db/with-store");
   const { deleteImagesQuietly, listImages } = await import("@/lib/products/images");
   const { buildDemo, demoStatements } = await import("./build");
+  const { clearDemoStock, seedDemoStock } = await import("./stock");
 
   const { catalogIdFor } = await import("@/lib/db/with-catalog");
   const catalogId = await catalogIdFor(found.storeId);
   const plan = buildDemo(found.storeId, catalogId);
+  // Old reports can't be deleted through the store's role, so they go first; the new logs are written after the catalog,
+  // through the same submit the upload screen uses, so the ledger matches the numbers.
+  await clearDemoStock(found.storeId);
   await withStore(found.storeId, demoStatements(found.storeId, catalogId, plan));
+  const logs = await seedDemoStock(found.storeId, DEMO_EMAIL, plan);
 
   // The demo has no images any more (Week 6.5 spec §4.6), so every file in the
   // store goes: the old seed- SVGs and users' uploads, on purpose, since a
@@ -68,5 +73,5 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
   const people = seedPeople ? await seedDemoPeople(found.storeId, { isProduction, existing }) : 0;
 
   const floor = plan.locations.filter((l) => l.faceId).length;
-  console.log(`Done: ${plan.products.length} products, ${plan.categories.length} categories, ${floor} floor places, ${plan.locations.length - floor} bin places, ${stale.length} old images removed, ${seedPeople ? `${people} role accounts in place` : "role accounts skipped (production needs --with-people)"}.`);
+  console.log(`Done: ${plan.products.length} products, ${plan.categories.length} categories, ${logs} weekly logs, ${floor} floor places, ${plan.locations.length - floor} bin places, ${stale.length} old images removed, ${seedPeople ? `${people} role accounts in place` : "role accounts skipped (production needs --with-people)"}.`);
 }

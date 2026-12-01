@@ -13,12 +13,17 @@ import { RecentSection } from "@/components/company/recent-section";
 import { RegionsSection } from "@/components/company/regions-section";
 import { RolesSection } from "@/components/company/roles-section";
 import { StoresSection } from "@/components/company/stores-section";
+import { VolumeSection } from "@/components/company/volume-section";
+import { WeeklyLogsSection } from "@/components/company/weekly-logs-section";
 import { companyRole } from "@/lib/access/company-roles";
+import { listRegionClimates, listStoreGroups, listVolumeGroups } from "@/lib/companies/groups-read";
 import { requireCompanyPerson } from "@/lib/companies/guard";
 import { assignableRoles, companyPeople } from "@/lib/companies/people-read";
 import { companyView } from "@/lib/companies/queries";
 import { recentChanges } from "@/lib/companies/recent";
 import { wideRolesSummary } from "@/lib/companies/wide-roles-view";
+import { commonZone, lastFullWeek } from "@/lib/stock/week";
+import { weeklyLogs } from "@/lib/stock/weekly-logs";
 
 export const dynamic = "force-dynamic";
 
@@ -26,15 +31,22 @@ export default async function CompanyPage() {
   const person = await requireCompanyPerson();
   const { company } = person;
   const can = (wanted: (typeof company.switches)[number]) => company.switches.includes(wanted);
-  const [view, wide, recent, people] = await Promise.all([companyView(company), wideRolesSummary(company.id), can("company.people") ? recentChanges(company) : null, can("company.people") ? companyPeople(company, person.user.id) : null]);
+  const [view, wide, recent, people, volumes, storeGroups, regionClimates] = await Promise.all([companyView(company), wideRolesSummary(company.id), can("company.people") ? recentChanges(company) : null, can("company.people") ? companyPeople(company, person.user.id) : null, listVolumeGroups(company.id), listStoreGroups(company.id), listRegionClimates(company.id)]);
+  // Weekly logs: who sent last week's stock log; a regional manager reads their region's stores only ("" reads none).
+  const logs = can("company.stock") ? await weeklyLogs(company.id, company.role === "regional_manager" ? (company.regionId ?? "") : null) : null;
   const roles = assignableRoles(company.role);
+  // A regional manager sees only their own region's stores (companyView already limits them).
+  const shownIds = new Set(view.stores.map((s) => s.id));
+  const shownStoreGroups = storeGroups.filter((g) => shownIds.has(g.storeId));
   const regions = view.regions.map(({ id, name }) => ({ id, name }));
 
   return (
     <CompanyFrame kind={person.kind} title={view.name}>
       <DetailsSection name={view.name} ownerName={view.ownerName} roleName={companyRole(company.role).name} regionName={company.regionName} canRename={can("company.settings")} />
-      <RegionsSection regions={view.regions} canEdit={can("company.structure")} />
-      <StoresSection stores={view.stores} regions={view.regions} canEdit={can("company.structure")} activeStoreId={person.activeStoreId} />
+      <RegionsSection regions={view.regions} canEdit={can("company.structure")} climates={Object.fromEntries(regionClimates.map((r) => [r.id, r.climate]))} />
+      <VolumeSection groups={volumes} canEdit={can("company.structure")} />
+      <StoresSection stores={view.stores} regions={view.regions} canEdit={can("company.structure")} activeStoreId={person.activeStoreId} storeGroups={shownStoreGroups} volumes={volumes} />
+      {logs ? <WeeklyLogsSection rows={logs} week={lastFullWeek(commonZone(logs.map((r) => r.zone)))} /> : null}
       <RolesSection roles={wide.roles} stores={wide.stores} canEdit={can("company.roles")} hasStore={person.kind === "member"} />
       <CatalogSection canEdit={can("company.catalog")} hasStore={person.kind === "member"} />
       {people ? <PeopleSection people={people.people} invitations={people.invitations} roles={roles} regions={regions} /> : null}

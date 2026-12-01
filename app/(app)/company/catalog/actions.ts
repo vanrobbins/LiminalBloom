@@ -10,8 +10,14 @@ import { searchCatalogIds } from "@/lib/catalog/queries";
 import { requireCompanyForAction } from "@/lib/companies/guard";
 import { catalogIdForCompany } from "@/lib/db/with-catalog";
 import { searchInput } from "@/lib/products/schemas";
+import { styleProductIds } from "@/lib/products/styles-read";
 
-const group = z.discriminatedUnion("kind", [z.object({ kind: z.literal("all") }), z.object({ kind: z.literal("region"), regionId: z.uuid() })]);
+const group = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("all") }),
+  z.object({ kind: z.literal("region"), regionId: z.uuid() }),
+  z.object({ kind: z.literal("volume"), volumeGroupId: z.uuid() }),
+  z.object({ kind: z.literal("climate"), climate: z.enum(["hot", "cold", "temperate"]) }),
+]);
 const uuid = z.uuid();
 
 export type AssignReply = AssignOutcome | { status: "forbidden" } | { status: "not-found" };
@@ -29,6 +35,21 @@ export async function assignProductsAction(productIds: unknown, rawGroup: unknow
   const chosen = group.safeParse(rawGroup);
   if (!ids.success || !chosen.success) return { status: "not-found" };
   return assignProduct(catalogId, actor, ids.data, chosen.data as AssignGroup);
+}
+
+/** Assigns every colorway of a style to the group: one assignment per colorway, the same fan-out as one product. */
+export async function assignStyleAction(styleId: unknown, rawGroup: unknown): Promise<AssignReply> {
+  const check = await requireCompanyForAction("company.assign");
+  if (check.status === "forbidden") return { status: "forbidden" };
+  const { person } = check;
+  const actor = assignActorFor(person.user.id, person.company);
+  if (!actor) return { status: "forbidden" };
+  const catalogId = await catalogIdForCompany(person.company.id);
+  const chosen = group.safeParse(rawGroup);
+  if (!uuid.safeParse(styleId).success || !chosen.success) return { status: "not-found" };
+  const ids = await styleProductIds(catalogId, styleId as string);
+  if (ids.length === 0) return { status: "not-found" };
+  return assignProduct(catalogId, actor, ids, chosen.data as AssignGroup);
 }
 
 /**

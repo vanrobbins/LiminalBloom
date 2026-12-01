@@ -17,8 +17,13 @@ const EDITOR = ["Add product", "Categories", "Edit the store map"];
 describe("commandsFor, per built-in role (spec §3.3)", () => {
   it("gives a Store Manager and an Assistant Manager everything, Roles included", () => {
     for (const key of ["store_manager", "assistant_manager"] as const) {
-      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...EDITOR, "Roles and permissions"].sort());
+      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...EDITOR, "Roles and permissions", "Weekly stock log"].sort());
     }
+  });
+
+  it("offers the Weekly stock log only to those who may send it", () => {
+    expect(labels(["view", "stock.report"])).toContain("Weekly stock log");
+    expect(labels(["view", "products.edit"])).not.toContain("Weekly stock log");
   });
 
   it("gives a VM Manager the editor actions but not Roles and permissions", () => {

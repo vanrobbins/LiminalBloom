@@ -100,7 +100,7 @@ describe("stop carrying", () => {
     await placeEverywhere(mine);
     const other = await carryAndPlace(companyId, mine.f.productId, "stop-own-other");
 
-    expect(await stopCarryingReach(mine.store, mine.f.productId)).toEqual({ planograms: 1, locations: 1, assignedBy: null });
+    expect(await stopCarryingReach(mine.store, mine.f.productId)).toEqual({ planograms: 1, locations: 1, assignedBy: null, hasStock: false });
     expect(await stopCarrying(mine.store, mine.f.productId)).toEqual({
       status: "stopped",
       removed: { locations: 1, placements: 1, changes: 1 },
@@ -117,6 +117,15 @@ describe("stop carrying", () => {
     expect((await db.select().from(planogramPlacements).where(eq(planogramPlacements.storeId, other.store))).length).toBe(1);
     expect((await db.select().from(productLocations).where(eq(productLocations.storeId, other.store))).length).toBe(1);
     expect(await stopCarrying(mine.store, mine.f.productId)).toEqual({ status: "not-found" });
+  });
+
+  it("reports hasStock when the store holds a stock number, and stopping wipes it", async () => {
+    const { id: companyId } = await makeCompany("stop-stock");
+    const s = await companyStoreWithPlanogram(companyId, null, "stop-stock");
+    await db.update(storeProducts).set({ quantity: 6 }).where(and(eq(storeProducts.storeId, s.store), eq(storeProducts.productId, s.f.productId)));
+    expect(await stopCarryingReach(s.store, s.f.productId)).toMatchObject({ hasStock: true });
+    expect(await stopCarrying(s.store, s.f.productId)).toMatchObject({ status: "stopped" });
+    expect(await carriedBy(s.store, s.f.productId)).toBe(false);
   });
 
   it("removes a change that names the product as the replacement", async () => {

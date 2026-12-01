@@ -19,6 +19,7 @@ import { MAX_OFFSET } from "@/lib/products/schemas";
 import { hasFilters, resultCount } from "@/lib/products/search-params";
 import { withoutParam } from "@/lib/url-params";
 
+import { viewOf } from "./colorway-view";
 import { LocationSheet } from "./location-sheet";
 import { SearchField } from "./search-field";
 import { SearchFilters } from "./search-filters";
@@ -52,7 +53,11 @@ export function SearchScreen({ initial, initialResults, categories, colors, bran
   const { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, refresh, showMore, patchProduct, removeProduct } = useSearch(initial, initialResults, initialTotal);
   const isPhone = useMediaQuery(PHONE_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const [openId, setOpenId] = useState<string | null>(initialOpenId && initialResults.some((r) => r.id === initialOpenId) ? initialOpenId : null);
+  // The palette's Product result names one colorway; a style's card is found by it and opens on it (0.7.4).
+  const entry = initialOpenId ? initialResults.find((r) => r.id === initialOpenId || r.colorways?.some((c) => c.id === initialOpenId)) : undefined;
+  const [openId, setOpenId] = useState<string | null>(entry?.id ?? null);
+  // The colorway each style's card shows, by the card's id; a card absent here shows its own (the first, or the matched one).
+  const [picked, setPicked] = useState<Record<string, string>>(entry && initialOpenId && entry.id !== initialOpenId ? { [entry.id]: initialOpenId } : {});
   const pendingFocus = useRef<string | null>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -97,10 +102,13 @@ export function SearchScreen({ initial, initialResults, categories, colors, bran
     setAnnouncement(`Showing ${grown.shown.toLocaleString("en-US")} of ${grown.total.toLocaleString("en-US")}`);
   }
   const end = useAutoLoad(canShowMore && !isLoadingMore && !isPending && !moreFailed, () => void more(false));
-  const open = results.find((r) => r.id === openId) ?? null;
+  const card = results.find((r) => r.id === openId) ?? null;
+  const open = card ? viewOf(card, picked[card.id]) : null;
   // A newer search left the open product out: forget it, so it can't reopen
   // by itself when a later search brings it back.
-  if (openId !== null && open === null) setOpenId(null);
+  if (openId !== null && card === null) setOpenId(null);
+  // A style with other colorways stays (its card is read again); a lone product leaves the list.
+  const deleted = (id: string) => (results.some((r) => r.colorways?.some((c) => c.id === id)) ? refresh() : removeProduct(id));
   const clear = () => update({ categoryIds: [], colors: [], brands: [], statuses: [], places: [] });
   const canEdit = can(member, "products.edit");
   // Whole catalog lists what the store doesn't carry too: its colors and brands are the catalog's.
@@ -170,13 +178,15 @@ export function SearchScreen({ initial, initialResults, categories, colors, bran
         ) : null}
         <SearchResults
           results={results}
-          openId={open?.id ?? null}
+          openId={card?.id ?? null}
+          picked={picked}
+          onPick={(cardId, colorwayId) => setPicked((p) => ({ ...p, [cardId]: colorwayId }))}
           query={input.q}
           hasFilters={hasFilters(input)}
           onOpen={openCard}
           onClear={clear}
           // A company store's definitions are the company's: only its catalog editors get Edit and Delete on a card.
-          onDeleted={isDesktop && canEdit && (catalog === null || catalog.canEditCatalog) ? removeProduct : undefined}
+          onDeleted={isDesktop && canEdit && (catalog === null || catalog.canEditCatalog) ? deleted : undefined}
           isCatalogEmpty={isCatalogEmpty && results.length === 0 && total === 0 && !input.wholeCatalog}
           canEdit={canEdit}
           onCarried={catalog !== null && canEdit ? refresh : undefined}
@@ -208,6 +218,7 @@ export function SearchScreen({ initial, initialResults, categories, colors, bran
         onChanged={patchProduct}
         catalog={catalog}
         onCarryChanged={refresh}
+        onPickColorway={card ? (colorwayId) => setPicked((p) => ({ ...p, [card.id]: colorwayId })) : undefined}
       />
     </div>
   );

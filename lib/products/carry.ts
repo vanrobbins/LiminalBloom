@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, or, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import { planogramAdjustmentChanges, planogramPlacements, productLocations, products, storeProducts } from "@/db/schema";
@@ -21,15 +21,18 @@ export const carryAllTooManyText = `That is more than ${CARRY_ALL_MAX} products.
 export type CarryOutcome = { status: "carried" } | { status: "already" } | { status: "not-found" };
 export type CarryAllOutcome = { status: "carried"; count: number } | { status: "too-many"; max: number; message: string };
 
-/** One insert for these products; the store's catalog comes from store_catalogs, and RLS hides other catalogs' products. */
-const carryRows = (storeId: string, ids: readonly string[]) =>
+/** One insert for the products the condition picks (on `p`); the store's catalog comes from store_catalogs, and RLS hides other catalogs' products. */
+const carryWhere = (storeId: string, condition: SQL) =>
   db.execute(sql`
     insert into store_products (store_id, catalog_id, product_id, carried_by)
     select ${storeId}, p.catalog_id, p.id, 'store'
     from products p join store_catalogs sc on sc.store_id = ${storeId} and sc.catalog_id = p.catalog_id
-    where p.id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})
+    where ${condition}
     on conflict (store_id, product_id) do update set carried_by = 'store' where store_products.carried_by = 'assignment'
     returning product_id`);
+
+const carryRows = (storeId: string, ids: readonly string[]) =>
+  carryWhere(storeId, sql`p.id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`);
 
 export async function carryProduct(storeId: string, productId: string): Promise<CarryOutcome> {
   const [inserted, visible] = await withStore(storeId, [
@@ -49,6 +52,16 @@ export async function carryAll(storeId: string, productIds: readonly string[]): 
   return { status: "carried", count: inserted.rows.length };
 }
 
+/** "Carry all 4 colorways": every colorway of the style in one insert; `count` is how many were new. Not-found when none of the style is in this store's catalog. */
+export async function carryStyle(storeId: string, styleId: string): Promise<{ status: "carried"; count: number; colorways: number } | { status: "not-found" }> {
+  const [inserted, visible] = await withStore(storeId, [
+    carryWhere(storeId, sql`p.style_id = ${styleId}::uuid`),
+    db.select({ id: products.id }).from(products).where(eq(products.styleId, styleId)),
+  ] as const);
+  if (visible.length === 0) return { status: "not-found" };
+  return { status: "carried", count: inserted.rows.length, colorways: visible.length };
+}
+
 /** The company that still assigns this product to the store ('all', or the store's region), or null. */
 export async function assignedBy(storeId: string, productId: string): Promise<string | null> {
   const result = await db.execute(sql`
@@ -63,12 +76,17 @@ export async function assignedBy(storeId: string, productId: string): Promise<st
   return (result.rows[0] as { name: string } | undefined)?.name ?? null;
 }
 
-export type StopCarryingReach = Omit<Reach, "stores"> & { assignedBy: string | null };
+export type StopCarryingReach = Omit<Reach, "stores"> & { assignedBy: string | null; hasStock: boolean };
 
 /** What Stop carrying will remove, for its confirm ("Removes it from 2 planograms and 1 location in this store"). */
 export async function stopCarryingReach(storeId: string, productId: string): Promise<StopCarryingReach> {
-  const [reach, by] = await Promise.all([productReachInStore(storeId, productId), assignedBy(storeId, productId)]);
-  return { planograms: reach.planograms, locations: reach.locations, assignedBy: by };
+  const [reach, by, stocked] = await Promise.all([
+    productReachInStore(storeId, productId),
+    assignedBy(storeId, productId),
+    db.select({ q: storeProducts.quantity }).from(storeProducts).where(and(eq(storeProducts.storeId, storeId), eq(storeProducts.productId, productId))),
+  ]);
+  // Stop carrying wipes the store's stock number and history with the row (unlike un-assign, which keeps a row that has stock).
+  return { planograms: reach.planograms, locations: reach.locations, assignedBy: by, hasStock: stocked.some((r) => r.q !== null) };
 }
 
 export type StopCarryingOutcome =

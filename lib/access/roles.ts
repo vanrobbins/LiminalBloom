@@ -33,7 +33,7 @@ const role = (r: BuiltinRole): BuiltinRole => Object.freeze({ ...r, switches: Ob
 /** Top rank first. */
 export const BUILTIN_ROLES: readonly BuiltinRole[] = Object.freeze([
   role({ key: "store_manager", name: "Store Manager", rank: 100, switches: ALL }),
-  role({ key: "assistant_manager", name: "Assistant Manager", rank: 200, switches: [...EDITOR_BASE, "people.manage", "roles.manage"] }),
+  role({ key: "assistant_manager", name: "Assistant Manager", rank: 200, switches: [...EDITOR_BASE, "people.manage", "roles.manage", "stock.report"] }),
   role({ key: "vm_manager", name: "Visual Merchandising Manager", rank: 300, switches: [...EDITOR_BASE, "people.manage"] }),
   role({ key: "vm_worker", name: "Visual Merchandising Worker", rank: 400, switches: ["view", "products.stock", "products.sale", "planograms.draft"] }),
   role({ key: "sales_associate", name: "Sales Associate", rank: 500, switches: ["view", "products.stock"] }),

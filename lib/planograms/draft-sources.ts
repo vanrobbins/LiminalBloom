@@ -8,7 +8,7 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productCategories, productFootprints, productLocations, products, storeProducts } from "@/db/schema";
+import { productCategories, productFootprints, productLocations, products, productStyles, storeProducts } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { effectiveFootprint, PRESENTATIONS, type Overrides } from "@/lib/products/footprint";
 
@@ -26,6 +26,8 @@ export async function productFits(storeId: string, ids: readonly string[]): Prom
         styleNumber: products.styleNumber,
         brand: products.brand,
         color: products.color,
+        styleId: products.styleId,
+        styleName: productStyles.name,
         sideHungColumns: productCategories.sideHungColumns,
         sideHungRows: productCategories.sideHungRows,
         faceOutColumns: productCategories.faceOutColumns,
@@ -36,6 +38,7 @@ export async function productFits(storeId: string, ids: readonly string[]): Prom
       .from(products)
       .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
+      .leftJoin(productStyles, eq(productStyles.id, products.styleId))
       .where(inArray(products.id, unique)),
     db.select().from(productFootprints).where(inArray(productFootprints.productId, unique)),
   ] as const);
@@ -49,7 +52,7 @@ export async function productFits(storeId: string, ids: readonly string[]): Prom
       const { columns, rows } = effectiveFootprint(p, overrides, presentation);
       return { columns, rows };
     });
-    fits.set(p.id, { id: p.id, name: p.name, styleNumber: p.styleNumber, brand: p.brand, color: p.color, footprints: { side_hung, face_out, folded } });
+    fits.set(p.id, { id: p.id, name: p.name, styleNumber: p.styleNumber, brand: p.brand, color: p.color, ...(p.styleId && p.styleName ? { styleId: p.styleId, styleName: p.styleName } : {}), footprints: { side_hung, face_out, folded } });
   }
   return fits;
 }

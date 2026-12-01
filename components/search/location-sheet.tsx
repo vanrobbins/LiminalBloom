@@ -26,6 +26,7 @@ type LocationSheetProps = {
   /** A company store: its company and whether the person edits the catalog; absent for a standalone store. */
   catalog?: StoreCatalog | null;
   onCarryChanged?: () => void;
+  onPickColorway?: (colorwayId: string) => void;
 };
 
 /** To the product's own page, from the sheet's header (Week 6.5 spec §2.2). */
@@ -39,12 +40,13 @@ function EditLink({ productId }: { productId: string }) {
   );
 }
 
-export function LocationSheet({ result, layout, member, onClose, onChanged, catalog = null, onCarryChanged }: LocationSheetProps) {
+export function LocationSheet({ result, layout, member, onClose, onChanged, catalog = null, onCarryChanged, onPickColorway }: LocationSheetProps) {
   // The product's own page edits its definition: in a company store only the company's catalog editors have one, and only for a product the store carries.
   const canEdit = can(member, "products.edit") && (catalog === null || catalog.canEditCatalog) && result?.carried !== false;
   const isPhone = useMediaQuery(PHONE_QUERY);
   const heading = useRef<HTMLHeadingElement>(null);
-  const openId = result?.id ?? null;
+  // The sheet is open for a product, or a style: switching its colorway keeps the same key, so focus stays on the dot.
+  const openId = result ? (result.colorways?.map((c) => c.id).join() ?? result.id) : null;
 
   // The side panel is not modal: focus moves to its heading when a product
   // opens, so a keyboard or screen-reader user lands on what they chose.
@@ -62,7 +64,7 @@ export function LocationSheet({ result, layout, member, onClose, onChanged, cata
                 <EditLink productId={result.id} />
               </div>
             ) : null}
-            <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} catalog={catalog} onCarryChanged={onCarryChanged} />
+            <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} catalog={catalog} onCarryChanged={onCarryChanged} onPickColorway={onPickColorway} />
           </div>
         ) : null}
       </BottomSheet>
@@ -88,7 +90,7 @@ export function LocationSheet({ result, layout, member, onClose, onChanged, cata
           </Button>
         </div>
       </div>
-      <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} catalog={catalog} onCarryChanged={onCarryChanged} />
+      <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} catalog={catalog} onCarryChanged={onCarryChanged} onPickColorway={onPickColorway} />
     </aside>
   );
 }

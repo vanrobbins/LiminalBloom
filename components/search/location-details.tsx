@@ -6,7 +6,11 @@
 import { Zap } from "lucide-react";
 import Link from "next/link";
 
+import { ColorwayDots } from "@/components/products/colorway-dots";
 import { ProductImage } from "@/components/products/product-image";
+import { SizesRow } from "@/components/products/sizes-row";
+import { StockHistory } from "@/components/stock/stock-history";
+import { StockRow } from "@/components/stock/stock-row";
 import { StoreImageControls } from "@/components/products/store-image-controls";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { Button } from "@/components/ui/button";
@@ -16,6 +20,7 @@ import { PRESENTATION_LABEL } from "@/lib/products/footprint";
 import type { ProductRow, SearchResult } from "@/lib/products/queries";
 
 import { CarryButton } from "./carry-button";
+import { CarryStyleButton } from "./carry-style-button";
 import { FaceGrid } from "./face-grid";
 import { LocationMap } from "./location-map";
 import { ProductFacts } from "./product-facts";
@@ -32,9 +37,11 @@ type LocationDetailsProps = {
   catalog?: StoreCatalog | null;
   /** After Carry or Stop carrying: the screen reads the list again. */
   onCarryChanged?: () => void;
+  /** A style: a dot switches the colorway shown (the result carries them all). */
+  onPickColorway?: (colorwayId: string) => void;
 };
 
-export function LocationDetails({ result, layout, member, onChanged, catalog = null, onCarryChanged = () => {} }: LocationDetailsProps) {
+export function LocationDetails({ result, layout, member, onChanged, catalog = null, onCarryChanged = () => {}, onPickColorway }: LocationDetailsProps) {
   const isCarried = result.carried !== false;
   const canChoose = catalog !== null && can(member, "products.edit");
   // Quick Adjust (0.7.0.9): a sold-out or on-sale product's floor places link to the adjust page for those who may draft.
@@ -47,11 +54,14 @@ export function LocationDetails({ result, layout, member, onChanged, catalog = n
         <ProductImage productId={result.id} name={result.name} categoryName={result.categoryName} imageKey={result.imageKey} swatch={result.swatch} texture={result.texture} colorWord={result.color} size="lg" />
         <ProductFacts product={result} />
       </div>
+      {result.colorways && onPickColorway ? <ColorwayDots dots={result.colorways} selectedId={result.id} onSelect={onPickColorway} label={`Colorways of ${result.name}`} /> : null}
+      <SizesRow sizes={result.sizes} />
       {catalog && !catalog.canEditCatalog ? <p className="text-sm text-ink-muted">Set by {catalog.company}</p> : null}
       {!isCarried ? (
         <section aria-label="Not carried here" className="flex flex-col gap-3">
           <p className="text-ink-muted">Not carried here</p>
           {canChoose ? <CarryButton productId={result.id} name={result.name} onCarried={onCarryChanged} isLabelled /> : null}
+          {canChoose && result.styleId && result.colorways ? <CarryStyleButton styleId={result.styleId} colorways={result.colorways.length} onCarried={onCarryChanged} /> : null}
         </section>
       ) : null}
       {isCarried && canChoose ? (
@@ -60,6 +70,8 @@ export function LocationDetails({ result, layout, member, onChanged, catalog = n
       {isCarried ? (
         <>
           <StatusControl product={result} member={member} onChanged={onChanged} displays={result.locations.filter((l) => l.floor).length} />
+          {/* The Sizes row above already shows stock per size, so the Stock row here reads the total. */}
+          <StockRow product={result} member={member} onChanged={onChanged} />
           <section aria-labelledby="where-heading" className="flex flex-col gap-4">
             <h3 id="where-heading" className="font-semibold text-ink">
               Where it goes
@@ -123,6 +135,7 @@ export function LocationDetails({ result, layout, member, onChanged, catalog = n
               </ul>
             )}
           </section>
+          <StockHistory key={result.id} productId={result.id} />
         </>
       ) : null}
       {isCarried && canChoose ? <StopCarrying productId={result.id} name={result.name} onStopped={onCarryChanged} /> : null}

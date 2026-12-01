@@ -84,8 +84,8 @@ describe("changeSummary and permissionCount", () => {
   });
 
   it("counts the permissions that have a column, not `view`", () => {
-    expect(permissionCount(["view", "products.stock"])).toBe("1 of 9 permissions");
-    expect(permissionCount([...SWITCHES])).toBe("9 of 9 permissions");
+    expect(permissionCount(["view", "products.stock"])).toBe("1 of 10 permissions");
+    expect(permissionCount([...SWITCHES])).toBe("10 of 10 permissions");
   });
 });
 

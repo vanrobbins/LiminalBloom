@@ -11,6 +11,7 @@ import { useId, useRef, useState } from "react";
 import type { SuggestionView } from "@/lib/planograms/adjust-reads";
 
 import { productDetails } from "@/lib/products/display";
+import { groupByStyle } from "@/lib/products/group-by-style";
 
 import type { Choice } from "./use-adjustment";
 
@@ -35,12 +36,12 @@ export function ReplaceChoices({ original, suggestions, chosen, current, onChoos
   const heading = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusKey, setFocusKey] = useState<string | null>(null);
-  const listed = suggestions ?? [];
+  const listed = groupByStyle(suggestions ?? []);
   const extra = chosen && !listed.some((s) => s.productId === chosen.productId) ? [chosen] : [];
   const options: Option[] = [
     { key: "keep", choice: { kind: "keep" }, label: `Keep ${original.name}`, detail: original.statusWord },
     ...extra.map((c): Option => ({ key: c.productId, choice: { kind: "replace", productId: c.productId }, label: c.name, detail: productDetails(c) })),
-    ...listed.map((s): Option => ({ key: s.productId, choice: { kind: "replace", productId: s.productId }, label: s.name, detail: [s.reason, productDetails(s)].filter(Boolean).join(" · ") })),
+    ...listed.map((s): Option => ({ key: s.productId, choice: { kind: "replace", productId: s.productId }, label: s.styleId && s.color ? `${s.name} · ${s.color}` : s.name, detail: [s.reason, productDetails(s)].filter(Boolean).join(" · ") })),
     { key: "empty", choice: { kind: "empty" }, label: "Leave empty", detail: null, empty: true },
   ];
   const checkedKey = options.find((o) => o.choice.kind === current.kind && (o.choice.kind !== "replace" || (current.kind === "replace" && o.choice.productId === current.productId)))?.key ?? "keep";

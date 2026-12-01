@@ -8,7 +8,15 @@ describe("companyEventText", () => {
     expect(companyEventText({ event: "region_renamed", actorName: "Ana", detail: { from: "North", to: "Northeast" } })).toBe("Ana renamed the region North to Northeast");
     expect(companyEventText({ event: "store_moved", actorName: "Ana", detail: { store: "Pioneer Place", from: null, to: "North" } })).toBe("Ana moved Pioneer Place from No region to North");
     expect(companyEventText({ event: "store_added", actorName: "Ana", detail: { store: "Pioneer Place", region: null } })).toBe("Ana added Pioneer Place to No region");
+    expect(companyEventText({ event: "volume_group_deleted", actorName: "Ana", detail: { name: "High" } })).toBe("Ana deleted the volume group High");
+    expect(companyEventText({ event: "store_volume_set", actorName: "Ana", detail: { store: "Pioneer Place", from: null, to: "High" } })).toBe("Ana moved Pioneer Place from No volume group to High");
+    expect(companyEventText({ event: "store_climate_set", actorName: "Ana", detail: { store: "Pioneer Place", from: null, to: "cold" } })).toBe("Ana set the climate of Pioneer Place from same as its region to cold");
     expect(companyEventText({ event: "company_renamed", actorName: "Ana", detail: { from: "Acme", to: "Acme West" } })).toBe("Ana renamed the company from Acme to Acme West");
+  });
+
+  it("words a stock send", () => {
+    expect(companyEventText({ event: "stock_sent", actorName: "Ana", detail: { product: "Linen pant", target: "High", reached: 6, skipped: 2 } })).toBe("Ana sent Linen pant to High: 6 stores reached");
+    expect(companyEventText({ event: "stock_sent", actorName: "Ana", detail: { product: "Linen pant", target: "Elm St", reached: 1 } })).toBe("Ana sent Linen pant to Elm St: 1 store reached");
   });
 
   it("words the people events", () => {

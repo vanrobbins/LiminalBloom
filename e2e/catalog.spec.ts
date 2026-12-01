@@ -180,7 +180,7 @@ test("un-assigning keeps a store's own Carry and reports the store where it is p
   await expect(cardOf(admin, REGIONAL)).toContainText("Carried in 2 of 2 stores");
   await openCatalogSheet(admin, REGIONAL);
   await admin.getByRole("button", { name: `Un-assign ${REGIONAL} from North` }).click();
-  await expect(admin.getByRole("status").filter({ hasText: "Still carried in 1 store where it's placed." })).toBeVisible();
+  await expect(admin.getByRole("status").filter({ hasText: "Still carried in 1 store where it's placed or has stock." })).toBeVisible();
   expect(await carries(names.store1, REGIONAL)).toBe(true);
   expect(await carries(names.store2, REGIONAL)).toBe(true);
 });

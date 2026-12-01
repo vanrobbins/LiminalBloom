@@ -9,11 +9,12 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
 import { inviterMayGrantCompany } from "./authority";
+import { fanOutCovering } from "./groups-sql";
 import { logCompanyEvent, type CompanyActor } from "./events";
 import { cleanRegionName } from "./limits";
 
-const hasCode = (error: unknown, code: string): boolean => typeof error === "object" && error !== null && (("code" in error && error.code === code) || ("cause" in error && hasCode(error.cause, code)));
-const isUnique = (error: unknown): boolean => hasCode(error, "23505");
+export const hasCode = (error: unknown, code: string): boolean => typeof error === "object" && error !== null && (("code" in error && error.code === code) || ("cause" in error && hasCode(error.cause, code)));
+export const isUnique = (error: unknown): boolean => hasCode(error, "23505");
 
 export type RegionOutcome = { status: "added" | "renamed" | "deleted" | "unchanged" | "invalid" | "taken" | "stale" | "used" | "gone" };
 
@@ -93,20 +94,15 @@ export async function moveStore(companyId: string, actor: CompanyActor, storeId:
   const target = regionId === null ? sql`true` : sql`exists (select 1 from regions where id = ${regionId} and company_id = ${companyId})`;
   let done;
   try {
-    done = await db.execute(sql`
+    // The fan-out is its own statement after the move (same transaction): inside the CTE it would read the old region.
+    [done] = await db.batch([
+      db.execute(sql`
     with moved as (
       update store_profiles sp set region_id = ${regionId}::text, version = sp.version + 1, updated_at = now()
       from store_profiles old
       where sp.store_id = ${storeId} and sp.company_id = ${companyId} and old.store_id = sp.store_id
         and sp.region_id is distinct from ${regionId}::text and ${target}
       returning sp.store_id, old.region_id as old_region, sp.region_id as new_region),
-    fanned as (
-      insert into store_products (store_id, catalog_id, product_id, carried_by)
-      select distinct m.store_id, a.catalog_id, a.product_id, 'assignment'
-      from moved m join store_catalogs sc on sc.store_id = m.store_id
-      join catalog_assignments a on a.catalog_id = sc.catalog_id and a.group_kind = 'region' and a.group_id = m.new_region
-      on conflict do nothing
-      returning 1),
     logged as (${logCompanyEvent(
       companyId,
       actor,
@@ -114,7 +110,9 @@ export async function moveStore(companyId: string, actor: CompanyActor, storeId:
       "moved",
       sql`jsonb_build_object('store', (select name from organization where id = r.store_id), 'from', (select name from regions where id = r.old_region), 'to', (select name from regions where id = r.new_region))`,
     )})
-    select id from logged`);
+    select id from logged`),
+      db.execute(fanOutCovering([storeId])),
+    ]);
   } catch (error) {
     // The region was deleted between the existence check and the update (store_profiles.region_id's foreign key).
     if (hasCode(error, "23503")) return { status: "gone" };

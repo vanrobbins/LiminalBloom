@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
 import { deleteImagesQuietly } from "@/lib/products/images";
-import { carryAll, carryProduct, stopCarrying, stopCarryingReach, type StopCarryingReach } from "@/lib/products/carry";
+import { carryAll, carryProduct, carryStyle, stopCarrying, stopCarryingReach, type StopCarryingReach } from "@/lib/products/carry";
 
 const uuid = z.uuid();
 
@@ -27,6 +27,15 @@ export async function carryAllShown(productIds: string[]): Promise<{ status: "sa
   if (!z.array(uuid).safeParse(productIds).success) return { status: "not-found" };
   const result = await carryAll(check.member.activeStoreId, productIds);
   return result.status === "carried" ? { status: "saved", count: result.count } : { status: "too-many", message: result.message };
+}
+
+/** "Carry all 4 colorways": every colorway of the style, in one write. */
+export async function carryStyleAction(styleId: string): Promise<{ status: "saved"; count: number; colorways: number } | { status: "forbidden" } | { status: "not-found" }> {
+  const check = await requireSwitchForAction("products.edit");
+  if (check.status === "forbidden") return { status: "forbidden" };
+  if (!uuid.safeParse(styleId).success) return { status: "not-found" };
+  const result = await carryStyle(check.member.activeStoreId, styleId);
+  return result.status === "carried" ? { status: "saved", count: result.count, colorways: result.colorways } : { status: "not-found" };
 }
 
 /** What Stop carrying would remove, for the confirm. */

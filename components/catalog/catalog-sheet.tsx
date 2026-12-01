@@ -8,6 +8,9 @@ import { Pencil, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import type { SendOptions } from "@/components/company/send-target-select";
+import { StockSection } from "@/components/company/stock-section";
+import { ColorwayDots } from "@/components/products/colorway-dots";
 import { DeleteProductDialog } from "@/components/products/delete-product-button";
 import { ForceDeleteProductButton } from "@/components/products/force-delete-product-button";
 import { ProductImage } from "@/components/products/product-image";
@@ -15,28 +18,32 @@ import { ProductFacts } from "@/components/search/product-facts";
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
-import type { CatalogResult } from "@/lib/catalog/queries";
+import type { CatalogRow } from "@/lib/catalog/queries";
 
 import { AssignPanel } from "./assign-panel";
 import { carriedText } from "./catalog-card";
 import type { AssignOptions } from "./group-select";
 
 type CatalogSheetProps = {
-  result: CatalogResult | null;
+  /** A style: the colorway shown, with every colorway in `colorways` (0.7.4). */
+  result: CatalogRow | null;
   storeCount: number;
   regionName: string | null;
   /** `company.catalog`: Edit, Delete and Force delete. */
   canEdit: boolean;
   /** Null without `company.assign`. */
   assign: AssignOptions | null;
+  /** Null without `company.stock`. */
+  stock?: SendOptions | null;
   onClose: () => void;
   /** After an assign or un-assign: the list reads its counts again. */
   onAssignChanged: () => void;
   /** After a delete from the sheet. */
   onDeleted: (productId: string) => void;
+  onPickColorway?: (colorwayId: string) => void;
 };
 
-function Details({ result, storeCount, regionName, canEdit, assign, onAssignChanged, onDeleted }: Omit<CatalogSheetProps, "result" | "onClose"> & { result: CatalogResult }) {
+function Details({ result, storeCount, regionName, canEdit, assign, stock, onAssignChanged, onDeleted, onPickColorway }: Omit<CatalogSheetProps, "result" | "onClose"> & { result: CatalogRow }) {
   const [isDeleting, setIsDeleting] = useState(false);
   return (
     <div className="flex flex-col gap-5">
@@ -44,8 +51,10 @@ function Details({ result, storeCount, regionName, canEdit, assign, onAssignChan
         <ProductImage productId={result.id} name={result.name} categoryName={result.categoryName} imageKey={result.imageKey} swatch={result.swatch} texture={result.texture} colorWord={result.color} size="lg" />
         <ProductFacts product={result} />
       </div>
+      {result.colorways && onPickColorway ? <ColorwayDots dots={result.colorways} selectedId={result.id} onSelect={onPickColorway} label={`Colorways of ${result.name}`} /> : null}
       <p className="text-ink">{carriedText(result.carriedIn, storeCount, regionName)}</p>
-      <AssignPanel key={result.id} productId={result.id} name={result.name} options={assign} onChanged={onAssignChanged} />
+      <AssignPanel key={result.id} productId={result.id} name={result.name} options={assign} onChanged={onAssignChanged} style={result.styleId && result.colorways ? { id: result.styleId, count: result.colorways.length } : undefined} />
+      {stock ? <StockSection key={`stock-${result.id}`} productId={result.id} name={result.name} options={stock} /> : null}
       {canEdit ? (
         <div className="flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4">
           <Button variant="quiet-danger" onClick={() => setIsDeleting(true)}>
@@ -62,7 +71,7 @@ function Details({ result, storeCount, regionName, canEdit, assign, onAssignChan
 export function CatalogSheet({ result, onClose, ...rest }: CatalogSheetProps) {
   const isPhone = useMediaQuery(PHONE_QUERY);
   const heading = useRef<HTMLHeadingElement>(null);
-  const openId = result?.id ?? null;
+  const openId = result ? (result.colorways?.map((c) => c.id).join() ?? result.id) : null;
 
   // The side panel is not modal: focus moves to its heading when a product opens.
   useEffect(() => {

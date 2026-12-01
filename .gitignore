@@ -60,3 +60,4 @@ next-env.d.ts
 /workers/realtime/node_modules
 /workers/realtime/.smoke.vars
 /workers/realtime/.keys.*
+/.claude

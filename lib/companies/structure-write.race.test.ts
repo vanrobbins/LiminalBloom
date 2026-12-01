@@ -5,7 +5,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ execute: vi.fn() }));
-vi.mock("@/db", () => ({ db: { execute: mocks.execute } }));
+// batch runs its statements as one unit; the stand-in awaits them all, so a failing statement fails the batch.
+vi.mock("@/db", () => ({ db: { execute: mocks.execute, batch: (statements: Promise<unknown>[]) => Promise.all(statements) } }));
 
 import { moveStore } from "./structure-write";
 

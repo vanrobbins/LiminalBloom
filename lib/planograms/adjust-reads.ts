@@ -13,8 +13,8 @@ import type { ProductLook, SnapshotEntry } from "./types";
 import { scopeFor } from "./write-core";
 
 /** A suggestion as the screen needs it: the product, the footprint it would take and why it is listed. */
-export type SuggestionView = { productId: string; name: string; styleNumber: string | null; brand?: string | null; color?: string; colSpan: number; rowSpan: number; tier: 1 | 2; reason: string };
-const toView = (s: Suggestion): SuggestionView => ({ productId: s.product.id, name: s.product.name, styleNumber: s.product.styleNumber, brand: s.product.brand, color: s.product.color, colSpan: s.colSpan, rowSpan: s.rowSpan, tier: s.tier, reason: s.reason });
+export type SuggestionView = { productId: string; name: string; styleNumber: string | null; brand?: string | null; color?: string; colSpan: number; rowSpan: number; tier: 1 | 2; reason: string; styleId?: string; styleName?: string };
+const toView = (s: Suggestion): SuggestionView => ({ productId: s.product.id, name: s.product.name, styleNumber: s.product.styleNumber, brand: s.product.brand, color: s.product.color, colSpan: s.colSpan, rowSpan: s.rowSpan, tier: s.tier, reason: s.reason, ...(s.product.styleId && s.product.styleName ? { styleId: s.product.styleId, styleName: s.product.styleName } : {}) });
 
 /** Up to 6 ranked replacements for the tile, against the adjusted floor without that tile's own change; null when the tile is not in the version. */
 export async function suggestionsFor(storeId: string, fixtureId: string, ref: TargetRef): Promise<SuggestionView[] | null> {

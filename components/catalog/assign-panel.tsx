@@ -6,13 +6,14 @@
 
 import { useEffect, useState } from "react";
 
-import { assignProductsAction, unassignProductAction } from "@/app/(app)/company/catalog/actions";
+import { assignProductsAction, assignStyleAction, unassignProductAction } from "@/app/(app)/company/catalog/actions";
 import { assignmentsOfAction } from "@/app/(app)/company/catalog/read-actions";
 import { Button } from "@/components/ui/button";
+import { climateLabel } from "@/lib/companies/climate-words";
 
 import { GroupSelect, choiceOf, firstChoice, groupLabel, type AssignOptions } from "./group-select";
 
-type Row = { kind: "all" | "region"; regionId: string | null; regionName: string | null };
+type Row = { kind: "all" | "region" | "volume" | "climate"; regionId: string | null; regionName: string | null; volumeName?: string | null };
 
 type AssignPanelProps = {
   productId: string;
@@ -21,12 +22,21 @@ type AssignPanelProps = {
   options: AssignOptions | null;
   /** After an assign or un-assign: the screen reads its counts again. */
   onChanged: () => void;
+  /** The product's style with its colorway count (0.7.4): "Assign all N colorways" assigns the whole style. */
+  style?: { id: string; count: number };
 };
 
-const rowValue = (row: Row) => (row.kind === "all" ? "all" : (row.regionId ?? ""));
-const rowName = (row: Row) => (row.kind === "all" ? "All stores" : (row.regionName ?? "A region"));
+const rowValue = (row: Row) => (row.kind === "all" ? "all" : row.kind === "region" ? (row.regionId ?? "") : `${row.kind}:${row.regionId ?? ""}`);
+const rowName = (row: Row) =>
+  row.kind === "all"
+    ? "All stores"
+    : row.kind === "volume"
+      ? `Volume: ${row.volumeName ?? "a volume group"}`
+      : row.kind === "climate"
+        ? `Climate: ${climateLabel(row.regionId)}`
+        : (row.regionName ?? "A region");
 
-export function AssignPanel({ productId, name, options, onChanged }: AssignPanelProps) {
+export function AssignPanel({ productId, name, options, onChanged, style }: AssignPanelProps) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [value, setValue] = useState(options ? firstChoice(options) : "");
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -51,14 +61,14 @@ export function AssignPanel({ productId, name, options, onChanged }: AssignPanel
   }, [productId, reloads]);
 
   // A regional manager's own region is the only group they hold; the owner and admins hold all of them.
-  const mayUnassign = (row: Row) => options !== null && (options.canAssignAll || options.regions.some((r) => r.id === row.regionId));
+  const mayUnassign = (row: Row) => options !== null && (options.canAssignAll || (row.kind === "region" && options.regions.some((r) => r.id === row.regionId)));
 
-  async function assign() {
+  async function assign(wholeStyle = false) {
     if (!options || value === "") return;
-    setBusy("assign");
+    setBusy(wholeStyle ? "assign-style" : "assign");
     setNotice(null);
     try {
-      const result = await assignProductsAction([productId], choiceOf(value));
+      const result = wholeStyle && style ? await assignStyleAction(style.id, choiceOf(value)) : await assignProductsAction([productId], choiceOf(value));
       if (result.status === "assigned") {
         setNotice({ tone: "ok", text: `Assigned to ${groupLabel(value, options)}.` });
         load();
@@ -122,6 +132,11 @@ export function AssignPanel({ productId, name, options, onChanged }: AssignPanel
           <Button onClick={() => void assign()} loading={busy === "assign"} loadingText="Assigning…" disabled={value === ""}>
             Assign
           </Button>
+          {style ? (
+            <Button variant="secondary" onClick={() => void assign(true)} loading={busy === "assign-style"} loadingText="Assigning…" disabled={value === ""}>
+              Assign all {style.count} colorways
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {notice ? (

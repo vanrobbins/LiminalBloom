@@ -19,6 +19,7 @@ import { withStore } from "@/lib/db/with-store";
 import { conflictLabel } from "@/lib/layout/save";
 
 import type { CategoryInput } from "./schemas";
+import { dropEmptyStyles } from "./style-guards";
 import { attempt, guarded, standaloneOnly, type SaveOutcome } from "./write";
 
 export type DeleteCategoryOutcome =
@@ -98,6 +99,7 @@ export async function deleteCategory(
           .returning({ id: productCategories.id }),
         "category",
       ),
+      dropEmptyStyles(catalogId),
     ] as const);
     return { status: "saved", imagePaths: images.flatMap((r) => (r.path ? [r.path] : [])) };
   } catch (error) {

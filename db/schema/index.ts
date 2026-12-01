@@ -20,6 +20,8 @@ export * from "./settings";
 export * from "./access";
 export * from "./adjustments";
 export * from "./companies";
+export * from "./volume-groups";
+export * from "./stock";
 export * from "./platform";
 export * from "./passkey-uses";
 export * from "./company-roles";

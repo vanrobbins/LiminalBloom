@@ -15,6 +15,7 @@ import { conflictLabel } from "@/lib/layout/save";
 import { isRestrictViolation } from "@/lib/products/errors";
 import { deleteImagesQuietly } from "@/lib/products/images";
 import { categoryWhere } from "@/lib/products/category-write";
+import { dropEmptyStyles } from "@/lib/products/style-guards";
 import { guarded, productWhere } from "@/lib/products/write";
 
 import { categoryReach, productReach, type Reach } from "./reach";
@@ -57,7 +58,7 @@ export async function deleteCatalogProduct(catalogId: string, id: string, expect
   if (reach.stores > 0) return { status: "placed", stores: reach.stores, message: placedProductText(reach.stores) };
   const overrides = await overridesOf(eq(products.id, id));
   try {
-    await withCatalog(catalogId, [guarded(db.delete(products).where(productWhere(catalogId, id, expectedVersion)).returning({ id: products.id }), "product")]);
+    await withCatalog(catalogId, [guarded(db.delete(products).where(productWhere(catalogId, id, expectedVersion)).returning({ id: products.id }), "product"), dropEmptyStyles(catalogId)]);
   } catch (error) {
     if (isRestrict(error)) {
       // Placed since the reach was read: say so, as the first check would have.
@@ -119,6 +120,7 @@ export async function forceDeleteCatalogProduct(
             sql`jsonb_build_object('product', r.name, 'style', r.style_number, 'stores', ${reach.stores}::int)`,
           )})
           select layout_assert((select count(*) from d) = 1, 'product')`),
+        dropEmptyStyles(scope.catalogId),
       ]);
       await deleteImagesQuietly(overrides);
       return { status: "saved", imagePath: product.imagePath, reach };
@@ -172,6 +174,7 @@ export async function deleteCatalogCategory(
           .returning({ id: productCategories.id }),
         "category",
       ),
+      dropEmptyStyles(catalogId),
     ] as const);
     await deleteImagesQuietly(overrides);
     return { status: "saved", imagePaths: images.flatMap((r) => (r.path ? [r.path] : [])) };

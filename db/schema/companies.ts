@@ -10,10 +10,14 @@ import { check, foreignKey, index, jsonb, pgEnum, pgTable, text, timestamp, uniq
 import { organization, user } from "../auth-schema";
 
 import { mapCreatedAt, mapUpdatedAt, mapVersion } from "./columns";
+import { volumeGroups } from "./volume-groups";
 
 export const companyRole = pgEnum("company_role", ["corporate_admin", "regional_manager"]);
 export const companyInvitationStatus = pgEnum("company_invitation_status", ["pending", "accepted", "canceled", "declined"]);
 export const companyRequestStatus = pgEnum("company_request_status", ["pending", "approved", "rejected", "withdrawn"]);
+
+// A region's climate, and a store's own override of it (0.7.4 spec 3.1).
+export const storeClimate = pgEnum("store_climate", ["hot", "cold", "temperate"]);
 
 // Ids are text holding a uuid, like role_definitions (0018); invitation ids are 24 random bytes in base64url, set by the app.
 const uuidText = (name: string) => text(name).primaryKey().default(sql`gen_random_uuid()::text`);
@@ -54,6 +58,7 @@ export const regions = pgTable(
     id: uuidText("id"),
     companyId: companyKey(),
     name: text("name").notNull(),
+    climate: storeClimate("climate"),
     version: mapVersion(),
     createdAt: mapCreatedAt(),
     updatedAt: mapUpdatedAt(),
@@ -77,6 +82,9 @@ export const storeProfiles = pgTable(
       .notNull()
       .references(() => companies.id, { onDelete: "restrict" }),
     regionId: text("region_id"),
+    volumeGroupId: text("volume_group_id"),
+    // Null = same as the region (0.7.4 spec 3.1).
+    climateOverride: storeClimate("climate_override"),
     version: mapVersion(),
     createdAt: mapCreatedAt(),
     updatedAt: mapUpdatedAt(),
@@ -84,6 +92,8 @@ export const storeProfiles = pgTable(
   (t) => [
     // Migration 0021 writes this as ON DELETE SET NULL (region_id): a bare SET NULL would also null company_id.
     foreignKey({ name: "store_profiles_region_fk", columns: [t.companyId, t.regionId], foreignColumns: [regions.companyId, regions.id] }).onDelete("set null"),
+    // Migration 0028 writes this as ON DELETE SET NULL (volume_group_id), for the same reason.
+    foreignKey({ name: "store_profiles_volume_group_fk", columns: [t.companyId, t.volumeGroupId], foreignColumns: [volumeGroups.companyId, volumeGroups.id] }).onDelete("set null"),
     index("store_profiles_company_idx").on(t.companyId),
   ],
 );
