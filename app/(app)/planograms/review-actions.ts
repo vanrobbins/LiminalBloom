@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { can } from "@/lib/access/can";
 import { requireSwitchForAction } from "@/lib/current-member";
+import { previewPublish, type Preview } from "@/lib/planograms/publish";
 import { loadPlanogram } from "@/lib/planograms/queries";
 import { storeHasPublisher } from "@/lib/planograms/review-publishers";
 import { NOTE_MAX, requestChanges, reviewById, reviewHistory, sendForReview, withdrawReview, type DecideOutcome, type Round } from "@/lib/planograms/review";
@@ -94,4 +95,11 @@ export async function reviewHistoryAction(fixtureId: string, adjustmentId: strin
   if (!isId(fixtureId) || (adjustmentId !== null && !isId(adjustmentId))) return [];
   const planogram = (await loadPlanogram(activeStoreId, fixtureId)).row;
   return planogram ? reviewHistory(activeStoreId, planogram.id, adjustmentId) : [];
+}
+
+/** What the send dialog shows a drafter: the changes the draft would publish (the publish preview, read for those who may draft). */
+export async function previewDraftAction(fixtureId: string): Promise<Preview | null> {
+  const check = await requireSwitchForAction("planograms.draft");
+  if (check.status === "forbidden") return null;
+  return isId(fixtureId) ? previewPublish(check.member.activeStoreId, fixtureId) : null;
 }

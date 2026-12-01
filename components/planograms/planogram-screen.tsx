@@ -5,15 +5,17 @@
 // change starts one. One status row above the grid holds what applies of the version line,
 // Draft | Published, the due date and the actions (UX audit U20); on a phone
 // the corner bar (corner-bar.tsx) ends that row; + or a first change starts a draft.
-// With nothing yet, Start planogram sits in the empty box (U19).
+// With nothing yet, Start planogram sits in the empty box (U19). A draft waiting for review (0.7.5) is read-only here, under the
+// review banner; the sender tells the live room, and a refused save flips the editor too.
 
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { can, type Holder } from "@/lib/access/can";
 import type { PlanogramRow, PublishedVersion } from "@/lib/planograms/queries";
+import type { Round } from "@/lib/planograms/review";
 import { draftIssues } from "@/lib/planograms/rules";
 import { combinedBlocks, singleBlock } from "@/lib/planograms/set-grid";
 import type { DraftState, PlanogramScope, ProductLook } from "@/lib/planograms/types";
@@ -26,6 +28,8 @@ import type { Cell } from "./grid-builder";
 import { itemsFromDraft, itemsFromSnapshot, startFace } from "./grid-items";
 import { PastVersion } from "./past-version";
 import { PlanogramBody } from "./planogram-body";
+import { PublishDialog } from "./publish-dialog";
+import { ReviewBanner } from "./review-banner";
 import { StartPlanogram } from "./start-planogram";
 import { StatusRow } from "./status-row";
 import { useAddProduct } from "./use-add-product";
@@ -58,41 +62,79 @@ type PlanogramScreenProps = {
   storeId?: string;
   /** The signed-in person, so their other tabs are left out of "Also here". */
   userId?: string;
+  /** The signed-in person's name, for the live room's review marker. */
+  userName?: string;
+  /** The round to show over the draft: waiting for review, or the last one sent back (review-words.ts `shownRound`). */
+  review?: Round | null;
+  /** Server time (ISO), for the banner's "2 h ago". */
+  now?: string;
+  /** Something has been sent for review before: the ⋯ has Review history. */
+  hasReviews?: boolean;
 };
 
-export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member, storeId, userId }: PlanogramScreenProps) {
+export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member, storeId, userId, userName, review = null, now, hasReviews = false }: PlanogramScreenProps) {
   const router = useRouter();
   const canDraft = can(member, "planograms.draft");
   // A draft is for those who may draft: without the switch the page reads as the published planogram only.
   const initialDraft = canDraft ? pageDraft : null;
-  const { draft, status, save, adopt, takeIn, leave, refuse, note, onLeaveRef, onTakeRef, onSavedRef } = usePlanogramDraft(scope.fixtureId, initialDraft, () => router.refresh(), row?.version ?? null);
+  // Waiting for review: the draft shows, but nothing in it can change (the server refuses every write too).
+  const locked = review?.state === "waiting";
+  const { draft, status, save, settled, adopt, takeIn, leave, refuse, note, onLeaveRef, onTakeRef, onSavedRef } = usePlanogramDraft(scope.fixtureId, initialDraft, () => router.refresh(), row?.version ?? null, () => router.refresh());
   const [view, setView] = useState<"draft" | "published">(initialDraft ? "draft" : "published");
   const { face, slideFrom, showFace, onSwipe } = useFaceView(scope, () => startFace(scope, (viewing ?? latest)?.placements ?? [], viewing ? null : initialDraft, highlightProductId));
   // The Add dialog, and the empty cell a tap opened it at (none from + or Enter: the first open spot).
   const [adding, setAdding] = useState<{ cell: Cell | null } | null>(null);
+  // Publish from the review banner (the corner bar's own Publish is gone while the draft waits).
+  const [reviewPublishing, setReviewPublishing] = useState(false);
 
   const shownFaces = scope.isSet ? scope.faces : [face];
   const layout = scope.isSet ? combinedBlocks(scope) : singleBlock(face);
   const isEditing = draft !== null && view === "draft" && viewing === null;
   // The latest version is movable too: its first change starts a draft (Part 2 spec §4 "Draft").
-  const canMove = canDraft && viewing === null && (isEditing || (draft === null && latest !== null));
+  // What the grid lets a person change: nothing while the draft waits for review.
+  const editable = isEditing && !locked;
+  const canMove = canDraft && viewing === null && (editable || (draft === null && latest !== null));
   const placements = draft?.placements ?? [];
   const issues = isEditing ? draftIssues(placements, scope.faces) : new Map<string, string>();
   const items = isEditing ? itemsFromDraft(placements) : itemsFromSnapshot((viewing ?? latest)?.placements ?? [], looks, viewing === null, replacedSpots);
   const plainItems = !isEditing && !viewing && plain ? itemsFromSnapshot(plain.placements, looks) : undefined;
   const busy = status.kind === "saving";
   const isEmpty = !latest && !draft;
-  const { selectedId, setSelectedId, sheetId, openSheet, select, onTile, editNumbers } = useSelection(isEditing, items);
+  const { selectedId, setSelectedId, sheetId, openSheet, select, onTile, editNumbers } = useSelection(editable, items);
   // Where this device's drag would land (from the grid); with the selection it is what the room's others see.
   const [landing, setLanding] = useState<PresenceDrag | null>(null);
   // The live room: drafts the server confirmed pass through it (use-live-draft.ts), and who else is here.
-  const live = useLiveDraft({ storeId: storeId && !viewing ? storeId : null, fixtureId: scope.fixtureId, showDraft: canDraft, selfId: userId, selection: isEditing ? selectedId : null, drag: isEditing ? landing : null, takeIn, onSavedRef });
+  // The room says the draft went to review (or came back): reload to the server's word, once per change.
+  const flipped = useRef("");
+  // A marker this device could not clear (its room connection was read-only) leaves peers waiting on a stale lock: coming back to the tab asks the server.
+  useEffect(() => {
+    if (!locked) return;
+    const ask = () => router.refresh();
+    window.addEventListener("focus", ask);
+    return () => window.removeEventListener("focus", ask);
+  }, [locked, router]);
+  const live = useLiveDraft({
+    storeId: storeId && !viewing ? storeId : null,
+    fixtureId: scope.fixtureId,
+    showDraft: canDraft,
+    selfId: userId,
+    selection: isEditing ? selectedId : null,
+    drag: isEditing ? landing : null,
+    takeIn,
+    onReview: (marker) => {
+      const key = `${marker !== null}-${locked}`;
+      if ((marker !== null) === locked || flipped.current === key) return;
+      flipped.current = key;
+      router.refresh();
+    },
+    onSavedRef,
+  });
 
   const builder = useBuilder({
     fixtureId: scope.fixtureId,
     draft,
     // Ctrl+Z only on the draft being edited, never on Published or a past version.
-    enabled: isEditing,
+    enabled: editable,
     expectedVersion: row?.version ?? null,
     save, adopt, refuse, onLeaveRef, onTakeRef,
     onStale: leave,
@@ -128,7 +170,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       layout={layout}
       items={items}
       issues={issues}
-      isEditing={isEditing}
+      isEditing={editable}
       selectedId={selectedId}
       setSelectedId={select}
       sheetId={sheetId}
@@ -160,6 +202,12 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   }
 
   const canPublish = can(member, "planograms.publish");
+  // Published or discarded here: others in the room reload as they do when another device did it; a review marker ends with it.
+  function leaveDraft() {
+    if (draft) live.writeGone(draft.planogramVersion);
+    live.writeReview(null);
+    leave();
+  }
   // A publisher without the draft switch still gets the ⋯ (the due date).
   const cornerBar = canDraft || canPublish ? (
     <CornerBar
@@ -177,12 +225,17 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       onRedo={() => void builder.redo()}
       dueDate={dueDate}
       canSetDueDate={canPublish}
-      // Published or discarded here: others in the room reload as they do when another device did it.
-      onLeave={() => {
-        if (draft) live.writeGone(draft.planogramVersion);
-        leave();
+      onLeave={leaveDraft}
+      panelOpen={editable && sheetId !== null}
+      locked={locked}
+      canSend={canDraft && !canPublish}
+      // Every pending save has gone and the send carries the version it left: the review is of what is on screen.
+      flush={async () => (await settled())?.planogramVersion ?? null}
+      onSent={() => {
+        live.writeReview({ state: "waiting", by: userName ?? "Someone" });
+        router.refresh();
       }}
-      panelOpen={isEditing && sheetId !== null}
+      hasReviews={hasReviews}
     />
   ) : null;
 
@@ -193,6 +246,21 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
           {cornerBar}
         </StatusRow>
       )}
+      {review && now && (canDraft || canPublish) ? (
+        <ReviewBanner
+          // A new round is a new banner: its dialogs and messages start clean.
+          key={review.id}
+          round={review}
+          now={now}
+          viewerId={userId}
+          canPublish={canPublish}
+          onPublish={() => setReviewPublishing(true)}
+          onChanged={() => {
+            live.writeReview(null);
+            router.refresh();
+          }}
+        />
+      ) : null}
       {storeId ? <AlsoHere people={live.people} status={live.status} /> : null}
       {afterStatus}
       {isEmpty ? (
@@ -205,6 +273,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
         body
       )}
       {canMove ? <AddProductDialog open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} onPick={(product) => add.addProduct(product, adding?.cell)} tapped={adding?.cell != null} onCloseAutoFocus={add.focusAdded} /> : null}
+      <PublishDialog open={reviewPublishing} onOpenChange={setReviewPublishing} fixtureId={scope.fixtureId} initialSummary={review?.sentNote ?? ""} onPublished={leaveDraft} />
       <p aria-live="polite" className="sr-only">
         {builder.announcement}
       </p>

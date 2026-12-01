@@ -1,10 +1,10 @@
 // The corner bar's ⋯ (0.7.0.5): Set or Change due date, which opens the date
-// editor, and Version history. Nothing to offer (no publish switch, never
+// editor, Version history and, once a draft has been sent for review, Review history. Nothing to offer (no publish switch, never
 // published) and there is no ⋯.
 
 "use client";
 
-import { CalendarDays, History, MoreHorizontal } from "lucide-react";
+import { CalendarDays, ClipboardCheck, History, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 import { DueDateEditor } from "./due-date-editor";
+import { ReviewHistory } from "./review-history";
 
 const ICON = {
   "aria-hidden": true,
@@ -24,12 +25,15 @@ type CornerMenuProps = {
   dueDate: string | null;
   canSetDueDate: boolean;
   hasHistory: boolean;
+  /** The planogram's draft has been sent for review at least once. */
+  hasReviews?: boolean;
 };
 
-export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory }: CornerMenuProps) {
+export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasReviews = false }: CornerMenuProps) {
   const [editing, setEditing] = useState(false);
+  const [reviews, setReviews] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  if (!canSetDueDate && !hasHistory) return null;
+  if (!canSetDueDate && !hasHistory && !hasReviews) return null;
   return (
     <>
       <DropdownMenu>
@@ -53,8 +57,26 @@ export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory }: Co
               </Link>
             </DropdownMenuItem>
           ) : null}
+          {hasReviews ? (
+            <DropdownMenuItem onSelect={() => setReviews(true)}>
+              <ClipboardCheck {...ICON} />
+              Review history
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      {hasReviews ? (
+        <ReviewHistory
+          open={reviews}
+          onOpenChange={setReviews}
+          fixtureId={fixtureId}
+          adjustmentId={null}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            more.current?.focus();
+          }}
+        />
+      ) : null}
       {canSetDueDate ? (
         <DueDateEditor
           fixtureId={fixtureId}

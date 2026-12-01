@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agoText, alreadyDecidedText, bannerText, firstLine, outcomeLine, rowStateText, sentLine, type RoundWords } from "./review-words";
+import { agoText, alreadyDecidedText, bannerText, firstLine, outcomeLine, rowStateText, sentLine, shownRound, type RoundWords } from "./review-words";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 const round = (over: Partial<RoundWords> = {}): RoundWords => ({
@@ -69,5 +69,18 @@ describe("alreadyDecidedText and firstLine", () => {
     expect(firstLine("One\nTwo")).toBe("One");
     expect(firstLine(null)).toBeNull();
     expect(firstLine("")).toBeNull();
+  });
+});
+
+describe("shownRound", () => {
+  const r = (state: RoundWords["state"]) => ({ state });
+  it("shows a waiting round, and a sent-back one only while the draft exists", () => {
+    expect(shownRound([r("waiting"), r("changes_requested")], true)).toEqual(r("waiting"));
+    expect(shownRound([r("changes_requested")], true)).toEqual(r("changes_requested"));
+    expect(shownRound([r("changes_requested")], false)).toBeNull();
+  });
+  it("shows nothing for a round that ended or none at all", () => {
+    for (const state of ["withdrawn", "published", "ended"] as const) expect(shownRound([r(state)], true)).toBeNull();
+    expect(shownRound([], true)).toBeNull();
   });
 });

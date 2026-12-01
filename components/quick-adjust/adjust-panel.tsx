@@ -36,6 +36,8 @@ type AdjustPanelProps = {
   onChoose: (choice: Choice) => void;
   onSearch: () => void;
   onClose: () => void;
+  /** Waiting for review: the choices show but can't be changed. */
+  locked?: boolean;
 };
 
 /** The ranked suggestions for a tile; null until the first read for it. */
@@ -57,7 +59,7 @@ function useSuggestions(fixtureId: string, entry: SnapshotEntry | null, draftVer
   return read && read.key === key ? read.list : null;
 }
 
-export function AdjustPanel({ fixtureId, open, original, entry, face, current, chosen, draftVersion, status, onChoose, onSearch, onClose }: AdjustPanelProps) {
+export function AdjustPanel({ fixtureId, open, original, entry, face, current, chosen, draftVersion, status, onChoose, onSearch, onClose, locked = false }: AdjustPanelProps) {
   const suggestions = useSuggestions(fixtureId, open ? entry : null, draftVersion);
   return (
     <ProductSheet open={open} item={original} face={face} onClose={onClose}>
@@ -70,8 +72,9 @@ export function AdjustPanel({ fixtureId, open, original, entry, face, current, c
             chosen={chosen}
             current={current}
             onChoose={onChoose}
+            disabled={locked}
           />
-          <Button variant="secondary" icon className="self-start" aria-label="Find another product" onClick={onSearch}>
+          <Button variant="secondary" icon className="self-start" aria-label="Find another product" disabled={locked} onClick={onSearch}>
             <Search aria-hidden="true" strokeWidth={1.75} className="size-5" />
           </Button>
           <PanelSaveLine status={status} />

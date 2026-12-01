@@ -11,7 +11,7 @@ import type * as Y from "yjs";
 
 import { useOwnStatus } from "@/components/presence/own-status";
 import { useHiddenSince, useStorePresence } from "@/components/presence/use-store-presence";
-import { readDraft, writeDraft, writeGone, type LiveRead } from "@/lib/planograms/live-doc";
+import { readDraft, readReview, writeDraft, writeGone, writeReview, type LiveReview, type LiveRead } from "@/lib/planograms/live-doc";
 import type { DraftState } from "@/lib/planograms/types";
 import { peerMarks, type PeerMark } from "@/lib/presence/marks";
 import { mergePeople, ownPresence, type PersonPresence, type PresenceDrag, type PresenceStatus } from "@/lib/presence/merge";
@@ -41,11 +41,13 @@ type Options = {
   selection?: string | null;
   drag?: PresenceDrag | null;
   takeIn: (read: LiveRead) => void;
+  /** The review marker changed in the doc, written by someone else (never at joining, when the page already shows the server's word). */
+  onReview?: (review: LiveReview | null) => void;
   /** Set here: the draft hook calls it with each draft the server confirmed for this device. */
   onSavedRef?: RefObject<(draft: DraftState) => void>;
 };
 
-export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection, drag, takeIn, onSavedRef }: Options): { people: PersonPresence[]; marks: PeerMark[]; status: RealtimeStatus; writeGone: (version: number) => void } {
+export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection, drag, takeIn, onReview, onSavedRef }: Options): { people: PersonPresence[]; marks: PeerMark[]; status: RealtimeStatus; writeGone: (version: number) => void; writeReview: (review: LiveReview | null) => void } {
   const { room, status } = useRoom(storeId ? planogramRoom(storeId, fixtureId) : null);
   // Counts as online on People too.
   useStorePresence(storeId, "planogram");
@@ -56,11 +58,13 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
   const [peers, setPeers] = useState<Peer[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const takeRef = useRef(takeIn);
+  const reviewRef = useRef(onReview);
   // True while this device writes, so its own update is not read back as someone else's.
   const writing = useRef(false);
 
   useEffect(() => {
     takeRef.current = takeIn;
+    reviewRef.current = onReview;
   });
 
   // What this tab says about itself, as of the last render; the effects below send it.
@@ -151,7 +155,9 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
     if (!room || !showDraft) return;
     const read = () => takeRef.current(readDraft(room.doc));
     const onUpdate = () => {
-      if (!writing.current) read();
+      if (writing.current) return;
+      read();
+      reviewRef.current?.(readReview(room.doc));
     };
     room.doc.on("update", onUpdate);
     // Joining late: whatever the doc already holds goes the same way (an older draft is dropped there).
@@ -165,5 +171,5 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
 
   const people = useMemo(() => mergePeople(peers, now).filter((p) => p.userId !== selfId), [peers, now, selfId]);
   const marks = useMemo(() => peerMarks(peers, selfId), [peers, selfId]);
-  return { people: room ? people : [], marks: room ? marks : [], status, writeGone: (version) => write((doc) => writeGone(doc, version)) };
+  return { people: room ? people : [], marks: room ? marks : [], status, writeGone: (version) => write((doc) => writeGone(doc, version)), writeReview: (review) => write((doc) => writeReview(doc, review)) };
 }

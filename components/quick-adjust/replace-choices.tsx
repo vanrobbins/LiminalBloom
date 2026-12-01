@@ -26,13 +26,15 @@ type ReplaceChoicesProps = {
   chosen: Chosen | null;
   current: Choice;
   onChoose: (choice: Choice) => void;
+  /** Waiting for review: the choices show but can't be changed. */
+  disabled?: boolean;
 };
 
 type Option = { key: string; choice: Choice; label: string; detail: string | null; empty?: boolean };
 
 const KEYS = new Set(["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End"]);
 
-export function ReplaceChoices({ original, suggestions, chosen, current, onChoose }: ReplaceChoicesProps) {
+export function ReplaceChoices({ original, suggestions, chosen, current, onChoose, disabled = false }: ReplaceChoicesProps) {
   const heading = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -71,6 +73,7 @@ export function ReplaceChoices({ original, suggestions, chosen, current, onChoos
             type="button"
             role="radio"
             aria-checked={o.key === checkedKey}
+            disabled={disabled}
             tabIndex={o.key === tabKey ? 0 : -1}
             onKeyDown={(e) => onKeyDown(e, i)}
             onFocus={() => setFocusKey(o.key)}

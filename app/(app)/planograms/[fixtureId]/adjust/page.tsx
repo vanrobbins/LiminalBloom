@@ -12,6 +12,8 @@ import { loadLayout } from "@/lib/layout/load";
 import { planogramOwner, planogramScope } from "@/lib/planograms/faces";
 import { productLooks } from "@/lib/planograms/product-looks";
 import { loadPlanogram } from "@/lib/planograms/queries";
+import { reviewHistory } from "@/lib/planograms/review";
+import { shownRound } from "@/lib/planograms/review-words";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,8 @@ export default async function AdjustPage({ params, searchParams }: Params) {
   const { draft, published } = state.adjustments;
   const replacements = [draft, published].flatMap((adjustment) => (adjustment?.changes ?? []).flatMap((c) => (c.kind === "replace" ? [c.replacement.productId] : [])));
   const looks = await productLooks(activeStoreId, [...state.latest.placements.map((p) => p.productId), ...replacements]);
+  // The round over this draft: waiting for review, or the last one sent back.
+  const rounds = draft ? await reviewHistory(activeStoreId, state.row.id, draft.id) : [];
   const product = typeof query.product === "string" && z.uuid().safeParse(query.product).success ? query.product : null;
 
   return (
@@ -55,6 +59,10 @@ export default async function AdjustPage({ params, searchParams }: Params) {
         looks={looks}
         productId={product}
         member={member}
+        review={shownRound(rounds, true)}
+        now={new Date().toISOString()}
+        viewerId={member.user.id}
+        hasReviews={rounds.length > 0}
       />
     </div>
   );

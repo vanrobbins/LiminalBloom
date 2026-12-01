@@ -17,6 +17,8 @@ import { adjustedFloor, replacedSpots } from "@/lib/planograms/adjust";
 import { planogramOwner, planogramScope } from "@/lib/planograms/faces";
 import { productLooks } from "@/lib/planograms/product-looks";
 import { loadPlanogram, loadVersion } from "@/lib/planograms/queries";
+import { reviewHistory } from "@/lib/planograms/review";
+import { shownRound } from "@/lib/planograms/review-words";
 import { storeTimezone } from "@/lib/store-settings";
 import { storeToday } from "@/lib/time/format";
 
@@ -50,6 +52,9 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
   const looks = await productLooks(activeStoreId, [...(state.latest?.placements ?? []), ...(adjusted?.placements ?? []), ...(viewing?.placements ?? [])].map((p) => p.productId));
   // A Quick Adjust draft goes to the client only for those who may draft or publish it (the line hides it from the rest too).
   const sees = can(member, "planograms.draft") || can(member, "planograms.publish");
+  // The round over the draft: waiting for review, or the last one sent back (those who may draft or publish only).
+  const rounds = sees && state.row ? await reviewHistory(activeStoreId, state.row.id, null) : [];
+  const review = shownRound(rounds, state.draft !== null);
   const product = typeof query.product === "string" && z.uuid().safeParse(query.product).success ? query.product : null;
 
   return (
@@ -93,6 +98,10 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
         member={member}
         storeId={activeStoreId}
         userId={member.user.id}
+        userName={member.user.name || member.user.email}
+        review={review}
+        now={new Date().toISOString()}
+        hasReviews={rounds.length > 0}
       />
     </div>
   );

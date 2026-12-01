@@ -36,7 +36,7 @@ const NOTHING: SaveResult = { saved: false, message: null };
 const GONE: SaveResult = { saved: false, message: null, gone: true };
 
 /** `loadedVersion`: the planogram's version when the page loaded; a page holding no draft takes in only a doc draft above it (publish, discard and start all bump it). */
-export function usePlanogramDraft(fixtureId: string, initial: DraftState | null, onGone: () => void, loadedVersion: number | null = null) {
+export function usePlanogramDraft(fixtureId: string, initial: DraftState | null, onGone: () => void, loadedVersion: number | null = null, onInReview: () => void = () => {}) {
   const [draft, setDraft] = useState(initial);
   const [status, setStatus] = useState<DraftStatus>({ kind: "idle" });
   // The draft as of the latest reply, before React renders it: a queued change reads it on its turn.
@@ -56,6 +56,7 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
   // What the live doc said while changes were waiting: only the latest is kept, and it is taken in once the queue drains.
   const parked = useRef<LiveRead>(null);
   const goneRef = useRef(onGone);
+  const inReviewRef = useRef(onInReview);
   // Set by the builder: its undo history clears when the draft goes (published, discarded, gone), so no step writes to a dead draft.
   const onLeaveRef = useRef<() => void>(() => {});
   // Set by the builder: the history maps its depths through each draft taken in (use-history.ts).
@@ -65,6 +66,7 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
 
   useEffect(() => {
     goneRef.current = onGone;
+    inReviewRef.current = onInReview;
   });
 
   const hasDraft = draft !== null;
@@ -142,6 +144,13 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
         const id = change.kind === "add" ? reply.id : undefined;
         return { saved: true, draft: reply.draft, ...(reply.notice ? { notice: reply.notice } : {}), ...(was ? { before: was } : {}), ...(id ? { id } : {}), ...(ahead.before || ahead.after ? { ahead } : {}) };
       }
+      if (reply.status === "in-review") {
+        // Sent for review (here or on another device): the draft can't change now. No refusal to show; the page reloads read-only with its banner, and nothing queued is sent.
+        round.current += 1;
+        setStatus({ kind: "idle" });
+        inReviewRef.current();
+        return NOTHING;
+      }
       if (reply.status === "forbidden") {
         // The role lost the switch since the page loaded: nothing was written, and the draft is still there.
         setStatus({ kind: "refused", message: reply.message });
@@ -189,6 +198,14 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
     return turn;
   }
 
+  /** Resolves once every change made so far has been sent, with the draft as the last reply left it (null: none): the send dialog's version comes from here. */
+  async function settled(): Promise<DraftState | null> {
+    for (let turn = tail.current; ; turn = tail.current) {
+      await turn;
+      if (turn === tail.current) return held.current;
+    }
+  }
+
   /** What the live doc says (live-doc.ts): taken in like a reply, but never in the middle of changes waiting to go (spec 5.2 rule 3). */
   function takeIn(read: LiveRead) {
     if (!read) return;
@@ -224,5 +241,5 @@ export function usePlanogramDraft(fixtureId: string, initial: DraftState | null,
     noteTimer.current = setTimeout(() => setStatus((s) => (s.kind === "saved" && s.note === message ? { kind: "saved" } : s)), NOTE_MS);
   }
 
-  return { draft, status, save, adopt, takeIn, leave, refuse, note, onLeaveRef: onLeaveRef as RefObject<() => void>, onTakeRef: onTakeRef as RefObject<OnTake>, onSavedRef: onSavedRef as RefObject<(draft: DraftState) => void> };
+  return { draft, status, save, settled, adopt, takeIn, leave, refuse, note, onLeaveRef: onLeaveRef as RefObject<() => void>, onTakeRef: onTakeRef as RefObject<OnTake>, onSavedRef: onSavedRef as RefObject<(draft: DraftState) => void> };
 }

@@ -3,6 +3,9 @@
 
 import { formatDay } from "./dates";
 
+/** A note's longest length: the database check, the actions and the dialogs' counters. Here, not in review.ts, so client components can import it. */
+export const NOTE_MAX = 300;
+
 /** The shape these helpers read from a review round (a subset of review.ts's Round, so this file stays client-safe). */
 export type RoundWords = {
   state: "waiting" | "changes_requested" | "withdrawn" | "published" | "ended";
@@ -24,6 +27,13 @@ export function agoText(at: Date, now: Date): string {
   if (hours < 24) return `${hours} h ago`;
   const days = Math.floor(hours / 24);
   return days < 7 ? `${days} d ago` : dayOf(at);
+}
+
+/** The round a screen shows for a draft (rounds newest first): the one waiting, or the last one sent back while the draft still exists; otherwise none. */
+export function shownRound<T extends { state: RoundWords["state"] }>(rounds: readonly T[], hasDraft: boolean): T | null {
+  const latest = rounds[0];
+  if (!latest) return null;
+  return latest.state === "waiting" || (latest.state === "changes_requested" && hasDraft) ? latest : null;
 }
 
 /** First line of a note, for a list row. */

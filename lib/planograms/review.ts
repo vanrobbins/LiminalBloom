@@ -13,8 +13,9 @@ import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 import { databaseError } from "@/lib/products/errors";
 
 import { closeRound, type Decider } from "./review-sql";
+import { NOTE_MAX } from "./review-words";
 
-export const NOTE_MAX = 300;
+export { NOTE_MAX };
 
 export type ReviewState = "waiting" | "changes_requested" | "withdrawn" | "published" | "ended";
 export type Round = {

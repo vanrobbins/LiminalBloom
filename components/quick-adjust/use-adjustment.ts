@@ -40,11 +40,13 @@ type Options = {
   looks: Record<string, ProductLook>;
   /** The draft is gone (published, discarded or ended elsewhere): the page reloads to what is there now. */
   onGone: () => void;
+  /** A choice was refused because the draft is waiting for review (here or elsewhere): the page reloads read-only with its banner. */
+  onLocked?: () => void;
 };
 
 type Applied = { saved: true; noop: boolean; before: Choice; words: string } | { saved: false; message: string | null };
 
-export function useAdjustment({ fixtureId, entries, draft: initial, published, looks: initialLooks, onGone }: Options) {
+export function useAdjustment({ fixtureId, entries, draft: initial, published, looks: initialLooks, onGone, onLocked }: Options) {
   const [draft, setDraft] = useState(initial);
   const [looks, setLooks] = useState(initialLooks);
   const [status, setStatus] = useState<DraftStatus>({ kind: "idle" });
@@ -116,6 +118,12 @@ export function useAdjustment({ fixtureId, entries, draft: initial, published, l
       const before = choiceOf(current.changes, ref);
       const existing = current.changes.find((c) => targetKey(c.target) === targetKey(ref));
       const reply = await setChangeAction(fixtureId, current.id, ref, choice, existing?.version ?? null);
+      if (reply.status === "in-review") {
+        if (reply.draft) hold(reply.draft);
+        setStatus({ kind: "idle" });
+        onLocked?.();
+        return { saved: false, message: null };
+      }
       if (reply.status !== "saved") return refused(reply.message, reply.draft);
       hold(reply.draft, reply.looks);
       setStatus({ kind: "saved" });
@@ -158,8 +166,17 @@ export function useAdjustment({ fixtureId, entries, draft: initial, published, l
     });
   }
 
+  /** Resolves once every choice made so far has been sent, with the draft as the last reply left it. */
+  async function settled(): Promise<AdjustmentState | null> {
+    for (let turn = tail.current; ; turn = tail.current) {
+      await turn;
+      if (turn === tail.current) return held.current;
+    }
+  }
+
   return {
     draft,
+    settled,
     looks,
     status,
     /** What the grid draws: the draft's changes, else the published adjustment's (a draft not opened yet starts as a copy of it). */

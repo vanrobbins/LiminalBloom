@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
-import { readDraft, writeDraft, writeGone } from "./live-doc";
+import { readDraft, readReview, writeDraft, writeGone, writeReview } from "./live-doc";
 import type { DraftState, PlacementView } from "./types";
 
 const placed = (n: number, over: Partial<PlacementView> = {}): PlacementView => ({
@@ -87,5 +87,35 @@ describe("live doc", () => {
     Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
     expect(readDraft(a)).toEqual({ kind: "draft", draft: db });
     expect(readDraft(b)).toEqual({ kind: "draft", draft: db });
+  });
+});
+
+describe("review marker", () => {
+  it("round trips and clears", () => {
+    const doc = new Y.Doc();
+    expect(readReview(doc)).toBeNull();
+    writeReview(doc, { state: "waiting", by: "Jo" });
+    expect(readReview(doc)).toEqual({ state: "waiting", by: "Jo" });
+    writeReview(doc, null);
+    expect(readReview(doc)).toBeNull();
+  });
+
+  it("is kept apart from the drafts map and reaches a peer", () => {
+    const a = new Y.Doc();
+    const b = new Y.Doc();
+    writeDraft(a, draft(2, placed(1)));
+    writeReview(a, { state: "waiting", by: "Jo" });
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    expect(readReview(b)).toEqual({ state: "waiting", by: "Jo" });
+    expect(readDraft(b)).toEqual({ kind: "draft", draft: draft(2, placed(1)) });
+    expect([...b.getMap("drafts").keys()]).toEqual(["v2"]);
+  });
+
+  it("ignores a junk value", () => {
+    const doc = new Y.Doc();
+    doc.getMap("meta").set("review", { state: "approved", by: 3 });
+    expect(readReview(doc)).toBeNull();
+    doc.getMap("meta").set("review", "waiting");
+    expect(readReview(doc)).toBeNull();
   });
 });
