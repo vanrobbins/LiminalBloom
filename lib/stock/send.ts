@@ -17,6 +17,7 @@ import { db } from "@/db";
 import { productSizes, products, volumeGroups } from "@/db/schema";
 import { logCompanyEvent } from "@/lib/companies/events";
 
+import { movementUnitsOf } from "./company-reads";
 import { headerAmounts, sendInput, wantsOf, type Want } from "./send-input";
 import { resolveTarget, type SendActor } from "./send-target";
 
@@ -52,6 +53,8 @@ export async function sendStock(catalogId: string, actor: SendActor, raw: unknow
   const lock = sql`select sp.store_id from store_products sp where sp.catalog_id = ${catalogId}::uuid and sp.product_id = ${input.productId}::uuid
     and sp.store_id in (${target.stores}) order by sp.store_id, sp.product_id for update`;
   const { quantityPerStore, byVolume: stored } = headerAmounts(input.amounts);
+  // The header keeps what was sent (`units`, no group id can be named that), so the history survives the stores' rows going.
+  const byVolumeJson = stored === null ? sql`null::jsonb` : sql`${JSON.stringify(stored)}::jsonb || jsonb_build_object('units', (select coalesce(sum(qty), 0)::int from plan0))`;
   const allocationId = randomUUID();
   const label = product.color ? `${product.name} · ${product.color}` : product.name;
   const A = actor.userId;
@@ -76,7 +79,7 @@ export async function sendStock(catalogId: string, actor: SendActor, raw: unknow
           insert into stock_allocations (id, company_id, catalog_id, product_id, target_kind, target_id, target_name, quantity_per_store, by_volume,
             stores_reached, stores_skipped, request_id, actor_id, actor_name)
           select ${allocationId}::uuid, ${actor.companyId}, ${catalogId}::uuid, ${input.productId}::uuid, ${target.kind}::text, ${target.id}::text, ${target.name}::text,
-            ${quantityPerStore}::int, ${stored === null ? null : JSON.stringify(stored)}::jsonb,
+            ${quantityPerStore}::int, ${byVolumeJson},
             (select n from reached), (select count(*)::int from skipped), ${input.requestId}::uuid, ${A}::text, ${actor.name}
           where (select n from reached) > 0
           on conflict (request_id) do nothing
@@ -137,7 +140,7 @@ export async function sendStock(catalogId: string, actor: SendActor, raw: unknow
 /** The first send's numbers, for a request id that was sent before. */
 async function replay(companyId: string, requestId: string): Promise<SendOutcome> {
   const res = await db.execute(sql`
-    select a.id, a.stores_reached, a.stores_skipped, (select coalesce(sum(m.delta), 0)::int from stock_movements m where m.allocation_id = a.id and (m.size_id is not null or not exists (select 1 from product_sizes z where z.product_id = a.product_id))) as units
+    select a.id, a.stores_reached, a.stores_skipped, coalesce((a.by_volume ->> 'units')::int, ${movementUnitsOf}) as units
     from stock_allocations a where a.request_id = ${requestId}::uuid and a.company_id = ${companyId}`);
   const first = res.rows[0] as { id: string; stores_reached: number; stores_skipped: number; units: number } | undefined;
   if (!first) return { status: "not-found" };

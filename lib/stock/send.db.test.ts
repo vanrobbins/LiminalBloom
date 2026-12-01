@@ -250,7 +250,7 @@ describe("scope", { timeout: 90_000 }, () => {
 
     expect((await sentHistory(c.catalogId, c.P, null)).map((s) => [s.targetName, s.units])).toEqual([[expect.stringContaining("n2"), 1], ["All stores", 15], ["South", 8]]);
     const mine = await sentHistory(c.catalogId, c.P, c.north);
-    expect(mine.map((s) => [s.targetName, s.units])).toEqual([[expect.stringContaining("n2"), 1], ["All stores", 10]]);
+    expect(mine.map((s) => [s.targetName, s.units])).toEqual([[expect.stringContaining("n2"), 1], ["North", 10]]);
     expect(await sentHistory(c.catalogId, c.P, "")).toEqual([]);
   });
 });

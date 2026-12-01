@@ -96,33 +96,48 @@ export type SentRow = {
 };
 
 /**
- * What a send put in the stores: the sum of its movements, leaving out the balancing movement a send writes when a sized
- * colorway's number is settled to its sizes (no size on a product that has sizes).
+ * A send's movements leave out the balancing movement written when a sized colorway's number is settled to its sizes:
+ * a size-null movement counts only when the same allocation has no size-level movements (a plain send of a product that
+ * only got sizes later keeps its units).
  */
-const sentMovementUnits = sql`coalesce(sum(m.delta) filter (where m.size_id is not null or not exists (select 1 from product_sizes z where z.product_id = a.product_id)), 0)::int`;
+export const countsAsSent = (movement: string) =>
+  sql.raw(`(${movement}.size_id is not null or not exists (select 1 from stock_movements y where y.allocation_id = a.id and y.size_id is not null))`);
+
+/** Units a send moved, read from the surviving movements (older rows, and a regional manager's own stores). */
+export const movementUnitsOf = sql`(select coalesce(sum(m.delta), 0)::int from stock_movements m where m.allocation_id = a.id and ${countsAsSent("m")})`;
 
 /**
  * A product's sends, newest first (last 20). The company-side record is the header, so a company-wide reader still sees a
- * send after its stores stopped carrying the product (left join); a "same number" send keeps its units from the header.
- * A regional manager sees the sends that reached a store of their region, counted for that region's stores only.
+ * send after its stores stopped carrying the product (left join) with the units written at send time (`by_volume.units`,
+ * or the "same number" header; older rows fall back to the movements). A regional manager sees the sends that reached a
+ * store of their region, or whose target covers it, counted for that region's stores that still hold the movements.
  */
 export async function sentHistory(catalogId: string, productId: string, regionId: string | null, limit = 20): Promise<SentRow[]> {
   if (regionId === "") return [];
   const own = regionId === null;
+  const kept = sql`sum(m.delta) filter (where ${countsAsSent("m")}${own ? sql`` : sql` and prof.store_id is not null`})`;
   const units = own
-    ? sql`case when a.quantity_per_store is not null then a.quantity_per_store * a.stores_reached
+    ? sql`case when a.by_volume ->> 'units' is not null then (a.by_volume ->> 'units')::int
+        when a.quantity_per_store is not null then a.quantity_per_store * a.stores_reached
         when jsonb_typeof(a.by_volume -> 'all') = 'object'
           then (select coalesce(sum(e.value::int), 0) from jsonb_each_text(a.by_volume -> 'all') e) * a.stores_reached
-        else ${sentMovementUnits} end::int`
-    : sentMovementUnits;
+        else coalesce(${kept}, 0) end::int`
+    : sql`coalesce(${kept}, 0)::int`;
+  // The regional manager's view keeps a send whose retained movements are gone when its target still covers their region.
+  const covers = sql`prof.store_id is not null or a.target_kind = 'all' or (a.target_kind = 'region' and a.target_id = ${regionId})
+    or (a.target_kind = 'store' and exists (select 1 from store_profiles tp where tp.store_id = a.target_id and tp.region_id::text = ${regionId}))`;
   const res = await db.execute(sql`
-    select a.id, a.created_at, a.target_kind, a.target_name, a.quantity_per_store, a.by_volume, a.actor_name,
-      ${own ? sql`a.stores_reached, a.stores_skipped` : sql`count(distinct m.store_id)::int as stores_reached, 0 as stores_skipped`},
+    select a.id, a.created_at, a.target_kind,
+      ${own ? sql`a.target_name` : sql`case when a.target_kind = 'all' then coalesce((select r.name from regions r where r.id = ${regionId}), a.target_name) else a.target_name end as target_name`},
+      a.quantity_per_store, a.by_volume, a.actor_name,
+      ${own ? sql`a.stores_reached, a.stores_skipped` : sql`count(distinct prof.store_id)::int as stores_reached, 0 as stores_skipped`},
       ${units} as units
     from stock_allocations a
-    ${own ? sql`left join stock_movements m on m.allocation_id = a.id` : sql`join stock_movements m on m.allocation_id = a.id join store_profiles prof on prof.store_id = m.store_id`}
-    where a.catalog_id = ${catalogId}::uuid and a.product_id = ${productId}::uuid and ${inRegion(regionId)}
+    left join stock_movements m on m.allocation_id = a.id
+    ${own ? sql`` : sql`left join store_profiles prof on prof.store_id = m.store_id and prof.region_id::text = ${regionId}`}
+    where a.catalog_id = ${catalogId}::uuid and a.product_id = ${productId}::uuid
     group by a.id
+    ${own ? sql`` : sql`having bool_or(${covers})`}
     order by a.created_at desc, a.id desc
     limit ${limit}`);
   return (res.rows as Record<string, unknown>[]).map(
