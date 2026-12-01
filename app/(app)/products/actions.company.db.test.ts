@@ -1,11 +1,11 @@
 // 0.7.3 C5: from a company store, a company.catalog holder of that company edits the definition through
 // withCatalog; a store-only products.edit holder is refused with "Set by {company}." (spec 3).
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
-import { products } from "@/db/schema";
+import { products, storeProducts } from "@/db/schema";
 import { dropPeople } from "@/lib/access/test-roles";
 import { EVERYTHING, guardFor, memberWith } from "@/lib/access/test-guard";
 import { companyStoreWithPlanogram } from "@/lib/catalog/test-catalog";
@@ -15,8 +15,13 @@ import { dropStores } from "@/lib/products/test-stores";
 
 import { saveProduct } from "./actions";
 import { saveCategory } from "./categories/actions";
+import { uploadProductImage } from "./image-actions";
 
 vi.mock("@/lib/current-member");
+vi.mock("@/lib/products/images", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/products/images")>();
+  return { ...actual, putImage: vi.fn(async () => {}), deleteImagesQuietly: vi.fn(async () => {}) };
+});
 
 afterAll(async () => {
   await dropStores();
@@ -68,5 +73,37 @@ describe("a company store's definitions from the store screens", () => {
     asMember(s.store, mine, ["company.catalog"]);
     const result = await saveProduct(null, null, body(s.f.categoryId, "Sneaky"));
     expect(result.status).toBe("invalid");
+  });
+});
+
+describe("a catalog editor's save from a company store carries what they made, and the status is this store's", () => {
+  const carriedRow = async (store: string, productId: string) =>
+    (await db.select().from(storeProducts).where(and(eq(storeProducts.storeId, store), eq(storeProducts.productId, productId))))[0] ?? null;
+
+  it("a product made here is carried here, in the chosen status, and its image upload finds it under the company catalog", async () => {
+    const { id: companyId } = await makeCompany("m2-create");
+    const s = await companyStoreWithPlanogram(companyId, null, "m2-create");
+    asMember(s.store, companyId, ["company.catalog"]);
+    const created = await saveProduct(null, null, { ...body(s.f.categoryId, "Wool Coat"), styleNumber: "WC-1", status: "sold_out" });
+    expect(created.status).toBe("saved");
+    const id = (created as { id: string }).id;
+    const row = await carriedRow(s.store, id);
+    expect(row).toMatchObject({ carriedBy: "store", status: "sold_out" });
+    expect((await db.select().from(products).where(eq(products.id, id)))[0].catalogId).toBe(s.catalogId);
+    // The image goes through the catalog, so it needs no carried row either way.
+    const form = new FormData();
+    form.append("image", new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46])], "a.jpg", { type: "image/jpeg" }));
+    expect((await uploadProductImage(id, form)).status).toBe("saved");
+    expect((await db.select().from(products).where(eq(products.id, id)))[0].imagePath).toMatch(new RegExp(`^catalogs/${s.catalogId}/products/${id}-`));
+  });
+
+  it("changing Status in the store's edit form is written to this store's carried row", async () => {
+    const { id: companyId } = await makeCompany("m6-status");
+    const s = await companyStoreWithPlanogram(companyId, null, "m6-status");
+    asMember(s.store, companyId, ["company.catalog"]);
+    const [row] = await db.select().from(products).where(eq(products.id, s.f.productId));
+    const saved = await saveProduct(s.f.productId, row.version, { ...body(s.f.categoryId, row.name), styleNumber: row.styleNumber ?? "", status: "sold_out" });
+    expect(saved.status).toBe("saved");
+    expect(await carriedRow(s.store, s.f.productId)).toMatchObject({ status: "sold_out", version: 2 });
   });
 });

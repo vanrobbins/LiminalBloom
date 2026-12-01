@@ -10,11 +10,12 @@ import { requireSwitchForAction } from "@/lib/current-member";
 import { catalogEditableFromStore, setByCompanyText } from "@/lib/catalog/store-kind";
 import { deleteCatalogProduct } from "@/lib/catalog/delete";
 import { createCatalogCategory, createCatalogProduct, updateCatalogProduct } from "@/lib/catalog/write";
+import { carryProduct } from "@/lib/products/carry";
 import { deleteImagesQuietly, withoutSeedImages } from "@/lib/products/images";
 import { listCategories, type CategoryRow } from "@/lib/products/queries";
 import { categoryInput, fieldErrors, productInput } from "@/lib/products/schemas";
 import { createCategory } from "@/lib/products/category-write";
-import { createProduct, deleteProduct, productStatus, updateProduct } from "@/lib/products/write";
+import { createProduct, deleteProduct, productStatus, productStatusRow, setProductStatus, updateProduct } from "@/lib/products/write";
 
 export type FormResult =
   | { status: "saved"; id: string }
@@ -64,7 +65,20 @@ export async function saveProduct(productId: string | null, expectedVersion: num
       const catalogId = await catalogEditableFromStore(activeStoreId, check.member.company);
       if (catalogId === null) return { status: "invalid", errors: { name: setByCompanyText(result.company) } };
       const edited = isEdit ? await updateCatalogProduct(catalogId, productId, expectedVersion, parsed.data) : await createCatalogProduct(catalogId, parsed.data);
-      if (edited.status === "saved") return { status: "saved", id: "id" in edited && typeof edited.id === "string" ? edited.id : (productId as string) };
+      if (edited.status === "saved") {
+        const id = "id" in edited && typeof edited.id === "string" ? edited.id : (productId as string);
+        // Status is this store's own fact, which the catalog write ignores: the form's choice is written to the carried row here (the switch was checked above).
+        if (!isEdit) {
+          // The person made it from this store and expects to see it here: carry it (store's choice), in the status the form chose.
+          await carryProduct(activeStoreId, id);
+          if (parsed.data.status !== "in_stock") await setProductStatus(activeStoreId, id, 1, "in_stock", parsed.data.status);
+        } else if (from && from !== parsed.data.status) {
+          const carried = await productStatusRow(activeStoreId, id);
+          if (!carried || carried.status !== from) return { status: "conflict" };
+          if ((await setProductStatus(activeStoreId, id, carried.version, from, parsed.data.status)).status !== "saved") return { status: "conflict" };
+        }
+        return { status: "saved", id };
+      }
       if (edited.status === "duplicate") return { status: "invalid", errors: { styleNumber: "Another product already uses this style number." } };
       if (edited.status === "not-found") return { status: "invalid", errors: { categoryId: "That category no longer exists. Choose another." } };
       return { status: "conflict" };

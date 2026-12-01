@@ -198,6 +198,14 @@ export async function productStatus(storeId: string, id: string): Promise<Produc
   return rows[0]?.status ?? null;
 }
 
+/** The carried row's status and version as the database holds them now, or null when this store has no such product. */
+export async function productStatusRow(storeId: string, id: string): Promise<{ status: ProductStatus; version: number } | null> {
+  const [rows] = await withStore(storeId, [
+    db.select({ status: storeProducts.status, version: storeProducts.version }).from(storeProducts).where(carriedWhere(storeId, id)),
+  ] as const);
+  return rows[0] ?? null;
+}
+
 /**
  * `expectedVersion` is the carried row's (store_products.version), not the product's.
  * `from` is the status the caller read (and checked the person's switch against); the write
