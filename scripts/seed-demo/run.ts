@@ -24,6 +24,12 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
     if (!found) throw new Error("The demo store was created but can't be found.");
   }
 
+  // A reseed replaces the whole catalog the store reads; a company store's is the company's, shared by all its stores.
+  const { companyOfStoreCatalog } = await import("@/lib/catalog/store-kind");
+  if ((await companyOfStoreCatalog(found.storeId)) !== null) {
+    throw new Error(`The demo store "${DEMO_STORE}" is a company store; reseeding would replace the company's catalog. Use a standalone store.`);
+  }
+
   console.log(`${where} · store "${DEMO_STORE}" (owner ${DEMO_EMAIL}) · ${found.productCount} products now`);
   // Development always seeds the people; production only on an explicit opt-in,
   // since the accounts share DEMO_PASSWORD (docs/DECISIONS.md, 2026-11-12).
@@ -46,13 +52,15 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
   const { deleteImagesQuietly, listImages } = await import("@/lib/products/images");
   const { buildDemo, demoStatements } = await import("./build");
 
-  const plan = buildDemo(found.storeId);
-  await withStore(found.storeId, demoStatements(found.storeId, plan));
+  const { catalogIdFor } = await import("@/lib/db/with-catalog");
+  const catalogId = await catalogIdFor(found.storeId);
+  const plan = buildDemo(found.storeId, catalogId);
+  await withStore(found.storeId, demoStatements(found.storeId, catalogId, plan));
 
   // The demo has no images any more (Week 6.5 spec §4.6), so every file in the
   // store goes: the old seed- SVGs and users' uploads, on purpose, since a
-  // reseed replaces every product.
-  const stale = await listImages(`stores/${found.storeId}/products/`);
+  // reseed replaces every product. Uploads now land under the catalog (0.7.3 spec §5), so that prefix is swept too.
+  const stale = [...(await listImages(`stores/${found.storeId}/products/`)), ...(await listImages(`catalogs/${catalogId}/products/`))];
   await deleteImagesQuietly(stale);
 
   // One account per built-in role, so a walkthrough can sign in as each (spec 0.7, 4.10).

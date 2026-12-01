@@ -8,14 +8,16 @@ import { Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useCatalogScope } from "@/components/products/catalog-scope";
 import { DeleteProductDialog } from "@/components/products/delete-product-button";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-type SearchCardMenuProps = { productId: string; version: number; name: string; onDeleted: (productId: string) => void };
+type SearchCardMenuProps = { productId: string; version: number; name: string; onDeleted: (productId: string) => void; inCompanyStore?: boolean };
 
-export function SearchCardMenu({ productId, version, name, onDeleted }: SearchCardMenuProps) {
+export function SearchCardMenu({ productId, version, name, onDeleted, inCompanyStore = false }: SearchCardMenuProps) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const { base } = useCatalogScope();
   return (
     <>
       {/* Not modal: a modal menu closing as the dialog opens can leave the page unclickable. */}
@@ -27,7 +29,7 @@ export function SearchCardMenu({ productId, version, name, onDeleted }: SearchCa
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
-            <Link href={`/products/${productId}`}>Edit</Link>
+            <Link href={`${base}/${productId}`}>Edit</Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setIsDeleting(true)}>Delete</DropdownMenuItem>
         </DropdownMenuContent>
@@ -38,6 +40,7 @@ export function SearchCardMenu({ productId, version, name, onDeleted }: SearchCa
         name={name}
         open={isDeleting}
         onOpenChange={setIsDeleting}
+        inCompanyStore={inCompanyStore}
         onDeleted={() => onDeleted(productId)}
       />
     </>

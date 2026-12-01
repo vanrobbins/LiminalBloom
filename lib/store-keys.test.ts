@@ -8,11 +8,14 @@
 // suite leaves nothing behind and does not depend on existing rows.
 
 import { eq } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
-import { storeKeys } from "@/db/schema";
+import { catalogs, storeKeys } from "@/db/schema";
+import { dropCompanies, makeCompany } from "@/lib/companies/test-companies";
+
+import { del, list } from "@vercel/blob";
 
 import {
   createStoreKey,
@@ -20,7 +23,10 @@ import {
   decryptForStore,
   encryptForStore,
   getStoreKey,
+  removeStore,
 } from "./store-keys";
+
+vi.mock("@vercel/blob", () => ({ BlobNotFoundError: class extends Error {}, del: vi.fn(), get: vi.fn(), head: vi.fn(), list: vi.fn(), put: vi.fn() }));
 
 const created: string[] = [];
 
@@ -42,6 +48,7 @@ afterAll(async () => {
   for (const id of created) {
     await db.delete(organization).where(eq(organization.id, id));
   }
+  await dropCompanies();
 });
 
 describe("createStoreKey", () => {
@@ -181,5 +188,35 @@ describe("giveStoreItsKey", () => {
       .from(organization)
       .where(eq(organization.id, storeId));
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe("removeStore", () => {
+  beforeEach(() => {
+    vi.mocked(list).mockReset().mockImplementation((async ({ prefix }: { prefix: string }) => ({ blobs: [{ pathname: `${prefix}a-1.webp` }, { pathname: `${prefix}seed-0123456789abcdef.svg` }], hasMore: false })) as never);
+    vi.mocked(del).mockReset().mockResolvedValue(undefined as never);
+  });
+
+  const deleted = () => vi.mocked(del).mock.calls.flatMap((call) => call[0] as string[]);
+
+  it("removes a standalone store with its own prefix and its catalog's, and keeps the seed images", async () => {
+    const storeId = await makeStore("removed-standalone");
+    const [catalog] = await db.insert(catalogs).values({ storeId }).returning({ id: catalogs.id });
+
+    await removeStore(storeId);
+
+    expect(deleted()).toEqual([`stores/${storeId}/a-1.webp`, `catalogs/${catalog.id}/a-1.webp`]);
+    const [gone] = await db.select().from(organization).where(eq(organization.id, storeId));
+    expect(gone).toBeUndefined();
+  });
+
+  it("removes a company store's own prefix and never touches a catalog", async () => {
+    const storeId = await makeStore("removed-company");
+    const { id: companyId } = await makeCompany("removed-company");
+
+    await removeStore(storeId);
+
+    expect(deleted()).toEqual([`stores/${storeId}/a-1.webp`]);
+    expect(await db.select().from(catalogs).where(eq(catalogs.companyId, companyId))).toHaveLength(1);
   });
 });

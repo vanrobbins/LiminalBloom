@@ -5,8 +5,8 @@ import { asc, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { planogramAdjustments, planogramVersions, productFootprints, productLocations, products } from "@/db/schema";
-import { dropStores } from "@/lib/products/test-stores";
+import { planogramAdjustments, planogramVersions, productFootprints, productLocations, products, storeProducts } from "@/db/schema";
+import { catalogOf, deleteProductAndPlaces, dropStores } from "@/lib/products/test-stores";
 
 import { previewAdjustment } from "./adjust-reads";
 import { adjustedFloor } from "./adjust";
@@ -31,7 +31,7 @@ const planogramOf = async (s: Published) => (await loadPlanogram(s.store, s.f.fi
 /** A draft adjustment that replaces the pant with the slim jean (3x2 folded, set by an override). */
 async function replaced(label: string) {
   const s = await publishedPlanogram(label);
-  await db.insert(productFootprints).values({ storeId: s.store, productId: s.slim, presentation: "folded", columns: 3, rows: 2 });
+  await db.insert(productFootprints).values({ catalogId: await catalogOf(s.store), productId: s.slim, presentation: "folded", columns: 3, rows: 2 });
   const draft = await openDraft(s);
   expect(await setChange(s.store, s.f.fixtureId, draft.id, s.target, { kind: "replace", productId: s.slim }, null)).toEqual({ status: "saved" });
   const current = (await loadAdjustments(s.store, (await planogramOf(s))?.id ?? "")).draft;
@@ -87,7 +87,7 @@ describe("publishAdjustment", () => {
     await publishAdjustment(s.store, s.f.fixtureId, draft.id, draft.version, VAN);
 
     const b = await publishedPlanogram("adjp-same-b");
-    await db.insert(productFootprints).values({ storeId: b.store, productId: b.slim, presentation: "folded", columns: 3, rows: 2 });
+    await db.insert(productFootprints).values({ catalogId: await catalogOf(b.store), productId: b.slim, presentation: "folded", columns: 3, rows: 2 });
     await startDraft(b.store, b.f.fixtureId, (await planogramOf(b))?.version ?? 0);
     const monthly = (await loadPlanogram(b.store, b.f.fixtureId)).draft;
     const pant = monthly?.placements[0];
@@ -124,7 +124,7 @@ describe("revertAdjustment", () => {
   it("skips a product deleted since the version, instead of failing on it", async () => {
     const { s, draft } = await replaced("adjp-revert-deleted");
     await publishAdjustment(s.store, s.f.fixtureId, draft.id, draft.version, VAN);
-    await db.delete(products).where(eq(products.id, s.f.productId));
+    await deleteProductAndPlaces(s.f.productId);
     expect(await revertAdjustment(s.store, s.f.fixtureId, draft.id)).toEqual({ status: "saved" });
     expect(await floorOf(s.store)).toEqual([]);
   });
@@ -172,7 +172,7 @@ describe("previewAdjustment", () => {
   it("names the products still sold out on the floor after the adjustment, for the publish warning", async () => {
     const { s } = await replaced("adjp-preview-sold");
     expect((await previewAdjustment(s.store, s.f.fixtureId, "draft"))?.soldOutAfter).toEqual([]);
-    await db.update(products).set({ status: "sold_out" }).where(eq(products.id, s.slim));
+    await db.update(storeProducts).set({ status: "sold_out" }).where(eq(storeProducts.productId, s.slim));
     expect((await previewAdjustment(s.store, s.f.fixtureId, "draft"))?.soldOutAfter).toEqual(["Slim Jean"]);
   });
 

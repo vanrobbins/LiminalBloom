@@ -5,6 +5,7 @@ import { EVERYTHING, guardFor, memberWith } from "@/lib/access/test-guard";
 import * as currentMember from "@/lib/current-member";
 import * as imageCheck from "@/lib/products/image-check";
 import * as images from "@/lib/products/images";
+import { catalogIdFor } from "@/lib/db/with-catalog";
 
 import { uploadProductImage } from "./image-actions";
 
@@ -45,6 +46,18 @@ describe("uploadProductImage", () => {
     if (result.status === "saved") {
       expect(result.imageKey).toMatch(/\.jpg$/);
     }
+  });
+
+  it("writes the image under the store's catalog, not the store", async () => {
+    const fixtures = await seedStoreFixtures(storeId);
+    const catalogId = await catalogIdFor(storeId);
+    const form = new FormData();
+    form.append("image", new File([new Uint8Array([0xff, 0xd8, 0xff])], "test.jpg", { type: "image/jpeg" }));
+
+    await uploadProductImage(fixtures.productId, form);
+
+    const path = vi.mocked(images.putImage).mock.calls.at(-1)?.[0];
+    expect(path).toMatch(new RegExp(`^catalogs/${catalogId}/products/${fixtures.productId}-[0-9a-f]{8}\\.jpg$`));
   });
 
   it("returns error when productId is not a valid UUID", async () => {

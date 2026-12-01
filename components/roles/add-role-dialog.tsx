@@ -97,7 +97,7 @@ export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialog
         <div>
           <p className="text-sm font-medium text-ink">This role can:</p>
           <ul className="mt-1 list-disc pl-5 text-sm text-ink-muted">
-            {summaryLines(chosen).map((line) => (
+            {summaryLines(chosen, view.storeKind).map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>

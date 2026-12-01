@@ -76,3 +76,15 @@ describe("summaryLines", () => {
     expect(summaryLines(new Set())).toEqual([]);
   });
 });
+
+describe("products.edit text by store kind (0.7.3 spec 3)", () => {
+  it("a standalone store keeps today's line; a company store reads the carry line", () => {
+    expect(summaryLines(["products.edit"])).toEqual(["Add, change and delete products, categories and images"]);
+    expect(summaryLines(["products.edit"], "standalone")).toEqual(["Add, change and delete products, categories and images"]);
+    expect(summaryLines(["products.edit"], "company")).toEqual(["Choose which catalog products this store carries and set its own product images"]);
+  });
+
+  it("other lines do not change with the kind", () => {
+    expect(summaryLines(["layout.edit"], "company")).toEqual(summaryLines(["layout.edit"]));
+  });
+});

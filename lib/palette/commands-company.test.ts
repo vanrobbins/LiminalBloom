@@ -27,3 +27,17 @@ describe("commandsFor: Company", () => {
     expect(commandsFor({ switches: ["view"] }, [], "s1", "light", true, false).map((c) => c.label)).not.toContain("Company");
   });
 });
+
+describe("commandsFor: a company store's definitions", () => {
+  const editor = { switches: ["view", "products.edit"] as never };
+  const labels = (locked: boolean) => commandsFor(editor, [], "s1", "light", false, true, locked).map((c) => c.label);
+
+  it("offers Add product and Categories to an editor", () => {
+    expect(labels(false)).toEqual(expect.arrayContaining(["Add product", "Categories"]));
+  });
+
+  it("leaves them out when the definitions are the company's and the person can't edit them", () => {
+    expect(labels(true)).not.toContain("Add product");
+    expect(labels(true)).not.toContain("Categories");
+  });
+});

@@ -10,6 +10,7 @@
 // stay the same and db/index.ts hands Drizzle the whole set.
 
 export * from "./products";
+export * from "./catalogs";
 export * from "./keys";
 export * from "./map";
 export * from "./fixtures";

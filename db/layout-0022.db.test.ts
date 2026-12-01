@@ -8,8 +8,8 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { fixtureFaces, fixtures, frameRuns, planogramPlacements, planograms, productCategories, productLocations, products } from "@/db/schema";
-import { dropStores, makeStore } from "@/lib/products/test-stores";
+import { fixtureFaces, fixtures, frameRuns, planogramPlacements, planograms, productCategories, productLocations, products, storeProducts } from "@/db/schema";
+import { catalogOf, dropStores, makeStore } from "@/lib/products/test-stores";
 
 afterAll(async () => {
   await dropStores();
@@ -63,8 +63,9 @@ describe("frame runs", () => {
 describe("products", () => {
   it("allows two products without a style number, refuses a duplicate style whatever its case, and searches brand", async () => {
     const store = await makeStore("l22-style");
-    const [{ id: categoryId }] = await db.insert(productCategories).values({ storeId: store, name: "Pants" }).returning({ id: productCategories.id });
-    const base = { storeId: store, categoryId, color: "Black" };
+    const catalogId = await catalogOf(store);
+    const [{ id: categoryId }] = await db.insert(productCategories).values({ catalogId, name: "Pants" }).returning({ id: productCategories.id });
+    const base = { catalogId, categoryId, color: "Black" };
     const [a] = await db.insert(products).values({ ...base, name: "Tee", brand: "Acme" }).returning();
     await db.insert(products).values({ ...base, name: "Tank" });
     await db.insert(products).values({ ...base, name: "Jean", styleNumber: "J-1" });
@@ -78,7 +79,7 @@ describe("products", () => {
 
   it("gives a category the face-out footprint defaults", async () => {
     const store = await makeStore("l22-cat");
-    const [c] = await db.insert(productCategories).values({ storeId: store, name: "Tops" }).returning();
+    const [c] = await db.insert(productCategories).values({ catalogId: await catalogOf(store), name: "Tops" }).returning();
     expect([c.sideHungColumns, c.sideHungRows, c.faceOutColumns, c.faceOutRows]).toEqual([2, 3, 4, 3]);
   });
 });
@@ -96,7 +97,8 @@ describe("the overlap mapping", () => {
 
   async function setup(label: string) {
     const store = await makeStore(label);
-    const [c] = await db.insert(productCategories).values({ storeId: store, name: "Pants" }).returning({ id: productCategories.id });
+    const catalogId = await catalogOf(store);
+    const [c] = await db.insert(productCategories).values({ catalogId, name: "Pants" }).returning({ id: productCategories.id });
     const fixtureId = randomUUID();
     await db.insert(fixtures).values(table(store, { id: fixtureId, type: "rack", height: 54 }));
     const faceId = randomUUID();
@@ -105,8 +107,11 @@ describe("the overlap mapping", () => {
       { id: faceId, storeId: store, fixtureId, side: "front", columns: 12, rows: 6 },
       { id: otherFace, storeId: store, fixtureId, side: "back", columns: 12, rows: 6 },
     ]);
-    const product = async () =>
-      (await db.insert(products).values({ storeId: store, categoryId: c.id, name: "P", color: "Black", styleNumber: `S-${randomUUID()}` }).returning({ id: products.id }))[0].id;
+    const product = async () => {
+      const [{ id }] = await db.insert(products).values({ catalogId, categoryId: c.id, name: "P", color: "Black", styleNumber: `S-${randomUUID()}` }).returning({ id: products.id });
+      await db.insert(storeProducts).values({ storeId: store, catalogId, productId: id });
+      return id;
+    };
     return { store, fixtureId, faceId, otherFace, product };
   }
 

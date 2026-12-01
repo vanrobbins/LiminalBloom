@@ -31,7 +31,7 @@ export const COMPANY_ROLES: readonly CompanyRole[] = Object.freeze([
   role({ key: "owner", name: "Owner", rank: 10, companySwitches: COMPANY_SWITCHES, storeSwitches: SWITCHES, requiresTwoFactor: true }),
   role({ key: "corporate_admin", name: "Corporate Admin", rank: 20, companySwitches: COMPANY_SWITCHES, storeSwitches: SWITCHES, requiresTwoFactor: true }),
   // Read-only in a store, plus managing people there; never store data (DECISIONS 11-11).
-  role({ key: "regional_manager", name: "Regional Manager", rank: 30, companySwitches: [], storeSwitches: ["view", "people.manage"], requiresTwoFactor: true }),
+  role({ key: "regional_manager", name: "Regional Manager", rank: 30, companySwitches: ["company.assign"], storeSwitches: ["view", "people.manage"], requiresTwoFactor: true }),
 ]);
 
 export function companyRole(key: CompanyRoleKey): CompanyRole {

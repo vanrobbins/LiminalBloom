@@ -71,6 +71,11 @@ export async function deleteRegion(companyId: string, actor: CompanyActor, regio
       delete from company_invitations ci where ci.region_id = ${regionId} and ci.company_id = ${companyId} and not ${live}
         and exists (select 1 from regions g where g.id = ${regionId} and ${empty})
       returning 1),
+    dropped as (
+      delete from catalog_assignments a where a.group_kind = 'region' and a.group_id = ${regionId}
+        and a.catalog_id = (select id from catalogs where company_id = ${companyId})
+        and exists (select 1 from regions g where g.id = ${regionId} and g.company_id = ${companyId} and ${empty})
+      returning 1),
     gone as (
       delete from regions g where g.id = ${regionId} and g.company_id = ${companyId} and ${empty}
       returning g.name),
@@ -95,6 +100,13 @@ export async function moveStore(companyId: string, actor: CompanyActor, storeId:
       where sp.store_id = ${storeId} and sp.company_id = ${companyId} and old.store_id = sp.store_id
         and sp.region_id is distinct from ${regionId}::text and ${target}
       returning sp.store_id, old.region_id as old_region, sp.region_id as new_region),
+    fanned as (
+      insert into store_products (store_id, catalog_id, product_id, carried_by)
+      select distinct m.store_id, a.catalog_id, a.product_id, 'assignment'
+      from moved m join store_catalogs sc on sc.store_id = m.store_id
+      join catalog_assignments a on a.catalog_id = sc.catalog_id and a.group_kind = 'region' and a.group_id = m.new_region
+      on conflict do nothing
+      returning 1),
     logged as (${logCompanyEvent(
       companyId,
       actor,

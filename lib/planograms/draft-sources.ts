@@ -8,7 +8,7 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productCategories, productFootprints, productLocations, products } from "@/db/schema";
+import { productCategories, productFootprints, productLocations, products, storeProducts } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { effectiveFootprint, PRESENTATIONS, type Overrides } from "@/lib/products/footprint";
 
@@ -34,12 +34,10 @@ export async function productFits(storeId: string, ids: readonly string[]): Prom
         foldedRows: productCategories.foldedRows,
       })
       .from(products)
+      .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
-      .where(and(eq(products.storeId, storeId), inArray(products.id, unique))),
-    db
-      .select()
-      .from(productFootprints)
-      .where(and(eq(productFootprints.storeId, storeId), inArray(productFootprints.productId, unique))),
+      .where(inArray(products.id, unique)),
+    db.select().from(productFootprints).where(inArray(productFootprints.productId, unique)),
   ] as const);
   const fits = new Map<string, ProductFit>();
   for (const p of productRows) {

@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
-import { accessEvents, planogramAdjustments, planogramVersions, planograms, products } from "@/db/schema";
+import { accessEvents, planogramAdjustments, planogramVersions, planograms, storeProducts } from "@/db/schema";
 import { BUILTIN_ROLES, type BuiltinRoleKey } from "@/lib/access/roles";
 import { dropPeople, makeInvitation, makePerson, makeStoreWithRoles, type StoreRoles } from "@/lib/access/test-roles";
 import type { Switch } from "@/lib/access/switches";
@@ -134,7 +134,7 @@ describe("loadHome", () => {
   it("sends Sold out on display (with its count) to a drafter only, and a Quick Adjust draft in the planogram rows", async () => {
     const { store, roles, fixtureId } = await busyStore("home-sold");
     const fx = await seedStoreFixtures(store);
-    await db.update(products).set({ status: "sold_out" }).where(eq(products.id, fx.productId));
+    await db.update(storeProducts).set({ status: "sold_out" }).where(eq(storeProducts.productId, fx.productId));
     const [plan] = await db.select({ id: planograms.id }).from(planograms).where(eq(planograms.fixtureId, fixtureId));
     await db.insert(planogramAdjustments).values({ storeId: store, planogramId: plan.id, state: "draft", basedOnVersion: 1, createdByName: "Pat" });
     const worker = await loadHome(viewer(store, roles, "vm_worker"), NOW);

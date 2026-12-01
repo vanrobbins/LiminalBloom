@@ -12,6 +12,7 @@ import { saveProduct } from "@/app/(app)/products/actions";
 import { uploadProductImage } from "@/app/(app)/products/image-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCatalogScope } from "./catalog-scope";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { allowedStatuses } from "@/lib/access/rank";
 import type { Holder } from "@/lib/access/can";
@@ -39,6 +40,7 @@ type ProductFormProps = {
 
 export function ProductForm({ categories: initialCategories, product, overrides: initialOverrides = {}, member }: ProductFormProps) {
   const router = useRouter();
+  const scope = useCatalogScope();
   const statusId = useId();
   const [categories, setCategories] = useState(initialCategories);
   const [categoryId, setCategoryId] = useState(
@@ -78,7 +80,7 @@ export function ProductForm({ categories: initialCategories, product, overrides:
     };
     setIsSaving(true);
     try {
-      const result = await saveProduct(product?.id ?? null, product?.version ?? null, input);
+      const result = await (scope.actions?.saveProduct ?? saveProduct)(product?.id ?? null, product?.version ?? null, input);
       if (result.status === "invalid") {
         setErrors(result.errors);
         return;
@@ -98,7 +100,7 @@ export function ProductForm({ categories: initialCategories, product, overrides:
         try {
           const form = new FormData();
           form.set("image", image, `image.${IMAGE_EXTENSION[image.type as ImageType] ?? "webp"}`);
-          const upload = await uploadProductImage(result.id, form);
+          const upload = await (scope.actions?.uploadProductImage ?? uploadProductImage)(result.id, form);
           if (upload.status !== "saved") {
             toast({ tone: "error", title: "Saved, but the image wasn't", description: upload.status === "error" ? upload.message : "Your role can't change images." });
           }
@@ -107,7 +109,7 @@ export function ProductForm({ categories: initialCategories, product, overrides:
         }
       }
       toast({ tone: "success", title: product ? "Changes saved" : "Product added" });
-      router.push("/products");
+      router.push(scope.base);
     } catch {
       toast({ tone: "error", title: "Couldn't save", description: "Check your connection and try again." });
     } finally {
@@ -133,18 +135,21 @@ export function ProductForm({ categories: initialCategories, product, overrides:
       {category ? (
         <SizeRangeField categoryName={category.name} categoryRange={category.sizeRange} value={sizeRange} onChange={setSizeRange} error={errors.sizeRange} />
       ) : null}
-      <div className="flex flex-col gap-1">
-        <Label.Root htmlFor={statusId} className="text-sm text-ink">
-          Status
-        </Label.Root>
-        <select id={statusId} name="status" defaultValue={currentStatus} className={FIELD_CLASSES}>
-          {statusChoices.map((s: ProductStatus) => (
-            <option key={s} value={s}>
-              {PRODUCT_STATUS[s].label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {/* A store's fact: the company's catalog keeps none, so its form has no Status. */}
+      {scope.isCompany ? null : (
+        <div className="flex flex-col gap-1">
+          <Label.Root htmlFor={statusId} className="text-sm text-ink">
+            Status
+          </Label.Root>
+          <select id={statusId} name="status" defaultValue={currentStatus} className={FIELD_CLASSES}>
+            {statusChoices.map((s: ProductStatus) => (
+              <option key={s} value={s}>
+                {PRODUCT_STATUS[s].label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <ImagePicker
         productId={product?.id ?? null}
         name={product?.name ?? "New product"}

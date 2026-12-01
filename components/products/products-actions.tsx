@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/button";
 import { can, type Holder } from "@/lib/access/can";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-export function ProductsActions({ member }: { member: Holder }) {
+export function ProductsActions({ member, canEditDefinitions = true }: { member: Holder; /** False in a company store for someone without company.catalog: the definitions are the company's, so there is nothing to add. */ canEditDefinitions?: boolean }) {
   // Add product and Categories are for editors; everyone else has no actions here.
-  if (!can(member, "products.edit")) return null;
+  if (!can(member, "products.edit") || !canEditDefinitions) return null;
   return (
     <div className="flex items-center gap-2">
       <div className="hidden md:block">

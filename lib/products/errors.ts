@@ -10,6 +10,7 @@ const POSTGRES_ERROR_CODES = new Set([
   "23514", // check_violation
   "23502", // not_null_violation
   "23503", // foreign_key_violation
+  "23001", // restrict_violation (ON DELETE RESTRICT: what a place on a carried row raises)
   // Class 42 — Syntax Error or Access Violation
   "42P01", // undefined_table
   "42703", // undefined_column
@@ -18,6 +19,12 @@ const POSTGRES_ERROR_CODES = new Set([
 ]);
 
 export type DatabaseError = { code: string | undefined; constraint: string | undefined; message: string };
+
+/** A delete refused because something still points at the row: a restrict (23001) or foreign key (23503) violation. */
+export function isRestrictViolation(error: unknown): boolean {
+  const code = databaseError(error)?.code;
+  return code === "23001" || code === "23503";
+}
 
 export function databaseError(error: unknown): DatabaseError | null {
   let current: unknown = error;

@@ -6,13 +6,21 @@
 import { useEffect, useRef, useState } from "react";
 
 import { runSearch } from "@/app/(app)/products/search-actions";
-import type { ProductRow, SearchResult } from "@/lib/products/queries";
+import type { SearchResult } from "@/lib/products/queries";
 import type { SearchInput } from "@/lib/products/schemas";
 import { toSearchParams } from "@/lib/products/search-params";
 
 export const DEBOUNCE_MS = 150;
 
-export function useSearch(initial: SearchInput, initialResults: SearchResult[], initialTotal: number) {
+type Searcher<R> = (raw: unknown) => Promise<{ results: R[]; total: number } | null>;
+
+/** `searcher` is the store's search; /company/catalog passes its own, with its own kind of result. */
+export function useSearch<R extends { id: string } = SearchResult>(
+  initial: SearchInput,
+  initialResults: NoInfer<R>[],
+  initialTotal: number,
+  searcher: Searcher<R> = runSearch as unknown as Searcher<R>,
+) {
   const [input, setInput] = useState(initial);
   const [results, setResults] = useState(initialResults);
   const [total, setTotal] = useState(initialTotal);
@@ -40,7 +48,7 @@ export function useSearch(initial: SearchInput, initialResults: SearchResult[], 
     setIsLoadingMore(false);
     setMoreFailed(false);
     try {
-      const found = await runSearch(next);
+      const found = await searcher(next);
       if (ticket !== latest.current) return;
       if (found) {
         setResults(found.results);
@@ -71,7 +79,7 @@ export function useSearch(initial: SearchInput, initialResults: SearchResult[], 
     setIsLoadingMore(true);
     setMoreFailed(false);
     try {
-      const found = await runSearch({ ...input, offset: results.length });
+      const found = await searcher({ ...input, offset: results.length });
       if (overtaken()) return null;
       if (!found) {
         setMoreFailed(true);
@@ -124,9 +132,15 @@ export function useSearch(initial: SearchInput, initialResults: SearchResult[], 
     timer.current = setTimeout(() => void run(next), DEBOUNCE_MS);
   }
 
+  /** Reads the list again now, with the same input: after Carry or Stop carrying changed what it holds. */
+  function refresh() {
+    if (timer.current) clearTimeout(timer.current);
+    void run(input);
+  }
+
   // Merges by id into the latest list, so an Undo that lands after the sheet
   // closed still updates the row.
-  function patchProduct(product: ProductRow) {
+  function patchProduct(product: Partial<R> & { id: string }) {
     setResults((list) => list.map((r) => (r.id === product.id ? { ...r, ...product } : r)));
   }
 
@@ -136,5 +150,5 @@ export function useSearch(initial: SearchInput, initialResults: SearchResult[], 
     setTotal((count) => Math.max(0, count - 1));
   }
 
-  return { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, showMore, patchProduct, removeProduct };
+  return { input, results, total, isPending, isOffline, isLoadingMore, moreFailed, update, refresh, showMore, patchProduct, removeProduct };
 }

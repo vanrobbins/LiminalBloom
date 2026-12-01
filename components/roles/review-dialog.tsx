@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { changeSummary, type RoleRow } from "@/lib/access/roles-view";
+import type { StoreKind } from "@/lib/access/switches";
 import { reviewStoresLine } from "@/lib/companies/wide-roles-text";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
@@ -21,12 +22,13 @@ type ReviewDialogProps = {
   staged: Staged;
   /** On the company's screen: the stores a change reaches ("In all 6 stores."). */
   stores?: string[];
+  kind?: StoreKind;
   /** `saved` is the number of roles written, or null when closed without saving; `stale` says the screen was reloaded because a role changed meanwhile, so the staged edits are no longer worth keeping. */
   onClose: (saved: number | null, stale?: boolean) => void;
   onCloseAutoFocus: (event: Event) => void;
 };
 
-export function ReviewDialog({ rows, staged, stores, onClose, onCloseAutoFocus }: ReviewDialogProps) {
+export function ReviewDialog({ rows, staged, stores, kind, onClose, onCloseAutoFocus }: ReviewDialogProps) {
   const router = useRouter();
   const api = useRolesApi();
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export function ReviewDialog({ rows, staged, stores, onClose, onCloseAutoFocus }
     >
       {stores && stores.length > 0 ? <p className="text-sm text-ink-muted">{reviewStoresLine(stores)}</p> : null}
       {changed.map((r) => {
-        const { added, removed, now } = changeSummary(r.switches, switchesOf(r, staged));
+        const { added, removed, now } = changeSummary(r.switches, switchesOf(r, staged), kind);
         return (
           <section key={r.id} className="flex flex-col gap-1">
             <h3 className="font-semibold text-ink">{r.name}</h3>

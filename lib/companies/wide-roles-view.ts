@@ -36,6 +36,7 @@ export async function companyRolesView({ company }: CompanyPerson): Promise<Role
   return {
     ...wideView(roles, canEdit, canEdit ? companyRole(company.role).storeSwitches : [], stores.map((s) => s.name)),
     viewerIsCompany: true,
+    storeKind: "company",
     activity: events.map((e) => ({ id: e.id, text: companyEventText({ event: e.event, actorName: e.actorName, detail: e.detail }), at: e.createdAt.toISOString() })),
   };
 }

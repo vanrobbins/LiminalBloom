@@ -11,6 +11,7 @@ import { check, foreignKey, index, integer, pgEnum, pgTable, text, uniqueIndex, 
 import { mapCreatedAt, mapStoreId } from "./columns";
 import { fixtureFaces } from "./fixtures";
 import { zones } from "./map";
+import { catalogs, storeProducts } from "./catalogs";
 import { products } from "./products";
 
 export const presentation = pgEnum("presentation", ["side_hung", "face_out", "folded"]);
@@ -20,19 +21,21 @@ export const productFootprints = pgTable(
   "product_footprints",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    storeId: mapStoreId(),
+    catalogId: uuid("catalog_id")
+      .notNull()
+      .references(() => catalogs.id, { onDelete: "cascade" }),
     productId: uuid("product_id").notNull(),
     presentation: presentation("presentation").notNull(),
     columns: integer("grid_columns").notNull(),
     rows: integer("grid_rows").notNull(),
   },
   (t) => [
-    index("product_footprints_store_idx").on(t.storeId),
+    index("product_footprints_catalog_idx").on(t.catalogId),
     uniqueIndex("product_footprints_unique").on(t.productId, t.presentation),
     foreignKey({
       name: "product_footprints_product_fk",
-      columns: [t.storeId, t.productId],
-      foreignColumns: [products.storeId, products.id],
+      columns: [t.catalogId, t.productId],
+      foreignColumns: [products.catalogId, products.id],
     }).onDelete("cascade"),
     check(
       "product_footprints_ranges",
@@ -91,8 +94,8 @@ export const productLocations = pgTable(
     foreignKey({
       name: "product_locations_product_fk",
       columns: [t.storeId, t.productId],
-      foreignColumns: [products.storeId, products.id],
-    }).onDelete("cascade"),
+      foreignColumns: [storeProducts.storeId, storeProducts.productId],
+    }).onDelete("restrict"),
     foreignKey({
       name: "product_locations_face_fk",
       columns: [t.storeId, t.faceId],

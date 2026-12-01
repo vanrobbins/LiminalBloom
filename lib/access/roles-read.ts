@@ -10,6 +10,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { invitation, member, user } from "@/db/auth-schema";
 import { accessEvents, companies, companyWideRoles, roleDefinitions } from "@/db/schema";
+import { companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import type { Member } from "@/lib/current-member";
 import { byName } from "@/lib/natural-sort";
 
@@ -74,6 +75,7 @@ export async function rolesViewFor(viewer: Member): Promise<RolesView> {
     holds: [...cleanSwitches(viewer.switches)],
     canMovePeople: can(viewer, "people.manage"),
     viewerIsCompany: viewer.company !== null,
+    storeKind: (await companyOfStoreCatalog(storeId)) === null ? "standalone" : "company",
     placements,
     activity,
   };

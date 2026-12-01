@@ -76,7 +76,7 @@ describe("ProductForm", () => {
     render(
       <ProductForm member={EVERYTHING}
         categories={[pants]}
-        product={{ id: "p", name: "A", styleNumber: "A-1", brand: null, color: "Red", sizeRange: "", status: "in_stock", version: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
+        product={{ id: "p", name: "A", styleNumber: "A-1", brand: null, color: "Red", sizeRange: "", status: "in_stock", version: 2, statusVersion: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
         overrides={{ side_hung: { columns: 4, rows: 3 } }}
       />,
     );
@@ -118,7 +118,7 @@ describe("ProductForm", () => {
     render(
       <ProductForm member={EVERYTHING}
         categories={[pants]}
-        product={{ id: "p", name: "A", styleNumber: "A-1", brand: null, color: "Red", sizeRange: "", status: "in_stock", version: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
+        product={{ id: "p", name: "A", styleNumber: "A-1", brand: null, color: "Red", sizeRange: "", status: "in_stock", version: 2, statusVersion: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid" }}
         overrides={{}}
       />,
     );

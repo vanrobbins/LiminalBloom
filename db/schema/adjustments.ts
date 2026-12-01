@@ -16,7 +16,7 @@ import { mapCreatedAt, mapStoreId, mapUpdatedAt, mapVersion } from "./columns";
 import { fixtureFaces } from "./fixtures";
 import { presentation } from "./library";
 import { planograms } from "./planograms";
-import { products } from "./products";
+import { storeProducts } from "./catalogs";
 
 export const adjustmentState = pgEnum("adjustment_state", ["draft", "published", "ended"]);
 export const adjustmentChange = pgEnum("adjustment_change", ["replace", "empty"]);
@@ -104,13 +104,13 @@ export const planogramAdjustmentChanges = pgTable(
     foreignKey({
       name: "planogram_adjustment_changes_target_fk",
       columns: [t.storeId, t.targetProductId],
-      foreignColumns: [products.storeId, products.id],
-    }).onDelete("cascade"),
+      foreignColumns: [storeProducts.storeId, storeProducts.productId],
+    }).onDelete("restrict"),
     foreignKey({
       name: "planogram_adjustment_changes_replacement_fk",
       columns: [t.storeId, t.replacementProductId],
-      foreignColumns: [products.storeId, products.id],
-    }).onDelete("cascade"),
+      foreignColumns: [storeProducts.storeId, storeProducts.productId],
+    }).onDelete("restrict"),
     check(
       "planogram_adjustment_changes_ranges",
       sql`${t.col} between 0 and 47 and ${t.row} between 0 and 23 and ${t.colSpan} between 1 and 48 and ${t.rowSpan} between 1 and 24 and ${t.col} + ${t.colSpan} <= 48 and ${t.row} + ${t.rowSpan} <= 24 and ${t.pieceCount} between 1 and 99 and ${t.replacementColSpan} between 1 and 48 and ${t.replacementRowSpan} between 1 and 24`,

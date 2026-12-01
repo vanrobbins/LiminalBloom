@@ -34,6 +34,12 @@ describe("setupSteps", () => {
     expect(keys({ hasOutline: true, productCount: 5, memberCount: 3, pendingInvitations: 0 })).toEqual([]);
   });
 
+  it("points a company store at the catalog instead of adding", () => {
+    expect(setupSteps({ ...NEW_STORE, hasOutline: true, memberCount: 2, isCompanyStore: true }, ALL)).toEqual([
+      { key: "product", label: "Choose from the catalog", href: "/products?catalog=whole" },
+    ]);
+  });
+
   it("gates each row on its own switch", () => {
     expect(keys(NEW_STORE, { switches: ["view", "layout.edit"] })).toEqual(["layout"]);
     expect(keys(NEW_STORE, { switches: ["view", "products.edit"] })).toEqual(["product"]);

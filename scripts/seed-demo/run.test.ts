@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => ({
   seedDemoPeople: vi.fn(),
   checkDemoPeople: vi.fn(),
   turnOffDemoTwoFactor: vi.fn(),
+  company: null as string | null,
 }));
 
 vi.mock("./target", () => ({
@@ -32,6 +33,8 @@ vi.mock("./people", () => ({
   DEMO_PEOPLE: [{ email: "demo.store.manager@liminalbloom.app" }, { email: "demo.sales.associate@liminalbloom.app" }],
 }));
 vi.mock("@/lib/db/with-store", () => ({ withStore: fake.withStore }));
+vi.mock("@/lib/catalog/store-kind", () => ({ companyOfStoreCatalog: async () => fake.company }));
+vi.mock("@/lib/db/with-catalog", () => ({ catalogIdFor: async () => "catalog_demo" }));
 vi.mock("@/lib/products/images", () => ({
   listImages: fake.listImages,
   deleteImagesQuietly: fake.deleteImagesQuietly,
@@ -50,22 +53,36 @@ beforeEach(() => {
   fake.withStore.mockReset().mockImplementation(async () => {
     calls.push("batch");
   });
-  fake.listImages.mockReset().mockImplementation(async () => {
+  fake.listImages.mockReset().mockImplementation(async (prefix: string) => {
     calls.push("list");
+    if (prefix.startsWith("catalogs/")) return ["catalogs/catalog_demo/products/upload.webp"];
     return ["stores/store_demo/products/seed-old.svg", "stores/store_demo/products/upload.webp"];
   });
   fake.deleteImagesQuietly.mockReset().mockImplementation(async () => {
     calls.push("delete");
   });
+  fake.company = null;
   fake.seedDemoPeople.mockReset().mockImplementation(async () => 5);
   fake.checkDemoPeople.mockReset().mockImplementation(async () => EXISTING);
 });
 
 describe("seedDemo", () => {
-  it("writes, then removes every old image in the store, the seed's SVGs included", async () => {
+  it("writes, then removes every old image in the store and its catalog, the seed's SVGs included", async () => {
     await run();
-    expect(calls).toEqual(["batch", "list", "delete"]);
-    expect(fake.deleteImagesQuietly).toHaveBeenCalledWith(["stores/store_demo/products/seed-old.svg", "stores/store_demo/products/upload.webp"]);
+    expect(calls).toEqual(["batch", "list", "list", "delete"]);
+    expect(fake.deleteImagesQuietly).toHaveBeenCalledWith([
+      "stores/store_demo/products/seed-old.svg",
+      "stores/store_demo/products/upload.webp",
+      "catalogs/catalog_demo/products/upload.webp",
+    ]);
+  });
+
+  it("refuses a demo store that is a company store, before anything changes", async () => {
+    fake.company = "Acme";
+    await expect(run()).rejects.toThrow("is a company store");
+    expect(fake.withStore).not.toHaveBeenCalled();
+    expect(fake.turnOffDemoTwoFactor).not.toHaveBeenCalled();
+    expect(fake.deleteImagesQuietly).not.toHaveBeenCalled();
   });
 
   it("turns two-factor off for the demo store's roles", async () => {

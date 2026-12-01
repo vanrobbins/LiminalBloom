@@ -8,7 +8,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
 import { planogramAdjustments, planogramVersions, productFootprints, productLocations, products } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
-import { dropStores } from "@/lib/products/test-stores";
+import { catalogOf, dropStores } from "@/lib/products/test-stores";
 
 import { applyAdjustment } from "./adjust";
 import { publishAdjustment, publishAdjustmentStatements, revertAdjustment } from "./adjust-publish";
@@ -54,7 +54,7 @@ const row = async (s: Published) => (await loadPlanogram(s.store, s.f.fixtureId)
 
 async function withDraft(label: string) {
   const s = await publishedPlanogram(label);
-  await db.insert(productFootprints).values({ storeId: s.store, productId: s.slim, presentation: "folded", columns: 3, rows: 2 });
+  await db.insert(productFootprints).values({ catalogId: await catalogOf(s.store), productId: s.slim, presentation: "folded", columns: 3, rows: 2 });
   const opened = await openDraft(s);
   await setChange(s.store, s.f.fixtureId, opened.id, pantTile(s), { kind: "replace", productId: s.slim }, null);
   const draft = (await loadAdjustments(s.store, (await row(s))?.id ?? "")).draft;

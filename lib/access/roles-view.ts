@@ -5,7 +5,7 @@
 
 import { canActOn, type Actor } from "./rank";
 import { builtinRole, LOCKED_SWITCHES, withLockedSwitches, type BuiltinRoleKey } from "./roles";
-import { cleanSwitches, SWITCHES, SWITCH_TEXT, summaryLines, type Switch } from "./switches";
+import { cleanSwitches, SWITCHES, SWITCH_TEXT, summaryLines, type StoreKind, type Switch } from "./switches";
 
 /** One column per permission. `view` is held by every role, so it has none (spec 10a part 2). */
 export const EDITABLE_SWITCHES: readonly Switch[] = SWITCHES.filter((s) => s !== "view");
@@ -48,6 +48,8 @@ export type RolesView = {
   canMovePeople: boolean;
   /** The viewer is a company person, so a copy's "Set by" line links to the Company page. */
   viewerIsCompany: boolean;
+  /** Whose catalog the store reads; a company store words `products.edit` differently. Absent reads as standalone. */
+  storeKind?: StoreKind;
   /** "Below <role>" choices for a new role: the viewer's own role and every role under it. */
   placements: { id: string; name: string }[];
   activity: ActivityLine[];
@@ -119,13 +121,13 @@ export function cellEnabled(row: RoleRow, s: Switch, holds: readonly Switch[]): 
 }
 
 /** What a change to a role's permissions amounts to, in the summary's words. */
-export function changeSummary(before: readonly Switch[], after: readonly Switch[]): { added: string[]; removed: string[]; now: string[] } {
+export function changeSummary(before: readonly Switch[], after: readonly Switch[], kind: StoreKind = "standalone"): { added: string[]; removed: string[]; now: string[] } {
   const was = new Set(before);
   const is = new Set(after);
   return {
-    added: summaryLines(SWITCHES.filter((s) => is.has(s) && !was.has(s))),
-    removed: summaryLines(SWITCHES.filter((s) => was.has(s) && !is.has(s))),
-    now: summaryLines(after),
+    added: summaryLines(SWITCHES.filter((s) => is.has(s) && !was.has(s)), kind),
+    removed: summaryLines(SWITCHES.filter((s) => was.has(s) && !is.has(s)), kind),
+    now: summaryLines(after, kind),
   };
 }
 

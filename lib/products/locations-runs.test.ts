@@ -6,10 +6,10 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { fixtureFaces, fixtures, frameRuns, productLocations, products } from "@/db/schema";
+import { fixtureFaces, fixtures, frameRuns, productLocations, products, storeProducts } from "@/db/schema";
 
 import { locationsFor } from "./locations";
-import { dropStores, makeStore, seedStoreFixtures } from "./test-stores";
+import { catalogOf, dropStores, makeStore, seedStoreFixtures } from "./test-stores";
 
 afterAll(dropStores);
 
@@ -27,7 +27,9 @@ describe("location names for racks in runs", () => {
       });
       const faceId = randomUUID();
       await db.insert(fixtureFaces).values({ id: faceId, storeId: store, fixtureId: id, side: "front", columns: 4, rows: 2 });
-      const [product] = await db.insert(products).values({ storeId: store, name: `P${faceId.slice(0, 4)}`, categoryId, color: "Black" }).returning({ id: products.id });
+      const catalogId = await catalogOf(store);
+      const [product] = await db.insert(products).values({ catalogId, name: `P${faceId.slice(0, 4)}`, categoryId, color: "Black" }).returning({ id: products.id });
+      await db.insert(storeProducts).values({ storeId: store, catalogId, productId: product.id });
       await db.insert(productLocations).values({ storeId: store, productId: product.id, faceId, presentation: "folded", col: 0, row: 0, colSpan: 1, rowSpan: 1 });
       return product.id;
     };

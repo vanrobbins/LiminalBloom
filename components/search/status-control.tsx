@@ -39,8 +39,8 @@ export function StatusControl({ product, member, onChanged, displays = 0 }: Stat
     setIsSaving(true);
     setProblem("");
     try {
-      const result = await changeStatus(from.id, from.version, status);
-      if (result.status === "saved") return onChanged({ ...from, status, version: result.version });
+      const result = await changeStatus(from.id, from.statusVersion, status);
+      if (result.status === "saved") return onChanged({ ...from, status, statusVersion: result.version });
       if (result.status === "forbidden") return setProblem("Your role can't make that change. The status was not changed.");
       if (result.product) onChanged(result.product);
       setProblem("Changed on another device. The current status is shown.");

@@ -32,6 +32,7 @@ vi.mock("@/lib/products/images", async (importOriginal) => ({
   putImage: writes.putImage,
   deleteImagesQuietly: vi.fn(async () => {}),
 }));
+vi.mock("@/lib/db/with-catalog", () => ({ catalogIdFor: async () => "catalog_a" }));
 vi.mock("@/lib/products/queries", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/products/queries")>()), listCategories: writes.listCategories }));
 
 import type { Switch } from "@/lib/access/switches";

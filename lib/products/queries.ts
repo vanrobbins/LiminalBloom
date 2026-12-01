@@ -1,13 +1,14 @@
-// The product library's reads (spec §7), each in one store-scoped batch. The
-// explicit store filters keep the queries right on their own; row-level
-// security hides other stores even if one were missing.
+// The product library's reads (spec §7), each in one store-scoped batch. Products
+// are read through store_products (the ones this store carries, with its own status);
+// the explicit store filters keep the queries right on their own, and row-level
+// security hides other stores and other catalogs even if one were missing.
 
 import "server-only";
 
-import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productCategories, productFootprints, productLocations, products } from "@/db/schema";
+import { productCategories, productFootprints, productLocations, products, storeProducts } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { adjustedOffFor, type AdjustedOff } from "@/lib/planograms/adjust-queries";
 import type { ProductStatus } from "@/lib/product-status";
@@ -45,10 +46,16 @@ export type ProductRow = {
   swatch: string | null;
   texture: Texture;
   status: ProductStatus;
+  /** The version of this store's carried row (store_products); status writes check it, `version` is the product's own. */
+  statusVersion: number;
   version: number;
   categoryId: string;
   categoryName: string;
   imageKey: string | null;
+  /** This store set its own image for the product (store_products.image_override); absent reads as no. */
+  imageIsOwn?: boolean;
+  /** False for a catalog product this store does not carry (the Whole catalog view); absent reads as carried. */
+  carried?: boolean;
 };
 
 /** `adjustedOff`: fixtures a published Quick Adjust took this product off (0.7.0.9); absent reads as none. */
@@ -69,14 +76,20 @@ const productColumns = {
   sizeIsOwn: sql<boolean>`${products.sizeRange} is not null`,
   swatch: products.swatch,
   texture: products.texture,
-  status: products.status,
+  status: storeProducts.status,
+  statusVersion: storeProducts.version,
   version: products.version,
   categoryId: products.categoryId,
   categoryName: productCategories.name,
-  imagePath: products.imagePath,
+  // This store's own image wins when it has one (0.7.3 spec §4.3).
+  imagePath: sql<string | null>`coalesce(${storeProducts.imageOverride}, ${products.imagePath})`,
+  imageIsOwn: sql<boolean>`${storeProducts.imageOverride} is not null`,
 };
 
-function toRow({ imagePath, ...rest }: Omit<ProductRow, "imageKey"> & { imagePath: string | null }): ProductRow {
+/** The join every product read goes through: only products this store carries, with its status. */
+const carried = (storeId: string) => and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId));
+
+function toRow<T extends { imagePath: string | null }>({ imagePath, ...rest }: T): Omit<T, "imagePath"> & { imageKey: string | null } {
   return { ...rest, imageKey: imageKeyOf(imagePath) };
 }
 
@@ -88,20 +101,31 @@ export function placeCondition(place: Place): SQL {
   return sql`not ${located(sql`true`)}`;
 }
 
-// The total is a window count taken before the limit, so one query answers both.
-async function searchRows(storeId: string, input: SearchInput, limit: number): Promise<{ rows: ProductRow[]; total: number }> {
+/**
+ * The conditions on a product's own definition: text, category, color and brand. Parameters, never string-built:
+ * quotes, % and _ are just characters here. Shared with the company catalog's search (lib/catalog/queries.ts).
+ */
+export function definitionConditions(input: SearchInput): SQL[] {
   const q = normalizeQuery(input.q);
-  const isText = isTextQuery(q);
-  const categoryName = sql`lower(${productCategories.name})`;
-
-  const conditions: SQL[] = [eq(products.storeId, storeId)];
-  // Parameters, never string-built: quotes, % and _ are just characters here.
-  if (isText) conditions.push(sql`(${q} <% ${products.searchText} or ${q} <% ${categoryName})`);
+  const conditions: SQL[] = [];
+  if (isTextQuery(q)) conditions.push(sql`(${q} <% ${products.searchText} or ${q} <% lower(${productCategories.name}))`);
   if (input.categoryIds.length > 0) conditions.push(inArray(products.categoryId, input.categoryIds));
   if (input.colors.length > 0) {
     conditions.push(inArray(sql`lower(${products.color})`, input.colors.map((c) => c.toLowerCase())));
   }
-  if (input.statuses.length > 0) conditions.push(inArray(products.status, input.statuses));
+  if (input.brands.length > 0) conditions.push(inArray(sql`lower(${products.brand})`, input.brands.map((b) => b.toLowerCase())));
+  return conditions;
+}
+
+// The total is a window count taken before the limit, so one query answers both.
+async function searchRows(storeId: string, input: SearchInput, limit: number): Promise<{ rows: ProductRow[]; total: number }> {
+  const q = normalizeQuery(input.q);
+  const categoryName = sql`lower(${productCategories.name})`;
+
+  const conditions: SQL[] = definitionConditions(input);
+  if (input.statuses.length > 0) conditions.push(inArray(storeProducts.status, input.statuses));
+  // The carried-only list is the inner join; Whole catalog keeps the products this store does not carry (status then reads as in stock, `carried` false).
+  if (!input.wholeCatalog) conditions.push(sql`${storeProducts.productId} is not null`);
   if (input.places.length > 0) conditions.push(or(...input.places.map(placeCondition)) as SQL);
 
   const score = sql`greatest(word_similarity(${q}, ${products.searchText}), word_similarity(${q}, ${categoryName}))`;
@@ -109,14 +133,22 @@ async function searchRows(storeId: string, input: SearchInput, limit: number): P
   const first: Record<Sort, SQL[]> = {
     match: [desc(score)],
     name: [],
-    updated: [desc(products.updatedAt)],
+    // A status change is an update too (it moves the carried row, not the product).
+    updated: [desc(sql`greatest(${products.updatedAt}, ${storeProducts.updatedAt})`)],
     added: [desc(products.createdAt)],
   };
   const [, rows] = await withStore(storeId, [
     db.execute(sql`select set_config('pg_trgm.word_similarity_threshold', ${WORD_SIMILARITY_THRESHOLD}, true)`),
     db
-      .select({ ...productColumns, total: sql<number>`(count(*) over ())::int` })
+      .select({
+        ...productColumns,
+        status: sql<ProductStatus>`coalesce(${storeProducts.status}, 'in_stock')`,
+        statusVersion: sql<number>`coalesce(${storeProducts.version}, 0)`,
+        carried: sql<boolean>`${storeProducts.productId} is not null`,
+        total: sql<number>`(count(*) over ())::int`,
+      })
       .from(products)
+      .leftJoin(storeProducts, carried(storeId))
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
       .where(and(...conditions))
       .orderBy(...first[effectiveSort(input)], asc(products.name), asc(products.id))
@@ -137,7 +169,8 @@ export async function search(storeId: string, input: SearchInput, limit = SEARCH
   return { results: rows.map((row) => ({ ...row, locations: locations.filter((l) => l.productId === row.id), adjustedOff: off.get(row.id) ?? [] })), total };
 }
 
-const categoryColumns = {
+// Counts the products this store carries in the category (its confirm text names them).
+export const categoryColumns = (storeId: string, wholeCatalog = false) => ({
   id: productCategories.id,
   name: productCategories.name,
   ...{ sideHungColumns: productCategories.sideHungColumns, sideHungRows: productCategories.sideHungRows },
@@ -146,25 +179,42 @@ const categoryColumns = {
   foldedRows: productCategories.foldedRows,
   sizeRange: productCategories.sizeRange,
   version: productCategories.version,
-  productCount: sql<number>`(select count(*)::int from ${products} p2 where p2.category_id = product_categories.id)`,
-};
+  productCount: wholeCatalog
+    ? sql<number>`(select count(*)::int from ${products} p2 where p2.category_id = product_categories.id)`
+    : sql<number>`(select count(*)::int from ${products} p2 join ${storeProducts} sp on sp.product_id = p2.id and sp.store_id = ${storeId} where p2.category_id = product_categories.id)`,
+});
 
-export async function listCategories(storeId: string): Promise<CategoryRow[]> {
+/** `wholeCatalog`: count every product of the category's catalog, as a company category delete takes them all. */
+export async function listCategories(storeId: string, wholeCatalog = false): Promise<CategoryRow[]> {
   const [rows] = await withStore(storeId, [
     db
-      .select(categoryColumns)
+      .select(categoryColumns(storeId, wholeCatalog))
       .from(productCategories)
-      .where(eq(productCategories.storeId, storeId))
       .orderBy(asc(sql`lower(${productCategories.name})`)),
   ] as const);
   return rows;
 }
 
-export async function listColors(storeId: string): Promise<string[]> {
+/** `wholeCatalog`: the company store's whole catalog, not only what it carries. */
+export async function listColors(storeId: string, wholeCatalog = false): Promise<string[]> {
   const [rows] = await withStore(storeId, [
-    db.selectDistinct({ color: products.color }).from(products).where(eq(products.storeId, storeId)).orderBy(asc(products.color)),
+    (wholeCatalog
+      ? db.selectDistinct({ color: products.color }).from(products)
+      : db.selectDistinct({ color: products.color }).from(products).innerJoin(storeProducts, carried(storeId))
+    ).orderBy(asc(products.color)),
   ] as const);
   return rows.map((r) => r.color);
+}
+
+/** The distinct brands of the products listed (carried, or the whole catalog), for the brand filter; products with no brand add none. */
+export async function listBrands(storeId: string, wholeCatalog = false): Promise<string[]> {
+  const [rows] = await withStore(storeId, [
+    (wholeCatalog
+      ? db.selectDistinct({ brand: products.brand }).from(products).where(isNotNull(products.brand))
+      : db.selectDistinct({ brand: products.brand }).from(products).innerJoin(storeProducts, carried(storeId)).where(isNotNull(products.brand))
+    ).orderBy(asc(products.brand)),
+  ] as const);
+  return rows.flatMap((r) => (r.brand ? [r.brand] : []));
 }
 
 export async function productDetail(storeId: string, productId: string): Promise<ProductDetail | null> {
@@ -172,17 +222,16 @@ export async function productDetail(storeId: string, productId: string): Promise
     db
       .select(productColumns)
       .from(products)
+      .innerJoin(storeProducts, carried(storeId))
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
-      .where(and(eq(products.storeId, storeId), eq(products.id, productId))),
+      .where(eq(products.id, productId)),
     db
-      .select(categoryColumns)
+      .select(categoryColumns(storeId))
       .from(productCategories)
       .innerJoin(products, eq(products.categoryId, productCategories.id))
-      .where(and(eq(products.storeId, storeId), eq(products.id, productId))),
-    db
-      .select()
-      .from(productFootprints)
-      .where(and(eq(productFootprints.storeId, storeId), eq(productFootprints.productId, productId))),
+      .innerJoin(storeProducts, carried(storeId))
+      .where(eq(products.id, productId)),
+    db.select().from(productFootprints).where(eq(productFootprints.productId, productId)),
   ] as const);
   const product = productRows[0];
   const category = categoryRows[0];
@@ -194,7 +243,13 @@ export async function productDetail(storeId: string, productId: string): Promise
 
 export async function productImagePath(storeId: string, productId: string): Promise<string | null> {
   const [rows] = await withStore(storeId, [
-    db.select({ path: products.imagePath }).from(products).where(and(eq(products.storeId, storeId), eq(products.id, productId))),
+    db
+      .select({ path: sql<string | null>`coalesce(${storeProducts.imageOverride}, ${products.imagePath})` })
+      .from(products)
+      // A left join: the Whole catalog view shows products this store does not carry, which have no override.
+      .leftJoin(storeProducts, carried(storeId))
+      .where(eq(products.id, productId)),
   ] as const);
   return rows[0]?.path ?? null;
 }
+
