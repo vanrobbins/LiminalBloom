@@ -24,8 +24,14 @@ vi.mock("./target", () => ({
   turnOffDemoTwoFactor: fake.turnOffDemoTwoFactor,
 }));
 vi.mock("./build", () => ({
-  buildDemo: () => ({ products: [], categories: [], locations: [] }),
+  buildDemo: () => ({ products: [], categories: [], locations: [], styles: [], sizes: [] }),
   demoStatements: () => [],
+}));
+vi.mock("./stock", () => ({
+  clearDemoStock: async () => {
+    calls.push("clear");
+  },
+  seedDemoStock: async () => 2,
 }));
 vi.mock("./people", () => ({
   seedDemoPeople: fake.seedDemoPeople,
@@ -69,7 +75,7 @@ beforeEach(() => {
 describe("seedDemo", () => {
   it("writes, then removes every old image in the store and its catalog, the seed's SVGs included", async () => {
     await run();
-    expect(calls).toEqual(["batch", "list", "list", "delete"]);
+    expect(calls).toEqual(["clear", "batch", "list", "list", "delete"]);
     expect(fake.deleteImagesQuietly).toHaveBeenCalledWith([
       "stores/store_demo/products/seed-old.svg",
       "stores/store_demo/products/upload.webp",

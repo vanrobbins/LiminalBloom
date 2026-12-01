@@ -67,4 +67,14 @@ describe("buildDemo", () => {
     expect(plan.carried.some((p) => p.status === "sold_out")).toBe(true);
     expect(plan.carried.some((p) => p.status === "on_sale")).toBe(true);
   });
+
+  it("groups same-name colorways into styles in order, and gives the pleated trouser its sizes with SKUs", () => {
+    expect(plan.styles.map((s) => s.name).sort()).toEqual(["Cloud Crew Sweater", "Everyday Crew Tee", "High-Rise Straight Jean"]);
+    const tees = plan.products.filter((p) => p.name === "Everyday Crew Tee");
+    expect(tees.map((p) => p.colorwayPosition)).toEqual([0, 1]);
+    expect(new Set(tees.map((p) => p.styleId)).size).toBe(1);
+    expect(plan.products.filter((p) => p.styleId === null).every((p) => p.colorwayPosition === null)).toBe(true);
+    const trouser = plan.products.find((p) => p.styleNumber === "LB-P410")!;
+    expect(plan.sizes.filter((z) => z.productId === trouser.id).map((z) => [z.label, z.sku])).toEqual([["30", "LB-P410-30"], ["32", "LB-P410-32"], ["34", "LB-P410-34"], ["36", "LB-P410-36"]]);
+  });
 });

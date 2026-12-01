@@ -92,3 +92,6 @@ export const DEMO_PRODUCTS = ROWS.map(([name, styleNumber, category, color, hex,
 }));
 
 export const DEMO_BIN_CODES = Array.from({ length: 12 }, (_, i) => `B-${String(i + 1).padStart(2, "0")}`);
+
+/** The pant that has sizes (0.7.4): the weekly log gives a number per size. */
+export const DEMO_SIZED = [{ styleNumber: "LB-P410", labels: ["30", "32", "34", "36"] }] as const;
