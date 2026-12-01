@@ -12,6 +12,22 @@ import type { addCategory, removeProduct, saveProduct } from "@/app/(app)/produc
 import type { removeCategory, saveCategory } from "@/app/(app)/products/categories/actions";
 import type { forceDeletePreview, forceRemoveProduct } from "@/app/(app)/products/catalog-delete-actions";
 import type { uploadProductImage } from "@/app/(app)/products/image-actions";
+import type { addSizesAction, deleteSizeAction, renameSizeAction, reorderSizesAction, setSizeSkuAction } from "@/app/(app)/products/size-actions";
+import type { addColorwayAction, addToStyleAction, colorwayPrefillAction, createStyleAction, removeFromStyleAction } from "@/app/(app)/products/style-actions";
+
+/** The style, colorway and size writes (0.7.4); /company/catalog names its own, which reply the same way. */
+export type StyleActions = {
+  createStyle: typeof createStyleAction;
+  addToStyle: typeof addToStyleAction;
+  removeFromStyle: typeof removeFromStyleAction;
+  colorwayPrefill: typeof colorwayPrefillAction;
+  addColorway: typeof addColorwayAction;
+  addSizes: typeof addSizesAction;
+  renameSize: typeof renameSizeAction;
+  setSizeSku: typeof setSizeSkuAction;
+  reorderSizes: typeof reorderSizesAction;
+  deleteSize: typeof deleteSizeAction;
+};
 
 export type CatalogScope = {
   /** The company's catalog screens: no store status field, images served for the company. */
@@ -31,6 +47,7 @@ export type CatalogScope = {
     forceDeletePreview: typeof forceDeletePreview;
     forceRemoveProduct: typeof forceRemoveProduct;
   };
+  styleActions?: StyleActions;
 };
 
 const Scope = createContext<CatalogScope>({ isCompany: false, base: "/products", imageQuery: "" });

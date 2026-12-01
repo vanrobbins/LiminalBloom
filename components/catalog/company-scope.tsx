@@ -12,6 +12,18 @@ import {
   saveCatalogProduct,
   uploadCatalogProductImage,
 } from "@/app/(app)/company/catalog/edit-actions";
+import {
+  addCatalogColorway,
+  addCatalogSizes,
+  addToCatalogStyle,
+  catalogColorwayPrefill,
+  createCatalogStyle,
+  deleteCatalogSize,
+  removeFromCatalogStyle,
+  renameCatalogSize,
+  reorderCatalogSizes,
+  setCatalogSizeSku,
+} from "@/app/(app)/company/catalog/style-actions";
 import { CatalogScopeProvider, type CatalogScope } from "@/components/products/catalog-scope";
 
 const COMPANY_SCOPE: CatalogScope = {
@@ -27,6 +39,18 @@ const COMPANY_SCOPE: CatalogScope = {
     removeCategory: removeCatalogCategory,
     forceDeletePreview: forceDeleteCatalogPreview,
     forceRemoveProduct: forceRemoveCatalogProduct,
+  },
+  styleActions: {
+    createStyle: createCatalogStyle,
+    addToStyle: addToCatalogStyle,
+    removeFromStyle: removeFromCatalogStyle,
+    colorwayPrefill: catalogColorwayPrefill,
+    addColorway: addCatalogColorway,
+    addSizes: addCatalogSizes,
+    renameSize: renameCatalogSize,
+    setSizeSku: setCatalogSizeSku,
+    reorderSizes: reorderCatalogSizes,
+    deleteSize: deleteCatalogSize,
   },
 };
 
