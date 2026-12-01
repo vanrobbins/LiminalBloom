@@ -6,6 +6,10 @@ SET LOCAL lock_timeout = '5s';--> statement-breakpoint
 --   * store_profiles_volume_group_fk is ON DELETE SET NULL ("volume_group_id") and products_style_fk
 --     is ON DELETE SET NULL ("style_id"): a bare SET NULL on the composite key would also null
 --     company_id / catalog_id, which are NOT NULL. The column list needs PostgreSQL 15 or later.
+--   * The size_id keys on stock_movements, stock_report_lines and stock_allocations are ON DELETE NO ACTION, and
+--     DEFERRABLE INITIALLY DEFERRED (drizzle-kit does not track it): a size with stock history cannot be deleted.
+--     Deferred, so deleting a whole product (whose cascades take the sizes and the movements by different
+--     paths, in no fixed order) is checked at commit, when both are gone. store_size_stock.size_id cascades.
 --   * stock_movements is insert-only: a trigger refuses UPDATE, DELETE and TRUNCATE (the owner
 --     connection bypasses grants). Inside a foreign key's own trigger (pg_trigger_depth() > 1)
 --     two things pass: a DELETE (the cascade from store_products, stock_reports, stock_allocations
@@ -142,15 +146,15 @@ ALTER TABLE "volume_groups" ADD CONSTRAINT "volume_groups_company_id_companies_i
 ALTER TABLE "product_sizes" ADD CONSTRAINT "product_sizes_catalog_id_catalogs_id_fk" FOREIGN KEY ("catalog_id") REFERENCES "public"."catalogs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "product_sizes" ADD CONSTRAINT "product_sizes_product_fk" FOREIGN KEY ("catalog_id","product_id") REFERENCES "public"."products"("catalog_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_allocations" ADD CONSTRAINT "stock_allocations_company_id_companies_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."companies"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "stock_allocations" ADD CONSTRAINT "stock_allocations_size_id_product_sizes_id_fk" FOREIGN KEY ("size_id") REFERENCES "public"."product_sizes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "stock_allocations" ADD CONSTRAINT "stock_allocations_size_id_product_sizes_id_fk" FOREIGN KEY ("size_id") REFERENCES "public"."product_sizes"("id") ON DELETE no action ON UPDATE no action DEFERRABLE INITIALLY DEFERRED;--> statement-breakpoint
 ALTER TABLE "stock_allocations" ADD CONSTRAINT "stock_allocations_actor_id_user_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_allocations" ADD CONSTRAINT "stock_allocations_product_fk" FOREIGN KEY ("catalog_id","product_id") REFERENCES "public"."products"("catalog_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_size_id_product_sizes_id_fk" FOREIGN KEY ("size_id") REFERENCES "public"."product_sizes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_size_id_product_sizes_id_fk" FOREIGN KEY ("size_id") REFERENCES "public"."product_sizes"("id") ON DELETE no action ON UPDATE no action DEFERRABLE INITIALLY DEFERRED;--> statement-breakpoint
 ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_allocation_id_stock_allocations_id_fk" FOREIGN KEY ("allocation_id") REFERENCES "public"."stock_allocations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_actor_id_user_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_product_fk" FOREIGN KEY ("store_id","product_id") REFERENCES "public"."store_products"("store_id","product_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_movements" ADD CONSTRAINT "stock_movements_report_fk" FOREIGN KEY ("store_id","report_id") REFERENCES "public"."stock_reports"("store_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "stock_report_lines" ADD CONSTRAINT "stock_report_lines_size_id_product_sizes_id_fk" FOREIGN KEY ("size_id") REFERENCES "public"."product_sizes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "stock_report_lines" ADD CONSTRAINT "stock_report_lines_size_id_product_sizes_id_fk" FOREIGN KEY ("size_id") REFERENCES "public"."product_sizes"("id") ON DELETE no action ON UPDATE no action DEFERRABLE INITIALLY DEFERRED;--> statement-breakpoint
 ALTER TABLE "stock_report_lines" ADD CONSTRAINT "stock_report_lines_report_fk" FOREIGN KEY ("store_id","report_id") REFERENCES "public"."stock_reports"("store_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_report_lines" ADD CONSTRAINT "stock_report_lines_product_fk" FOREIGN KEY ("store_id","product_id") REFERENCES "public"."store_products"("store_id","product_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_reports" ADD CONSTRAINT "stock_reports_store_id_organization_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

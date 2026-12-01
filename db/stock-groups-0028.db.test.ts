@@ -339,3 +339,55 @@ describe("the stock.report data step", () => {
     expect(rows.filter((r) => r.switches.includes("stock.report")).map((r) => r.builtin).sort()).toEqual(["assistant_manager", "store_manager"]);
   });
 });
+
+describe("a size with stock history", () => {
+  // Quantity must always equal the sum of movements, so a size the ledger names cannot be deleted (DECISIONS 12-01).
+  async function withMovement(label: string) {
+    const t = await carrying(label);
+    const [size] = await db.insert(productSizes).values({ catalogId: t.catalogId, productId: t.productId, label: "30" }).returning({ id: productSizes.id });
+    await db.insert(storeSizeStock).values({ storeId: t.store, productId: t.productId, sizeId: size.id, quantity: 5 });
+    const reportId = await report(t.store);
+    await db.insert(stockMovements).values({ ...movement(t.store, t.productId, reportId), sizeId: size.id });
+    return { ...t, size, reportId };
+  }
+  const sizeRows = async (id: string) => (await db.select().from(productSizes).where(eq(productSizes.id, id))).length;
+
+  it("cannot be deleted while a movement, a log line or a send names it", async () => {
+    const t = await withMovement("sg-hist");
+    expect(await dbRefusal(db.delete(productSizes).where(eq(productSizes.id, t.size.id)))).toMatch(/stock_movements_size_id_product_sizes_id_fk/);
+    const lines = await carrying("sg-hist-line");
+    const [lineSize] = await db.insert(productSizes).values({ catalogId: lines.catalogId, productId: lines.productId, label: "M" }).returning({ id: productSizes.id });
+    await db.insert(stockReportLines).values({ reportId: await report(lines.store), storeId: lines.store, productId: lines.productId, sizeId: lineSize.id, onHand: 3 });
+    expect(await dbRefusal(db.delete(productSizes).where(eq(productSizes.id, lineSize.id)))).toMatch(/stock_report_lines_size_id_product_sizes_id_fk/);
+    const co = await makeCompany("sg-hist-alloc");
+    const send = await carrying("sg-hist-alloc");
+    const [sendSize] = await db.insert(productSizes).values({ catalogId: send.catalogId, productId: send.productId, label: "L" }).returning({ id: productSizes.id });
+    await db.insert(stockAllocations).values({ companyId: co.id, catalogId: send.catalogId, productId: send.productId, sizeId: sendSize.id, targetKind: "all", targetName: "All stores", quantityPerStore: 2, storesReached: 1, storesSkipped: 0, requestId: crypto.randomUUID(), actorName: "Jo" });
+    expect(await dbRefusal(db.delete(productSizes).where(eq(productSizes.id, sendSize.id)))).toMatch(/stock_allocations_size_id_product_sizes_id_fk/);
+    expect(await sizeRows(t.size.id)).toBe(1);
+  });
+
+  it("goes with its colorway: the movements and the size go together", async () => {
+    const t = await withMovement("sg-hist-product");
+    await db.delete(products).where(eq(products.id, t.productId));
+    expect(await sizeRows(t.size.id)).toBe(0);
+    expect(await db.select().from(stockMovements).where(eq(stockMovements.sizeId, t.size.id))).toEqual([]);
+  });
+
+  it("stays when a store stops carrying the colorway, which takes only that store's rows", async () => {
+    const t = await withMovement("sg-hist-stop");
+    await db.delete(storeProducts).where(and(eq(storeProducts.storeId, t.store), eq(storeProducts.productId, t.productId)));
+    expect(await sizeRows(t.size.id)).toBe(1);
+    expect(await db.select().from(stockMovements).where(eq(stockMovements.sizeId, t.size.id))).toEqual([]);
+    expect(await db.select().from(storeSizeStock).where(eq(storeSizeStock.sizeId, t.size.id))).toEqual([]);
+  });
+
+  it("still deletes (with its size stock) when nothing in the ledger names it", async () => {
+    const t = await carrying("sg-hist-free");
+    const [size] = await db.insert(productSizes).values({ catalogId: t.catalogId, productId: t.productId, label: "30" }).returning({ id: productSizes.id });
+    await db.insert(storeSizeStock).values({ storeId: t.store, productId: t.productId, sizeId: size.id, quantity: 1 });
+    await db.delete(productSizes).where(eq(productSizes.id, size.id));
+    expect(await db.select().from(storeSizeStock).where(eq(storeSizeStock.sizeId, size.id))).toEqual([]);
+  });
+});
+

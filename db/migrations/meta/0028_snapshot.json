@@ -5483,7 +5483,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "stock_allocations_actor_id_user_id_fk": {
@@ -5661,7 +5661,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "stock_movements_allocation_id_stock_allocations_id_fk": {
@@ -5821,7 +5821,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "stock_report_lines_report_fk": {

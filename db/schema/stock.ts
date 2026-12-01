@@ -94,7 +94,7 @@ export const stockReportLines = pgTable(
     storeId: text("store_id").notNull(),
     productId: uuid("product_id").notNull(),
     // Null on a colorway without sizes. One row per colorway or per size: see the key below.
-    sizeId: uuid("size_id").references(() => productSizes.id, { onDelete: "cascade" }),
+    sizeId: uuid("size_id").references(() => productSizes.id, { onDelete: "no action" }),
     onHand: integer("on_hand"),
     sold: integer("sold"),
   },
@@ -119,7 +119,7 @@ export const stockAllocations = pgTable(
       .references(() => companies.id, { onDelete: "cascade" }),
     catalogId: uuid("catalog_id").notNull(),
     productId: uuid("product_id").notNull(),
-    sizeId: uuid("size_id").references(() => productSizes.id, { onDelete: "cascade" }),
+    sizeId: uuid("size_id").references(() => productSizes.id, { onDelete: "no action" }),
     targetKind: text("target_kind").notNull(),
     targetId: text("target_id"),
     // Copied: "West", "High", "Cold", a store's name.
@@ -152,7 +152,7 @@ export const stockMovements = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     storeId: text("store_id").notNull(),
     productId: uuid("product_id").notNull(),
-    sizeId: uuid("size_id").references(() => productSizes.id, { onDelete: "cascade" }),
+    sizeId: uuid("size_id").references(() => productSizes.id, { onDelete: "no action" }),
     kind: text("kind").notNull(),
     delta: integer("delta").notNull(),
     quantityAfter: integer("quantity_after").notNull(),
