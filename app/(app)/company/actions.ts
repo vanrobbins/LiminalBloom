@@ -10,7 +10,10 @@ import { z } from "zod";
 
 import { requireCompanyForAction } from "@/lib/companies/guard";
 import { renameCompany } from "@/lib/companies/rename";
+import { setRegionClimate, setStoreClimate } from "@/lib/companies/climate-write";
+import { CLIMATES } from "@/lib/companies/groups-sql";
 import { addRegion, deleteRegion, moveStore, renameRegion, type RegionOutcome } from "@/lib/companies/structure-write";
+import { addVolumeGroup, deleteVolumeGroup, renameVolumeGroup, setStoreVolumeGroup, volumeGroupImpact, type VolumeGroupOutcome } from "@/lib/companies/volume-groups-write";
 
 export type CompanyReply = { status: "saved" | "refused"; message: string };
 
@@ -102,4 +105,99 @@ export async function moveStoreAction(storeId: unknown, regionId: unknown): Prom
   // The switcher groups stores by region.
   revalidatePath("/", "layout");
   return { status: "saved", message: "Store moved" };
+}
+
+// Volume groups and climates (0.7.4 spec 3.1, 4.3): the same guard and the same company-from-the-session rule.
+
+const GROUP_LENGTH = "Give the volume group a name of 1 to 40 characters.";
+const climate = z.enum(CLIMATES).nullable();
+
+function groupReply(outcome: VolumeGroupOutcome, name: string): CompanyReply {
+  switch (outcome.status) {
+    case "added":
+    case "renamed":
+    case "unchanged":
+      return { status: "saved", message: "Saved" };
+    case "invalid":
+      return { status: "refused", message: GROUP_LENGTH };
+    case "taken":
+      return { status: "refused", message: `There is already a volume group called ${name}.` };
+    case "full":
+      return { status: "refused", message: "A company can have up to 12 volume groups." };
+    case "stale":
+    case "gone":
+      return { status: "refused", message: GONE };
+  }
+}
+
+export async function addVolumeGroupAction(name: unknown): Promise<CompanyReply> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_STRUCTURE };
+  const { user, company } = check.person;
+  const parsed = text.safeParse(name);
+  if (!parsed.success) return { status: "refused", message: GROUP_LENGTH };
+  return groupReply(await addVolumeGroup(company.id, { userId: user.id, name: user.name }, parsed.data), parsed.data.trim());
+}
+
+export async function renameVolumeGroupAction(groupId: unknown, name: unknown, seenName: unknown, seenVersion: unknown): Promise<CompanyReply> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_STRUCTURE };
+  const { user, company } = check.person;
+  const parsed = z.tuple([id, text, text, z.number().int().min(0).max(2_000_000_000)]).safeParse([groupId, name, seenName, seenVersion]);
+  if (!parsed.success) return { status: "refused", message: GROUP_LENGTH };
+  const [group, to, seenNameText, version] = parsed.data;
+  return groupReply(await renameVolumeGroup(company.id, { userId: user.id, name: user.name }, group, { name: seenNameText, version }, to), to.trim());
+}
+
+/** For the delete confirm: how many stores lose the group and how many product assignments to it go. */
+export async function volumeGroupImpactAction(groupId: unknown): Promise<{ status: "ok"; stores: number; products: number } | { status: "refused"; message: string }> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_STRUCTURE };
+  const parsed = id.safeParse(groupId);
+  if (!parsed.success) return { status: "refused", message: GONE };
+  const impact = await volumeGroupImpact(check.person.company.id, parsed.data);
+  return impact === null ? { status: "refused", message: GONE } : { status: "ok", ...impact };
+}
+
+export async function deleteVolumeGroupAction(groupId: unknown): Promise<CompanyReply> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_STRUCTURE };
+  const { user, company } = check.person;
+  const parsed = id.safeParse(groupId);
+  if (!parsed.success) return { status: "refused", message: GONE };
+  const outcome = await deleteVolumeGroup(company.id, { userId: user.id, name: user.name }, parsed.data);
+  return outcome.status === "deleted" ? { status: "saved", message: "Saved" } : { status: "refused", message: GONE };
+}
+
+/** `groupId` null takes the store out of its volume group. */
+export async function setStoreVolumeGroupAction(storeId: unknown, groupId: unknown): Promise<CompanyReply> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_STRUCTURE };
+  const { user, company } = check.person;
+  const parsed = z.tuple([id, id.nullable()]).safeParse([storeId, groupId]);
+  if (!parsed.success) return { status: "refused", message: GONE };
+  const outcome = await setStoreVolumeGroup(company.id, { userId: user.id, name: user.name }, parsed.data[0], parsed.data[1]);
+  return outcome.status === "gone" ? { status: "refused", message: GONE } : { status: "saved", message: "Saved" };
+}
+
+/** `value` null clears the region's climate. */
+export async function setRegionClimateAction(regionId: unknown, value: unknown): Promise<CompanyReply> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_STRUCTURE };
+  const { user, company } = check.person;
+  const parsed = z.tuple([id, climate]).safeParse([regionId, value]);
+  if (!parsed.success) return { status: "refused", message: GONE };
+  const outcome = await setRegionClimate(company.id, { userId: user.id, name: user.name }, parsed.data[0], parsed.data[1]);
+  return outcome.status === "gone" ? { status: "refused", message: GONE } : { status: "saved", message: "Saved" };
+}
+
+/** `value` null is "Same as region". */
+export async function setStoreClimateAction(storeId: unknown, value: unknown): Promise<CompanyReply> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_STRUCTURE };
+  const { user, company } = check.person;
+  const parsed = z.tuple([id, climate]).safeParse([storeId, value]);
+  if (!parsed.success) return { status: "refused", message: GONE };
+  const outcome = await setStoreClimate(company.id, { userId: user.id, name: user.name }, parsed.data[0], parsed.data[1]);
+  return outcome.status === "gone" ? { status: "refused", message: GONE } : { status: "saved", message: "Saved" };
 }

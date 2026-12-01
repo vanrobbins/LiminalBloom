@@ -13,8 +13,8 @@ import { fanOutCovering } from "./groups-sql";
 import { logCompanyEvent, type CompanyActor } from "./events";
 import { cleanRegionName } from "./limits";
 
-const hasCode = (error: unknown, code: string): boolean => typeof error === "object" && error !== null && (("code" in error && error.code === code) || ("cause" in error && hasCode(error.cause, code)));
-const isUnique = (error: unknown): boolean => hasCode(error, "23505");
+export const hasCode = (error: unknown, code: string): boolean => typeof error === "object" && error !== null && (("code" in error && error.code === code) || ("cause" in error && hasCode(error.cause, code)));
+export const isUnique = (error: unknown): boolean => hasCode(error, "23505");
 
 export type RegionOutcome = { status: "added" | "renamed" | "deleted" | "unchanged" | "invalid" | "taken" | "stale" | "used" | "gone" };
 

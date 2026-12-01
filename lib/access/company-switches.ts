@@ -22,7 +22,7 @@ export const COMPANY_SWITCH_TEXT: Record<CompanySwitch, { label: string; can: st
   },
   "company.structure": {
     label: "Company structure",
-    can: "Add, rename and delete regions, add a store to the company and move a store to another region",
+    can: "Add, rename and delete regions and volume groups, set climates, add a store to the company and move a store to another region",
   },
   "company.people": {
     label: "Company people",
