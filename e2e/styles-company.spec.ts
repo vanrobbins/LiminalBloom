@@ -5,7 +5,7 @@
 import { addCompanyCategory, clearCompanies, joinCompanyCatalog } from "./catalog-store";
 import { newEmail, newGuest, signUpOwnerWithStore } from "./company-store";
 import { expect, hydrated, test } from "./fixtures";
-import { addCompanyStyle, carriedColors } from "./styles-store";
+import { addCompanyStyle, carriedColors, carryColorway } from "./styles-store";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial" });
@@ -65,6 +65,8 @@ test("the sheet's Carry all carries the rest of the style", async () => {
 
 test("/company/catalog groups the colorways: N colorways, and carried in N of M stores for each", async () => {
   const page = owner.page;
+  // Its own state, not the earlier tests': run alone, only Navy is carried.
+  await carryColorway(store, NAME, "Tan");
   await page.goto(`/company/catalog?q=${encodeURIComponent(NAME)}`);
   await hydrated(page);
   await expect(card()).toHaveCount(1);
