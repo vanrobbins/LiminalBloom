@@ -7,7 +7,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import { pickerSearch } from "@/app/(app)/planograms/actions";
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
@@ -15,6 +15,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { productDetails } from "@/lib/products/display";
+import { groupByStyle } from "@/lib/products/group-by-style";
 import type { ProductFit } from "@/lib/planograms/types";
 
 type AddProductDialogProps = {
@@ -89,20 +90,32 @@ export function AddProductDialog({ open, onOpenChange, onPick, onCloseAutoFocus,
         </p>
       ) : null}
       <ul className="flex max-h-72 flex-col overflow-y-auto">
-        {results.map((p) => (
-          <li key={p.id}>
-            <button
-              type="button"
-              onClick={() => void pick(p)}
-              disabled={placing !== null}
-              aria-busy={placing === p.id || undefined}
-              className="flex min-h-11 w-full flex-col items-start border-b border-line-subtle py-2 text-left disabled:opacity-60"
-            >
-              <span className="text-ink">{p.name}</span>
-              <span className="text-sm text-ink-muted">{productDetails(p)}</span>
-            </button>
-          </li>
-        ))}
+        {groupByStyle(results).map((p, i, list) => {
+          // A style's colorways sit under its name (0.7.4); a style of one, or none, reads as before.
+          const size = p.styleId ? list.filter((o) => o.styleId === p.styleId).length : 1;
+          const isHead = size > 1 && (i === 0 || list[i - 1].styleId !== p.styleId);
+          return (
+            <Fragment key={p.id}>
+              {isHead ? (
+                <li className="pt-2 text-sm font-semibold text-ink">
+                  {p.styleName} · {size} colorways
+                </li>
+              ) : null}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => void pick(p)}
+                  disabled={placing !== null}
+                  aria-busy={placing === p.id || undefined}
+                  className="flex min-h-11 w-full flex-col items-start border-b border-line-subtle py-2 text-left disabled:opacity-60"
+                >
+                  <span className="text-ink">{size > 1 && p.color ? `${p.name} · ${p.color}` : p.name}</span>
+                  <span className="text-sm text-ink-muted">{productDetails(p)}</span>
+                </button>
+              </li>
+            </Fragment>
+          );
+        })}
       </ul>
     </div>
   );
