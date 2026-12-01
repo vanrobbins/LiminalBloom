@@ -10,9 +10,11 @@ import { requireCompanyForAction } from "@/lib/companies/guard";
 import { catalogIdForCompany } from "@/lib/db/with-catalog";
 import { productStockByStore, sentHistory, type ProductStock, type SentRow } from "@/lib/stock/company-reads";
 import { sendStock, type SendOutcome } from "@/lib/stock/send";
+import { previewSend, type SendPreview } from "@/lib/stock/send-preview";
 import { sendActorFor } from "@/lib/stock/send-target";
 
 export type SendReply = SendOutcome | { status: "forbidden" };
+export type PreviewReply = SendPreview | { status: "forbidden" };
 export type StockReadReply = { status: "ok"; stock: ProductStock; sent: SentRow[] } | { status: "forbidden" } | { status: "not-found" };
 
 /** Sends stock of one product to the stores of a target that carry it. */
@@ -37,4 +39,14 @@ export async function productStockAction(productId: unknown): Promise<StockReadR
   const regionId = company.role === "regional_manager" ? (company.regionId ?? "") : null;
   const [stock, sent] = await Promise.all([productStockByStore(catalogId, id.data, regionId), sentHistory(catalogId, id.data, regionId)]);
   return { status: "ok", stock, sent };
+}
+
+/** What a send to this target would reach for one product (carriers per volume group, the stores that don't carry it, the sizes). */
+export async function sendPreviewAction(productId: unknown, target: unknown): Promise<PreviewReply> {
+  const check = await requireCompanyForAction("company.stock");
+  if (check.status === "forbidden") return { status: "forbidden" };
+  const { person } = check;
+  const actor = sendActorFor(person.user, person.company);
+  if (!actor) return { status: "forbidden" };
+  return previewSend(await catalogIdForCompany(person.company.id), actor, productId, target);
 }

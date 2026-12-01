@@ -23,6 +23,8 @@ import type { CatalogRow } from "@/lib/catalog/queries";
 import { MAX_OFFSET, type SearchInput } from "@/lib/products/schemas";
 import { hasFilters, resultCount } from "@/lib/products/search-params";
 
+import type { SendOptions } from "@/components/company/send-target-select";
+
 import { BulkAssign } from "./bulk-assign";
 import { CatalogCard } from "./catalog-card";
 import { catalogViewOf } from "./catalog-view";
@@ -45,6 +47,8 @@ type CatalogScreenProps = {
   canEdit: boolean;
   /** Null without `company.assign`. */
   assign: AssignOptions | null;
+  /** Null without `company.stock`: no Stock section on the sheet. */
+  stock?: SendOptions | null;
   /** The company has no products at all (not just none matching). */
   isCatalogEmpty: boolean;
 };
@@ -84,7 +88,7 @@ function CatalogActions() {
   );
 }
 
-export function CatalogScreen({ initial, initialResults, initialTotal, storeCount, regionName, categories, colors, brands, canEdit, assign, isCatalogEmpty }: CatalogScreenProps) {
+export function CatalogScreen({ initial, initialResults, initialTotal, storeCount, regionName, categories, colors, brands, canEdit, assign, stock = null, isCatalogEmpty }: CatalogScreenProps) {
   // The list's counts come with each answer, so a regional manager's and the company's stay the server's to say.
   const [stores, setStores] = useState(storeCount);
   const searcher = async (raw: unknown) => {
@@ -197,6 +201,7 @@ export function CatalogScreen({ initial, initialResults, initialTotal, storeCoun
           regionName={regionName}
           canEdit={canEdit}
           assign={assign}
+          stock={stock}
           onClose={close}
           onAssignChanged={refresh}
           onDeleted={deleted}

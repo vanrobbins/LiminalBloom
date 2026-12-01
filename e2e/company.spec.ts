@@ -18,10 +18,12 @@ test("opens for an owner in a store: sections, no sideways scroll, 44 px targets
   await signUpOwnerWithStore(page, newEmail(), "Company Home Store");
   await expectLayout(page, "/company");
   await expect(page.getByRole("heading", { level: 1, name: "E2E Company" })).toBeVisible();
-  for (const name of ["Details", "Regions", "Stores", "Recent changes"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  for (const name of ["Details", "Regions", "Stores", "Weekly logs", "Recent changes"]) await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   // The shell is there: this person has a store.
   await expect(page.locator("#content")).toBeVisible();
-  await expect(page.locator("#content").getByText("Company Home Store")).toBeVisible();
+  // The store also shows in the Stores and Weekly logs sections; "Not sent" is its row in the latter.
+  await expect(page.locator("#content").getByText("Company Home Store").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Weekly logs" }).getByText("Not sent")).toBeVisible();
 });
 
 test("opens bare for a company person with no store, with Help and Sign out", async ({ page }) => {
