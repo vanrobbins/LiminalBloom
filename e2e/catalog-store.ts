@@ -25,7 +25,7 @@ async function enterStore(email: string, storeName: string) {
 }
 
 /** Store 1 was signed up with a catalog of its own; it reads the company's from here on, as a store added to a company does (store-add.ts). */
-async function joinCompanyCatalog(storeName: string, company: string) {
+export async function joinCompanyCatalog(storeName: string, company: string) {
   const db = sql();
   await db`update store_catalogs set catalog_id = (select c.id from catalogs c join companies co on co.id = c.company_id where co.name = ${company}) where store_id = (select id from organization where name = ${storeName})`;
   await db`delete from catalogs where store_id = (select id from organization where name = ${storeName})`;
