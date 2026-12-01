@@ -141,7 +141,16 @@ export function useSearch<R extends { id: string } = SearchResult>(
   // Merges by id into the latest list, so an Undo that lands after the sheet
   // closed still updates the row.
   function patchProduct(product: Partial<R> & { id: string }) {
-    setResults((list) => list.map((r) => (r.id === product.id ? { ...r, ...product } : r)));
+    // A style's card also holds each colorway's own copy (0.7.4); the patch reaches that one too, and never carries a stale list.
+    const { colorways: stale, ...fields } = product as Partial<R> & { id: string; colorways?: unknown };
+    void stale;
+    setResults((list) =>
+      list.map((r) => {
+        const own = (r.id === product.id ? { ...r, ...fields } : r) as R;
+        const dots = (r as { colorways?: { id: string }[] }).colorways;
+        return dots?.some((c) => c.id === product.id) ? ({ ...own, colorways: dots.map((c) => (c.id === product.id ? { ...c, ...fields } : c)) } as R) : own;
+      }),
+    );
   }
 
   /** Drops a deleted product from the list and the count. */

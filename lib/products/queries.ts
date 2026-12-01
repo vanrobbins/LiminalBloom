@@ -72,6 +72,8 @@ export type SearchResult = ProductRow & {
   adjustedOff?: AdjustedOff[];
   sizes?: SizeRow[];
   colorways?: ColorwayCard[];
+  /** The style the colorways belong to; present with `colorways` ("Carry all N colorways"). */
+  styleId?: string;
   matchedProductId?: string;
 };
 export type SearchPage = { results: SearchResult[]; total: number };
@@ -184,7 +186,7 @@ export async function search(storeId: string, input: SearchInput, limit = SEARCH
       locations: locations.filter((l) => l.productId === row.id),
       adjustedOff: off.get(row.id) ?? [],
       ...(own ? { sizes: own } : {}),
-      ...(colorways && colorways.length > 1 ? { colorways, ...(text ? { matchedProductId: row.id } : {}) } : {}),
+      ...(colorways && colorways.length > 1 ? { colorways, ...(styleId ? { styleId } : {}), ...(text ? { matchedProductId: row.id } : {}) } : {}),
     };
   });
   return { results, total };

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { SearchResult } from "@/lib/products/queries";
 
 import { CarryButton } from "./carry-button";
+import { viewOf } from "./colorway-view";
 import { SearchCard } from "./search-card";
 import { SearchCardMenu } from "./search-card-menu";
 
@@ -28,9 +29,12 @@ type SearchResultsProps = {
   onChooseFromCatalog?: () => void;
   /** A company store: a card's Delete is the company's (refused while placed), and its dialog says so. */
   isCompanyStore?: boolean;
+  /** The colorway each style's card is showing, by the card's id (0.7.4); a card absent here shows its own. */
+  picked?: Record<string, string>;
+  onPick?: (cardId: string, colorwayId: string) => void;
 };
 
-export function SearchResults({ results, openId = null, query, hasFilters, onOpen, onClear, onDeleted, isCatalogEmpty = false, canEdit = false, onCarried, onChooseFromCatalog, isCompanyStore = false }: SearchResultsProps) {
+export function SearchResults({ results, openId = null, query, hasFilters, onOpen, onClear, onDeleted, isCatalogEmpty = false, canEdit = false, onCarried, onChooseFromCatalog, isCompanyStore = false, picked = {}, onPick }: SearchResultsProps) {
   if (results.length === 0 && isCatalogEmpty && onChooseFromCatalog) {
     return (
       <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border border-dashed border-line p-8 text-center">
@@ -66,12 +70,13 @@ export function SearchResults({ results, openId = null, query, hasFilters, onOpe
     // narrows it, and a card needs about 300 px for the name beside the badge.
     <div className="@container mt-4">
       <ul className="grid gap-3 @2xl:grid-cols-2">
-        {results.map((r) => {
+        {results.map((base) => {
+          const r = viewOf(base, picked[base.id]);
           const isCarried = r.carried !== false;
           const menu = isCarried ? onDeleted !== undefined : onCarried !== undefined;
           return (
-            <li key={r.id} className="relative">
-              <SearchCard result={r} isOpen={r.id === openId} onOpen={onOpen} hasMenu={menu} />
+            <li key={base.id} className="relative">
+              <SearchCard result={r} cardId={base.id} isOpen={base.id === openId} onOpen={onOpen} hasMenu={menu} onPick={onPick ? (colorwayId) => onPick(base.id, colorwayId) : undefined} />
               {isCarried && onDeleted ? (
                 <div className="absolute top-2 right-2">
                   <SearchCardMenu productId={r.id} version={r.version} name={r.name} onDeleted={onDeleted} inCompanyStore={isCompanyStore} />
