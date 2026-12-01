@@ -64,17 +64,21 @@ export async function saveProduct(productId: string | null, expectedVersion: num
       // A company.catalog holder of this store's company edits the definition itself, through withCatalog.
       const catalogId = await catalogEditableFromStore(activeStoreId, check.member.company);
       if (catalogId === null) return { status: "invalid", errors: { name: setByCompanyText(result.company) } };
+      // A stale status is caught before the definition is written, so a conflict never follows a saved edit.
+      const statusChanges = isEdit && from !== null && from !== parsed.data.status;
+      const carried = statusChanges ? await productStatusRow(activeStoreId, productId) : null;
+      if (statusChanges && (!carried || carried.status !== from)) return { status: "conflict" };
       const edited = isEdit ? await updateCatalogProduct(catalogId, productId, expectedVersion, parsed.data) : await createCatalogProduct(catalogId, parsed.data);
       if (edited.status === "saved") {
         const id = "id" in edited && typeof edited.id === "string" ? edited.id : (productId as string);
         // Status is this store's own fact, which the catalog write ignores: the form's choice is written to the carried row here (the switch was checked above).
         if (!isEdit) {
           // The person made it from this store and expects to see it here: carry it (store's choice), in the status the form chose.
-          await carryProduct(activeStoreId, id);
-          if (parsed.data.status !== "in_stock") await setProductStatus(activeStoreId, id, 1, "in_stock", parsed.data.status);
-        } else if (from && from !== parsed.data.status) {
-          const carried = await productStatusRow(activeStoreId, id);
-          if (!carried || carried.status !== from) return { status: "conflict" };
+          // A failed carry or status leaves the product in the catalog; conflict makes the person reload and see it as it is.
+          if ((await carryProduct(activeStoreId, id)).status === "not-found") return { status: "conflict" };
+          if (parsed.data.status !== "in_stock" && (await setProductStatus(activeStoreId, id, 1, "in_stock", parsed.data.status)).status !== "saved") return { status: "conflict" };
+        } else if (statusChanges && carried && from) {
+          // Only a status change between the check above and here can fail this, after the definition saved.
           if ((await setProductStatus(activeStoreId, id, carried.version, from, parsed.data.status)).status !== "saved") return { status: "conflict" };
         }
         return { status: "saved", id };
