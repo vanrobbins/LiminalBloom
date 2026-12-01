@@ -6,7 +6,7 @@ import "server-only";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { fixtures, frameRuns, planogramAdjustmentChanges as changes, planogramAdjustments as adjustments, planograms, productCategories, products } from "@/db/schema";
+import { fixtures, frameRuns, planogramAdjustmentChanges as changes, planogramAdjustments as adjustments, planograms, productCategories, products, storeProducts } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 
@@ -56,7 +56,7 @@ export function adjustmentQueries(storeId: string, planogramId?: string) {
       })
       .from(changes)
       .innerJoin(adjustments, and(eq(adjustments.storeId, changes.storeId), eq(adjustments.id, changes.adjustmentId)))
-      .leftJoin(products, and(eq(products.storeId, changes.storeId), eq(products.id, changes.replacementProductId)))
+      .leftJoin(products, eq(products.id, changes.replacementProductId))
       .where(and(eq(changes.storeId, storeId), planogramId ? eq(adjustments.planogramId, planogramId) : undefined, ne(adjustments.state, "ended")))
       .orderBy(asc(changes.createdAt), asc(changes.id)),
   ] as const;
@@ -132,12 +132,12 @@ export async function adjustedOff(storeId: string, productId: string): Promise<A
 export async function loadCandidates(storeId: string, where: { categoryId?: string; ids?: readonly string[] }): Promise<Candidate[]> {
   const [rows] = await withStore(storeId, [
     db
-      .select({ id: products.id, categoryId: products.categoryId, color: products.color, swatch: products.swatch, status: products.status })
+      .select({ id: products.id, categoryId: products.categoryId, color: products.color, swatch: products.swatch, status: storeProducts.status })
       .from(products)
+      .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
       .where(
         and(
-          eq(products.storeId, storeId),
           where.categoryId ? eq(products.categoryId, where.categoryId) : undefined,
           where.ids ? inArray(products.id, [...where.ids]) : undefined,
         ),
@@ -153,7 +153,9 @@ export async function loadCandidates(storeId: string, where: { categoryId?: stri
 /** The look of one product (the tile being replaced): its category, colour and swatch. */
 export async function productLook(storeId: string, productId: string): Promise<{ categoryId: string; color: string; swatch: string | null } | null> {
   const [rows] = await withStore(storeId, [
-    db.select({ categoryId: products.categoryId, color: products.color, swatch: products.swatch }).from(products).where(and(eq(products.storeId, storeId), eq(products.id, productId))),
+    db.select({ categoryId: products.categoryId, color: products.color, swatch: products.swatch }).from(products)
+      .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
+      .where(eq(products.id, productId)),
   ] as const);
   return rows[0] ?? null;
 }

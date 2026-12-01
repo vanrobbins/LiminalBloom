@@ -75,6 +75,7 @@ const row = (over: Partial<SearchResult> = {}): SearchResult => ({
   texture: "solid",
   status: "sold_out",
   version: 7,
+  statusVersion: 7,
   categoryId: "c1",
   categoryName: "Tees",
   imageKey: "abc.webp",

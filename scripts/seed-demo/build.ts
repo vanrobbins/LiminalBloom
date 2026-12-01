@@ -12,11 +12,14 @@ import {
   entrances,
   fixtures,
   frameRuns,
+  planogramAdjustmentChanges,
+  planogramPlacements,
   productCategories,
   productLocations,
   products,
   stockroomBins,
   storeLayouts,
+  storeProducts,
   zones,
 } from "@/db/schema";
 import { diff } from "@/lib/layout/diff";
@@ -34,6 +37,8 @@ export type DemoPlan = {
   bins: (typeof stockroomBins.$inferInsert)[];
   categories: (typeof productCategories.$inferInsert)[];
   products: (typeof products.$inferInsert & { id: string })[];
+  /** The demo store carries every product, each in its own status (the status is a store's, not the catalog's). */
+  carried: (typeof storeProducts.$inferInsert)[];
   locations: (typeof productLocations.$inferInsert & { id: string })[];
 };
 
@@ -53,17 +58,19 @@ export function textureFor(category: string, name: string): Texture {
 
 const ACCEPTS = { wall: ["side_hung", "folded"], rack: ["side_hung"], table: ["folded"], rail: ["side_hung"] } as const;
 
-export function buildDemo(storeId: string, newId: () => string = randomUUID): DemoPlan {
+export function buildDemo(storeId: string, catalogId: string, newId: () => string = randomUUID): DemoPlan {
   const { layout, faceKinds, stockroomZoneId } = demoMap(newId);
   const bins = DEMO_BIN_CODES.map((code) => ({ id: newId(), storeId, code, zoneId: stockroomZoneId }));
-  const categories = DEMO_CATEGORIES.map((c) => ({ id: newId(), storeId, ...c }));
+  const categories = DEMO_CATEGORIES.map((c) => ({ id: newId(), catalogId, ...c }));
   const categoryOf = new Map(categories.map((c) => [c.name, c]));
   // No images: the app draws every product from its swatch and texture (Week 6.5 spec §4.6).
   const productRows = DEMO_PRODUCTS.map((p) => ({
-    id: newId(), storeId, name: p.name, styleNumber: p.styleNumber, brand: p.brand, categoryId: categoryOf.get(p.category)!.id,
-    color: p.color, sizeRange: p.sizeRange, status: p.status, imagePath: null,
+    id: newId(), catalogId, name: p.name, styleNumber: p.styleNumber, brand: p.brand, categoryId: categoryOf.get(p.category)!.id,
+    color: p.color, sizeRange: p.sizeRange, imagePath: null,
     swatch: p.hex.toLowerCase(), texture: textureFor(p.category, p.name),
   }));
+
+  const carried = DEMO_PRODUCTS.map((p, i) => ({ storeId, catalogId, productId: productRows[i].id, status: p.status }));
 
   // Floor first, in catalog order; then bins round-robin.
   const requests: PlaceRequest[] = DEMO_PRODUCTS.flatMap((p, i) => {
@@ -84,13 +91,17 @@ export function buildDemo(storeId: string, newId: () => string = randomUUID): De
       : [],
   );
 
-  return { layout, bins, categories, products: productRows, locations: [...floor, ...binned] };
+  return { layout, bins, categories, products: productRows, carried, locations: [...floor, ...binned] };
 }
 
-export function demoStatements(storeId: string, plan: DemoPlan): [BatchItem<"pg">, ...BatchItem<"pg">[]] {
+export function demoStatements(storeId: string, catalogId: string, plan: DemoPlan): [BatchItem<"pg">, ...BatchItem<"pg">[]] {
   return [
-    // Out with the old: categories take products, and products take their places and overrides.
-    db.delete(productCategories).where(sql`${productCategories.storeId} = ${storeId}`),
+    // Out with the old: places point at the carried rows with restrict, so they go first; then categories take products
+    // (and their carried rows and overrides).
+    db.delete(planogramAdjustmentChanges).where(sql`${planogramAdjustmentChanges.storeId} = ${storeId}`),
+    db.delete(planogramPlacements).where(sql`${planogramPlacements.storeId} = ${storeId}`),
+    db.delete(productLocations).where(sql`${productLocations.storeId} = ${storeId}`),
+    db.delete(productCategories).where(sql`${productCategories.catalogId} = ${catalogId}`),
     db.delete(stockroomBins).where(sql`${stockroomBins.storeId} = ${storeId}`),
     // Fixtures take their faces and table sets; then the rest of the map.
     db.delete(fixtures).where(sql`${fixtures.storeId} = ${storeId}`),
@@ -103,6 +114,7 @@ export function demoStatements(storeId: string, plan: DemoPlan): [BatchItem<"pg"
     db.insert(stockroomBins).values(plan.bins),
     db.insert(productCategories).values(plan.categories),
     db.insert(products).values(plan.products),
+    db.insert(storeProducts).values(plan.carried),
     db.insert(productLocations).values(plan.locations),
   ];
 }

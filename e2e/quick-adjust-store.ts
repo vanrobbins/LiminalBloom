@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
-import { seedLayout, sql, storeId } from "./map-store";
+import { addProduct, catalogOf, seedLayout, sql, storeId } from "./map-store";
 import { seedCatalog } from "./product-store";
 import { HOME_STORE, TEST_ACCOUNT } from "./test-account";
 
@@ -23,8 +23,8 @@ export async function seedAdjustable(): Promise<AdjustSeed> {
   await actAs("store_manager");
   const db = sql();
   const store = await storeId(HOME_STORE);
-  const [pant] = await db`select id, category_id from products where store_id = ${store} and style_number = 'E2E-HRP-01'`;
-  const [slim] = await db`insert into products (store_id, name, style_number, category_id, color, size_range) values (${store}, ${SLIM}, 'E2E-SP-01', ${pant.category_id}, 'Black', '0–14') returning id`;
+  const [pant] = await db`select id, category_id from products where catalog_id = ${await catalogOf(store)} and style_number = 'E2E-HRP-01'`;
+  const slimId = await addProduct(store, { name: SLIM, styleNumber: "E2E-SP-01", categoryId: String(pant.category_id), color: "Black", sizeRange: "0–14" });
   const [fixture] = await db`select id from fixtures where store_id = ${store} and name = 'Table 1'`;
   const [face] = await db`select id from fixture_faces where store_id = ${store} and fixture_id = ${fixture.id}`;
   const planId = randomUUID();
@@ -34,7 +34,7 @@ export async function seedAdjustable(): Promise<AdjustSeed> {
     styleNumber: "E2E-HRP-01", presentation: "folded", col: 0, row: 0, colSpan: 4, rowSpan: 2, pieceCount: 1, depth: 0,
   };
   await db`insert into planogram_versions (store_id, planogram_id, number, published_by_name, placements) values (${store}, ${planId}, 1, 'Pat Publisher', ${JSON.stringify([entry])}::jsonb)`;
-  const ids = { store, fixtureId: String(fixture.id), planId, faceId: String(face.id), pantId: String(pant.id), slimId: String(slim.id) };
+  const ids = { store, fixtureId: String(fixture.id), planId, faceId: String(face.id), pantId: String(pant.id), slimId };
   return { ...ids, adjustUrl: `/planograms/${ids.fixtureId}/adjust?product=${ids.pantId}` };
 }
 
@@ -45,7 +45,7 @@ export async function startMonthlyDraft(seed: AdjustSeed): Promise<void> {
   await db`insert into planogram_placements (id, store_id, planogram_id, face_id, product_id, presentation, col, row, col_span, row_span, piece_count) values (${randomUUID()}, ${seed.store}, ${seed.planId}, ${seed.faceId}, ${seed.pantId}, 'folded', 0, 0, 4, 2, 1)`;
 }
 
-export const markStatus = (seed: AdjustSeed, id: string, status: "in_stock" | "sold_out" | "on_sale") => sql()`update products set status = ${status} where store_id = ${seed.store} and id = ${id}`;
+export const markStatus = (seed: AdjustSeed, id: string, status: "in_stock" | "sold_out" | "on_sale") => sql()`update store_products set status = ${status} where store_id = ${seed.store} and product_id = ${id}`;
 
 /** Quick Adjusts of the planogram by state, as the database has them. */
 export async function adjustmentStates(seed: AdjustSeed): Promise<string[]> {

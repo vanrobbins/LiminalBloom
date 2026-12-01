@@ -15,6 +15,7 @@ import type { Layout } from "@/lib/layout/types";
 import type { ProductRow, SearchResult } from "@/lib/products/queries";
 
 import { LocationDetails } from "./location-details";
+import type { StoreCatalog } from "./store-catalog";
 
 type LocationSheetProps = {
   result: SearchResult | null;
@@ -22,6 +23,9 @@ type LocationSheetProps = {
   member: Holder;
   onClose: () => void;
   onChanged: (product: ProductRow) => void;
+  /** A company store: its company and whether the person edits the catalog; absent for a standalone store. */
+  catalog?: StoreCatalog | null;
+  onCarryChanged?: () => void;
 };
 
 /** To the product's own page, from the sheet's header (Week 6.5 spec §2.2). */
@@ -35,8 +39,9 @@ function EditLink({ productId }: { productId: string }) {
   );
 }
 
-export function LocationSheet({ result, layout, member, onClose, onChanged }: LocationSheetProps) {
-  const canEdit = can(member, "products.edit");
+export function LocationSheet({ result, layout, member, onClose, onChanged, catalog = null, onCarryChanged }: LocationSheetProps) {
+  // The product's own page edits its definition: in a company store only the company's catalog editors have one, and only for a product the store carries.
+  const canEdit = can(member, "products.edit") && (catalog === null || catalog.canEditCatalog) && result?.carried !== false;
   const isPhone = useMediaQuery(PHONE_QUERY);
   const heading = useRef<HTMLHeadingElement>(null);
   const openId = result?.id ?? null;
@@ -57,7 +62,7 @@ export function LocationSheet({ result, layout, member, onClose, onChanged }: Lo
                 <EditLink productId={result.id} />
               </div>
             ) : null}
-            <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} />
+            <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} catalog={catalog} onCarryChanged={onCarryChanged} />
           </div>
         ) : null}
       </BottomSheet>
@@ -83,7 +88,7 @@ export function LocationSheet({ result, layout, member, onClose, onChanged }: Lo
           </Button>
         </div>
       </div>
-      <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} />
+      <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} catalog={catalog} onCarryChanged={onCarryChanged} />
     </aside>
   );
 }

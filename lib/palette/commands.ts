@@ -46,6 +46,8 @@ export function commandsFor(
   theme: Theme,
   isPlatformAdmin = false,
   hasCompany = false,
+  // A company store's definitions are the company's: without company.catalog there is nothing to add or edit here.
+  definitionsLocked = false,
 ): PaletteItem[] {
   const out: Command[] = [];
   const add = (
@@ -106,20 +108,22 @@ export function commandsFor(
     "out of stock",
   );
 
-  action(
-    "/products/new",
-    "Add product",
-    CirclePlus,
-    "new create",
-    "products.edit",
-  );
-  action(
-    "/products/categories",
-    "Categories",
-    Tags,
-    "sizes space",
-    "products.edit",
-  );
+  if (!definitionsLocked) {
+    action(
+      "/products/new",
+      "Add product",
+      CirclePlus,
+      "new create",
+      "products.edit",
+    );
+    action(
+      "/products/categories",
+      "Categories",
+      Tags,
+      "sizes space",
+      "products.edit",
+    );
+  }
   action(
     "/layout/edit",
     "Edit the store map",

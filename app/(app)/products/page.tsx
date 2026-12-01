@@ -3,9 +3,10 @@
 // shared or refreshed link shows them straight away. /search redirects here.
 
 import { SearchScreen } from "@/components/search/search-screen";
+import { catalogEditableFromStore, companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import { requireMember } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
-import { listCategories, listColors, search } from "@/lib/products/queries";
+import { listBrands, listCategories, listColors, search } from "@/lib/products/queries";
 import { fromSearchParams, toSearchParams } from "@/lib/products/search-params";
 import { nonceParam, uuidParam } from "@/lib/url-params";
 
@@ -17,10 +18,14 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const { activeStoreId } = member;
   const params = await searchParams;
   const initial = fromSearchParams(params);
-  const [page, categories, colors, layout] = await Promise.all([
+  // A company store reads its company's catalog (0.7.3): it can list the whole of it, and defers to the company on details.
+  const [company, editableCatalog] = await Promise.all([companyOfStoreCatalog(activeStoreId), catalogEditableFromStore(activeStoreId, member.company)]);
+  const [page, categories, colors, brands, wholeFacets, layout] = await Promise.all([
     search(activeStoreId, initial),
     listCategories(activeStoreId),
     listColors(activeStoreId),
+    listBrands(activeStoreId),
+    company === null ? null : Promise.all([listColors(activeStoreId, true), listBrands(activeStoreId, true)]),
     loadLayout(activeStoreId),
   ]);
   // ?open= (the command palette's Product result) opens a card only if it is in these first results.
@@ -41,6 +46,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       initialOpenId={openId}
       categories={categories.map(({ id, name }) => ({ id, name }))}
       colors={colors}
+      brands={brands}
+      catalog={company === null || wholeFacets === null ? null : { company, canEditCatalog: editableCatalog !== null, colors: wholeFacets[0], brands: wholeFacets[1] }}
       layout={layout}
       member={member}
       // Every product belongs to a category, so their counts add up to the catalog.

@@ -9,7 +9,7 @@ let n = 0;
 const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`;
 
 describe("buildDemo", () => {
-  const plan = buildDemo("store_demo", newId);
+  const plan = buildDemo("store_demo", "catalog_demo", newId);
 
   it("has the whole catalog with unique style numbers, two of them blank", () => {
     expect(plan.products).toHaveLength(50);
@@ -64,7 +64,7 @@ describe("buildDemo", () => {
   });
 
   it("includes products that are sold out and on sale for the Week 7 demo", () => {
-    expect(plan.products.some((p) => p.status === "sold_out")).toBe(true);
-    expect(plan.products.some((p) => p.status === "on_sale")).toBe(true);
+    expect(plan.carried.some((p) => p.status === "sold_out")).toBe(true);
+    expect(plan.carried.some((p) => p.status === "on_sale")).toBe(true);
   });
 });

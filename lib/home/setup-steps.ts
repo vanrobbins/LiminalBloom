@@ -12,12 +12,20 @@ export type SetupFacts = {
   memberCount: number;
   /** Invitations still open (state "pending"); expired and lapsed ones do not count. */
   pendingInvitations: number;
+  /** A company store: its products are the company's, so the step is choosing from the catalog, not adding. Absent reads as false. */
+  isCompanyStore?: boolean;
 };
 
 export function setupSteps(facts: SetupFacts, holder: Holder): SetupRow[] {
   const rows: SetupRow[] = [];
   if (!facts.hasOutline && can(holder, "layout.edit")) rows.push({ key: "layout", label: "Draw the store layout", href: "/layout/edit" });
-  if (facts.productCount === 0 && can(holder, "products.edit")) rows.push({ key: "product", label: "Add the first product", href: "/products/new" });
+  if (facts.productCount === 0 && can(holder, "products.edit")) {
+    rows.push(
+      facts.isCompanyStore
+        ? { key: "product", label: "Choose from the catalog", href: "/products?catalog=whole" }
+        : { key: "product", label: "Add the first product", href: "/products/new" },
+    );
+  }
   if (facts.memberCount <= 1 && facts.pendingInvitations === 0 && can(holder, "people.manage")) rows.push({ key: "team", label: "Invite your team", href: "/store" });
   return rows;
 }

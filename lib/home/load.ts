@@ -15,6 +15,8 @@ import { planogramSummaries } from "@/lib/planograms/queries";
 import { storeTimezone } from "@/lib/store-settings";
 import { storeToday } from "@/lib/time/format";
 
+import { isCompanyStore } from "@/lib/catalog/definitions-locked";
+
 import { cardAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
 import { homeReads } from "./queries";
@@ -48,6 +50,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
         productCount: batch?.productCount ?? 1,
         memberCount: members ?? 2,
         pendingInvitations: invitationRows?.filter((i) => i.state === "pending").length ?? 0,
+        isCompanyStore: isCompanyStore(member),
       },
       member,
     );

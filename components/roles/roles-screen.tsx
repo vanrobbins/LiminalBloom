@@ -129,6 +129,7 @@ export function RolesScreen({ view }: { view: RolesView }) {
       <ActivityCard lines={view.activity} />
       {open?.kind === "review" ? (
         <ReviewDialog
+          kind={view.storeKind}
           rows={view.roles}
           staged={staged}
           stores={view.wide?.stores}
@@ -172,7 +173,7 @@ export function RolesScreen({ view }: { view: RolesView }) {
         <RenameDialog key={open.row.id} row={open.row} onCloseAutoFocus={backToOpener} onClose={(done) => (done ? finish(`Renamed ${done.from} to ${done.to}`) : setOpen(null))} />
       ) : null}
       {open?.kind === "reset" ? (
-        <ResetDialog key={open.row.id} row={open.row} onCloseAutoFocus={backToOpener} onClose={(name) => (name ? finish(`Reset ${name}`) : setOpen(null))} />
+        <ResetDialog key={open.row.id} row={open.row} kind={view.storeKind} onCloseAutoFocus={backToOpener} onClose={(name) => (name ? finish(`Reset ${name}`) : setOpen(null))} />
       ) : null}
       {open?.kind === "delete" && view.wide ? (
         <WideDeleteDialog

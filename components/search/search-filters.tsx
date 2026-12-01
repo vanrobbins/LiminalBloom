@@ -23,6 +23,12 @@ type SearchFiltersProps = {
   input: SearchInput;
   categories: { id: string; name: string }[];
   colors: string[];
+  /** The listed products' distinct brands; the Brand group shows only with two or more (also on /company/catalog). */
+  brands?: string[];
+  /** A company store: offers "Whole catalog", which also lists the products the store does not carry. */
+  hasCatalogChoice?: boolean;
+  /** The company catalog has no store status or places: its screen leaves those two groups out. */
+  isCompanyCatalog?: boolean;
   onChange: (change: Partial<SearchInput>) => void;
 };
 
@@ -42,7 +48,7 @@ function Chip({ label, checked, disabled = false, type = "checkbox", name, onCha
 // A search takes at most MAX_FILTER_CHOICES of each; past that, the rest wait.
 const isFull = (chosen: readonly string[]) => chosen.length >= MAX_FILTER_CHOICES;
 
-function Groups({ input, categories, colors, onChange }: Omit<SearchFiltersProps, "children">) {
+function Groups({ input, categories, colors, brands = [], hasCatalogChoice = false, isCompanyCatalog = false, onChange }: Omit<SearchFiltersProps, "children">) {
   const group = (legend: string, chips: React.ReactNode, limit?: string, term?: Term) => (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-medium text-ink">
@@ -62,8 +68,11 @@ function Groups({ input, categories, colors, onChange }: Omit<SearchFiltersProps
   return (
     <div className="flex flex-col gap-4">
       {group("Sort", sorts.map((s) => <Chip key={s} type="radio" name="sort" label={SORT_LABEL[s]} checked={sort === s} onChange={() => onChange({ sort: s })} />))}
-      {group("Status", PRODUCT_STATUSES.map((s) => <Chip key={s} label={PRODUCT_STATUS[s].label} checked={input.statuses.includes(s)} onChange={() => onChange({ statuses: toggle(input.statuses, s) })} />), undefined, "status")}
-      {group("Where", PLACES.map((p) => <Chip key={p} label={PLACE_LABEL[p]} checked={input.places.includes(p)} onChange={() => onChange({ places: toggle(input.places, p) })} />), undefined, "notPlaced")}
+      {isCompanyCatalog ? null : group("Status", PRODUCT_STATUSES.map((s) => <Chip key={s} label={PRODUCT_STATUS[s].label} checked={input.statuses.includes(s)} onChange={() => onChange({ statuses: toggle(input.statuses, s) })} />), undefined, "status")}
+      {isCompanyCatalog ? null : group("Where", PLACES.map((p) => <Chip key={p} label={PLACE_LABEL[p]} checked={input.places.includes(p)} onChange={() => onChange({ places: toggle(input.places, p) })} />), undefined, "notPlaced")}
+      {hasCatalogChoice
+        ? group("Catalog", <Chip label="Whole catalog" checked={input.wholeCatalog} onChange={() => onChange({ wholeCatalog: !input.wholeCatalog })} />)
+        : null}
       {categories.length > 0
         ? group(
             "Category",
@@ -72,6 +81,16 @@ function Groups({ input, categories, colors, onChange }: Omit<SearchFiltersProps
               return <Chip key={c.id} label={c.name} checked={checked} disabled={!checked && isFull(input.categoryIds)} onChange={() => onChange({ categoryIds: toggle(input.categoryIds, c.id) })} />;
             }),
             limit(input.categoryIds, "categories"),
+          )
+        : null}
+      {brands.length >= 2
+        ? group(
+            "Brand",
+            brands.map((b) => {
+              const checked = input.brands.includes(b);
+              return <Chip key={b} label={b} checked={checked} disabled={!checked && isFull(input.brands)} onChange={() => onChange({ brands: toggle(input.brands, b) })} />;
+            }),
+            limit(input.brands, "brands"),
           )
         : null}
       {colors.length > 0
@@ -90,7 +109,7 @@ function Groups({ input, categories, colors, onChange }: Omit<SearchFiltersProps
 
 export function SearchFilters({ children, ...props }: SearchFiltersProps) {
   const { input } = props;
-  const count = input.categoryIds.length + input.colors.length + input.statuses.length + input.places.length;
+  const count = input.categoryIds.length + input.colors.length + input.brands.length + input.statuses.length + input.places.length + (input.wholeCatalog ? 1 : 0);
   // Kept locally so unticking the last chip does not close the menu under the pointer.
   const [isOpen, setIsOpen] = useState(count > 0);
   const id = useId();

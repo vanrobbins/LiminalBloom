@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { COMPANY_SWITCHES, COMPANY_SWITCH_TEXT, cleanCompanySwitches, companySummaryLines, isCompanySwitch } from "./company-switches";
 
 describe("company switches", () => {
-  it("are the four in the spec, in list order", () => {
-    expect(COMPANY_SWITCHES).toEqual(["company.settings", "company.structure", "company.people", "company.roles"]);
+  it("are the six in the spec, in list order", () => {
+    expect(COMPANY_SWITCHES).toEqual(["company.settings", "company.structure", "company.people", "company.roles", "company.catalog", "company.assign"]);
   });
 
   it("each has a label and a sentence that starts with a capital and has no full stop", () => {
@@ -17,6 +17,13 @@ describe("company switches", () => {
 
   it("company.roles reads as Company-wide roles (spec 0.7.1d, 3.1)", () => {
     expect(COMPANY_SWITCH_TEXT["company.roles"]).toEqual({ label: "Company-wide roles", can: "Add, change and delete roles every store of the company shares" });
+  });
+
+  it("the catalog switches read as in spec 0.7.3 section 3", () => {
+    expect(COMPANY_SWITCH_TEXT["company.catalog"]).toEqual({ label: "Edit the catalog", can: "Add, change and delete products, categories and images for every store" });
+    expect(COMPANY_SWITCH_TEXT["company.assign"]).toEqual({ label: "Assign products", can: "Choose which stores carry each product" });
+    expect(companySummaryLines(["company.assign"], true)).toEqual(["Choose which stores in your region carry each product"]);
+    expect(companySummaryLines(["company.assign"])).toEqual(["Choose which stores carry each product"]);
   });
 
   it("isCompanySwitch accepts only listed names (a store switch is not one)", () => {

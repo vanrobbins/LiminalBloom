@@ -8,7 +8,7 @@ import "server-only";
 import { and, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { fixtures, frameRuns, planograms, planogramVersions, products } from "@/db/schema";
+import { fixtures, frameRuns, planograms, planogramVersions, products, storeProducts } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 import { placeCondition } from "@/lib/products/queries";
@@ -22,6 +22,8 @@ export type HomeReads = { recentPublishes: PublishRow[]; productCount: number; u
 
 export async function homeReads(storeId: string, wants: { soldOut: boolean } = { soldOut: false }): Promise<HomeReads> {
   const count = sql<number>`count(*)::int`;
+  // Only the products this store carries.
+  const carried = and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId));
   const [publishes, all, unplaced, soldOut] = await withStore(storeId, [
     db
       .select({
@@ -38,10 +40,10 @@ export async function homeReads(storeId: string, wants: { soldOut: boolean } = {
       .where(eq(planogramVersions.storeId, storeId))
       .orderBy(desc(planogramVersions.publishedAt), desc(planogramVersions.number))
       .limit(RECENT_PUBLISHES),
-    db.select({ n: count }).from(products).where(eq(products.storeId, storeId)),
-    db.select({ n: count }).from(products).where(and(eq(products.storeId, storeId), placeCondition("unplaced"))),
+    db.select({ n: count }).from(products).innerJoin(storeProducts, carried),
+    db.select({ n: count }).from(products).innerJoin(storeProducts, carried).where(placeCondition("unplaced")),
     // Sold out and still on a display (a floor location; a bin is not one), through the Products filter's own SQL.
-    ...(wants.soldOut ? [db.select({ n: count }).from(products).where(and(eq(products.storeId, storeId), eq(products.status, "sold_out"), placeCondition("floor")))] : ([] as const)),
+    ...(wants.soldOut ? [db.select({ n: count }).from(products).innerJoin(storeProducts, carried).where(and(eq(storeProducts.status, "sold_out"), placeCondition("floor")))] : ([] as const)),
   ] as const);
   return { recentPublishes: publishes, productCount: all[0]?.n ?? 0, unplacedCount: unplaced[0]?.n ?? 0, soldOutCount: soldOut ? (soldOut[0]?.n ?? 0) : null };
 }

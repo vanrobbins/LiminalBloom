@@ -11,17 +11,18 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { builtinRole, withLockedSwitches } from "@/lib/access/roles";
 import type { RoleRow } from "@/lib/access/roles-view";
-import { summaryLines } from "@/lib/access/switches";
+import { summaryLines, type StoreKind } from "@/lib/access/switches";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
 
 type ResetDialogProps = {
   row: RoleRow;
+  kind?: StoreKind;
   onClose: (name: string | null) => void;
   onCloseAutoFocus: (event: Event) => void;
 };
 
-export function ResetDialog({ row, onClose, onCloseAutoFocus }: ResetDialogProps) {
+export function ResetDialog({ row, kind, onClose, onCloseAutoFocus }: ResetDialogProps) {
   const router = useRouter();
   const [notice, setNotice] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -57,7 +58,7 @@ export function ResetDialog({ row, onClose, onCloseAutoFocus }: ResetDialogProps
       onCloseAutoFocus={onCloseAutoFocus}
     >
       <ul className="list-disc pl-5 text-sm text-ink-muted">
-        {summaryLines(withLockedSwitches(base.switches, base.key)).map((line) => (
+        {summaryLines(withLockedSwitches(base.switches, base.key), kind).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>

@@ -12,6 +12,8 @@ import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { addCategory } from "@/app/(app)/products/actions";
 import type { CategoryRow } from "@/lib/products/queries";
 
+import { useCatalogScope } from "./catalog-scope";
+
 const NEW = "__new__";
 
 type CategorySelectProps = {
@@ -24,6 +26,7 @@ type CategorySelectProps = {
 
 export function CategorySelect({ categories, value, onChange, onAdded, error }: CategorySelectProps) {
   const id = useId();
+  const scope = useCatalogScope();
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState("");
   const [addError, setAddError] = useState<string | undefined>();
@@ -32,7 +35,7 @@ export function CategorySelect({ categories, value, onChange, onAdded, error }: 
   async function add() {
     setIsSaving(true);
     try {
-      const result = await addCategory(name);
+      const result = await (scope.actions?.addCategory ?? addCategory)(name);
       if (result.status === "invalid") {
         setAddError(result.message);
         return;

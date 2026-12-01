@@ -4,10 +4,10 @@
 
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productCategories, products } from "@/db/schema";
+import { productCategories, products, storeProducts } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { imageKeyOf } from "@/lib/products/queries";
 
@@ -20,10 +20,11 @@ export async function productLooks(storeId: string, ids: readonly string[]): Pro
   if (unique.length === 0) return {};
   const [rows] = await withStore(storeId, [
     db
-      .select({ id: products.id, imagePath: products.imagePath, categoryName: productCategories.name, swatch: products.swatch, texture: products.texture, colorWord: products.color, status: products.status })
+      .select({ id: products.id, imagePath: sql<string | null>`coalesce(${storeProducts.imageOverride}, ${products.imagePath})`, categoryName: productCategories.name, swatch: products.swatch, texture: products.texture, colorWord: products.color, status: storeProducts.status })
       .from(products)
+      .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
-      .where(and(eq(products.storeId, storeId), inArray(products.id, unique))),
+      .where(inArray(products.id, unique)),
   ] as const);
   return Object.fromEntries(rows.map(({ id, imagePath, ...look }) => [id, { imageKey: imageKeyOf(imagePath), ...look }]));
 }

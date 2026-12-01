@@ -22,7 +22,7 @@ import {
 import { addFixture, rawPlanogram } from "@/lib/planograms/test-planograms";
 import type { SnapshotEntry } from "@/lib/planograms/types";
 import { databaseError } from "@/lib/products/errors";
-import { dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
+import { catalogOf, dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
 
 afterAll(dropStores);
 
@@ -37,7 +37,16 @@ function doublingStatements(): string[] {
     .map((s) => s.replace(/^--.*$/gm, "").trim())
     .filter(Boolean)
     // 0022 renamed hung_columns to side_hung_columns; the old SQL is replayed on today's schema.
-    .map((s) => s.replaceAll('"hung_columns"', '"side_hung_columns"'));
+    .map((s) => s.replaceAll('"hung_columns"', '"side_hung_columns"'))
+    // 0026 moved categories and footprints from a store to its catalog: the same scoping, through store_catalogs.
+    .map((s) =>
+      /^UPDATE "product_(categories|footprints)"/.test(s)
+        ? s.replace(
+            `"store_id" = coalesce(nullif(current_setting('lb.double_store', true), ''), "store_id")`,
+            `"catalog_id" in (select "catalog_id" from "store_catalogs" where "store_id" = coalesce(nullif(current_setting('lb.double_store', true), ''), "store_id"))`,
+          )
+        : s,
+    );
 }
 
 async function doubleStore(storeId: string): Promise<void> {
@@ -60,7 +69,7 @@ async function oldScaleStore(label: string) {
   const store = await makeStore(label);
   const f = await seedStoreFixtures(store); // top face 6 × 3; location col 0, span 2
   await db.update(productCategories).set({ sideHungColumns: 1, foldedColumns: 2 }).where(eq(productCategories.id, f.categoryId));
-  await db.insert(productFootprints).values({ storeId: store, productId: f.productId, presentation: "side_hung", columns: 3, rows: 4 });
+  await db.insert(productFootprints).values({ catalogId: await catalogOf(store), productId: f.productId, presentation: "side_hung", columns: 3, rows: 4 });
   const wide = await addFixture(store, { name: "Wide wall", type: "wall_bay", faces: [{ side: "front", columns: 24, rows: 5 }] });
   const planogramId = await rawPlanogram(store, f.fixtureId);
   await db.insert(planogramPlacements).values({

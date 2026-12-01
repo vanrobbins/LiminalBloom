@@ -29,6 +29,46 @@ export async function storeId(name: string): Promise<string> {
   return id;
 }
 
+/** The catalog a store reads (0.7.3): products and categories belong to it, and a store carries products through store_products. Creation always makes it, so a store without one is a regression to report. */
+export async function catalogOf(store: string): Promise<string> {
+  const db = sql();
+  const [row] = await db`select catalog_id as id from store_catalogs where store_id = ${store}`;
+  if (!row) throw new Error(`Store ${store} has no catalog: the creation hook did not run`);
+  return String(row.id);
+}
+
+/**
+ * Inserts a product into the store's catalog and carries it in the store (status in_stock), returning its id.
+ */
+export async function addProduct(
+  store: string,
+  p: { name: string; styleNumber: string; categoryId: string; color: string; sizeRange?: string },
+): Promise<string> {
+  const db = sql();
+  const catalog = await catalogOf(store);
+  const [row] = await db`
+    with p as (
+      insert into products (catalog_id, name, style_number, category_id, color, size_range)
+      values (${catalog}, ${p.name}, ${p.styleNumber}, ${p.categoryId}, ${p.color}, ${p.sizeRange ?? null}) returning id
+    )
+    insert into store_products (store_id, catalog_id, product_id) select ${store}, ${catalog}, id from p returning product_id as id`;
+  return String(row.id);
+}
+
+/** Deletes the store's categories whose name matches (SQL like), with their products: places go first, as they restrict the carried row. */
+export async function dropCategories(store: string, nameLike: string): Promise<void> {
+  const db = sql();
+  const catalog = await catalogOf(store);
+  const found = await db`select p.id from products p join product_categories c on c.id = p.category_id where c.catalog_id = ${catalog} and c.name like ${nameLike}`;
+  const list = found.map((r) => String(r.id));
+  if (list.length > 0) {
+    await db`delete from product_locations where store_id = ${store} and product_id = any(${list})`;
+    await db`delete from planogram_placements where store_id = ${store} and product_id = any(${list})`;
+    await db`delete from planogram_adjustment_changes where store_id = ${store} and (target_product_id = any(${list}) or replacement_product_id = any(${list}))`;
+  }
+  await db`delete from product_categories where catalog_id = ${catalog} and name like ${nameLike}`;
+}
+
 export async function resetLayout(storeName: string = HOME_STORE): Promise<void> {
   const db = sql();
   const store = await storeId(storeName);

@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { member } from "@/db/auth-schema";
-import { accessEvents, companies, companyEvents, companyRequests, helpRequests, platformEvents, roleAssignments } from "@/db/schema";
+import { accessEvents, catalogs, companies, companyEvents, companyRequests, helpRequests, platformEvents, roleAssignments } from "@/db/schema";
 import { cleanUp, makeActor } from "@/lib/access/test-admin-actions";
 import { makeStoreWithRoles } from "@/lib/access/test-roles";
 import { dropStores } from "@/lib/products/test-stores";
@@ -60,6 +60,7 @@ describe("approveRequest", () => {
     expect((await db.select().from(helpRequests).where(eq(helpRequests.companyRequestId, req.id)))[0]).toMatchObject({ status: "closed", closedBy: "admin" });
     expect(await db.select().from(platformEvents).where(eq(platformEvents.targetId, req.id))).toEqual([expect.objectContaining({ action: "company_approved", companyId: out.companyId, reason: REASON })]);
     expect((await db.select().from(companyEvents).where(eq(companyEvents.companyId, out.companyId))).map((e) => e.event)).toEqual(["company_created"]);
+    expect(await db.select({ storeId: catalogs.storeId }).from(catalogs).where(eq(catalogs.companyId, out.companyId))).toEqual([{ storeId: null }]);
   });
 
   it("takes the person out of their old company and keeps their standalone store", async () => {

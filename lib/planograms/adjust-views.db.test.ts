@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { planogramAdjustments, products } from "@/db/schema";
+import { planogramAdjustments, storeProducts } from "@/db/schema";
 import { dropStores } from "@/lib/products/test-stores";
 
 import { adjustedOff, adjustedOffFor } from "./adjust-queries";
@@ -106,7 +106,7 @@ describe("planogramSummaries", () => {
 describe("productLooks", () => {
   it("carries the product's status", async () => {
     const s = await publishedPlanogram("adjv-looks");
-    await db.update(products).set({ status: "sold_out" }).where(eq(products.id, s.f.productId));
+    await db.update(storeProducts).set({ status: "sold_out" }).where(eq(storeProducts.productId, s.f.productId));
     const looks = await productLooks(s.store, [s.f.productId, s.slim]);
     expect([looks[s.f.productId].status, looks[s.slim].status]).toEqual(["sold_out", "in_stock"]);
   });
@@ -131,7 +131,7 @@ describe("previewPublish", () => {
     const s = await publishedPlanogram("adjv-soldout");
     await startDraft(s.store, s.f.fixtureId, (await loadPlanogram(s.store, s.f.fixtureId)).row?.version ?? 0);
     expect((await previewPublish(s.store, s.f.fixtureId))?.soldOut).toEqual([]);
-    await db.update(products).set({ status: "sold_out" }).where(eq(products.id, s.f.productId));
+    await db.update(storeProducts).set({ status: "sold_out" }).where(eq(storeProducts.productId, s.f.productId));
     expect((await previewPublish(s.store, s.f.fixtureId))?.soldOut).toEqual(["High-Rise Pant"]);
   });
 });

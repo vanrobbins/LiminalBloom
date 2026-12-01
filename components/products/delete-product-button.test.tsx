@@ -46,6 +46,38 @@ describe("DeleteProductButton", () => {
 
   });
 
+  describe("the dialog's wording", () => {
+    const open = async (ui: React.ReactElement) => {
+      render(ui);
+      await userEvent.setup().click(screen.getByRole("button", { name: "Delete product" }));
+      return screen.getByRole("dialog");
+    };
+
+    it("says a standalone store's places go with the product", async () => {
+      expect(await open(<DeleteProductButton productId="p1" version={1} name="Jacket" />)).toHaveTextContent("Its places on fixtures and in the stockroom go with it.");
+    });
+
+    it("says a company product is refused while placed, in a company store's screens", async () => {
+      const dialog = await open(<DeleteProductButton productId="p1" version={1} name="Jacket" inCompanyStore />);
+      expect(dialog).toHaveTextContent("It can't be deleted while it is placed in any store.");
+      expect(dialog).not.toHaveTextContent("go with it");
+    });
+  });
+
+  describe("a company catalog's delete", () => {
+    it("shows the refusal while the product is placed and stays open", async () => {
+      const user = userEvent.setup();
+      actions.removeProduct.mockResolvedValueOnce({ status: "placed", message: "Placed in 3 stores. Stores must stop carrying it first, or use Force delete." });
+      render(<DeleteProductButton productId="p1" version={1} name="Jacket" />);
+
+      await user.click(screen.getByRole("button", { name: "Delete product" }));
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete product" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Placed in 3 stores. Stores must stop carrying it first, or use Force delete.");
+      expect(router.push).not.toHaveBeenCalled();
+    });
+  });
+
   describe("error handling", () => {
     it("shows error toast when the delete throws", async () => {
       const user = userEvent.setup();

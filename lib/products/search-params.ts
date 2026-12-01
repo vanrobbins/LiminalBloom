@@ -16,8 +16,10 @@ export function fromSearchParams(params: Params): SearchInput {
     q: (all(params.q)[0] ?? "").slice(0, 80),
     categoryIds: keep(all(params.category), z.uuid()).slice(0, MAX_FILTER_CHOICES),
     colors: all(params.color).map((c) => c.slice(0, 40)).slice(0, MAX_FILTER_CHOICES),
+    brands: all(params.brand).map((b) => b.slice(0, 60)).slice(0, MAX_FILTER_CHOICES),
     statuses: unique(keep(all(params.status), z.enum(PRODUCT_STATUSES))),
     places: unique(keep(all(params.place), z.enum(PLACES))),
+    wholeCatalog: all(params.catalog)[0] === "whole",
     sort: keep(all(params.sort), z.enum(SORTS))[0],
     offset: 0,
   };
@@ -28,6 +30,8 @@ export function toSearchParams(input: SearchInput): URLSearchParams {
   if (input.q) params.set("q", input.q);
   for (const id of input.categoryIds) params.append("category", id);
   for (const color of input.colors) params.append("color", color);
+  for (const brand of input.brands) params.append("brand", brand);
+  if (input.wholeCatalog) params.set("catalog", "whole");
   for (const status of input.statuses) params.append("status", status);
   for (const place of input.places) params.append("place", place);
   if (input.sort) params.set("sort", input.sort);
@@ -58,5 +62,5 @@ export function resultCount(shown: number, total: number): string {
 }
 
 export function hasFilters(input: SearchInput): boolean {
-  return input.categoryIds.length + input.colors.length + input.statuses.length + input.places.length > 0;
+  return input.categoryIds.length + input.colors.length + input.brands.length + input.statuses.length + input.places.length > 0;
 }

@@ -21,7 +21,7 @@ import { SearchScreen } from "./search-screen";
 
 const pant: SearchResult = {
   id: "p1", name: "High-Rise Pant", styleNumber: "p1-01", brand: null, color: "Black", sizeRange: "", status: "in_stock",
-  version: 1, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid", locations: [],
+  version: 1, statusVersion: 1, categoryId: "c", categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid", locations: [],
 };
 
 const show = (member: { switches: readonly import("@/lib/access/switches").Switch[] }) =>

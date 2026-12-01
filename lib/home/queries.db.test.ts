@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { planogramVersions, planograms, productLocations, products } from "@/db/schema";
+import { planogramVersions, planograms, productLocations, storeProducts } from "@/db/schema";
 import { addFixture, addProduct } from "@/lib/planograms/test-planograms";
 import { dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
 
@@ -80,7 +80,7 @@ describe("homeReads counts", () => {
 });
 
 describe("homeReads soldOutCount (0.7.0.9)", () => {
-  const status = (id: string, value: "sold_out" | "on_sale") => db.update(products).set({ status: value }).where(eq(products.id, id));
+  const status = (id: string, value: "sold_out" | "on_sale") => db.update(storeProducts).set({ status: value }).where(eq(storeProducts.productId, id));
   const floor = (store: string, productId: string, faceId: string, col: number) =>
     db.insert(productLocations).values({ storeId: store, productId, presentation: "folded", faceId, col, row: 0, colSpan: 1, rowSpan: 1 });
 

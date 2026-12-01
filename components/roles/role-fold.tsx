@@ -72,7 +72,7 @@ export function RoleFold({ view, row, staged, refusal, open, onOpen, onToggle, o
         <div className="px-2">
           <p className="text-sm font-medium text-ink">This role can:</p>
           <ul className="mt-1 list-disc pl-5 text-sm text-ink-muted">
-            {summaryLines(mine).map((line) => (
+            {summaryLines(mine, view.storeKind).map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>

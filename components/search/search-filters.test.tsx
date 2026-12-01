@@ -151,3 +151,35 @@ describe("SearchFilters", () => {
     });
   });
 });
+
+describe("SearchFilters brand and catalog", () => {
+  const open = async (props: Partial<React.ComponentProps<typeof SearchFilters>>) => {
+    render(<SearchFilters input={searchInput.parse({})} categories={[]} colors={[]} onChange={() => {}} {...props}>{field}</SearchFilters>);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Filters" }));
+  };
+
+  it("hides Brand with fewer than two brands", async () => {
+    await open({ brands: ["Nike"] });
+    expect(screen.queryByText("Brand")).toBeNull();
+  });
+
+  it("shows Brand with two brands and filters by the one chosen", async () => {
+    const onChange = vi.fn();
+    await open({ brands: ["Adidas", "Nike"], onChange });
+    expect(screen.getByText("Brand")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Nike" }));
+    expect(onChange).toHaveBeenCalledWith({ brands: ["Nike"] });
+  });
+
+  it("offers Whole catalog only in a company store", async () => {
+    const onChange = vi.fn();
+    await open({ hasCatalogChoice: true, onChange });
+    await userEvent.setup().click(screen.getByRole("checkbox", { name: "Whole catalog" }));
+    expect(onChange).toHaveBeenCalledWith({ wholeCatalog: true });
+  });
+
+  it("has no Whole catalog in a standalone store", async () => {
+    await open({});
+    expect(screen.queryByRole("checkbox", { name: "Whole catalog" })).toBeNull();
+  });
+});

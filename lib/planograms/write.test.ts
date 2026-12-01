@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { fixtureFaces, planogramPlacements, planograms, productFootprints } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
-import { dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
+import { catalogOf, dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
 
 import { draftState, loadPlanogram } from "./queries";
 import { addFixture, addProduct, addTableSet } from "./test-planograms";
@@ -78,9 +78,10 @@ describe("saveChange", () => {
 
   it("places a hung product with its own space rows", async () => {
     const { store, f, tee } = await setUp("pg-save-limit");
+    const catalogId = await catalogOf(store);
     await db.insert(productFootprints).values([
-      { storeId: store, productId: tee, presentation: "folded", columns: 2, rows: 2 },
-      { storeId: store, productId: tee, presentation: "side_hung", columns: 1, rows: 3 },
+      { catalogId, productId: tee, presentation: "folded", columns: 2, rows: 2 },
+      { catalogId, productId: tee, presentation: "side_hung", columns: 1, rows: 3 },
     ]);
     await startDraft(store, f.fixtureId, null);
     await saveChange(store, f.fixtureId, { kind: "add", productId: tee, fields: fields(f.faceId, { col: 4, colSpan: 1, rowSpan: 3, presentation: "side_hung", pieceCount: 20 }) });

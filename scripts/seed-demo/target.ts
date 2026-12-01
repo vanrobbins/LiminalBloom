@@ -20,7 +20,7 @@ export function switchToProduction(): void {
 export async function findDemoStore(): Promise<{ storeId: string; productCount: number } | null> {
   const { db } = await import("@/db");
   const { member, organization, user } = await import("@/db/auth-schema");
-  const { products, roleDefinitions } = await import("@/db/schema");
+  const { roleDefinitions, storeProducts } = await import("@/db/schema");
   // Production's store is made on the live site, whose slug may be suffixed, so
   // the slug is no test; the demo account must hold the Store Manager role there.
   const rows = await db
@@ -32,7 +32,7 @@ export async function findDemoStore(): Promise<{ storeId: string; productCount: 
     .where(and(eq(organization.name, DEMO_STORE), eq(user.email, DEMO_EMAIL), eq(roleDefinitions.builtin, "store_manager")));
   const storeId = rows[0]?.storeId;
   if (!storeId) return null;
-  const [count] = await db.select({ n: sql<number>`count(*)::int` }).from(products).where(eq(products.storeId, storeId));
+  const [count] = await db.select({ n: sql<number>`count(*)::int` }).from(storeProducts).where(eq(storeProducts.storeId, storeId));
   return { storeId, productCount: count.n };
 }
 

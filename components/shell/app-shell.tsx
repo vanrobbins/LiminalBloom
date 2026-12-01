@@ -5,6 +5,7 @@
 // with nothing to swap after hydration. The others are display:none, so the
 // keyboard and screen readers only ever meet one.
 
+import { definitionsLocked } from "@/lib/catalog/definitions-locked";
 import type { Member } from "@/lib/current-member";
 
 import { OwnStatusProvider } from "@/components/presence/own-status";
@@ -22,7 +23,7 @@ export function AppShell({ member, children }: { member: Member; children: React
   const companyName = member.company?.name ?? null;
 
   return (
-    <ShellProvider value={{ stores, activeStoreId, user: { id: user.id, name: user.name, email: user.email }, switches, isPlatformAdmin, helpReplies, companyName }}>
+    <ShellProvider value={{ stores, activeStoreId, user: { id: user.id, name: user.name, email: user.email }, switches, isPlatformAdmin, helpReplies, companyName, definitionsLocked: definitionsLocked(member) }}>
       <OwnStatusProvider initial={member.ownStatus ?? { status: "online", statusText: null }}>
       <div className="flex flex-1 flex-col bg-surface md:flex-row">
         <a

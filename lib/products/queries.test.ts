@@ -7,12 +7,12 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { fixtures, productCategories, productLocations, products, tableSets } from "@/db/schema";
+import { fixtures, productCategories, productLocations, products, storeProducts, tableSets } from "@/db/schema";
 
 import { locationsFor } from "./locations";
 import { WORD_SIMILARITY_THRESHOLD, listCategories, productDetail, search, searchProducts } from "./queries";
 import { searchInput } from "./schemas";
-import { dropStores, makeStore, seedStoreFixtures, type StoreFixtures } from "./test-stores";
+import { catalogOf, dropStores, makeStore, seedStoreFixtures, type StoreFixtures } from "./test-stores";
 
 let a: string;
 let b: string;
@@ -26,16 +26,20 @@ beforeAll(async () => {
   b = await makeStore("query-b");
   fa = await seedStoreFixtures(a, "High-Rise Pant");
   fb = await seedStoreFixtures(b, "High-Rise Pant");
-  const [tees] = await db.insert(productCategories).values({ storeId: a, name: "Tees" }).returning({ id: productCategories.id });
+  const [tees] = await db.insert(productCategories).values({ catalogId: await catalogOf(a), name: "Tees" }).returning({ id: productCategories.id });
   // Its own id from the insert: a lookup by style number alone could find another store's RT-1
   // (a run that crashed before dropping its stores), and the location insert then fails.
-  const [rise] = await db
+  const [rise, pocketTee] = await db
     .insert(products)
     .values([
-      { storeId: a, name: "Rise Tee", styleNumber: "RT-1", categoryId: tees.id, color: "White", status: "sold_out" },
-      { storeId: a, name: "Pocket Tee", styleNumber: "PT-1", categoryId: tees.id, color: "Navy" },
+      { catalogId: await catalogOf(a), name: "Rise Tee", styleNumber: "RT-1", categoryId: tees.id, color: "White" },
+      { catalogId: await catalogOf(a), name: "Pocket Tee", styleNumber: "PT-1", categoryId: tees.id, color: "Navy" },
     ])
     .returning({ id: products.id });
+  await db.insert(storeProducts).values([
+    { storeId: a, catalogId: await catalogOf(a), productId: rise.id, status: "sold_out" },
+    { storeId: a, catalogId: await catalogOf(a), productId: pocketTee.id, status: "in_stock" },
+  ]);
   await db.insert(productLocations).values({ storeId: a, productId: rise.id, presentation: "folded", binId: fa.binId });
 });
 
@@ -97,11 +101,13 @@ describe("searchProducts", () => {
 
   it("sorts by name, newest added and recently updated, ties by name", async () => {
     expect((await searchProducts(a, input())).map((r) => r.name)).toEqual(["High-Rise Pant", "Pocket Tee", "Rise Tee"]);
-    const [pocket] = await db.select({ id: products.id }).from(products).where(and(eq(products.storeId, a), eq(products.styleNumber, "PT-1")));
+    const [pocket] = await db.select({ id: products.id }).from(products).where(and(eq(products.catalogId, await catalogOf(a)), eq(products.styleNumber, "PT-1")));
     const day = (n: number) => new Date(Date.UTC(2026, 9, n));
     // Rise Tee and the pant tie on both dates, so name decides between them.
+    // "Updated" is the later of the product's and the carried row's (a status change moves the latter), so pin both.
+    await db.update(storeProducts).set({ updatedAt: day(1) }).where(eq(storeProducts.storeId, a));
     await db.update(products).set({ updatedAt: day(20), createdAt: day(1) }).where(eq(products.id, pocket.id));
-    await db.update(products).set({ updatedAt: day(10), createdAt: day(5) }).where(and(eq(products.storeId, a), eq(products.styleNumber, "RT-1")));
+    await db.update(products).set({ updatedAt: day(10), createdAt: day(5) }).where(and(eq(products.catalogId, await catalogOf(a)), eq(products.styleNumber, "RT-1")));
     await db.update(products).set({ updatedAt: day(10), createdAt: day(5) }).where(eq(products.id, fa.productId));
     expect((await searchProducts(a, input({ sort: "updated" }))).map((r) => r.name)).toEqual(["Pocket Tee", "High-Rise Pant", "Rise Tee"]);
     expect((await searchProducts(a, input({ sort: "added" }))).map((r) => r.name)).toEqual(["High-Rise Pant", "Rise Tee", "Pocket Tee"]);
