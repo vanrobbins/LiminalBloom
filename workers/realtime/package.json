@@ -1,0 +1,24 @@
+{
+  "name": "liminal-bloom-realtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "partyserver": "^0.5.10",
+    "y-partyserver": "^2.2.0",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^5.0.2",
+    "wrangler": "^4.169.1"
+  },
+  "overrides": {
+    "@cloudflare/workers-types": "^5.20261129.1"
+  }
+}

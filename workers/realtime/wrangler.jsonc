@@ -1,0 +1,34 @@
+// The realtime Worker: one Durable Object per room (spec realtime-cloudflare §2).
+// Top level is production; `--env dev` is the workers.dev copy used by local and preview builds.
+// REALTIME_PUBLIC_KEY is set per env with `wrangler secret put` (locally from .dev.vars); it is not
+// in `vars`, because a placeholder there would win over .dev.vars.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "liminal-bloom-realtime",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://liminalbloom.app" },
+  // Per-IP limit (src/limit.ts): 120 requests a minute. Each env has its own namespace so their
+  // counts never mix. namespace_id is any account-unique integer we choose.
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
+  // Cloudflare makes the DNS record and certificate for this host on deploy.
+  "routes": [{ "pattern": "realtime.liminalbloom.app", "custom_domain": true }],
+  // Production answers only on its own domain.
+  "workers_dev": false,
+  "env": {
+    "dev": {
+      "name": "liminal-bloom-realtime-dev",
+      // routes and workers_dev are inherited from the top level; without these two lines a dev
+      // deploy takes over realtime.liminalbloom.app and turns off its own workers.dev URL.
+      "routes": [],
+      "workers_dev": true,
+      "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
+      // Local dev plus every Vercel Preview of this project (team slug pins it to our account).
+      "vars": { "ALLOWED_ORIGINS": "http://localhost:3000, https://liminalbloom-*-vanrobbins-projects.vercel.app" },
+      "ratelimits": [{ "name": "LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }]
+    }
+  }
+}

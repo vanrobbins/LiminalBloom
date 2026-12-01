@@ -1,4 +1,4 @@
-// An in-memory room for tests elsewhere: no network, no Liveblocks. Docs stay in sync through Yjs
+// An in-memory room for tests elsewhere: no network, no Worker. Docs stay in sync through Yjs
 // update events, awareness is a plain value per peer, and identity comes from the person passed to
 // join, as the real room's comes from the token.
 

@@ -1,4 +1,4 @@
-// The shapes the rest of the app sees. Nothing here names Liveblocks, so a later move to another
+// The shapes the rest of the app sees. Nothing here names the realtime server, so a later move to another
 // provider rewrites client.ts and server.ts and leaves every screen and test alone (spec 0.7.2b 2.4).
 
 import type * as Y from "yjs";
@@ -6,7 +6,7 @@ import type * as Y from "yjs";
 /** What a screen shows about the connection: still joining, live, or dropped and retrying. */
 export type RealtimeStatus = "connecting" | "live" | "paused";
 
-/** The small part of an awareness object we use; Liveblocks' class and the test fake both meet it. */
+/** The small part of an awareness object we use; y-protocols' Awareness and the test fake both meet it. */
 export interface Awareness {
   getStates(): Map<number, unknown>;
   getLocalState(): unknown;

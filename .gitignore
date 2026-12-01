@@ -54,4 +54,9 @@ next-env.d.ts
 #superpowers
 /.superpowers
 #claude
-/.claude
+/.claude#cloudflare worker
+/workers/realtime/.wrangler
+/workers/realtime/.dev.vars
+/workers/realtime/node_modules
+/workers/realtime/.smoke.vars
+/workers/realtime/.keys.*

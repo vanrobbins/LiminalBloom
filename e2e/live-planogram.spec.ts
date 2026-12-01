@@ -1,9 +1,9 @@
 // Live co-editing of a planogram draft (0.7.2b spec 4, 5 and 7): two people in one store, each in a browser of
-// their own, both on Table 1's editor, through the REAL development Liveblocks project. A change one person has
+// their own, both on Table 1's editor, through the REAL development realtime Worker. A change one person has
 // saved shows on the other's screen without a reload; two edits to different products both land; two to the same
 // product leave the loser told and both screens on the winner; "Also here" names the other person with their
 // status; People shows them online while they are on the editor; closing the page takes them out of Also here.
-// Skipped without LIVEBLOCKS_SECRET_KEY (the token route needs it). Both people are disposable @example.test
+// Skipped without REALTIME_SIGNING_KEY and NEXT_PUBLIC_REALTIME_HOST (the token route and the client need them). Both people are disposable @example.test
 // accounts (account-store.ts); the store is theirs alone, so nothing here touches another spec's data.
 // Selection outlines and the status picker work by tap or click, so everything runs at all three sizes.
 
@@ -15,7 +15,7 @@ import { alsoHere, addTee, change, changeToOther, currentValue, mark, marked, op
 import { seedLiveStore, storeOf } from "./live-planogram-store";
 import "./map-store"; // loads .env.local, so the key check below sees it
 
-test.skip(!process.env.LIVEBLOCKS_SECRET_KEY, "Needs the development Liveblocks project (LIVEBLOCKS_SECRET_KEY).");
+test.skip(!process.env.REALTIME_SIGNING_KEY || !process.env.NEXT_PUBLIC_REALTIME_HOST, "Needs the development realtime Worker (REALTIME_SIGNING_KEY, NEXT_PUBLIC_REALTIME_HOST).");
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial", timeout: 90_000 });
 
