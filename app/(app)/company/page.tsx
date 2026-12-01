@@ -22,9 +22,8 @@ import { assignableRoles, companyPeople } from "@/lib/companies/people-read";
 import { companyView } from "@/lib/companies/queries";
 import { recentChanges } from "@/lib/companies/recent";
 import { wideRolesSummary } from "@/lib/companies/wide-roles-view";
-import { lastFullWeek } from "@/lib/stock/week";
+import { commonZone, lastFullWeek } from "@/lib/stock/week";
 import { weeklyLogs } from "@/lib/stock/weekly-logs";
-import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +46,7 @@ export default async function CompanyPage() {
       <RegionsSection regions={view.regions} canEdit={can("company.structure")} climates={Object.fromEntries(regionClimates.map((r) => [r.id, r.climate]))} />
       <VolumeSection groups={volumes} canEdit={can("company.structure")} />
       <StoresSection stores={view.stores} regions={view.regions} canEdit={can("company.structure")} activeStoreId={person.activeStoreId} storeGroups={shownStoreGroups} volumes={volumes} />
-      {logs ? <WeeklyLogsSection rows={logs} week={lastFullWeek(DEFAULT_TIMEZONE)} /> : null}
+      {logs ? <WeeklyLogsSection rows={logs} week={lastFullWeek(commonZone(logs.map((r) => r.zone)))} /> : null}
       <RolesSection roles={wide.roles} stores={wide.stores} canEdit={can("company.roles")} hasStore={person.kind === "member"} />
       <CatalogSection canEdit={can("company.catalog")} hasStore={person.kind === "member"} />
       {people ? <PeopleSection people={people.people} invitations={people.invitations} roles={roles} regions={regions} /> : null}

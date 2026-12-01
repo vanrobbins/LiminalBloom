@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { sendPreviewAction, sendStockAction } from "@/app/(app)/company/catalog/stock-actions";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { reachText, scopeOf, sentText, type ReachGroup } from "@/lib/stock/reach-text";
+import { reachText, scopeOf, sentText, skippedOf, type ReachGroup } from "@/lib/stock/reach-text";
 import type { SendAmounts } from "@/lib/stock/send-input";
 
 import { ActionDialog } from "./action-dialog";
@@ -50,7 +50,7 @@ export function SendStockDialog({ productId, productName, options, opener, onClo
   const ok = preview && !("error" in preview) ? preview : null;
   const sizes = ok?.sizes ?? [];
   const sized = sizes.length > 0;
-  const stores = ok ? ok.groups.reduce((n, g) => n + g.carry + g.skippedNames.length, 0) : 0;
+  const stores = ok ? ok.groups.reduce((n, g) => n + g.carry + skippedOf(g), 0) : 0;
   const byVolume = mode === "volume" && stores > 1;
   const rows = byVolume && ok ? ok.groups : [{ key: "all", name: "Every store" }];
   const slots = sized ? sizes.map((s) => s.id) : [null];

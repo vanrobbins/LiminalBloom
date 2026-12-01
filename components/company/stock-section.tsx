@@ -33,6 +33,17 @@ export function StockSection({ productId, name, options }: { productId: string; 
     };
   }, [productId, reloads]);
 
+  // A store's new log or another admin's send shows up when the person comes back to the tab, without a Loading flash.
+  useEffect(() => {
+    const again = () => document.visibilityState === "visible" && reload();
+    document.addEventListener("visibilitychange", again);
+    window.addEventListener("focus", again);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("focus", again);
+    };
+  }, [reload]);
+
   const heading = `stock-heading-${productId}`;
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-3">

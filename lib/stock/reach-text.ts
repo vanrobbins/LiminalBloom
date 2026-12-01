@@ -4,7 +4,10 @@
 import { pluralize } from "./text";
 
 /** Stores of the target in one volume group ("all" when the send is the same for every store): those that carry the product, and those that don't. */
-export type ReachGroup = { key: string; name: string; carry: number; skippedNames: string[] };
+/** `skipped` is the whole count; `skippedNames` lists only the first few. */
+export type ReachGroup = { key: string; name: string; carry: number; skippedNames: string[]; skipped?: number };
+
+export const skippedOf = (g: ReachGroup): number => g.skipped ?? g.skippedNames.length;
 
 const n = (value: number) => value.toLocaleString("en-US");
 const inTarget = (target: string | null) => (target ? ` in ${target}` : "");
@@ -21,7 +24,7 @@ export const scopeOf = (kind: string, name: string): string | null => (kind === 
 export function reachText(groups: ReachGroup[], perStore: Record<string, number>, byVolume: boolean, target: string | null): string {
   const sending = groups.filter((g) => (perStore[g.key] ?? 0) > 0);
   const reached = sending.reduce((sum, g) => sum + g.carry, 0);
-  const skipped = sending.reduce((sum, g) => sum + g.skippedNames.length, 0);
+  const skipped = sending.reduce((sum, g) => sum + skippedOf(g), 0);
   if (sending.length === 0) return "Enter a number to send.";
   if (reached === 0) return `No store${inTarget(target)} carries it. Assign it to them first.`;
   const units = sending.reduce((sum, g) => sum + g.carry * (perStore[g.key] ?? 0), 0);

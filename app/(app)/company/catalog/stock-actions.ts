@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { requireCompanyForAction } from "@/lib/companies/guard";
 import { catalogIdForCompany } from "@/lib/db/with-catalog";
-import { productStockByStore, sentHistory, type ProductStock, type SentRow } from "@/lib/stock/company-reads";
+import { productInCatalog, productStockByStore, sentHistory, type ProductStock, type SentRow } from "@/lib/stock/company-reads";
 import { sendStock, type SendOutcome } from "@/lib/stock/send";
 import { previewSend, type SendPreview } from "@/lib/stock/send-preview";
 import { sendActorFor } from "@/lib/stock/send-target";
@@ -37,6 +37,7 @@ export async function productStockAction(productId: unknown): Promise<StockReadR
   const catalogId = await catalogIdForCompany(company.id);
   // A regional manager with no region reads nothing ("" matches none), never the company's.
   const regionId = company.role === "regional_manager" ? (company.regionId ?? "") : null;
+  if (!(await productInCatalog(catalogId, id.data))) return { status: "not-found" };
   const [stock, sent] = await Promise.all([productStockByStore(catalogId, id.data, regionId), sentHistory(catalogId, id.data, regionId)]);
   return { status: "ok", stock, sent };
 }

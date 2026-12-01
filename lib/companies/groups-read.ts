@@ -31,6 +31,16 @@ export async function listStoreGroups(companyId: string): Promise<StoreGroupRow[
   return done.rows as StoreGroupRow[];
 }
 
+/** One store's volume group and climate (the same row `listStoreGroups` gives it), for a page that shows only its own store. */
+export async function storeGroupOf(companyId: string, storeId: string): Promise<StoreGroupRow | undefined> {
+  const done = await db.execute(sql`
+    select sp.store_id as "storeId", o.name, sp.region_id as "regionId", sp.volume_group_id as "volumeGroupId", g.name as "volumeGroupName",
+      ${storeClimate(sql`sp.store_id`)} as climate, sp.climate_override is not null as "climateOverridden"
+    from store_profiles sp join organization o on o.id = sp.store_id left join volume_groups g on g.id = sp.volume_group_id
+    where sp.company_id = ${companyId} and sp.store_id = ${storeId}`);
+  return done.rows[0] as StoreGroupRow | undefined;
+}
+
 /** Each region with its climate (null = none). */
 export async function listRegionClimates(companyId: string): Promise<RegionClimateRow[]> {
   const done = await db.execute(sql`select id, name, climate::text as climate from regions where company_id = ${companyId} order by lower(name), id`);

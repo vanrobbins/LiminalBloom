@@ -2,6 +2,7 @@
 // A week is its Monday as "YYYY-MM-DD".
 
 import { storeToday } from "@/lib/time/format";
+import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
 const DAY = 86_400_000;
 const parse = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -48,4 +49,11 @@ export function weekLabel(week: string): string {
   const month = (d: Date) => new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(d);
   const sameMonth = start.getUTCMonth() === end.getUTCMonth();
   return `${month(start)} ${start.getUTCDate()}–${sameMonth ? "" : `${month(end)} `}${end.getUTCDate()}`;
+}
+
+/** The zone most stores are in (ties go to the first seen), for a heading over rows that each use their own; the default with no rows. */
+export function commonZone(zones: string[]): string {
+  const counts = new Map<string, number>();
+  for (const z of zones) counts.set(z, (counts.get(z) ?? 0) + 1);
+  return [...counts].reduce<[string, number] | null>((best, entry) => (best === null || entry[1] > best[1] ? entry : best), null)?.[0] ?? DEFAULT_TIMEZONE;
 }

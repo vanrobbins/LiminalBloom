@@ -47,7 +47,7 @@ export async function previewSend(catalogId: string, actor: SendActor, productId
       order by (min(prof.volume_group_id::text) is null), 2`),
   ]);
   const groups = (rows.rows as { key: string; name: string; carry: number; skipped_names: string[]; skipped: number }[]).map(
-    (r): ReachGroup => ({ key: r.key, name: r.name, carry: r.carry, skippedNames: r.skipped_names }),
+    (r): ReachGroup => ({ key: r.key, name: r.name, carry: r.carry, skippedNames: r.skipped_names, skipped: r.skipped }),
   );
   return { status: "ok", targetKind: target.kind, targetName: target.name, sizes, groups };
 }

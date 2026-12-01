@@ -46,7 +46,7 @@ const ROWS: Row[] = [
   ["Barrel Jean", "LB-D350", "Denim", "Ecru", "#e5dcc5", "24–32", "on_sale", "H"],
   ["Bootcut Jean", "LB-D360", "Denim", "Dark Wash", "#2a3550", "24–34", "in_stock", "-"],
   ["High-Rise Pant", "LB-P401", "Pants", "Black", "#1f1f1f", "0–14", "in_stock", "HF"],
-  ["Pleated Trouser", "LB-P410", "Pants", "Taupe", "#8f7e6b", "0–14", "in_stock", "H"],
+  ["Pleated Trouser", "LB-P410", "Pants", "Taupe", "#8f7e6b", "30–36", "in_stock", "H"],
   ["Linen Drawstring Pant", "LB-P420", "Pants", "Natural", "#d8cdb4", "XS–XL", "in_stock", "F"],
   ["Utility Cargo Pant", "LB-P430", "Pants", "Olive", "#5c6440", "XS–XL", "sold_out", "H"],
   ["Ponte Legging", "LB-P440", "Pants", "Black", "#1f1f1f", "XS–XL", "in_stock", "F"],
