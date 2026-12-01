@@ -18,15 +18,15 @@ export const groupIdOf = (group: StoreGroup): string | null =>
 
 /** The store's climate as text: its own override, else its region's, else null. `store` is a SQL fragment (a column or a value). */
 export const storeClimate = (store: SQL): SQL => sql`(
-  select coalesce(sp.climate_override, r.climate)::text from store_profiles sp left join regions r on r.id = sp.region_id
-  where sp.store_id = ${store})`;
+  select coalesce(gsp.climate_override, gr.climate)::text from store_profiles gsp left join regions gr on gr.id = gsp.region_id
+  where gsp.store_id = ${store})`;
 
 /** Does the assignment (a table alias of catalog_assignments, e.g. "a") cover the store? */
 export const coveredBy = (store: SQL, assignment: string): SQL => {
   const a = sql.raw(assignment);
   return sql`(${a}.group_kind = 'all'
-    or (${a}.group_kind = 'region' and ${a}.group_id = (select sp.region_id from store_profiles sp where sp.store_id = ${store}))
-    or (${a}.group_kind = 'volume' and ${a}.group_id = (select sp.volume_group_id from store_profiles sp where sp.store_id = ${store}))
+    or (${a}.group_kind = 'region' and ${a}.group_id = (select gsp.region_id from store_profiles gsp where gsp.store_id = ${store}))
+    or (${a}.group_kind = 'volume' and ${a}.group_id = (select gsp.volume_group_id from store_profiles gsp where gsp.store_id = ${store}))
     or (${a}.group_kind = 'climate' and ${a}.group_id = ${storeClimate(store)}))`;
 };
 
@@ -37,9 +37,9 @@ export const groupStores = (catalogId: string, group: StoreGroup): SQL => {
     case "all":
       return base;
     case "region":
-      return sql`${base} and (select sp.region_id from store_profiles sp where sp.store_id = sc.store_id) = ${group.regionId}`;
+      return sql`${base} and (select gsp.region_id from store_profiles gsp where gsp.store_id = sc.store_id) = ${group.regionId}`;
     case "volume":
-      return sql`${base} and (select sp.volume_group_id from store_profiles sp where sp.store_id = sc.store_id) = ${group.volumeGroupId}`;
+      return sql`${base} and (select gsp.volume_group_id from store_profiles gsp where gsp.store_id = sc.store_id) = ${group.volumeGroupId}`;
     case "climate":
       return sql`${base} and ${storeClimate(sql`sc.store_id`)} = ${group.climate}`;
   }
