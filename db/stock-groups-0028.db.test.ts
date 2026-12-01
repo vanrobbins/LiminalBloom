@@ -56,13 +56,18 @@ const movement = (storeId: string, productId: string, reportId: string, delta = 
   ({ storeId, productId, kind: "report", delta, quantityAfter: delta, reportId, actorName: "Jo" }) as const;
 
 describe("after migration 0028", () => {
+  // Rows older than the run, and (for quantity) with no ledger or log line: a number the seed or a report wrote later
+  // has one, so only a number nothing explains counts against the migration.
   it("leaves quantity empty on every carried row", async () => {
-    const rows = await db.execute(sql`select count(*)::int as n from store_products where created_at < now() - interval '10 minutes' and quantity is not null`);
+    const rows = await db.execute(sql`select count(*)::int as n from store_products sp where sp.created_at < now() - interval '10 minutes' and sp.quantity is not null
+      and not exists (select 1 from stock_movements m where m.store_id = sp.store_id and m.product_id = sp.product_id)
+      and not exists (select 1 from stock_report_lines l where l.store_id = sp.store_id and l.product_id = sp.product_id)`);
     expect(rows.rows[0].n).toBe(0);
   });
 
   it("keeps the climate and volume columns empty on existing rows", async () => {
-    const rows = await db.execute(sql`select (select count(*)::int from regions where climate is not null) as r, (select count(*)::int from store_profiles where volume_group_id is not null or climate_override is not null) as s`);
+    // Only rows older than the run: other tests set groups on the stores and regions they make, in parallel.
+    const rows = await db.execute(sql`select (select count(*)::int from regions where climate is not null and created_at < now() - interval '10 minutes') as r, (select count(*)::int from store_profiles where created_at < now() - interval '10 minutes' and (volume_group_id is not null or climate_override is not null)) as s`);
     expect(rows.rows[0]).toEqual({ r: 0, s: 0 });
   });
 });
