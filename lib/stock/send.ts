@@ -93,9 +93,22 @@ export async function sendStock(catalogId: string, actor: SendActor, raw: unknow
             case when p.size_id is null then coalesce(p.cur_q, 0) + p.qty else coalesce(p.size_q, 0) + p.qty end, (select id from hdr), ${A}::text, ${actor.name}
           from plan p
           returning delta),
-        totals as (select store_id, sum(qty)::int as d from plan group by store_id),
+        totals as (
+          -- A sized colorway is the sum of its size rows after the send, whatever number it held before; the balancing movement keeps the cache equal to the ledger.
+          select p.store_id, sum(p.qty)::int as d, max(p.cur_q) as cur_q,
+                 case when bool_or(p.size_id is not null)
+                   then (coalesce((select sum(ss.quantity) from store_size_stock ss where ss.store_id = p.store_id and ss.product_id = ${input.productId}::uuid
+                          and ss.size_id not in (select q.size_id from plan q where q.store_id = p.store_id and q.size_id is not null)), 0)
+                         + sum(coalesce(p.size_q, 0) + p.qty))::int
+                   else coalesce(max(p.cur_q), 0) + sum(p.qty)::int end as after
+          from plan p group by p.store_id),
+        settled as (
+          insert into stock_movements (store_id, product_id, size_id, kind, delta, quantity_after, allocation_id, actor_id, actor_name)
+          select t.store_id, ${input.productId}::uuid, null, 'allocation', t.after - coalesce(t.cur_q, 0) - t.d, t.after, (select id from hdr), ${A}::text, ${actor.name}
+          from totals t where t.after - coalesce(t.cur_q, 0) - t.d <> 0
+          returning delta),
         bumped as (
-          update store_products sp set quantity = coalesce(sp.quantity, 0) + t.d
+          update store_products sp set quantity = t.after
           from totals t where sp.store_id = t.store_id and sp.product_id = ${input.productId}::uuid
           returning sp.store_id),
         hdr_named as (select h.*, ${target.name}::text as target_name, ${label}::text as product_name from hdr h),
@@ -124,7 +137,7 @@ export async function sendStock(catalogId: string, actor: SendActor, raw: unknow
 /** The first send's numbers, for a request id that was sent before. */
 async function replay(companyId: string, requestId: string): Promise<SendOutcome> {
   const res = await db.execute(sql`
-    select a.id, a.stores_reached, a.stores_skipped, (select coalesce(sum(m.delta), 0)::int from stock_movements m where m.allocation_id = a.id) as units
+    select a.id, a.stores_reached, a.stores_skipped, (select coalesce(sum(m.delta), 0)::int from stock_movements m where m.allocation_id = a.id and (m.size_id is not null or not exists (select 1 from product_sizes z where z.product_id = a.product_id))) as units
     from stock_allocations a where a.request_id = ${requestId}::uuid and a.company_id = ${companyId}`);
   const first = res.rows[0] as { id: string; stores_reached: number; stores_skipped: number; units: number } | undefined;
   if (!first) return { status: "not-found" };

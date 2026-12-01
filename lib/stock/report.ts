@@ -70,7 +70,7 @@ export async function submitStockLog(storeId: string, actor: StockActor, input: 
   try {
     const results = await withStore(storeId, [
       // One log at a time per store; the product rows are then locked in key order so a send can't deadlock with this.
-      db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${storeId}, 0))`),
+      db.execute(sql`select pg_advisory_xact_lock(hashtextextended('stock-log:' || ${storeId}, 0))`),
       db.execute(sql`
         select sp.product_id from store_products sp
         where sp.store_id = ${storeId} and sp.product_id in (select "productId" from ${rows})
@@ -103,9 +103,22 @@ export async function submitStockLog(storeId: string, actor: StockActor, input: 
           select ${storeId}, product_id, size_id, 'report', on_hand - coalesce(before, 0), on_hand, ${reportId}::uuid, ${actor.userId}, ${actor.name} from prev
           returning id
         ), totals as (
-          select product_id, sum(on_hand - coalesce(before, 0))::int as delta from prev group by product_id
+          -- A sized colorway is the sum of its size rows after this log (sizes not in the log keep theirs), whatever number it held before.
+          select p.product_id, sum(p.on_hand - coalesce(p.before, 0))::int as delta,
+                 case when bool_or(p.size_id is not null)
+                   then (coalesce((select sum(ss.quantity) from store_size_stock ss where ss.store_id = ${storeId} and ss.product_id = p.product_id
+                          and ss.size_id not in (select q.size_id from prev q where q.product_id = p.product_id and q.size_id is not null)), 0) + sum(p.on_hand))::int
+                   else sum(p.on_hand)::int end as after
+          from prev p group by p.product_id
+        ), settled as (
+          -- The balancing movement keeps the cache equal to the ledger when the colorway held a number its sizes don't account for.
+          insert into stock_movements (store_id, product_id, size_id, kind, delta, quantity_after, report_id, actor_id, actor_name)
+          select ${storeId}, t.product_id, null, 'report', t.after - coalesce(sp.quantity, 0) - t.delta, t.after, ${reportId}::uuid, ${actor.userId}, ${actor.name}
+          from totals t join store_products sp on sp.store_id = ${storeId} and sp.product_id = t.product_id
+          where t.after - coalesce(sp.quantity, 0) - t.delta <> 0
+          returning id
         )
-        update store_products sp set quantity = coalesce(sp.quantity, 0) + t.delta
+        update store_products sp set quantity = t.after
         from totals t where sp.store_id = ${storeId} and sp.product_id = t.product_id
         returning sp.product_id`),
       db.execute(sql`select exists (select 1 from stock_reports r where r.store_id = ${storeId} and r.state = 'current' and r.week_start > ${W}) as late`),
@@ -122,6 +135,8 @@ export async function submitStockLog(storeId: string, actor: StockActor, input: 
   } catch (error) {
     const reason = (error as { cause?: Error }).cause?.message ?? (error as Error).message;
     if (/store_products_quantity|store_size_stock_quantity/.test(reason)) return invalid("That would put more than 99,999 of a product on hand.");
+    // A product was un-carried between the check and the write.
+    if (/stock_report_lines_product_fk|store_size_stock_product_fk|stock_movements_product_fk/.test(reason)) return invalid("A product in this log isn't carried here any more. Upload it again.");
     throw error;
   }
 }

@@ -145,6 +145,30 @@ describe("submitting a log", () => {
     await expectLedgerMatchesCache(t.store);
   });
 
+  it("settles a colorway that held a number before it had sizes: the newest log makes it the sum of its sizes, with a balancing movement", async () => {
+    const t = await shop("sl-settle");
+    const trouser = await t.make("Pleated trouser");
+    expect(await submit(t, W1, [line(trouser, 10)])).toMatchObject({ status: "saved" });
+    const four = (await db.insert(productSizes).values(["30", "32", "34", "36"].map((label) => ({ catalogId: t.catalogId, productId: trouser, label, sku: `T${label}-${randomUUID().slice(0, 6)}` }))).returning({ id: productSizes.id })).map((r) => r.id);
+
+    await submit(t, W2, [line(trouser, 4, null, four[0]), line(trouser, 0, null, four[1]), line(trouser, 6, null, four[2]), line(trouser, 4, null, four[3])]);
+    expect(await quantityOf(t.store, trouser)).toBe(14);
+    const moves = await movesOf(t.store, trouser);
+    const balancing = moves.filter((m) => m.sizeId === null && m.reportId !== moves[0].reportId);
+    expect(balancing.map((m) => [m.delta, m.quantityAfter])).toEqual([[-10, 14]]);
+    expect(moves.reduce((sum, m) => sum + m.delta, 0)).toBe(14);
+    await expectLedgerMatchesCache(t.store);
+
+    // A later log of one size leaves the others' numbers in the sum.
+    await submit(t, W3, [line(trouser, 5, null, four[0])]);
+    expect(await quantityOf(t.store, trouser)).toBe(15);
+    await expectLedgerMatchesCache(t.store);
+    // A late log (earlier week) changes nothing.
+    await submit(t, "2026-11-02", [line(trouser, 99, null, four[0])]);
+    expect(await quantityOf(t.store, trouser)).toBe(15);
+    await expectLedgerMatchesCache(t.store);
+  });
+
   it("never touches status or version", async () => {
     const t = await shop("sl-version");
     const [a] = t.plain;
