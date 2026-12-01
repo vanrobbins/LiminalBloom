@@ -49,7 +49,7 @@ export type UnassignOutcome =
   | { status: "refused"; message: string }
   | { status: "invalid-region" | "invalid-group" };
 
-export const stillCarriedText = (n: number) => `Still carried in ${n} ${n === 1 ? "store" : "stores"} where it's placed.`;
+export const stillCarriedText = (n: number) => `Still carried in ${n} ${n === 1 ? "store" : "stores"} where it's placed or has stock.`;
 
 const idList = (ids: readonly string[]) => sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
 
@@ -114,6 +114,11 @@ const placedIn = (store: SQL, product: SQL) => sql`(
   or exists (select 1 from planogram_placements x where x.store_id = ${store} and x.product_id = ${product})
   or exists (select 1 from planogram_adjustment_changes x where x.store_id = ${store} and (x.target_product_id = ${product} or x.replacement_product_id = ${product})))`;
 
+/** Does the store hold a stock number or ledger history for the product? Un-assigning keeps such a row, like a placed one. */
+const hasStock = (store: SQL, product: SQL) => sql`(
+  sp.quantity is not null
+  or exists (select 1 from stock_movements x where x.store_id = ${store} and x.product_id = ${product}))`;
+
 /** Another assignment of the product that still covers the store (all, its region, volume group or climate). */
 const covered = (store: SQL, product: SQL) => sql`exists (
   select 1 from catalog_assignments a where a.product_id = ${product} and ${coveredBy(store, "a")})`;
@@ -121,7 +126,7 @@ const covered = (store: SQL, product: SQL) => sql`exists (
 /**
  * Removes the assignment, then each group store's row for the product when the assignment put it there
  * (carried_by 'assignment'; a store's own Carry survives), it is not placed, and no other assignment still
- * covers the store. Placed rows stay and are counted.
+ * covers the store. Placed rows and rows with stock (a number or ledger history) stay and are counted.
  */
 export async function unassignProduct(catalogId: string, actor: AssignActor, productId: string, group: AssignGroup): Promise<UnassignOutcome> {
   const denied = await check(catalogId, actor, group);
@@ -161,13 +166,13 @@ async function unassignBatch(
       delete from store_products sp
       where sp.catalog_id = ${catalogId}::uuid and sp.product_id = ${productId}::uuid
         and sp.carried_by = 'assignment' and sp.store_id in (${groupStores(catalogId, group)})
-        and not ${placedIn(store, product)} and not ${covered(store, product)}
+        and not ${placedIn(store, product)} and not ${hasStock(store, product)} and not ${covered(store, product)}
       returning sp.store_id, sp.image_override`),
     db.execute(sql`
       select sp.store_id from store_products sp
       where sp.catalog_id = ${catalogId}::uuid and sp.product_id = ${productId}::uuid
         and sp.carried_by = 'assignment' and sp.store_id in (${groupStores(catalogId, group)})
-        and ${placedIn(store, product)} and not ${covered(store, product)}`),
+        and (${placedIn(store, product)} or ${hasStock(store, product)}) and not ${covered(store, product)}`),
   ]);
   const stillCarried = left.rows.length;
   const overrides = (removed.rows as { image_override: string | null }[]).flatMap((r) => (r.image_override ? [r.image_override] : []));

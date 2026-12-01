@@ -9,13 +9,15 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
-import { catalogAssignments, productLocations, products, storeProducts } from "@/db/schema";
+import { catalogAssignments, productLocations, products, stockMovements, storeProducts } from "@/db/schema";
 import { dropPeople } from "@/lib/access/test-roles";
 import { auth } from "@/lib/auth";
 import { addCompanyStore, type AddStoreActor } from "@/lib/companies/store-add";
 import { deleteRegion, moveStore } from "@/lib/companies/structure-write";
 import { assignCompanyRole, dropCompanies, makeBareAccount, makeCompany, makeCompanyStore, makeRegion } from "@/lib/companies/test-companies";
 import { catalogOf, dropStores, seedStoreFixtures } from "@/lib/products/test-stores";
+
+import { submitStockLog } from "@/lib/stock/report";
 
 import { assignProduct, assignmentsFor, assignRegionOnlyText, unassignProduct, type AssignActor } from "./assign";
 
@@ -132,7 +134,7 @@ describe("un-assign", { timeout: 60_000 }, () => {
     await place(t.s1, t.f.faceId, placed);
 
     const out = await unassignProduct(t.catalogId, t.actor, placed, regionA);
-    expect(out).toEqual({ status: "unassigned", removed: 1, stillCarried: 1, message: "Still carried in 1 store where it's placed." });
+    expect(out).toEqual({ status: "unassigned", removed: 1, stillCarried: 1, message: "Still carried in 1 store where it's placed or has stock." });
     expect(await carriers(placed)).toEqual([t.s1]);
 
     expect(await unassignProduct(t.catalogId, t.actor, plain, regionA)).toMatchObject({ status: "unassigned", removed: 2, stillCarried: 0, message: null });
@@ -145,6 +147,22 @@ describe("un-assign", { timeout: 60_000 }, () => {
     // A store's own Carry survives; only the row the assignment put there goes.
     expect(await unassignProduct(t.catalogId, t.actor, own, regionA)).toMatchObject({ removed: 1, stillCarried: 0 });
     expect(await carriers(own)).toEqual([s4]);
+  });
+});
+
+describe("un-assign with stock", { timeout: 60_000 }, () => {
+  it("keeps a store's row that holds a logged stock number (with its history), reports it, and removes the empty ones", async () => {
+    const t = await setup("un-stock");
+    const p = await t.product("Stocked");
+    await assignProduct(t.catalogId, t.actor, [p], { kind: "all" });
+    const log = { week: "2026-11-09", fileName: "log.csv", columns: { product: "Style", onHand: "On hand", sold: "Sold" }, skipped: 0, lines: [{ productId: p, sizeId: null, onHand: 7, sold: null }] };
+    expect(await submitStockLog(t.s1, { userId: t.owner, name: "Ana" }, log)).toMatchObject({ status: "saved" });
+
+    const out = await unassignProduct(t.catalogId, t.actor, p, { kind: "all" });
+    expect(out).toEqual({ status: "unassigned", removed: 2, stillCarried: 1, message: "Still carried in 1 store where it's placed or has stock." });
+    expect(await carriers(p)).toEqual([t.s1]);
+    expect((await db.select({ q: storeProducts.quantity }).from(storeProducts).where(eq(storeProducts.productId, p)))[0].q).toBe(7);
+    expect(await db.select({ d: stockMovements.delta }).from(stockMovements).where(eq(stockMovements.storeId, t.s1))).toEqual([{ d: 7 }]);
   });
 });
 

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   requireCompanyPerson: vi.fn(),
   requireCompanyForAction: vi.fn(),
   assignProduct: vi.fn(async () => ({ status: "assigned", assigned: 1 })),
-  unassignProduct: vi.fn(async () => ({ status: "unassigned", removed: 1, stillCarried: 2, message: "Still carried in 2 stores where it's placed." })),
+  unassignProduct: vi.fn(async () => ({ status: "unassigned", removed: 1, stillCarried: 2, message: "Still carried in 2 stores where it's placed or has stock." })),
   assignmentsFor: vi.fn(async () => [{ kind: "region", regionId: "r1", regionName: "North", createdAt: new Date() }]),
   searchCatalog: vi.fn(async () => ({ results: [], total: 0, storeCount: 4 })),
   searchCatalogIds: vi.fn(async () => ["a", "b"]),
@@ -119,6 +119,6 @@ describe("assign", () => {
   });
 
   it("un-assign returns the report of placed stores", async () => {
-    expect(await unassignProductAction(P1, { kind: "all" })).toMatchObject({ status: "unassigned", stillCarried: 2, message: "Still carried in 2 stores where it's placed." });
+    expect(await unassignProductAction(P1, { kind: "all" })).toMatchObject({ status: "unassigned", stillCarried: 2, message: "Still carried in 2 stores where it's placed or has stock." });
   });
 });

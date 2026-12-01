@@ -34,7 +34,7 @@ export function StopCarrying({ productId, name, onStopped }: StopCarryingProps) 
         setNotice(preview.status === "forbidden" ? "Your role can't choose what this store carries." : "This store no longer carries it.");
         return;
       }
-      setText([stopCarryingText(preview), preview.assignedBy ? assignedByText(preview.assignedBy) : ""].filter(Boolean).join(" "));
+      setText([stopCarryingText(preview), preview.hasStock ? "Its stock numbers and history here go too." : "", preview.assignedBy ? assignedByText(preview.assignedBy) : ""].filter(Boolean).join(" "));
     } catch {
       setNotice("Couldn't check where it is placed. Check your connection and try again.");
     }

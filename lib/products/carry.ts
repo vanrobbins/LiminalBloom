@@ -76,12 +76,17 @@ export async function assignedBy(storeId: string, productId: string): Promise<st
   return (result.rows[0] as { name: string } | undefined)?.name ?? null;
 }
 
-export type StopCarryingReach = Omit<Reach, "stores"> & { assignedBy: string | null };
+export type StopCarryingReach = Omit<Reach, "stores"> & { assignedBy: string | null; hasStock: boolean };
 
 /** What Stop carrying will remove, for its confirm ("Removes it from 2 planograms and 1 location in this store"). */
 export async function stopCarryingReach(storeId: string, productId: string): Promise<StopCarryingReach> {
-  const [reach, by] = await Promise.all([productReachInStore(storeId, productId), assignedBy(storeId, productId)]);
-  return { planograms: reach.planograms, locations: reach.locations, assignedBy: by };
+  const [reach, by, stocked] = await Promise.all([
+    productReachInStore(storeId, productId),
+    assignedBy(storeId, productId),
+    db.select({ q: storeProducts.quantity }).from(storeProducts).where(and(eq(storeProducts.storeId, storeId), eq(storeProducts.productId, productId))),
+  ]);
+  // Stop carrying wipes the store's stock number and history with the row (unlike un-assign, which keeps a row that has stock).
+  return { planograms: reach.planograms, locations: reach.locations, assignedBy: by, hasStock: stocked.some((r) => r.q !== null) };
 }
 
 export type StopCarryingOutcome =

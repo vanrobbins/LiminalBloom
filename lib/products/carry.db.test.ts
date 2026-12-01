@@ -100,7 +100,7 @@ describe("stop carrying", () => {
     await placeEverywhere(mine);
     const other = await carryAndPlace(companyId, mine.f.productId, "stop-own-other");
 
-    expect(await stopCarryingReach(mine.store, mine.f.productId)).toEqual({ planograms: 1, locations: 1, assignedBy: null });
+    expect(await stopCarryingReach(mine.store, mine.f.productId)).toEqual({ planograms: 1, locations: 1, assignedBy: null, hasStock: false });
     expect(await stopCarrying(mine.store, mine.f.productId)).toEqual({
       status: "stopped",
       removed: { locations: 1, placements: 1, changes: 1 },

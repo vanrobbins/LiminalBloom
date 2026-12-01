@@ -160,13 +160,13 @@ describe("with company.assign", () => {
 
   it("lists the assignments with Un-assign, and shows the report of stores that keep it", async () => {
     actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "all", regionId: null, regionName: null }, { kind: "region", regionId: "r1", regionName: "North" }] });
-    actions.unassignProductAction.mockResolvedValue({ status: "unassigned", removed: 2, stillCarried: 1, message: "Still carried in 1 store where it's placed." });
+    actions.unassignProductAction.mockResolvedValue({ status: "unassigned", removed: 2, stillCarried: 1, message: "Still carried in 1 store where it's placed or has stock." });
     show({ assign: { canAssignAll: true, regions: REGIONS } });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /^Pocket Tee/ }));
     await user.click(await screen.findByRole("button", { name: "Un-assign Pocket Tee from North" }));
     expect(actions.unassignProductAction).toHaveBeenCalledWith("p1", { kind: "region", regionId: "r1" });
-    expect(await screen.findByText("Still carried in 1 store where it's placed.")).toBeInTheDocument();
+    expect(await screen.findByText("Still carried in 1 store where it's placed or has stock.")).toBeInTheDocument();
   });
 
   it("a regional manager can un-assign their own region's row but not 'All stores'", async () => {
