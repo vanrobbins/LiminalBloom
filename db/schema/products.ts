@@ -49,7 +49,32 @@ export const productCategories = pgTable(
 );
 
 /**
- * The product catalog. One row per style.
+ * A group of colorways (0.7.4 spec 12.1): "Linen pant" in navy and sand. A product with no style is a
+ * style of one. Migration 0028 writes products' key to this table as ON DELETE SET NULL (style_id).
+ */
+export const productStyles = pgTable(
+  "product_styles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    catalogId: uuid("catalog_id")
+      .notNull()
+      .references(() => catalogs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    // The number the colorways share ("4471"); a colorway's own style_number stays its colour code.
+    styleNumber: text("style_number"),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("product_styles_catalog_id_unique").on(t.catalogId, t.id),
+    uniqueIndex("product_styles_number_unique").on(t.catalogId, sql`lower(${t.styleNumber})`),
+    check("product_styles_name_length", sql`char_length(${t.name}) between 1 and 80`),
+  ],
+);
+
+/**
+ * The product catalog. One row per colorway (a style groups them, since 0.7.4).
  *
  * Every product belongs to exactly one catalog (a company's, or a standalone
  * store's own). A store carries it through `store_products`, which holds the
@@ -79,6 +104,9 @@ export const products = pgTable(
     texture: productTexture("texture").notNull().default("solid"),
     // The private Blob pathname; served only through /api/images/[productId].
     imagePath: text("image_path"),
+    // The style this colorway belongs to, and its place among the style's colour dots (0.7.4).
+    styleId: uuid("style_id"),
+    colorwayPosition: integer("colorway_position"),
     version: integer("version").notNull().default(1),
     // What text search matches (spec §4.7), kept in step by Postgres itself.
     searchText: text("search_text").generatedAlwaysAs(
@@ -103,6 +131,13 @@ export const products = pgTable(
       columns: [t.catalogId, t.categoryId],
       foreignColumns: [productCategories.catalogId, productCategories.id],
     }).onDelete("cascade"),
+    // Migration 0028 writes this as ON DELETE SET NULL (style_id): a bare SET NULL would also null catalog_id.
+    foreignKey({
+      name: "products_style_fk",
+      columns: [t.catalogId, t.styleId],
+      foreignColumns: [productStyles.catalogId, productStyles.id],
+    }).onDelete("set null"),
+    index("products_style_idx").on(t.styleId),
   ],
 );
 
@@ -110,3 +145,4 @@ export const products = pgTable(
 // with the schema automatically. Change a column and these change with it.
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
+export type ProductStyle = typeof productStyles.$inferSelect;

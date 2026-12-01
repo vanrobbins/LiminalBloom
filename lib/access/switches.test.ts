@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SWITCHES, SWITCH_TEXT, type Switch, cleanSwitches, isSwitch, summaryLines } from "./switches";
 
 describe("the switch list", () => {
-  it("is the ten permissions, in order", () => {
+  it("is the eleven permissions, in order", () => {
     expect(SWITCHES).toEqual([
       "view",
       "products.stock",
@@ -16,6 +16,7 @@ describe("the switch list", () => {
       "people.manage",
       "roles.manage",
       "store.settings",
+      "stock.report",
     ]);
   });
 

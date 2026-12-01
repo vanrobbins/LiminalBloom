@@ -14,6 +14,7 @@ export const SWITCHES = [
   "people.manage",
   "roles.manage",
   "store.settings",
+  "stock.report",
 ] as const;
 
 export type Switch = (typeof SWITCHES)[number];
@@ -63,6 +64,10 @@ export const SWITCH_TEXT: Record<Switch, { label: string; can: string }> = {
   "store.settings": {
     label: "Store settings",
     can: "Rename the store and change its time zone",
+  },
+  "stock.report": {
+    label: "Weekly stock log",
+    can: "Upload the store's weekly stock log: what it has and what it sold",
   },
 };
 
