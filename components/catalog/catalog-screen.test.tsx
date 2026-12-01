@@ -116,6 +116,37 @@ describe("with company.assign", () => {
     expect(await screen.findByText("Assigned to South.")).toBeInTheDocument();
   });
 
+  it("offers volume groups and climates for the owner, and assigns by them", async () => {
+    actions.assignProductsAction.mockResolvedValue({ status: "assigned", assigned: 1 });
+    show({ assign: { canAssignAll: true, regions: REGIONS, volumes: [{ id: "g1", name: "High" }], climates: ["cold", "hot"] } });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^Pocket Tee/ }));
+    const select = await screen.findByLabelText("Assign to");
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["All stores", "North", "South", "Volume: High", "Climate: Cold", "Climate: Hot"]);
+    await user.selectOptions(select, "volume:g1");
+    await user.click(screen.getByRole("button", { name: "Assign" }));
+    expect(actions.assignProductsAction).toHaveBeenCalledWith(["p1"], { kind: "volume", volumeGroupId: "g1" });
+    await user.selectOptions(select, "climate:cold");
+    await user.click(screen.getByRole("button", { name: "Assign" }));
+    expect(actions.assignProductsAction).toHaveBeenLastCalledWith(["p1"], { kind: "climate", climate: "cold" });
+  });
+
+  it("offers no climate when no store has one", async () => {
+    show({ assign: { canAssignAll: true, regions: REGIONS, volumes: [], climates: [] } });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /^Pocket Tee/ }));
+    const select = await screen.findByLabelText("Assign to");
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["All stores", "North", "South"]);
+  });
+
+  it("names volume and climate assignments in the list", async () => {
+    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "volume", regionId: "g1", regionName: null, volumeName: "High" }, { kind: "climate", regionId: "cold", regionName: null, volumeName: null }] });
+    show({ assign: { canAssignAll: true, regions: REGIONS } });
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Pocket Tee/ }));
+    expect(await screen.findByText("Volume: High")).toBeInTheDocument();
+    expect(screen.getByText("Climate: Cold")).toBeInTheDocument();
+  });
+
   it("gives a regional manager their own region only, preselected, with no 'All stores'", async () => {
     show({ assign: { canAssignAll: false, regions: [REGIONS[0]] }, storeCount: 4, regionName: "North" });
     const user = userEvent.setup();

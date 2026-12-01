@@ -174,15 +174,23 @@ async function unassignBatch(
   return { reply: { status: "unassigned", removed: removed.rows.length, stillCarried, message: stillCarried > 0 ? stillCarriedText(stillCarried) : null }, overrides };
 }
 
-export type AssignmentRow = { kind: "all" | "region"; regionId: string | null; regionName: string | null; createdAt: Date };
+export type AssignmentRow = {
+  kind: "all" | "region" | "volume" | "climate";
+  /** The stored group id: a region or volume group id, or the climate for "climate" (null for "all"). */
+  regionId: string | null;
+  regionName: string | null;
+  volumeName: string | null;
+  createdAt: Date;
+};
 
-/** A product's assignments, for its sheet: "All stores" first, then regions by name. */
+/** A product's assignments, for its sheet: "All stores" first, then regions, volume groups and climates by name. */
 export async function assignmentsFor(catalogId: string, productId: string): Promise<AssignmentRow[]> {
   const rows = await db
-    .select({ kind: catalogAssignments.groupKind, regionId: catalogAssignments.groupId, regionName: regions.name, createdAt: catalogAssignments.createdAt })
+    .select({ kind: catalogAssignments.groupKind, regionId: catalogAssignments.groupId, regionName: regions.name, volumeName: volumeGroups.name, createdAt: catalogAssignments.createdAt })
     .from(catalogAssignments)
-    .leftJoin(regions, eq(regions.id, catalogAssignments.groupId))
+    .leftJoin(regions, and(eq(catalogAssignments.groupKind, "region"), eq(regions.id, catalogAssignments.groupId)))
+    .leftJoin(volumeGroups, and(eq(catalogAssignments.groupKind, "volume"), eq(volumeGroups.id, catalogAssignments.groupId)))
     .where(and(eq(catalogAssignments.catalogId, catalogId), eq(catalogAssignments.productId, productId)))
-    .orderBy(asc(catalogAssignments.groupKind), asc(regions.name));
+    .orderBy(asc(catalogAssignments.groupKind), asc(regions.name), asc(volumeGroups.name), asc(catalogAssignments.groupId));
   return rows as AssignmentRow[];
 }

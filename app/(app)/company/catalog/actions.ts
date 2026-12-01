@@ -12,7 +12,12 @@ import { catalogIdForCompany } from "@/lib/db/with-catalog";
 import { searchInput } from "@/lib/products/schemas";
 import { styleProductIds } from "@/lib/products/styles-read";
 
-const group = z.discriminatedUnion("kind", [z.object({ kind: z.literal("all") }), z.object({ kind: z.literal("region"), regionId: z.uuid() })]);
+const group = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("all") }),
+  z.object({ kind: z.literal("region"), regionId: z.uuid() }),
+  z.object({ kind: z.literal("volume"), volumeGroupId: z.uuid() }),
+  z.object({ kind: z.literal("climate"), climate: z.enum(["hot", "cold", "temperate"]) }),
+]);
 const uuid = z.uuid();
 
 export type AssignReply = AssignOutcome | { status: "forbidden" } | { status: "not-found" };

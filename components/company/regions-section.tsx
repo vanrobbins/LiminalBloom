@@ -4,23 +4,26 @@
 
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Sun, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { InfoPopover } from "@/components/ui/info-popover";
+import { climateLabel, type ClimateWord } from "@/lib/companies/climate-words";
 import type { RegionRow } from "@/lib/companies/queries";
 
+import { RegionClimateDialog } from "./group-dialogs";
 import { AddRegionDialog, DeleteRegionDialog, RenameRegionDialog } from "./region-dialogs";
 import { RowMenu } from "./row-menu";
 
-type Open = { kind: "add"; opener: HTMLElement | null } | { kind: "rename" | "delete"; region: RegionRow; opener: HTMLElement | null };
+type Open = { kind: "add"; opener: HTMLElement | null } | { kind: "rename" | "delete" | "climate"; region: RegionRow; opener: HTMLElement | null };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ICON = { "aria-hidden": true, strokeWidth: 1.75, className: "size-4 shrink-0" } as const;
 
-export function RegionsSection({ regions, canEdit }: { regions: RegionRow[]; canEdit: boolean }) {
+/** `climates` maps a region id to its climate; a region not in it has none. */
+export function RegionsSection({ regions, canEdit, climates = {} }: { regions: RegionRow[]; canEdit: boolean; climates?: Record<string, ClimateWord | null> }) {
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const shared = { opener: open?.opener ?? null, onClose: close };
@@ -51,6 +54,8 @@ export function RegionsSection({ regions, canEdit }: { regions: RegionRow[]; can
                   {plural(region.stores, "store")}
                   {" · "}
                   {plural(region.managers, "regional manager")}
+                  {" · Climate: "}
+                  {climateLabel(climates[region.id] ?? null)}
                 </span>
               </span>
               {canEdit ? (
@@ -58,6 +63,7 @@ export function RegionsSection({ regions, canEdit }: { regions: RegionRow[]; can
                   name={region.name}
                   actions={[
                     { label: "Rename", icon: <Pencil {...ICON} />, run: (opener) => setOpen({ kind: "rename", region, opener }) },
+                    { label: "Set climate", icon: <Sun {...ICON} />, run: (opener) => setOpen({ kind: "climate", region, opener }) },
                     { label: "Delete", icon: <Trash2 {...ICON} />, danger: true, run: (opener) => setOpen({ kind: "delete", region, opener }) },
                   ]}
                 />
@@ -68,6 +74,7 @@ export function RegionsSection({ regions, canEdit }: { regions: RegionRow[]; can
       )}
       {open?.kind === "add" ? <AddRegionDialog {...shared} /> : null}
       {open?.kind === "rename" ? <RenameRegionDialog {...shared} region={open.region} /> : null}
+      {open?.kind === "climate" ? <RegionClimateDialog {...shared} region={open.region} climate={climates[open.region.id] ?? null} /> : null}
       {open?.kind === "delete" ? <DeleteRegionDialog {...shared} region={open.region} /> : null}
     </Card>
   );

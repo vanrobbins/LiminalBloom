@@ -57,8 +57,8 @@ describe("RegionsSection", () => {
     render(<RegionsSection regions={REGIONS} canEdit />);
     expect(screen.getByRole("button", { name: "Add region" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "More for North" })).toBeInTheDocument();
-    expect(screen.getByText(/2 stores · 1 regional manager$/)).toBeInTheDocument();
-    expect(screen.getByText(/0 stores · 0 regional managers$/)).toBeInTheDocument();
+    expect(screen.getByText(/2 stores · 1 regional manager · Climate: None$/)).toBeInTheDocument();
+    expect(screen.getByText(/0 stores · 0 regional managers · Climate: None$/)).toBeInTheDocument();
   });
 
   it("without it: rows only, no Add and no menu", () => {

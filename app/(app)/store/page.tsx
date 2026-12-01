@@ -12,11 +12,12 @@ import { RolesLink } from "@/components/store/roles-link";
 import { peopleViewFor } from "@/lib/access/people";
 import { can, requireMember } from "@/lib/current-member";
 import { peopleInOrder } from "@/lib/access/people-view";
+import { listStoreGroups } from "@/lib/companies/groups-read";
 import { readLastSeen } from "@/lib/presence/status";
 import { storeSettingsFor } from "@/lib/store-settings";
 import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
-import { StoreDetails, type PartOf } from "./store-details";
+import { StoreDetails, type PartOf, type StoreGroups } from "./store-details";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,9 @@ export default async function StorePage() {
   const lastSeen = await readLastSeen(peopleInOrder(view.groups).map((p) => p.userId));
   const active = member.stores.find((store) => store.id === member.activeStoreId);
   const storeName = active?.name ?? "Your store";
+  // A company store shows its volume group and climate, read-only (0.7.4 spec 5.2); a standalone store shows nothing.
+  const mine = active?.companyId ? (await listStoreGroups(active.companyId)).find((g) => g.storeId === member.activeStoreId) : undefined;
+  const groups: StoreGroups | null = mine ? { volume: mine.volumeGroupName, climate: mine.climate, climateOverridden: mine.climateOverridden, regionName: active?.regionName ?? null } : null;
   const partOf: PartOf | null = active?.companyName ? { company: active.companyName, region: active.regionName ?? null, href: member.company ? "/company" : null } : null;
 
   return (
@@ -36,7 +40,7 @@ export default async function StorePage() {
         actions={view.assignable.length > 0 ? <InviteControl roles={view.assignable} /> : null}
         note={view.assignable.length > 0 && !view.hasStoreManager ? "No Store Manager yet." : null}
       />
-      <StoreDetails name={storeName} zone={settings?.timezone ?? DEFAULT_TIMEZONE} version={settings?.version ?? 0} canManage={can(member, "store.settings")} partOf={partOf} />
+      <StoreDetails name={storeName} zone={settings?.timezone ?? DEFAULT_TIMEZONE} version={settings?.version ?? 0} canManage={can(member, "store.settings")} partOf={partOf} groups={groups} />
       {can(member, "roles.manage") ? <RolesLink /> : null}
       <PeopleScreen view={view} storeName={storeName} storeId={member.activeStoreId} lastSeen={Object.fromEntries([...lastSeen].map(([id, at]) => [id, at.toISOString()]))} />
     </div>

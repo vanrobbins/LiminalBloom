@@ -9,10 +9,11 @@ import { useEffect, useState } from "react";
 import { assignProductsAction, assignStyleAction, unassignProductAction } from "@/app/(app)/company/catalog/actions";
 import { assignmentsOfAction } from "@/app/(app)/company/catalog/read-actions";
 import { Button } from "@/components/ui/button";
+import { climateLabel } from "@/lib/companies/climate-words";
 
 import { GroupSelect, choiceOf, firstChoice, groupLabel, type AssignOptions } from "./group-select";
 
-type Row = { kind: "all" | "region"; regionId: string | null; regionName: string | null };
+type Row = { kind: "all" | "region" | "volume" | "climate"; regionId: string | null; regionName: string | null; volumeName?: string | null };
 
 type AssignPanelProps = {
   productId: string;
@@ -25,8 +26,15 @@ type AssignPanelProps = {
   style?: { id: string; count: number };
 };
 
-const rowValue = (row: Row) => (row.kind === "all" ? "all" : (row.regionId ?? ""));
-const rowName = (row: Row) => (row.kind === "all" ? "All stores" : (row.regionName ?? "A region"));
+const rowValue = (row: Row) => (row.kind === "all" ? "all" : row.kind === "region" ? (row.regionId ?? "") : `${row.kind}:${row.regionId ?? ""}`);
+const rowName = (row: Row) =>
+  row.kind === "all"
+    ? "All stores"
+    : row.kind === "volume"
+      ? `Volume: ${row.volumeName ?? "a volume group"}`
+      : row.kind === "climate"
+        ? `Climate: ${climateLabel(row.regionId)}`
+        : (row.regionName ?? "A region");
 
 export function AssignPanel({ productId, name, options, onChanged, style }: AssignPanelProps) {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -53,7 +61,7 @@ export function AssignPanel({ productId, name, options, onChanged, style }: Assi
   }, [productId, reloads]);
 
   // A regional manager's own region is the only group they hold; the owner and admins hold all of them.
-  const mayUnassign = (row: Row) => options !== null && (options.canAssignAll || options.regions.some((r) => r.id === row.regionId));
+  const mayUnassign = (row: Row) => options !== null && (options.canAssignAll || (row.kind === "region" && options.regions.some((r) => r.id === row.regionId)));
 
   async function assign(wholeStyle = false) {
     if (!options || value === "") return;
