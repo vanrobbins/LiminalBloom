@@ -20,13 +20,17 @@ export async function addVolumeGroup(companyId: string, actor: CompanyActor, raw
   const name = cleanVolumeGroupName(rawName);
   if (name === null) return { status: "invalid" };
   try {
-    const done = await db.execute(sql`
+    // The company's volume groups are counted after a lock on the company, so two adds at 11 can't both pass.
+    const [, done] = await db.batch([
+      db.execute(sql`select pg_advisory_xact_lock(hashtext('volume-groups:' || ${companyId}))`),
+      db.execute(sql`
       with added as (
         insert into volume_groups (company_id, name)
         select ${companyId}::text, ${name}::text where (select count(*) from volume_groups where company_id = ${companyId}) < ${MAX_VOLUME_GROUPS}
         returning id, name),
       logged as (${logCompanyEvent(companyId, actor, "volume_group_added", "added", sql`jsonb_build_object('name', r.name)`)})
-      select id from logged`);
+      select id from logged`),
+    ]);
     return { status: done.rows.length === 1 ? "added" : "full" };
   } catch (error) {
     if (isUnique(error)) return { status: "taken" };

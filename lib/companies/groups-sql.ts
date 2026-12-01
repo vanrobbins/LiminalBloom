@@ -55,10 +55,13 @@ const storeIdList = (storeIds: readonly string[]): SQL => sql.join(storeIds.map(
  */
 export const fanOutCovering = (storeIds: readonly string[]): SQL => {
   if (storeIds.length === 0) return sql`select 1 where false`;
-  return sql`
+  return fanOutCoveringIn(storeIdList(storeIds));
+};
+
+/** The same fan-out for the stores a subquery names (as `store_id`), read when the statement runs, inside the transaction. */
+export const fanOutCoveringIn = (storeIdsSql: SQL): SQL => sql`
     insert into store_products (store_id, catalog_id, product_id, carried_by)
     select distinct sc.store_id, a.catalog_id, a.product_id, 'assignment'
     from store_catalogs sc join catalog_assignments a on a.catalog_id = sc.catalog_id
-    where sc.store_id in (${storeIdList(storeIds)}) and ${coveredBy(sql`sc.store_id`, "a")}
+    where sc.store_id in (${storeIdsSql}) and ${coveredBy(sql`sc.store_id`, "a")}
     on conflict do nothing`;
-};

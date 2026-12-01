@@ -9,14 +9,12 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
 import { logCompanyEvent, type CompanyActor } from "./events";
-import { fanOutCovering, type Climate } from "./groups-sql";
+import { fanOutCovering, fanOutCoveringIn, type Climate } from "./groups-sql";
 
 export type ClimateOutcome = { status: "set" | "unchanged" | "gone" };
 
 /** Sets (or clears, `climate` null) a region's climate; its stores with no override of their own pick up what that climate is assigned. */
 export async function setRegionClimate(companyId: string, actor: CompanyActor, regionId: string, climate: Climate | null): Promise<ClimateOutcome> {
-  const stores = await db.execute(sql`select store_id from store_profiles where company_id = ${companyId} and region_id = ${regionId} and climate_override is null`);
-  const storeIds = stores.rows.map((r) => (r as { store_id: string }).store_id);
   const [done] = await db.batch([
     db.execute(sql`
       with changed as (
@@ -26,7 +24,8 @@ export async function setRegionClimate(companyId: string, actor: CompanyActor, r
         returning g.name, old.climate::text as old_climate, g.climate::text as new_climate),
       logged as (${logCompanyEvent(companyId, actor, "region_climate_set", "changed", sql`jsonb_build_object('region', r.name, 'from', r.old_climate, 'to', r.new_climate)`)})
       select id from logged`),
-    db.execute(fanOutCovering(storeIds)),
+    // The stores are read by the statement itself, after the update, so a store moved in meanwhile is covered too.
+    db.execute(fanOutCoveringIn(sql`select store_id from store_profiles where company_id = ${companyId} and region_id = ${regionId} and climate_override is null`)),
   ]);
   if (done.rows.length === 1) return { status: "set" };
   const here = await db.execute(sql`select climate::text as climate from regions where id = ${regionId} and company_id = ${companyId}`);

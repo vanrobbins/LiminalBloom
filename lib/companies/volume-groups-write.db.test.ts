@@ -68,6 +68,16 @@ describe("volume groups", { timeout: 60_000 }, () => {
     expect(logged).toHaveLength(13);
   });
 
+  it("never passes 12 groups when adds race at the cap", async () => {
+    const c = await makeCompany("vg-race");
+    const a = actor(c.ownerId);
+    for (let i = 1; i <= 10; i++) expect(await addVolumeGroup(c.id, a, `G${i}`)).toEqual({ status: "added" });
+    const results = await Promise.all(["X1", "X2", "X3", "X4"].map((name) => addVolumeGroup(c.id, a, name)));
+    expect(results.filter((r) => r.status === "added")).toHaveLength(2);
+    expect(results.filter((r) => r.status === "full")).toHaveLength(2);
+    expect(await listVolumeGroups(c.id)).toHaveLength(12);
+  });
+
   it("cannot be renamed, deleted or assigned through another company's id", async () => {
     const a = await setup("vg-x-a");
     const b = await setup("vg-x-b");
