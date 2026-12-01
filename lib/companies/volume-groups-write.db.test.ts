@@ -4,7 +4,7 @@
 
 import { randomUUID } from "node:crypto";
 
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
@@ -127,9 +127,10 @@ describe("volume groups", { timeout: 60_000 }, () => {
     await setStoreVolumeGroup(t.company.id, t.a, t.s1, t.high);
     await setStoreVolumeGroup(t.company.id, t.a, t.s2, t.high);
     expect(await volumeGroupImpact(t.company.id, t.high)).toEqual({ stores: 2, products: 2 });
-    const before = await db.select().from(storeProducts);
+    const ownRows = () => db.select().from(storeProducts).where(inArray(storeProducts.storeId, [t.s1, t.s2]));
+    const before = await ownRows();
     expect(await deleteVolumeGroup(t.company.id, t.a, t.high)).toEqual({ status: "deleted", stores: 2, products: 2 });
-    expect(await db.select().from(storeProducts)).toHaveLength(before.length);
+    expect(await ownRows()).toHaveLength(before.length);
     expect(await carriers(p1)).toEqual([t.s1, t.s2].sort());
     expect(await db.select({ id: catalogAssignments.productId }).from(catalogAssignments).where(eq(catalogAssignments.groupId, t.high))).toEqual([]);
     expect(await db.select({ id: catalogAssignments.productId }).from(catalogAssignments).where(eq(catalogAssignments.groupId, t.low))).toHaveLength(1);
