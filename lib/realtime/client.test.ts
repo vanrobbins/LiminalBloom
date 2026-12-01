@@ -1,149 +1,248 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as Y from "yjs";
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Y from "yjs";
 
-const h = vi.hoisted(() => ({
-  state: {
-    status: "connected",
-    canWrite: true,
-    others: [] as { connectionId: number; id: string; info: unknown }[],
-    states: new Map<number, unknown>(),
-    actorToClientMap: new Map<number, number>(),
-  },
-  leave: vi.fn(),
-  subscribeOff: vi.fn(),
-  awarenessOn: vi.fn(),
-  awarenessOff: vi.fn(),
-  options: [] as Record<string, unknown>[],
-  subs: new Map<string, () => void>(),
-}));
+type Listener = (...args: unknown[]) => void;
 
-vi.mock("@liveblocks/client", () => ({
-  createClient: (options: Record<string, unknown>) => {
-    h.options.push(options);
-    return {
-      enterRoom: () => ({
-        leave: h.leave,
-        room: {
-          getStatus: () => h.state.status,
-          getSelf: () => ({ canWrite: h.state.canWrite }),
-          getOthers: () => h.state.others,
-          subscribe: (event: string, fn: () => void) => {
-            h.subs.set(event, fn);
-            return h.subscribeOff;
-          },
-        },
-      }),
-    };
-  },
-}));
-
-const doc = new Y.Doc();
-vi.mock("@liveblocks/yjs", () => ({
-  getYjsProviderForRoom: () => ({
-    getYDoc: () => doc,
-    awareness: {
-      getStates: () => h.state.states,
+const { h, FakeProvider } = vi.hoisted(() => {
+  const providers: InstanceType<typeof FakeProvider>[] = [];
+  /** Stands in for YProvider: records how it was made and lets a test play the Worker's side. */
+  class FakeProvider {
+    listeners = new Map<string, Set<Listener>>();
+    wsconnected = false;
+    states = new Map<number, unknown>();
+    awareness = {
+      getStates: () => this.states,
       getLocalState: () => null,
       setLocalState: () => {},
-      on: h.awarenessOn,
-      off: h.awarenessOff,
-      get actorToClientMap() {
-        return h.state.actorToClientMap;
-      },
-    },
-  }),
-}));
+      on: vi.fn(),
+      off: vi.fn(),
+    };
+    disconnect = vi.fn(() => {
+      if (this.wsconnected) this.drop();
+    });
+    connect = vi.fn(async () => {});
+    destroy = vi.fn();
+    constructor(
+      public host: string,
+      public room: string,
+      public doc: Y.Doc,
+      public options: { party?: string; disableBc?: boolean; params: () => Promise<Record<string, string | undefined>> },
+    ) {
+      providers.push(this);
+    }
+    on(event: string, fn: Listener) {
+      if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+      this.listeners.get(event)!.add(fn);
+    }
+    off(event: string, fn: Listener) {
+      this.listeners.get(event)?.delete(fn);
+    }
+    emit(event: string, ...args: unknown[]) {
+      for (const fn of this.listeners.get(event) ?? []) fn(...args);
+    }
+    /** The socket opens and the room says hello. */
+    open(access: "read" | "write" = "write") {
+      this.wsconnected = true;
+      this.emit("status", { status: "connected" });
+      this.emit("custom-message", JSON.stringify({ t: "hello", access }));
+    }
+    drop() {
+      this.wsconnected = false;
+      this.emit("status", { status: "disconnected" });
+    }
+    peers(peers: unknown[]) {
+      this.emit("custom-message", JSON.stringify({ t: "peers", peers }));
+    }
+  }
+  return { h: { providers }, FakeProvider };
+});
 
-import { joinRoom } from "./client";
+vi.mock("y-partyserver/provider", () => ({ default: FakeProvider }));
+
+import { HIDDEN_KEEP_ALIVE_MS, joinRoom, LOST_CONNECTION_MS } from "./client";
+
+const join = (room = "store:x") => {
+  const r = joinRoom(room);
+  return { room: r, p: h.providers.at(-1)! };
+};
+
+let visibility: DocumentVisibilityState = "visible";
 
 describe("joinRoom", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    Object.assign(h.state, { status: "connected", canWrite: true, others: [], states: new Map(), actorToClientMap: new Map() });
+    h.providers.length = 0;
+    visibility = "visible";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ token: "tok" }), { status: 200 })));
   });
 
-  it("maps Liveblocks statuses to ours", () => {
-    const room = joinRoom("store:x");
-    const map: Record<string, string> = { initial: "connecting", connecting: "connecting", connected: "live", reconnecting: "connecting", disconnected: "paused" };
-    for (const [from, to] of Object.entries(map)) {
-      h.state.status = from;
-      expect(room.status(), from).toBe(to);
-    }
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it("shows reconnecting as paused only after the lost-connection delay, and tells the screen when it does", () => {
+  it("joins the room party with cross-tab sync off", () => {
+    const { p } = join("planogram:s:f");
+    expect(p.room).toBe("planogram:s:f");
+    expect(p.options).toMatchObject({ party: "room", disableBc: true });
+  });
+
+  it("fetches a fresh token for this room on every connect", async () => {
+    const { p } = join("store:x");
+    expect(await p.options.params()).toEqual({ token: "tok" });
+    expect(await p.options.params()).toEqual({ token: "tok" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(fetch).mock.calls[0]).toEqual(["/api/realtime/auth", expect.objectContaining({ method: "POST", body: JSON.stringify({ room: "store:x" }) })]);
+  });
+
+  it("connects without a token when the route fails, so the provider retries", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 502 }));
+    const { p } = join();
+    expect(await p.options.params()).toEqual({ token: undefined });
+    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    expect(await p.options.params()).toEqual({ token: undefined });
+  });
+
+  it("stops for good when the route refuses, and shows paused", async () => {
     vi.useFakeTimers();
-    try {
-      joinRoom("store:x");
-      expect(h.options[0]).toMatchObject({ lostConnectionTimeout: 5000 });
-      const room = joinRoom("store:y");
-      const seen = vi.fn();
-      room.onStatus(seen);
-      h.state.status = "reconnecting";
-      h.subs.get("status")!();
-      expect(room.status()).toBe("connecting");
-      vi.advanceTimersByTime(4999);
-      expect(room.status()).toBe("connecting");
-      seen.mockClear();
-      vi.advanceTimersByTime(1);
-      expect(seen).toHaveBeenCalledTimes(1);
-      expect(room.status()).toBe("paused");
-      h.state.status = "connected";
-      h.subs.get("status")!();
-      expect(room.status()).toBe("live");
-      // A short blip never shows.
-      h.state.status = "reconnecting";
-      h.subs.get("status")!();
-      vi.advanceTimersByTime(2000);
-      h.state.status = "connected";
-      h.subs.get("status")!();
-      seen.mockClear();
-      vi.advanceTimersByTime(10_000);
-      expect(seen).not.toHaveBeenCalled();
-      expect(room.status()).toBe("live");
-    } finally {
-      vi.useRealTimers();
-    }
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 403 }));
+    const { room, p } = join();
+    await p.options.params();
+    vi.advanceTimersByTime(0);
+    expect(p.disconnect).toHaveBeenCalledTimes(1);
+    expect(room.status()).toBe("paused");
   });
 
-  it("keeps a hidden tab connected past the 5 minutes after which it shows Away", () => {
-    joinRoom("store:x");
-    expect(h.options[0]).toMatchObject({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: 360_000, badgeLocation: "top-right" });
-  });
-
-  it("takes identity from the token, not from the awareness payload", () => {
-    h.state.others = [{ connectionId: 7, id: "real-user", info: { name: "Real", initials: "RU" } }];
-    h.state.actorToClientMap.set(7, 111);
-    h.state.states.set(111, { userId: "someone-else", name: "Fake" });
-    const [peer] = joinRoom("store:x").peers();
-    expect(peer).toEqual({ clientId: 111, userId: "real-user", name: "Real", initials: "RU", state: { userId: "someone-else", name: "Fake" } });
-  });
-
-  it("leaves out a connection with no awareness mapping yet", () => {
-    h.state.others = [{ connectionId: 8, id: "u", info: {} }];
-    expect(joinRoom("store:x").peers()).toEqual([]);
+  it("is live only once the room has said hello, and writes only with write access", () => {
+    const { room, p } = join();
+    expect(room.status()).toBe("connecting");
+    p.wsconnected = true;
+    p.emit("status", { status: "connected" });
+    expect(room.status()).toBe("connecting");
+    expect(room.canWrite()).toBe(false);
+    p.emit("custom-message", JSON.stringify({ t: "hello", access: "write" }));
+    expect(room.status()).toBe("live");
+    expect(room.canWrite()).toBe(true);
   });
 
   it("refuses to write the doc when the connection is read-only", () => {
-    h.state.canWrite = false;
+    const { room, p } = join();
+    p.open("read");
     const fn = vi.fn();
-    expect(joinRoom("store:x").transact(fn)).toBe(false);
+    expect(room.transact(fn)).toBe(false);
     expect(fn).not.toHaveBeenCalled();
   });
 
   it("writes the doc when it can", () => {
-    expect(joinRoom("store:x").transact((d) => d.getMap("m").set("a", 1))).toBe(true);
-    expect(doc.getMap("m").get("a")).toBe(1);
+    const { room, p } = join();
+    p.open("write");
+    expect(room.transact((d) => d.getMap("m").set("a", 1))).toBe(true);
+    expect(room.doc.getMap("m").get("a")).toBe(1);
   });
 
-  it("leave unsubscribes everything, then leaves the room", () => {
-    const room = joinRoom("store:x");
-    room.onStatus(() => {});
-    room.onPeers(() => {});
+  it("shows a lost connection as paused only after the delay, and tells the screen when it does", () => {
+    vi.useFakeTimers();
+    const { room, p } = join();
+    const seen = vi.fn();
+    room.onStatus(seen);
+    p.open();
+    p.drop();
+    expect(room.status()).toBe("connecting");
+    expect(room.canWrite()).toBe(false);
+    vi.advanceTimersByTime(LOST_CONNECTION_MS - 1);
+    expect(room.status()).toBe("connecting");
+    seen.mockClear();
+    vi.advanceTimersByTime(1);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(room.status()).toBe("paused");
+    p.open();
+    expect(room.status()).toBe("live");
+    // A short blip never shows.
+    p.drop();
+    vi.advanceTimersByTime(2000);
+    p.open();
+    seen.mockClear();
+    vi.advanceTimersByTime(10_000);
+    expect(seen).not.toHaveBeenCalled();
+    expect(room.status()).toBe("live");
+  });
+
+  it("keeps a hidden tab connected past the 5 minutes after which it shows Away, then drops it and rejoins when shown", () => {
+    vi.useFakeTimers();
+    const { room, p } = join();
+    p.open();
+    visibility = "hidden";
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(HIDDEN_KEEP_ALIVE_MS - 1);
+    expect(p.disconnect).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(p.disconnect).toHaveBeenCalledTimes(1);
+    expect(room.status()).toBe("paused");
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(p.connect).toHaveBeenCalledTimes(1);
+    expect(room.status()).toBe("connecting");
+  });
+
+  it("a tab shown again before the keep-alive never drops", () => {
+    vi.useFakeTimers();
+    const { p } = join();
+    p.open();
+    visibility = "hidden";
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(60_000);
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(HIDDEN_KEEP_ALIVE_MS);
+    expect(p.disconnect).not.toHaveBeenCalled();
+    expect(p.connect).not.toHaveBeenCalled();
+  });
+
+  it("takes identity from the Worker's peers list, not from the awareness payload, and leaves out itself", () => {
+    const { room, p } = join();
+    const seen = vi.fn();
+    room.onPeers(seen);
+    p.states.set(111, { userId: "someone-else", name: "Fake" });
+    p.peers([
+      { clientId: 111, userId: "real-user", name: "Real", initials: "RU" },
+      { clientId: room.doc.clientID, userId: "me", name: "Me", initials: "M" },
+    ]);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(room.peers()).toEqual([{ clientId: 111, userId: "real-user", name: "Real", initials: "RU", state: { userId: "someone-else", name: "Fake" } }]);
+  });
+
+  it("forgets peers when the connection drops", () => {
+    const { room, p } = join();
+    p.open();
+    p.peers([{ clientId: 5, userId: "u", name: "U", initials: "U" }]);
+    p.drop();
+    expect(room.peers()).toEqual([]);
+  });
+
+  it("ignores messages it does not understand", () => {
+    const { room, p } = join();
+    p.emit("custom-message", "not json");
+    p.emit("custom-message", JSON.stringify({ t: "other" }));
+    expect(room.status()).toBe("connecting");
+  });
+
+  it("leave unsubscribes everything, then destroys the provider and the doc", () => {
+    const { room, p } = join();
+    const fn = vi.fn();
+    room.onStatus(fn);
+    room.onPeers(fn);
+    const destroyed = vi.fn();
+    room.doc.on("destroy", destroyed);
     room.leave();
-    expect(h.subscribeOff).toHaveBeenCalledTimes(2);
-    expect(h.awarenessOff).toHaveBeenCalledTimes(1);
-    expect(h.leave).toHaveBeenCalledTimes(1);
-    expect(Math.max(...h.subscribeOff.mock.invocationCallOrder)).toBeLessThan(h.leave.mock.invocationCallOrder[0]);
+    p.open();
+    p.peers([]);
+    expect(fn).not.toHaveBeenCalled();
+    expect(p.awareness.off).toHaveBeenCalledTimes(1);
+    expect(p.destroy).toHaveBeenCalledTimes(1);
+    expect(destroyed).toHaveBeenCalledTimes(1);
+    visibility = "hidden";
+    document.dispatchEvent(new Event("visibilitychange"));
   });
 });

@@ -1,4 +1,4 @@
-// The Liveblocks token route (spec 0.7.2b 2.3): one token, for one room, after the access check.
+// The realtime token route (spec 0.7.2b 2.3; Cloudflare Worker since realtime-cloudflare 2.3): one token, for one room, after the access check.
 // Every refusal is the same bare 403, so a caller learns nothing about why. A POST, so it is never
 // cached (01-getting-started/15-route-handlers.md); the answer is per person anyway.
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const person = { userId: member.user.id, name: member.user.name, initials: personInitial(member.user.name, member.user.email) };
   const token = await issueToken(person, parsed.data.room, access);
   await touchLastSeen(member.user.id).catch(() => {});
-  // Liveblocks' own status and body never pass through: anything but a good token is a bare 502.
+  // A signing failure's detail never passes through: anything but a good token is a bare 502.
   if (token.status !== 200) return new Response(null, { status: 502, headers: PRIVATE_HEADERS });
   return new Response(token.body, { status: 200, headers: { ...PRIVATE_HEADERS, "Content-Type": "application/json" } });
 }

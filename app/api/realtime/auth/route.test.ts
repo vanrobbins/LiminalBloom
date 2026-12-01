@@ -1,4 +1,4 @@
-// The token route with the session, the fixture lookup and Liveblocks stood in: who gets which access
+// The token route with the session, the fixture lookup and the token signer stood in: who gets which access
 // to which room, and that every refusal is a bare 403.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,7 +121,7 @@ describe("POST /api/realtime/auth", () => {
     await expectRefused(await post({ room: planogram }, "https://app.example.com", { host: "internal:3000" }));
   });
 
-  it("never passes on Liveblocks' own status or body: a bare 502", async () => {
+  it("never passes on the signer's own status or body: a bare 502", async () => {
     mocks.issueToken.mockResolvedValue({ status: 500, body: '{"error":"secret detail"}' });
     const response = await post({ room: planogram });
     expect(response.status).toBe(502);

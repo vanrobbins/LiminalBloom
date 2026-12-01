@@ -1,102 +1,149 @@
-// The browser side of the realtime channel. One of the two files (with server.ts) that may import
-// @liveblocks/*; a move to another provider rewrites this file and server.ts only. No React here.
+// The browser side of the realtime channel: our Cloudflare Worker through y-partyserver's YProvider
+// (spec realtime-cloudflare 2.4). One of the two files (with server.ts) that know which realtime
+// server we use; a move to another one rewrites this file and server.ts only. No React here.
 
 "use client";
 
-import { createClient } from "@liveblocks/client";
-import { getYjsProviderForRoom } from "@liveblocks/yjs";
+import * as Y from "yjs";
+import YProvider from "y-partyserver/provider";
 
-import { placeBadge } from "./badge";
 import type { Awareness, Peer, RealtimeRoom, RealtimeStatus } from "./types";
 
-let client: ReturnType<typeof createClient> | null = null;
-
 /** A hidden tab keeps its connection a little past the 5 minutes after which others see it as Away (AWAY_AFTER_MS), so it can show Away before it drops. */
-const HIDDEN_KEEP_ALIVE_MS = 360_000;
+export const HIDDEN_KEEP_ALIVE_MS = 360_000;
 
-/** How long Liveblocks waits before it reports a lost connection; a reconnect that takes less is not shown as "paused" either. */
-const LOST_CONNECTION_MS = 5000;
+/** A lost connection that comes back within this long is not shown as "paused". */
+export const LOST_CONNECTION_MS = 5000;
 
-/** The one Liveblocks client, made on first use. A tab hidden over 6 minutes drops its connection. The free-plan badge is top-right, moved above the tab bar on a phone (badge.ts). */
-function liveblocks() {
-  placeBadge();
-  client ??= createClient({ authEndpoint: "/api/realtime/auth", backgroundKeepAliveTimeout: HIDDEN_KEEP_ALIVE_MS, lostConnectionTimeout: LOST_CONNECTION_MS, badgeLocation: "top-right" });
-  return client;
-}
+/** The Worker's address, without a scheme (YProvider uses ws:// for localhost, wss:// otherwise). Must be written out in full so Next inlines it. */
+const HOST = process.env.NEXT_PUBLIC_REALTIME_HOST ?? "";
 
-/** Liveblocks' own awareness adds the connection-to-clientID map we need to find who is who. */
-type LiveAwareness = Awareness & { actorToClientMap: Map<number, number> };
+/** What the room sends us, besides the doc and awareness (workers/realtime/src/room.ts). */
+type ServerMessage = { t: "hello"; access: "read" | "write" } | { t: "peers"; peers: { clientId: number; userId: string; name: string; initials: string }[] };
 
-/** `reconnecting` is still "connecting" until it has lasted the lost-connection delay (`since` is when it began); `disconnected` is paused at once. */
-function toStatus(s: string, reconnectingFor: number): RealtimeStatus {
-  if (s === "connected") return "live";
-  if (s === "disconnected") return "paused";
-  if (s === "reconnecting" && reconnectingFor >= LOST_CONNECTION_MS) return "paused";
-  return "connecting";
+function parseMessage(text: string): ServerMessage | null {
+  try {
+    return JSON.parse(text) as ServerMessage;
+  } catch {
+    return null;
+  }
 }
 
 /** Join a room. Call `leave()` when done; it unsubscribes everything first. */
 export function joinRoom(roomId: string): RealtimeRoom {
-  const { room, leave } = liveblocks().enterRoom(roomId, { initialPresence: {} });
-  const provider = getYjsProviderForRoom(room);
-  const doc = provider.getYDoc();
-  const awareness = provider.awareness as unknown as LiveAwareness;
-  const unsubs = new Set<() => void>();
-
-  const canWrite = () => room.getSelf()?.canWrite === true;
-
-  // When the current reconnecting spell began, or null while not reconnecting.
-  let reconnectingSince: number | null = null;
-  const track = () => {
-    if (room.getStatus() !== "reconnecting") reconnectingSince = null;
-    else reconnectingSince ??= Date.now();
-    return reconnectingSince === null ? 0 : Date.now() - reconnectingSince;
+  const doc = new Y.Doc();
+  // Set once the token route refuses us: no more token fetches or reconnects for this room.
+  let refused = false;
+  // A fresh token on every connect, so one that has run out (the Worker closes it, 4001) never comes back.
+  const params = async () => {
+    const res = await fetch("/api/realtime/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room: roomId }) }).catch(() => null);
+    if (res?.status === 403) {
+      refused = true;
+      // After this connect attempt has started, so it is closed rather than left retrying.
+      setTimeout(() => provider.disconnect());
+      return {};
+    }
+    // Any other failure connects without a token: the Worker refuses it and the provider retries with backoff.
+    const body = res?.ok ? ((await res.json().catch(() => null)) as { token?: string } | null) : null;
+    return { token: body?.token };
   };
+  // Cross-tab BroadcastChannel off: every change goes through the Worker, which referees read-only.
+  const provider = new YProvider(HOST, roomId, doc, { party: "room", params, disableBc: true });
+  const awareness = provider.awareness as Awareness;
+
+  let writable = false;
+  let hello = false;
+  let serverPeers: Extract<ServerMessage, { t: "peers" }>["peers"] = [];
+  let hiddenDrop = false;
+  // When the connection was last lost, or null while live (or before it ever was).
+  let lostSince: number | null = null;
+
+  const statusFns = new Set<() => void>();
+  const peerFns = new Set<() => void>();
+  const emit = (fns: Set<() => void>) => {
+    for (const fn of [...fns]) fn();
+  };
+
+  const live = () => provider.wsconnected && hello;
+
+  let pausedTimer: ReturnType<typeof setTimeout> | undefined;
+  const onProviderStatus = ({ status }: { status: string }) => {
+    if (status === "disconnected") {
+      writable = false;
+      hello = false;
+      serverPeers = [];
+      lostSince = Date.now();
+      clearTimeout(pausedTimer);
+      // A lost connection turns into "paused" when the delay is up, with no provider event to say so.
+      pausedTimer = setTimeout(() => emit(statusFns), LOST_CONNECTION_MS);
+      emit(peerFns);
+    }
+    emit(statusFns);
+  };
+  provider.on("status", onProviderStatus);
+
+  const onMessage = (text: string) => {
+    const message = parseMessage(text);
+    if (message?.t === "hello") {
+      writable = message.access === "write";
+      hello = true;
+      lostSince = null;
+      clearTimeout(pausedTimer);
+      emit(statusFns);
+    } else if (message?.t === "peers" && Array.isArray(message.peers)) {
+      serverPeers = message.peers;
+      emit(peerFns);
+    }
+  };
+  provider.on("custom-message", onMessage);
+
+  const onAwareness = () => emit(peerFns);
+  awareness.on("change", onAwareness);
+
+  // A tab hidden longer than the keep-alive drops its connection and rejoins, with a new token, when shown.
+  let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+  const onVisibility = () => {
+    clearTimeout(hiddenTimer);
+    if (document.visibilityState === "hidden") {
+      hiddenTimer = setTimeout(() => {
+        hiddenDrop = true;
+        provider.disconnect();
+        emit(statusFns);
+      }, HIDDEN_KEEP_ALIVE_MS);
+    } else if (hiddenDrop && !refused) {
+      hiddenDrop = false;
+      void provider.connect().catch(() => {});
+      emit(statusFns);
+    }
+  };
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
+
+  const status = (): RealtimeStatus => {
+    if (live()) return "live";
+    if (refused || hiddenDrop) return "paused";
+    if (lostSince !== null && Date.now() - lostSince >= LOST_CONNECTION_MS) return "paused";
+    return "connecting";
+  };
+
+  const canWrite = () => live() && writable;
 
   return {
     doc,
     awareness,
     canWrite,
-    status: () => toStatus(room.getStatus(), track()),
+    status,
     onStatus(fn) {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const offStatus = room.subscribe("status", () => {
-        clearTimeout(timer);
-        const lasted = track();
-        // Reconnecting turns into "paused" when the delay is up, with no event of Liveblocks' own to say so.
-        if (reconnectingSince !== null && lasted < LOST_CONNECTION_MS) timer = setTimeout(fn, LOST_CONNECTION_MS - lasted);
-        fn();
-      });
-      const off = () => {
-        clearTimeout(timer);
-        offStatus();
-        unsubs.delete(off);
-      };
-      unsubs.add(off);
-      return off;
+      statusFns.add(fn);
+      return () => statusFns.delete(fn);
     },
     peers() {
       const states = awareness.getStates();
-      const out: Peer[] = [];
-      for (const other of room.getOthers()) {
-        // Identity is the token's (id, info); the awareness payload is only linked to it by clientID.
-        const clientId = awareness.actorToClientMap.get(other.connectionId);
-        if (clientId === undefined || clientId === doc.clientID) continue;
-        const info = (other.info ?? {}) as { name?: string; initials?: string };
-        out.push({ clientId, userId: other.id ?? "", name: info.name ?? "", initials: info.initials ?? "", state: states.get(clientId) ?? null });
-      }
-      return out;
+      // Identity is the token's, as the Worker sends it; the awareness payload is only linked to it by clientID.
+      return serverPeers.filter((p) => p.clientId !== doc.clientID).map((p): Peer => ({ clientId: p.clientId, userId: p.userId, name: p.name, initials: p.initials, state: states.get(p.clientId) ?? null }));
     },
     onPeers(fn) {
-      const offOthers = room.subscribe("others", fn);
-      awareness.on("change", fn);
-      const off = () => {
-        offOthers();
-        awareness.off("change", fn);
-        unsubs.delete(off);
-      };
-      unsubs.add(off);
-      return off;
+      peerFns.add(fn);
+      return () => peerFns.delete(fn);
     },
     transact(fn) {
       if (!canWrite()) return false;
@@ -104,8 +151,17 @@ export function joinRoom(roomId: string): RealtimeRoom {
       return true;
     },
     leave() {
-      for (const off of [...unsubs]) off();
-      leave();
+      statusFns.clear();
+      peerFns.clear();
+      clearTimeout(pausedTimer);
+      clearTimeout(hiddenTimer);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+      awareness.off("change", onAwareness);
+      provider.off("status", onProviderStatus);
+      provider.off("custom-message", onMessage);
+      provider.destroy();
+      // Also ends the awareness (its own timer goes with the doc).
+      doc.destroy();
     },
   };
 }

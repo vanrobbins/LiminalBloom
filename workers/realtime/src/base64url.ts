@@ -7,7 +7,7 @@ export function toBase64url(bytes: Uint8Array): string {
 }
 
 /** Null for anything that is not base64url. */
-export function fromBase64url(text: string): Uint8Array | null {
+export function fromBase64url(text: string): Uint8Array<ArrayBuffer> | null {
   if (!/^[A-Za-z0-9_-]*$/.test(text)) return null;
   try {
     // JWTs drop the "=" padding; workerd's atob (unlike Node's) refuses text without it.
@@ -20,6 +20,6 @@ export function fromBase64url(text: string): Uint8Array | null {
 }
 
 /** Standard base64 (how the key script prints keys), to bytes. */
-export function fromBase64(text: string): Uint8Array {
+export function fromBase64(text: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
 }
