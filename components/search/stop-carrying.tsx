@@ -48,7 +48,13 @@ export function StopCarrying({ productId, name, onStopped }: StopCarryingProps) 
         setIsOpen(false);
         onStopped();
       } else {
-        setNotice(result.status === "forbidden" ? "Your role can't choose what this store carries." : "This store no longer carries it.");
+        setNotice(
+          result.status === "forbidden"
+            ? "Your role can't choose what this store carries."
+            : result.status === "conflict"
+              ? "It was placed again while this ran, so nothing changed. Check where it is placed and try again."
+              : "This store no longer carries it.",
+        );
       }
     } catch {
       setNotice("Couldn't stop carrying it. Check your connection and try again.");

@@ -12,6 +12,7 @@ import { planogramAdjustmentChanges, planogramPlacements, productCategories, pro
 import { logCompanyEvent, type CompanyActor } from "@/lib/companies/events";
 import { withCatalog } from "@/lib/db/with-catalog";
 import { conflictLabel } from "@/lib/layout/save";
+import { isRestrictViolation } from "@/lib/products/errors";
 import { categoryWhere } from "@/lib/products/category-write";
 import { guarded, productWhere } from "@/lib/products/write";
 
@@ -22,6 +23,7 @@ const stores = (n: number) => `${n} ${n === 1 ? "store" : "stores"}`;
 export const placedProductText = (n: number) => `Placed in ${stores(n)}. Stores must stop carrying it first, or use Force delete.`;
 export const placedCategoryText = (n: number) =>
   `Products in this category are placed in ${stores(n)}. Stores must stop carrying them first, or use Force delete on each product.`;
+const isRestrict = isRestrictViolation;
 export const nameMismatchText = "That is not the product's name. Type it exactly to force delete.";
 
 export type DeleteProductOutcome =
@@ -48,6 +50,11 @@ export async function deleteCatalogProduct(catalogId: string, id: string, expect
   try {
     await withCatalog(catalogId, [guarded(db.delete(products).where(productWhere(catalogId, id, expectedVersion)).returning({ id: products.id }), "product")]);
   } catch (error) {
+    if (isRestrict(error)) {
+      // Placed since the reach was read: say so, as the first check would have.
+      const now = await productReach(id);
+      return now.stores > 0 ? { status: "placed", stores: now.stores, message: placedProductText(now.stores) } : { status: "conflict" };
+    }
     if (conflictLabel(error) === null) throw error;
     return { status: "conflict" };
   }
@@ -81,30 +88,35 @@ export async function forceDeleteCatalogProduct(
   if (!product) return { status: "not-found" };
   if (typedName.trim().toLowerCase() !== product.name.trim().toLowerCase()) return { status: "name-mismatch", message: nameMismatchText };
   if (product.version !== expectedVersion) return { status: "conflict" };
-  const reach = await productReach(id);
-  try {
-    await db.batch([
-      db.delete(productLocations).where(eq(productLocations.productId, id)),
-      db.delete(planogramPlacements).where(eq(planogramPlacements.productId, id)),
-      db
-        .delete(planogramAdjustmentChanges)
-        .where(or(eq(planogramAdjustmentChanges.targetProductId, id), eq(planogramAdjustmentChanges.replacementProductId, id))),
-      db.execute(sql`
-        with d as (delete from products where id = ${id}::uuid and catalog_id = ${scope.catalogId}::uuid and version = ${expectedVersion} returning id, name, style_number),
-        logged as (${logCompanyEvent(
-          scope.companyId,
-          scope.actor,
-          "product_force_deleted",
-          "d",
-          sql`jsonb_build_object('product', r.name, 'style', r.style_number, 'stores', ${reach.stores}::int)`,
-        )})
-        select layout_assert((select count(*) from d) = 1, 'product')`),
-    ]);
-  } catch (error) {
-    if (conflictLabel(error) === null) throw error;
-    return { status: "conflict" };
+  // A place made after the batch's own deletes makes the product delete fail on the restrict key: read again and redo, once, which removes the new place too.
+  for (let tries = 0; tries < 2; tries++) {
+    const reach = await productReach(id);
+    try {
+      await db.batch([
+        db.delete(productLocations).where(eq(productLocations.productId, id)),
+        db.delete(planogramPlacements).where(eq(planogramPlacements.productId, id)),
+        db
+          .delete(planogramAdjustmentChanges)
+          .where(or(eq(planogramAdjustmentChanges.targetProductId, id), eq(planogramAdjustmentChanges.replacementProductId, id))),
+        db.execute(sql`
+          with d as (delete from products where id = ${id}::uuid and catalog_id = ${scope.catalogId}::uuid and version = ${expectedVersion} returning id, name, style_number),
+          logged as (${logCompanyEvent(
+            scope.companyId,
+            scope.actor,
+            "product_force_deleted",
+            "d",
+            sql`jsonb_build_object('product', r.name, 'style', r.style_number, 'stores', ${reach.stores}::int)`,
+          )})
+          select layout_assert((select count(*) from d) = 1, 'product')`),
+      ]);
+      return { status: "saved", imagePath: product.imagePath, reach };
+    } catch (error) {
+      if (isRestrict(error)) continue;
+      if (conflictLabel(error) === null) throw error;
+      return { status: "conflict" };
+    }
   }
-  return { status: "saved", imagePath: product.imagePath, reach };
+  return { status: "conflict" };
 }
 
 export type DeleteCategoryOutcome =
@@ -150,6 +162,10 @@ export async function deleteCatalogCategory(
     ] as const);
     return { status: "saved", imagePaths: images.flatMap((r) => (r.path ? [r.path] : [])) };
   } catch (error) {
+    if (isRestrict(error)) {
+      const now = await categoryReach(id);
+      return now.stores > 0 ? { status: "placed", stores: now.stores, message: placedCategoryText(now.stores) } : { status: "conflict" };
+    }
     if (conflictLabel(error) === null) throw error;
     const [current] = await db
       .select({

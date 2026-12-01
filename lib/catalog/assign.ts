@@ -10,6 +10,7 @@ import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import { catalogAssignments, catalogs, regions, roleAssignments } from "@/db/schema";
+import { isRestrictViolation } from "@/lib/products/errors";
 
 /** The most products one bulk assign takes (as Carry all shown). */
 export const ASSIGN_MAX = 500;
@@ -126,6 +127,19 @@ export async function unassignProduct(catalogId: string, actor: AssignActor, pro
   const groupId = group.kind === "region" ? group.regionId : null;
   const store = sql.raw("sp.store_id");
   const product = sql.raw("sp.product_id");
+  // A place made by a store while the batch runs holds the product's key: the delete then fails on the restrict key
+  // (23001) and the batch, one transaction, writes nothing. Run it again once: the new place keeps its row and is reported.
+  for (let tries = 0; tries < 2; tries++) {
+    try {
+      return await unassignBatch(catalogId, productId, group, groupId, store, product);
+    } catch (error) {
+      if (!isRestrictViolation(error)) throw error;
+    }
+  }
+  return { status: "refused", message: "A store placed it while this ran, so nothing changed. Try again." };
+}
+
+async function unassignBatch(catalogId: string, productId: string, group: AssignGroup, groupId: string | null, store: SQL, product: SQL): Promise<UnassignOutcome> {
   const [, removed, left] = await db.batch([
     db.execute(sql`
       delete from catalog_assignments where catalog_id = ${catalogId}::uuid and product_id = ${productId}::uuid

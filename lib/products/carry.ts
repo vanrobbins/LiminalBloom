@@ -12,6 +12,8 @@ import { productReachInStore, type Reach } from "@/lib/catalog/reach";
 import { companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import { withStore } from "@/lib/db/with-store";
 
+import { isRestrictViolation } from "./errors";
+
 /** The most products one "Carry all shown" takes. */
 export const CARRY_ALL_MAX = 500;
 export const carryAllTooManyText = `That is more than ${CARRY_ALL_MAX} products. Narrow the filter and try again.`;
@@ -72,6 +74,8 @@ export async function stopCarryingReach(storeId: string, productId: string): Pro
 export type StopCarryingOutcome =
   | { status: "stopped"; removed: { locations: number; placements: number; changes: number }; assignedBy: string | null; imageOverride: string | null }
   | { status: "not-found" }
+  // Placed again while the batch ran, twice over (the restrict key refused).
+  | { status: "conflict" }
   | { status: "standalone" };
 
 /**
@@ -80,7 +84,30 @@ export type StopCarryingOutcome =
  */
 export async function stopCarrying(storeId: string, productId: string): Promise<StopCarryingOutcome> {
   if ((await companyOfStoreCatalog(storeId)) === null) return { status: "standalone" };
-  const [locations, placements, changes, carried] = await withStore(storeId, [
+  // A place made between the batch's own statements fails it on the restrict key (23001): the batch is one transaction,
+  // so nothing is half-written, and running it again deletes the new place too. Once; a second miss is a conflict.
+  let done: Awaited<ReturnType<typeof removeCarried>> | null = null;
+  for (let tries = 0; tries < 2 && done === null; tries++) {
+    try {
+      done = await removeCarried(storeId, productId);
+    } catch (error) {
+      if (!isRestrictViolation(error)) throw error;
+    }
+  }
+  if (done === null) return { status: "conflict" };
+  const [locations, placements, changes, carried] = done;
+  if (carried.length === 0) return { status: "not-found" };
+  return {
+    status: "stopped",
+    removed: { locations: locations.length, placements: placements.length, changes: changes.length },
+    assignedBy: await assignedBy(storeId, productId),
+    // The caller deletes the file once this has committed (spec §5).
+    imageOverride: carried[0].imageOverride,
+  };
+}
+
+const removeCarried = (storeId: string, productId: string) =>
+  withStore(storeId, [
     db.delete(productLocations).where(and(eq(productLocations.storeId, storeId), eq(productLocations.productId, productId))).returning({ id: productLocations.id }),
     db.delete(planogramPlacements).where(and(eq(planogramPlacements.storeId, storeId), eq(planogramPlacements.productId, productId))).returning({ id: planogramPlacements.id }),
     db
@@ -94,12 +121,3 @@ export async function stopCarrying(storeId: string, productId: string): Promise<
       .returning({ id: planogramAdjustmentChanges.id }),
     db.delete(storeProducts).where(and(eq(storeProducts.storeId, storeId), eq(storeProducts.productId, productId))).returning({ id: storeProducts.productId, imageOverride: storeProducts.imageOverride }),
   ] as const);
-  if (carried.length === 0) return { status: "not-found" };
-  return {
-    status: "stopped",
-    removed: { locations: locations.length, placements: placements.length, changes: changes.length },
-    assignedBy: await assignedBy(storeId, productId),
-    // The caller deletes the file once this has committed (spec §5).
-    imageOverride: carried[0].imageOverride,
-  };
-}

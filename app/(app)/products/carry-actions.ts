@@ -37,11 +37,12 @@ export async function stopCarryingPreview(productId: string): Promise<({ status:
   return { status: "ok", ...(await stopCarryingReach(check.member.activeStoreId, productId)) };
 }
 
-export async function stopCarryingProduct(productId: string): Promise<{ status: "saved"; assignedBy: string | null } | { status: "not-found" } | { status: "forbidden" }> {
+export async function stopCarryingProduct(productId: string): Promise<{ status: "saved"; assignedBy: string | null } | { status: "not-found" } | { status: "conflict" } | { status: "forbidden" }> {
   const check = await requireSwitchForAction("products.edit");
   if (check.status === "forbidden") return { status: "forbidden" };
   if (!uuid.safeParse(productId).success) return { status: "not-found" };
   const result = await stopCarrying(check.member.activeStoreId, productId);
+  if (result.status === "conflict") return { status: "conflict" };
   if (result.status !== "stopped") return { status: "not-found" };
   // The store's own image goes with the carried row; the file goes once the database has committed.
   if (result.imageOverride) await deleteImagesQuietly([result.imageOverride]);
