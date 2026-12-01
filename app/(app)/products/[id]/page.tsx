@@ -5,6 +5,7 @@ import { DeleteProductButton } from "@/components/products/delete-product-button
 import { ForceDeleteProductButton } from "@/components/products/force-delete-product-button";
 import { ProductForm } from "@/components/products/product-form";
 import { PageHeader } from "@/components/shell/page-header";
+import { ProductStock } from "@/components/stock/product-stock";
 import { editableCatalogId } from "@/lib/catalog/owner";
 import { catalogEditableFromStore, companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import { requireSwitch } from "@/lib/current-member";
@@ -33,6 +34,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   return (
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader title={detail.product.name} back={{ href: "/products", label: "Products" }} />
+      <ProductStock product={detail.product} sizes={detail.sizes} member={member} />
       {/* Keyed by version: after "changed on another device" the refreshed values replace the typed ones. */}
       <ProductForm key={detail.product.version} categories={categories} product={detail.product} overrides={detail.overrides} member={member} style={style} />
       <div className="mt-10 border-t border-line-subtle pt-6">

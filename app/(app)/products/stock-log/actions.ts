@@ -23,7 +23,10 @@ export async function stockHistoryAction(productId: unknown, offset: unknown = 0
   const check = await requireSwitchForAction("view");
   if (check.status === "forbidden" || !z.uuid().safeParse(productId).success) return null;
   const skip = z.int().min(0).max(10_000).safeParse(offset);
-  return stockHistory(check.member.activeStoreId, productId as string, { offset: skip.success ? skip.data : 0 });
+  const storeId = check.member.activeStoreId;
+  // The zone rides along: the history's "Mon" is the store's day, not the device's.
+  const [history, zone] = await Promise.all([stockHistory(storeId, productId as string, { offset: skip.success ? skip.data : 0 }), storeTimezone(storeId)]);
+  return { ...history, zone };
 }
 
 export async function stockLogsAction() {

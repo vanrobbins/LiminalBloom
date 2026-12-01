@@ -20,6 +20,8 @@ import { locationsFor, type LocationRow } from "./locations";
 import { carried, productColumns, toRow } from "./product-columns";
 import type { Place, SearchInput, Sort, Texture } from "./schemas";
 import { effectiveSort, isTextQuery, normalizeQuery } from "./search-params";
+import { stockFor } from "./stock-columns";
+import type { StockInfo } from "./stock-text";
 import { matchScore, styleKey, textCondition } from "./style-search";
 
 export const SEARCH_LIMIT = 30;
@@ -57,6 +59,8 @@ export type ProductRow = {
   imageIsOwn?: boolean;
   /** False for a catalog product this store does not carry (the Whole catalog view); absent reads as carried. */
   carried?: boolean;
+  /** This store's stock of the product (0.7.4): the number on hand and what the newest log sold; absent when not carried or not read. */
+  stock?: StockInfo;
 };
 
 /**
@@ -171,18 +175,21 @@ export async function search(storeId: string, input: SearchInput, limit = SEARCH
   const { rows, total } = await searchRows(storeId, input, limit, byStyle);
   const ids = rows.map((r) => r.id);
   const styleIds = [...new Set(rows.flatMap((r) => (byStyle && r.styleId ? [r.styleId] : [])))];
-  const [locations, off, sizes, dots] = await Promise.all([
+  const [locations, off, sizes, dots, stock] = await Promise.all([
     locationsFor(storeId, ids),
     adjustedOffFor(storeId, ids),
     sizesFor(storeId, ids),
     colorwaysFor(storeId, styleIds, input.wholeCatalog),
+    stockFor(storeId, ids),
   ]);
   const text = isTextQuery(normalizeQuery(input.q));
   const results = rows.map(({ styleId, ...row }): SearchResult => {
     const colorways = styleId && byStyle ? dots.get(styleId) : undefined;
     const own = sizes.get(row.id);
+    const info = stock.get(row.id);
     return {
       ...row,
+      ...(info ? { stock: info } : {}),
       locations: locations.filter((l) => l.productId === row.id),
       adjustedOff: off.get(row.id) ?? [],
       ...(own ? { sizes: own } : {}),
@@ -262,12 +269,13 @@ export async function productDetail(storeId: string, productId: string): Promise
   const overrides: Overrides = {};
   for (const f of footprintRows) overrides[f.presentation] = { columns: f.columns, rows: f.rows };
   const dots = product.styleId ? (await colorwaysFor(storeId, [product.styleId], false)).get(product.styleId) : undefined;
-  const [locations, sizes] = await Promise.all([locationsFor(storeId, [productId]), sizesFor(storeId, [productId])]);
+  const [locations, sizes, stock] = await Promise.all([locationsFor(storeId, [productId]), sizesFor(storeId, [productId]), stockFor(storeId, [productId])]);
   const own = sizes.get(productId);
+  const info = stock.get(productId);
   const { styleId, ...row } = product;
   void styleId;
   return {
-    product: toRow(row),
+    product: { ...toRow(row), ...(info ? { stock: info } : {}) },
     category,
     overrides,
     locations,

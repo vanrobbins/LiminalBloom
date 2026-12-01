@@ -12,6 +12,7 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { productDetails } from "@/lib/products/display";
 import type { ProductRow } from "@/lib/products/queries";
+import { onHandText } from "@/lib/products/stock-text";
 
 import { ProductImage } from "./product-image";
 
@@ -32,8 +33,9 @@ export function ProductCard({ product }: { product: ProductRow }) {
         <span className="text-sm text-ink-muted">
           {[product.categoryName, productDetails(product)].filter(Boolean).join(" · ")}
         </span>
-        <span className="mt-auto pt-1">
+        <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-sm text-ink-muted">
           <StatusBadge status={product.status} />
+          {onHandText(product.stock) ? <span data-on-hand>{onHandText(product.stock)}</span> : null}
         </span>
       </div>
     </Link>

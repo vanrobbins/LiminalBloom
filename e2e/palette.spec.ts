@@ -100,7 +100,7 @@ test("All products matching goes to the search, and nonsense says No matches", a
   await hydrated(page);
   await openPalette(page);
   await paletteField(page).fill("zzqxjv");
-  await expect(paletteDialog(page).getByText(/No matches for/)).toBeVisible();
+  await expect(paletteDialog(page).getByText(/No matches for/).first()).toBeVisible();
 });
 
 test("the theme command flips the theme in place, and focus goes back to the trigger", async ({ page }) => {

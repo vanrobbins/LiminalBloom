@@ -9,6 +9,8 @@ import Link from "next/link";
 import { ColorwayDots } from "@/components/products/colorway-dots";
 import { ProductImage } from "@/components/products/product-image";
 import { SizesRow } from "@/components/products/sizes-row";
+import { StockHistory } from "@/components/stock/stock-history";
+import { StockRow } from "@/components/stock/stock-row";
 import { StoreImageControls } from "@/components/products/store-image-controls";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { Button } from "@/components/ui/button";
@@ -68,6 +70,8 @@ export function LocationDetails({ result, layout, member, onChanged, catalog = n
       {isCarried ? (
         <>
           <StatusControl product={result} member={member} onChanged={onChanged} displays={result.locations.filter((l) => l.floor).length} />
+          {/* The Sizes row above already shows stock per size, so the Stock row here reads the total. */}
+          <StockRow product={result} member={member} onChanged={onChanged} />
           <section aria-labelledby="where-heading" className="flex flex-col gap-4">
             <h3 id="where-heading" className="font-semibold text-ink">
               Where it goes
@@ -131,6 +135,7 @@ export function LocationDetails({ result, layout, member, onChanged, catalog = n
               </ul>
             )}
           </section>
+          <StockHistory key={result.id} productId={result.id} />
         </>
       ) : null}
       {isCarried && canChoose ? <StopCarrying productId={result.id} name={result.name} onStopped={onCarryChanged} /> : null}

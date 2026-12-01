@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { PRESENTATION_LABEL } from "@/lib/products/footprint";
 import { productDetails } from "@/lib/products/display";
 import type { SearchResult } from "@/lib/products/queries";
+import { onHandText } from "@/lib/products/stock-text";
 
 type SearchCardProps = {
   result: SearchResult;
@@ -49,6 +50,7 @@ export function SearchCard({ result, isOpen, onOpen, hasMenu = false, cardId = r
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
               <span>{productDetails(result)}</span>
               {isCarried ? <StatusBadge status={result.status} /> : null}
+              {isCarried && onHandText(result.stock) ? <span data-on-hand>{onHandText(result.stock)}</span> : null}
             </span>
           </span>
         </span>

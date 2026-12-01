@@ -34,6 +34,8 @@ type BottomSheetProps = {
   peek?: boolean;
   /** 75 dvh tall instead of fitting its content (the map's fixture panel). */
   tall?: boolean;
+  /** The whole screen (a phone's multi-step flow, like the weekly stock log upload): no rounded top, no max width. */
+  full?: boolean;
   /** On opening: a CSS selector for the field inside to focus instead of the sheet itself (the time zone search). */
   focusOnOpen?: string;
   /** On closing: `event.preventDefault()` to put focus somewhere else than the opener. */
@@ -48,6 +50,7 @@ export function BottomSheet({
   hideTitle = false,
   peek = false,
   tall = false,
+  full = false,
   focusOnOpen,
   onCloseAutoFocus,
   children,
@@ -129,7 +132,7 @@ export function BottomSheet({
             event.preventDefault();
             returnFocusTo.current?.focus();
           }}
-          className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-lg flex-col rounded-t-2xl border border-line-subtle bg-raised shadow-2xl outline-none ${tall ? "h-[75dvh]" : "max-h-[85vh]"}`}
+          className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full flex-col border border-line-subtle bg-raised shadow-2xl outline-none ${full ? "h-dvh" : `max-w-lg rounded-t-2xl ${tall ? "h-[75dvh]" : "max-h-[85vh]"}`}`}
         >
           <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-line" />
           <div className="flex items-center justify-between gap-4 px-6 pt-4">
@@ -140,7 +143,7 @@ export function BottomSheet({
               </Button>
             </Drawer.Close>
           </div>
-          <div className={`overflow-y-auto px-6 pt-4 pb-8 ${tall ? "min-h-0 flex-1" : ""}`}>{children}</div>
+          <div className={`overflow-y-auto px-6 pt-4 pb-8 ${tall || full ? "min-h-0 flex-1" : ""}`}>{children}</div>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

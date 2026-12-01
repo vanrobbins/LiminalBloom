@@ -7,14 +7,16 @@ import "server-only";
 import { and, asc, inArray, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productCategories, productSizes, products, storeProducts } from "@/db/schema";
+import { productCategories, productSizes, products, storeProducts, storeSizeStock } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 
 import { locationsFor, type LocationRow } from "./locations";
 import { carried, productColumns, toRow } from "./product-columns";
 import type { ProductRow } from "./queries";
+import { stockFor } from "./stock-columns";
 
-export type SizeRow = { id: string; label: string; sku: string | null; position: number };
+/** quantity: this store's stock of the size, null when no log has set it. */
+export type SizeRow = { id: string; label: string; sku: string | null; position: number; quantity?: number | null };
 /** Everything a card shows for one colorway, so a dot can switch it in place without a refetch. */
 export type ColorwayCard = ProductRow & { locations: LocationRow[]; sizes?: SizeRow[] };
 
@@ -24,8 +26,9 @@ export async function sizesFor(storeId: string, productIds: readonly string[]): 
   if (productIds.length === 0) return bySize;
   const [rows] = await withStore(storeId, [
     db
-      .select({ productId: productSizes.productId, id: productSizes.id, label: productSizes.label, sku: productSizes.sku, position: productSizes.position })
+      .select({ productId: productSizes.productId, id: productSizes.id, label: productSizes.label, sku: productSizes.sku, position: productSizes.position, quantity: storeSizeStock.quantity })
       .from(productSizes)
+      .leftJoin(storeSizeStock, and(eq(storeSizeStock.sizeId, productSizes.id), eq(storeSizeStock.storeId, storeId)))
       .where(inArray(productSizes.productId, [...productIds]))
       .orderBy(asc(productSizes.position), asc(productSizes.createdAt), asc(productSizes.id)),
   ] as const);
@@ -53,12 +56,13 @@ export async function colorwaysFor(storeId: string, styleIds: readonly string[],
       .orderBy(sql`${products.colorwayPosition} asc nulls last`, asc(products.createdAt), asc(products.id)),
   ] as const);
   const ids = rows.map((r) => r.id);
-  const [locations, sizes] = await Promise.all([locationsFor(storeId, ids), sizesFor(storeId, ids)]);
+  const [locations, sizes, stock] = await Promise.all([locationsFor(storeId, ids), sizesFor(storeId, ids), stockFor(storeId, ids)]);
   for (const { styleId, ...rest } of rows) {
     if (!styleId) continue;
     const row = toRow(rest);
     const own = sizes.get(row.id);
-    const card: ColorwayCard = { ...row, locations: locations.filter((l) => l.productId === row.id), ...(own ? { sizes: own } : {}) };
+    const info = stock.get(row.id);
+    const card: ColorwayCard = { ...row, ...(info ? { stock: info } : {}), locations: locations.filter((l) => l.productId === row.id), ...(own ? { sizes: own } : {}) };
     byStyle.set(styleId, [...(byStyle.get(styleId) ?? []), card]);
   }
   return byStyle;
