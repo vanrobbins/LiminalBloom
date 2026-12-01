@@ -232,7 +232,8 @@ export function setProductStatus(
  * "Recently updated" on Products is honest (Week 6.5 spec §2.3).
  */
 export async function setProductImage(storeId: string, id: string, path: string): Promise<SaveOutcome<{ previous: string | null }>> {
-  const outcome = await attempt(async () => {
+  // The image is part of the definition: a company store's goes through lib/catalog/write.ts (setCatalogProductImage), never here.
+  const outcome = await standaloneOnly(storeId, () => attempt(async () => {
     const [previous] = await withStore(storeId, [
       db
         .select({ path: products.imagePath })
@@ -249,7 +250,7 @@ export async function setProductImage(storeId: string, id: string, path: string)
       ),
     ] as const);
     return { status: "saved" as const, previous: previous[0]?.path ?? null };
-  });
+  }));
   // No row to guard means no such product here: say so rather than "conflict".
   return outcome.status === "conflict" ? { status: "not-found" } : outcome;
 }

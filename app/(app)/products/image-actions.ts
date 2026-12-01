@@ -8,6 +8,8 @@ import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
 import { IMAGE_EXTENSION, MAX_UPLOAD_BYTES, sniffImageType } from "@/lib/products/image-check";
+import { catalogEditableFromStore, companyOfStoreCatalog, setByCompanyText } from "@/lib/catalog/store-kind";
+import { setCatalogProductImage } from "@/lib/catalog/write";
 import { catalogIdFor } from "@/lib/db/with-catalog";
 import { catalogImagePath, deleteImagesQuietly, overridePath, putImage, withoutSeedImages } from "@/lib/products/images";
 import { imageKeyOf } from "@/lib/products/queries";
@@ -24,6 +26,12 @@ export async function uploadProductImage(productId: string, form: FormData): Pro
   const { activeStoreId } = check.member;
   if (!z.uuid().safeParse(productId).success) return refuse("That product no longer exists.");
 
+  // In a company store the image is the company's definition: only a company.catalog holder of that company changes it, and it is
+  // written through the catalog (no carried row needed). Everyone else there is refused, as for any other definition (0.7.3 spec §3).
+  const company = await companyOfStoreCatalog(activeStoreId);
+  const editableCatalogId = company === null ? null : await catalogEditableFromStore(activeStoreId, check.member.company);
+  if (company !== null && editableCatalogId === null) return refuse(setByCompanyText(company));
+
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) return refuse("Choose an image.");
   if (file.size > MAX_UPLOAD_BYTES) return refuse("That image is over 2 MB.");
@@ -32,7 +40,7 @@ export async function uploadProductImage(productId: string, form: FormData): Pro
   if (!type) return refuse("Use a JPEG, PNG or WebP image.");
 
   // The store's catalog, never the request's: the image belongs to the catalog's product (0.7.3 spec §5).
-  const path = catalogImagePath(await catalogIdFor(activeStoreId), productId, IMAGE_EXTENSION[type]);
+  const path = catalogImagePath(editableCatalogId ?? (await catalogIdFor(activeStoreId)), productId, IMAGE_EXTENSION[type]);
   try {
     await putImage(path, Buffer.from(bytes), type);
   } catch (error) {
@@ -41,10 +49,10 @@ export async function uploadProductImage(productId: string, form: FormData): Pro
   }
 
   // The product check doubles as the store check: another store's id is "not found".
-  const result = await setProductImage(activeStoreId, productId, path);
+  const result = editableCatalogId === null ? await setProductImage(activeStoreId, productId, path) : await setCatalogProductImage(editableCatalogId, productId, path);
   if (result.status !== "saved") {
     await deleteImagesQuietly([path]);
-    return refuse("That product no longer exists.");
+    return refuse(result.status === "set-by-company" ? setByCompanyText(result.company) : "That product no longer exists.");
   }
   if (result.previous) await deleteImagesQuietly(withoutSeedImages([result.previous]));
   return { status: "saved", imageKey: imageKeyOf(path) ?? "" };

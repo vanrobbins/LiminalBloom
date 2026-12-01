@@ -14,7 +14,9 @@ import * as images from "@/lib/products/images";
 import { dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
 
 import { stopCarryingProduct } from "./carry-actions";
-import { clearStoreImage, uploadStoreImage } from "./image-actions";
+import { setProductImage } from "@/lib/products/write";
+
+import { clearStoreImage, uploadProductImage, uploadStoreImage } from "./image-actions";
 
 vi.mock("@/lib/current-member");
 vi.mock("@/lib/products/images", async (importOriginal) => {
@@ -86,5 +88,40 @@ describe("the store's own image", () => {
     expect((await uploadStoreImage(f.productId, jpeg())).status).toBe("error");
     expect(await overrideOf(standalone, f.productId)).toBeNull();
     expect(s.store).not.toBe(standalone);
+  });
+});
+
+// The product's own image is the company's definition (0.7.3 spec §3): from a store, only a company.catalog holder changes it.
+describe("a company product's image from a store", () => {
+  const asMember = (store: string, companyId: string, companySwitches: ("company.catalog" | "company.assign")[]) => {
+    const member = { ...memberWith(store, EVERYTHING.switches), company: { id: companyId, name: "Test company", role: "corporate_admin" as const, regionId: null, regionName: null, switches: companySwitches } };
+    vi.mocked(currentMember.requireSwitchForAction).mockImplementation(guardFor(() => member));
+  };
+  const imageOf = async (productId: string) => (await db.select({ p: products.imagePath }).from(products).where(eq(products.id, productId)))[0]?.p ?? null;
+
+  it("refuses a store-only products.edit holder with Set by {company}. and leaves the image alone", async () => {
+    const { id: companyId } = await makeCompany("hi1-refused");
+    const s = await companyStoreWithPlanogram(companyId, null, "hi1-refused");
+    asMember(s.store, companyId, []);
+    const out = await uploadProductImage(s.f.productId, jpeg());
+    expect(out).toEqual({ status: "error", message: "Set by Test company hi1-refused." });
+    expect(await imageOf(s.f.productId)).toBeNull();
+    expect(vi.mocked(images.putImage)).not.toHaveBeenCalled();
+  });
+
+  it("a company.catalog holder's upload lands under the company catalog and updates the product", async () => {
+    const { id: companyId } = await makeCompany("hi1-allowed");
+    const s = await companyStoreWithPlanogram(companyId, null, "hi1-allowed");
+    asMember(s.store, companyId, ["company.catalog"]);
+    const out = await uploadProductImage(s.f.productId, jpeg());
+    expect(out.status).toBe("saved");
+    expect(await imageOf(s.f.productId)).toMatch(new RegExp(`^catalogs/${s.catalogId}/products/${s.f.productId}-[0-9a-f]{8}\.jpg$`));
+  });
+
+  it("setProductImage itself refuses a company store, so a forgotten check cannot change the image", async () => {
+    const { id: companyId } = await makeCompany("hi1-direct");
+    const s = await companyStoreWithPlanogram(companyId, null, "hi1-direct");
+    expect((await setProductImage(s.store, s.f.productId, "catalogs/x/y.jpg")).status).toBe("set-by-company");
+    expect(await imageOf(s.f.productId)).toBeNull();
   });
 });
