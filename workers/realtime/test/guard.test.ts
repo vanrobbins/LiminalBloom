@@ -26,6 +26,17 @@ describe("originAllowed", () => {
     expect(originAllowed(req("", "https://liminalbloom.app.evil.com"), env)).toBe(false);
     expect(originAllowed(req("", null), env)).toBe(false);
   });
+
+  it("matches a * entry within one host label run, never across dots or into another team", () => {
+    const preview = { ...env, ALLOWED_ORIGINS: "http://localhost:3000, https://liminalbloom-*-vanrobbins-projects.vercel.app" };
+    expect(originAllowed(req("", "https://liminalbloom-git-feature-realtime-cl-fdd911-vanrobbins-projects.vercel.app"), preview)).toBe(true);
+    expect(originAllowed(req("", "https://liminalbloom-abc123xyz-vanrobbins-projects.vercel.app"), preview)).toBe(true);
+    expect(originAllowed(req("", "https://liminalbloom-x-vanrobbins-projects.vercel.app.evil.com"), preview)).toBe(false);
+    expect(originAllowed(req("", "https://liminalbloom-x.evil.com-vanrobbins-projects.vercel.app"), preview)).toBe(false);
+    expect(originAllowed(req("", "https://liminalbloom-x-other-team.vercel.app"), preview)).toBe(false);
+    expect(originAllowed(req("", "http://liminalbloom-x-vanrobbins-projects.vercel.app"), preview)).toBe(false);
+    expect(originAllowed(req("", "https://liminalbloom--vanrobbins-projects.vercel.app"), preview)).toBe(false);
+  });
 });
 
 describe("checkToken", () => {

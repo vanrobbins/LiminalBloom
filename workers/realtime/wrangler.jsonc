@@ -26,7 +26,8 @@
       "routes": [],
       "workers_dev": true,
       "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
-      "vars": { "ALLOWED_ORIGINS": "http://localhost:3000" },
+      // Local dev plus every Vercel Preview of this project (team slug pins it to our account).
+      "vars": { "ALLOWED_ORIGINS": "http://localhost:3000, https://liminalbloom-*-vanrobbins-projects.vercel.app" },
       "ratelimits": [{ "name": "LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }]
     }
   }

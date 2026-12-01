@@ -23,11 +23,17 @@ export async function checkToken(request: Request, room: string, env: GuardEnv, 
   return claims && claims.room === room ? claims : null;
 }
 
-/** True when the request's Origin is one of ALLOWED_ORIGINS (comma-separated, exact match). */
+/** One allowlist entry as a whole-string match. A `*` stands for one or more of [a-z0-9-] (never a dot or slash), for Vercel Preview hosts. */
+function originPattern(entry: string): RegExp {
+  const escaped = entry.replace(/[.+?^${}()|[\]\\/]/g, "\\$&").replace(/\*/g, "[a-z0-9-]+");
+  return new RegExp(`^${escaped}$`);
+}
+
+/** True when the request's Origin matches one of ALLOWED_ORIGINS (comma-separated; exact, or with `*` as above). */
 export function originAllowed(request: Request, env: GuardEnv): boolean {
   const origin = request.headers.get("Origin");
   if (!origin) return false;
-  return env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).includes(origin);
+  return env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean).some((entry) => (entry.includes("*") ? originPattern(entry).test(origin) : entry === origin));
 }
 
 /**
