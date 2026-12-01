@@ -98,8 +98,8 @@ describe("sendForReviewAction", () => {
     as("view", "planograms.draft");
     fake.sendForReview.mockResolvedValueOnce({ status: "draft-changed" });
     expect(await sendForReviewAction(f, null, 2, "")).toEqual({ status: "refused", message: "The draft changed. Check it, then send again." });
-    fake.sendForReview.mockResolvedValueOnce({ status: "already-waiting", round: { id: "r1" } });
-    expect(await sendForReviewAction(f, null, 2, "")).toMatchObject({ status: "already-waiting", round: { id: "r1" } });
+    fake.sendForReview.mockResolvedValueOnce({ status: "already-waiting" });
+    expect(await sendForReviewAction(f, null, 2, "")).toMatchObject({ status: "already-waiting" });
   });
 });
 

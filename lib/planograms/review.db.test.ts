@@ -249,6 +249,23 @@ describe("deciding a round", () => {
     }
   }, 60_000);
 
+  it("a withdraw racing a publish: exactly one wins, and neither surfaces an error", async () => {
+    for (const n of [1, 2, 3, 4]) {
+      const s = await withPlanogramDraft(`rev-race-withdraw-pub-${n}`);
+      await sendPlanogram(s);
+      const row = await rowOf(s);
+      const [round] = await roundsOf(s.store);
+      const [withdrawn, published] = await Promise.all([
+        withdrawReview(s.store, round.id, round.version, JO),
+        publishDraft(s.store, s.f.fixtureId, row?.version ?? 0, row?.basedOnVersion ?? null, null, SAM),
+      ]);
+      expect([withdrawn.status === "saved", published.status === "saved"].filter(Boolean)).toHaveLength(1);
+      expect(withdrawn.status === "saved" ? "ok" : withdrawn.status).toMatch(/ok|already-decided/);
+      const [after] = await roundsOf(s.store);
+      expect(after.state).toBe(published.status === "saved" ? "published" : "withdrawn");
+    }
+  }, 90_000);
+
   it("a Quick Adjust decision moves the adjustment's version, so a publish on the old one is refused", async () => {
     const { s, draftId } = await withAdjustmentDraft("rev-decide-adj");
     await sendAdjustment(s, draftId);

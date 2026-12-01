@@ -12,7 +12,7 @@ import type * as Y from "yjs";
 import { useOwnStatus } from "@/components/presence/own-status";
 import { useHiddenSince, useStorePresence } from "@/components/presence/use-store-presence";
 import { readDraft, writeDraft, writeGone, type LiveRead } from "@/lib/planograms/live-doc";
-import { signalsOf, type ReviewSignal } from "@/lib/planograms/review-signal";
+import { signalsOf, type LatestRound, type ReviewSignal } from "@/lib/planograms/review-signal";
 import type { DraftState } from "@/lib/planograms/types";
 import { peerMarks, type PeerMark } from "@/lib/presence/marks";
 import { mergePeople, ownPresence, type PersonPresence, type PresenceDrag, type PresenceStatus } from "@/lib/presence/merge";
@@ -44,13 +44,15 @@ type Options = {
   takeIn: (read: LiveRead) => void;
   /** A peer's review signal (review-signal.ts), once for each time the room's people change; the screen judges it against what the server rendered. */
   onReview?: (signal: ReviewSignal) => void;
+  /** The newest round the server rendered into this page: a "waiting" signal this tab still holds for a round that shows closed here is dropped. */
+  known?: LatestRound | null;
   /** Whether the draft is waiting for review: the connection's access follows it, so a change reconnects for a fresh token. */
   locked?: boolean;
   /** Set here: the draft hook calls it with each draft the server confirmed for this device. */
   onSavedRef?: RefObject<(draft: DraftState) => void>;
 };
 
-export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection, drag, takeIn, onReview, locked = false, onSavedRef }: Options): { people: PersonPresence[]; marks: PeerMark[]; status: RealtimeStatus; writeGone: (version: number) => void; signalReview: (signal: ReviewSignal) => void } {
+export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection, drag, takeIn, onReview, known = null, locked = false, onSavedRef }: Options): { people: PersonPresence[]; marks: PeerMark[]; status: RealtimeStatus; writeGone: (version: number) => void; signalReview: (signal: ReviewSignal) => void } {
   const { room, status } = useRoom(storeId ? planogramRoom(storeId, fixtureId) : null);
   // Counts as online on People too.
   useStorePresence(storeId, "planogram");
@@ -117,6 +119,15 @@ export function useLiveDraft({ storeId, fixtureId, showDraft, selfId, selection,
       clearInterval(tick);
     };
   }, [room]);
+
+  // The page moved on (the round this tab announced as waiting was closed): stop saying it waits, so peers do not reload for it again.
+  useEffect(() => {
+    const own = signal.current;
+    if (!room || !own || own.state !== "waiting" || !known || known.id !== own.id || known.state === "waiting") return;
+    signal.current = undefined;
+    publish(room);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- publish only reads refs
+  }, [room, known]);
 
   // Access follows the lock: the token said read while it waited, write after, and a token is fetched only on connect.
   const wasLocked = useRef(locked);

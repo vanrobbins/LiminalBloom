@@ -132,6 +132,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
     drag: isEditing ? landing : null,
     takeIn,
     onReview,
+    known: latestRound,
     locked,
     onSavedRef,
   });

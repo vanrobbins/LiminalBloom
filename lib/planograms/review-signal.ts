@@ -26,13 +26,17 @@ export function readSignal(state: unknown): ReviewSignal | null {
 /** Every valid signal in the room. */
 export const signalsOf = (peers: readonly Peer[]): ReviewSignal[] => peers.flatMap((p) => readSignal(p.state) ?? []);
 
+/** Whether a round moving from `known` to `event` is forward: only waiting goes on to a closed state. */
+const progressed = (event: string, known: string) => event !== known && event !== "waiting" && known === "waiting";
+
 /**
  * Whether an event means this page is out of date. `latest` is the newest round the server put on the page (null: none).
- * Same round, same state: nothing new. Same round, other state: it moved on. Another round: reload only if it is newer than the page's.
+ * Same round, same state: nothing new. Same round: news only if it progressed (waiting, then a closed state); a waiting event for a round the page
+ * already knows closed is a stale one still in awareness. Another round: reload only if it is newer than the page's.
  * It only ever causes a reload; the server stays the referee.
  */
 export function outOfDate(event: ReviewSignal, latest: LatestRound | null): boolean {
   if (!latest) return true;
-  if (event.id === latest.id) return event.state !== latest.state;
+  if (event.id === latest.id) return progressed(event.state, latest.state);
   return event.at > latest.at;
 }

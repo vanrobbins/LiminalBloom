@@ -12,6 +12,10 @@ describe("outOfDate (the page judges a peer's live review signal)", () => {
     expect(outOfDate({ id: "r2", state: "changes_requested", at: 2000 }, page)).toBe(true);
     expect(outOfDate({ id: "r2", state: "published", at: 2000 }, page)).toBe(true);
   });
+  it("ignores a stale waiting event for a round the page already knows closed", () => {
+    expect(outOfDate({ id: "r2", state: "waiting", at: 2000 }, { id: "r2", state: "changes_requested", at: 2000 })).toBe(false);
+    expect(outOfDate({ id: "r2", state: "waiting", at: 2000 }, { id: "r2", state: "published", at: 2000 })).toBe(false);
+  });
   it("reloads for a newer round", () => {
     expect(outOfDate({ id: "r3", state: "waiting", at: 3000 }, page)).toBe(true);
   });

@@ -19,7 +19,7 @@ import { versionInput } from "@/lib/planograms/schemas";
 
 export type SendReply =
   | { status: "sent"; id: string; version: number; at: string; noPublisher: boolean; message?: string }
-  | { status: "already-waiting"; message: string; round: Round | null }
+  | { status: "already-waiting"; message: string }
   | { status: "refused"; message: string }
   | { status: "forbidden"; message: string };
 export type DecideReply = { status: "saved" } | { status: "refused"; message: string } | { status: "forbidden"; message: string };
@@ -57,7 +57,7 @@ export async function sendForReviewAction(fixtureId: string, adjustmentId: strin
     case "draft-changed":
       return { status: "refused", message: DRAFT_CHANGED_TEXT };
     case "already-waiting":
-      return { status: "already-waiting", message: "Already waiting for review", round: result.round };
+      return { status: "already-waiting", message: "Already waiting for review" };
   }
 }
 

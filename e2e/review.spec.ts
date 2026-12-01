@@ -214,8 +214,12 @@ test("Quick Adjust: the worker sends an adjustment and the manager publishes it 
   await m.getByTestId("review-row").click();
   await expect(m).toHaveURL(new RegExp(`/planograms/${seed.fixtureId}/adjust`));
   await expect(banner(m)).toHaveAttribute("data-state", "waiting");
+  // Compare on the adjust page shows the change in words; while the draft waits the bar has no Publish, so the banner's Publish opens
+  // the same Compare with the confirm button (spec 8).
+  await m.locator("[data-adjust-bar]").getByRole("button", { name: "Compare" }).click();
+  await expect(m.getByRole("dialog", { name: "Compare" })).toContainText(`${PANT} → ${SLIM}`);
+  await m.keyboard.press("Escape");
   await banner(m).getByRole("button", { name: "Publish" }).click();
-  // The banner's Publish opens Compare with the Publish confirm (spec 8): the change is in its words.
   await expect(m.getByRole("dialog", { name: /^Publish to / })).toContainText(`${PANT} → ${SLIM}`);
   await m.getByRole("button", { name: /^Publish to / }).click();
   await expect(m).toHaveURL(new RegExp(`/planograms/${seed.fixtureId}$`));

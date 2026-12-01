@@ -144,13 +144,16 @@ async function decide(storeId: string, reviewId: string, expectedVersion: number
   const [current] = await withStore(storeId, [db.select({ planogramId: reviews.planogramId, adjustmentId: reviews.adjustmentId }).from(reviews).where(and(eq(reviews.storeId, storeId), eq(reviews.id, reviewId)))] as const);
   const round = current[0];
   if (!round) return { status: "not-found" };
-  const closed = closeRound(storeId, round.planogramId, round.adjustmentId, state, decider, note, and(eq(reviews.id, reviewId), eq(reviews.version, expectedVersion))).returning({
+  const closed = closeRound(storeId, round.planogramId, round.adjustmentId, state, decider, note, and(eq(reviews.id, reviewId), eq(reviews.version, expectedVersion), sql`exists (select 1 from locked)`)).returning({
     id: reviews.id,
     planogramId: reviews.planogramId,
     adjustmentId: reviews.adjustmentId,
   });
   const [done] = await withStore(storeId, [
-    db.execute(sql`with closed as ${closed},
+    // The draft's row is locked first (a publish takes planograms, then the round), so the two never wait on each other; `closed` reads `locked`.
+    db.execute(sql`with locked as (select id from ${round.adjustmentId === null ? sql`planograms` : sql`planogram_adjustments`}
+        where store_id = ${storeId} and id = ${round.adjustmentId ?? round.planogramId} for update),
+      closed as ${closed},
       bump as (update planograms set version = version + 1, updated_at = now()
         where store_id = ${storeId} and id in (select "planogram_id" from closed where "adjustment_id" is null) and has_draft returning id),
       bump_adjustment as (update planogram_adjustments set version = version + 1, updated_at = now()
