@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { planogramAdjustments, storeProducts } from "@/db/schema";
+import { planogramAdjustments, planogramReviews, storeProducts } from "@/db/schema";
 import { dropStores } from "@/lib/products/test-stores";
 
 import { adjustedOff, adjustedOffFor } from "./adjust-queries";
@@ -100,6 +100,33 @@ describe("planogramSummaries", () => {
     await publishAdjustment(s.store, s.f.fixtureId, draft?.id ?? "", draft?.version ?? 0, VAN);
     await openDraft(s);
     expect(await word()).toBe("published");
+  });
+});
+
+describe("planogramSummaries review (0.7.5)", () => {
+  const sent = (store: string, planogramId: string, over: Partial<typeof planogramReviews.$inferInsert>) =>
+    db.insert(planogramReviews).values({ storeId: store, planogramId, draftVersion: 1, sentByName: "Jo", ...over });
+
+  it("carries each planogram's latest round of its own draft, one query for the list, ignoring Quick Adjust rounds", async () => {
+    const s = await publishedPlanogram("adjv-review");
+    const planogramId = (await loadPlanogram(s.store, s.f.fixtureId)).row?.id ?? "";
+    const review = async () => (await planogramSummaries(s.store)).find((p) => p.fixtureId === s.f.fixtureId)?.review;
+    expect(await review()).toBeNull();
+    await sent(s.store, planogramId, { state: "changes_requested", createdAt: new Date("2026-11-01T10:00:00Z"), decidedAt: new Date("2026-11-02T10:00:00Z"), decidedByName: "Sam", decidedNote: "Swap it" });
+    expect(await review()).toMatchObject({ state: "changes_requested", decidedByName: "Sam" });
+    await sent(s.store, planogramId, { createdAt: new Date("2026-11-03T10:00:00Z"), sentByName: "Ann" });
+    expect(await review()).toMatchObject({ state: "waiting", sentByName: "Ann" });
+    // A Quick Adjust's round is its own layer: newer, but not this row's.
+    await sent(s.store, planogramId, { adjustmentId: (await openDraft(s)).id, createdAt: new Date("2026-11-04T10:00:00Z"), sentByName: "Bo" });
+    expect(await review()).toMatchObject({ sentByName: "Ann" });
+  });
+
+  it("never carries another store's round", async () => {
+    const mine = await publishedPlanogram("adjv-review-a");
+    const theirs = await publishedPlanogram("adjv-review-b");
+    await sent(theirs.store, (await loadPlanogram(theirs.store, theirs.f.fixtureId)).row?.id ?? "", { createdAt: new Date("2026-11-03T10:00:00Z") });
+    expect((await planogramSummaries(mine.store)).every((p) => !p.review)).toBe(true);
+    expect((await planogramSummaries(theirs.store)).some((p) => p.review?.state === "waiting")).toBe(true);
   });
 });
 

@@ -3,10 +3,10 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { planogramAdjustments, planogramPlacements, planograms, planogramVersions, productCategories, products } from "@/db/schema";
+import { planogramAdjustments, planogramPlacements, planogramReviews, planograms, planogramVersions, productCategories, products } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { imageKeyOf } from "@/lib/products/queries";
 
@@ -84,7 +84,7 @@ function draftQuery(storeId: string, planogramId: string) {
 
 /** `seesDrafts` false: a Quick Adjust being drafted is not told (only the one on the floor), for members who may neither draft nor publish. */
 export async function planogramSummaries(storeId: string, seesDrafts = true): Promise<PlanogramSummary[]> {
-  const [rows, open] = await withStore(storeId, [
+  const [rows, open, rounds] = await withStore(storeId, [
     db
       .select({
         id: planograms.id,
@@ -104,13 +104,28 @@ export async function planogramSummaries(storeId: string, seesDrafts = true): Pr
       .select({ planogramId: planogramAdjustments.planogramId, state: planogramAdjustments.state })
       .from(planogramAdjustments)
       .where(and(eq(planogramAdjustments.storeId, storeId), ne(planogramAdjustments.state, "ended"))),
+    // Each planogram's latest round of its own draft (not a Quick Adjust's): one query for the whole list.
+    db
+      .selectDistinctOn([planogramReviews.planogramId], {
+        planogramId: planogramReviews.planogramId,
+        state: planogramReviews.state,
+        sentByName: planogramReviews.sentByName,
+        sentNote: planogramReviews.sentNote,
+        decidedByName: planogramReviews.decidedByName,
+        decidedNote: planogramReviews.decidedNote,
+        createdAt: planogramReviews.createdAt,
+      })
+      .from(planogramReviews)
+      .where(and(eq(planogramReviews.storeId, storeId), isNull(planogramReviews.adjustmentId)))
+      .orderBy(planogramReviews.planogramId, desc(planogramReviews.createdAt), desc(planogramReviews.id)),
   ] as const);
   // One word for the row: a Quick Adjust being drafted (it is the work waiting) over one that is on the floor.
   const wordFor = (planogramId: string): PlanogramSummary["adjustment"] => {
     const states = open.filter((a) => a.planogramId === planogramId).map((a) => a.state);
     return seesDrafts && states.includes("draft") ? "draft" : states.includes("published") ? "published" : null;
   };
-  return rows.map(({ id, ...summary }) => ({ ...summary, adjustment: wordFor(id) }));
+  const latest = new Map(rounds.map((r) => [r.planogramId, r]));
+  return rows.map(({ id, ...summary }) => ({ ...summary, adjustment: wordFor(id), review: latest.get(id) ?? null }));
 }
 
 export async function loadPlanogram(storeId: string, fixtureId: string, withAdjustments = false): Promise<PlanogramState> {

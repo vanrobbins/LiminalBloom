@@ -4,6 +4,7 @@
 
 import {
   Building2,
+  ClipboardCheck,
   CirclePlus,
   MapPinOff,
   LifeBuoy,
@@ -108,6 +109,9 @@ export function commandsFor(
     PackageX,
     "out of stock",
   );
+
+  // 0.7.5: the publishers review queue, on the Planograms page.
+  add("page", "/planograms#review", "Waiting for review", ClipboardCheck, { href: "/planograms#review" }, "review queue drafts sent publish", "planograms.publish");
 
   if (!definitionsLocked) {
     action(

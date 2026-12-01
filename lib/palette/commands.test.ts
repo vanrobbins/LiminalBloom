@@ -13,12 +13,18 @@ const forRole = (key: BuiltinRoleKey) => labels(BUILTIN_ROLES.find((r) => r.key 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products"];
 const EVERYONE = [...GO_TO, "Switch to dark theme", "Create a store"];
 const EDITOR = ["Add product", "Categories", "Edit the store map"];
+const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 
 describe("commandsFor, per built-in role (spec §3.3)", () => {
   it("gives a Store Manager and an Assistant Manager everything, Roles included", () => {
     for (const key of ["store_manager", "assistant_manager"] as const) {
-      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...EDITOR, "Roles and permissions", "Weekly stock log"].sort());
+      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR, "Roles and permissions", "Weekly stock log"].sort());
     }
+  });
+
+  it("offers Waiting for review only to those who may publish", () => {
+    expect(labels(["view", "planograms.publish"])).toContain("Waiting for review");
+    expect(labels(["view", "planograms.draft"])).not.toContain("Waiting for review");
   });
 
   it("offers the Weekly stock log only to those who may send it", () => {
@@ -27,7 +33,7 @@ describe("commandsFor, per built-in role (spec §3.3)", () => {
   });
 
   it("gives a VM Manager the editor actions but not Roles and permissions", () => {
-    expect(forRole("vm_manager").slice().sort()).toEqual([...EVERYONE, ...EDITOR].sort());
+    expect(forRole("vm_manager").slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR].sort());
   });
 
   it("gives a VM Worker and a Sales Associate pages and the common actions only", () => {
@@ -91,7 +97,8 @@ describe("commandsFor, the rest", () => {
 
   it("lists the pages under Go to and the rest under Actions", () => {
     const out = commandsFor({ switches: BUILTIN_ROLES[0].switches }, stores, "s1", "light");
-    expect(out.filter((c) => c.kind === "page").map((c) => c.label)).toEqual(GO_TO);
+    expect(out.filter((c) => c.kind === "page").map((c) => c.label)).toEqual([...GO_TO, ...REVIEW]);
+    expect(out.find((c) => c.label === "Waiting for review" && c.kind === "page")).toMatchObject({ target: { href: "/planograms#review" } });
     expect(out.filter((c) => c.kind === "action").length).toBeGreaterThan(0);
   });
 });

@@ -20,6 +20,7 @@ import { isCompanyStore } from "@/lib/catalog/definitions-locked";
 import { cardAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
 import { homeReads } from "./queries";
+import { yourDrafts } from "./your-drafts";
 import { setupSteps } from "./setup-steps";
 import type { ChangeRow, HomeData, InvitationRow } from "./types";
 
@@ -32,7 +33,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.summaries ? storeTimezone(storeId) : null,
-    reads.batch ? homeReads(storeId, { soldOut: reads.soldOut }) : null,
+    reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
     reads.invitations ? invitationRowsFor(member, now) : null,
     reads.invitations ? memberCount(storeId) : null,
     reads.activity ? readActivity(member, CHANGES_SHOWN) : null,
@@ -59,6 +60,8 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   if (invitationRows && cardAllowed(member, "invitations")) data.invitations = invitationRows;
   if (groups && batch && cardAllowed(member, "notPlaced")) data.notPlaced = { products: batch.unplacedCount, fixtures: fixturesWithoutPlanogram(groups) };
   if (batch?.soldOutCount != null && cardAllowed(member, "soldOut")) data.soldOut = { products: batch.soldOutCount };
+  if (batch?.waiting && cardAllowed(member, "review")) data.review = { ...batch.waiting, now };
+  if (batch?.ownRounds && cardAllowed(member, "drafts")) data.drafts = yourDrafts(batch.ownRounds, now);
   if (batch && cardAllowed(member, "published")) data.published = batch.recentPublishes;
   if (activity && cardAllowed(member, "changes")) data.changes = activity.map((a): ChangeRow => ({ id: a.id, text: a.text, at: new Date(a.at) }));
   return data;

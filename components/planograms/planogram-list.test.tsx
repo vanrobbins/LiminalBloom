@@ -27,6 +27,15 @@ describe("PlanogramList", () => {
     expect(plain).not.toHaveClass("border-dashed");
   });
 
+  it("words a round in place of Draft, and beside the version when the draft sits on a published one", () => {
+    const drafted = { ...rack, fixtureId: "d", name: "Table 2", typeLabel: "Table", hasDraft: true, dueDate: null };
+    render(<PlanogramList groups={[{ zoneId: "z", zoneName: "Zone", items: [{ ...drafted, reviewText: "Waiting for review · Jo, 2 h ago" }, { ...bay, reviewText: "Changes requested · Sam" }] }]} today="2026-10-08" storeKey="s" />);
+    expect(screen.getByRole("link", { name: /Table 2/ })).toHaveTextContent("Waiting for review · Jo, 2 h ago");
+    expect(screen.getByRole("link", { name: /Table 2/ })).not.toHaveTextContent("Draft");
+    expect(screen.getByRole("link", { name: /Denim Wall/ })).toHaveTextContent("Version 4 · Oct 8");
+    expect(screen.getByRole("link", { name: /Denim Wall/ })).toHaveTextContent("Changes requested · Sam");
+  });
+
   it("appends adjusted or adjusting to the version, and nothing when there is no Quick Adjust", () => {
     const row = (fixtureId: string, adjustment: "draft" | "published" | null) => ({ ...bay, fixtureId, name: `Bay ${fixtureId}`, hasDraft: false, dueDate: null, adjustment });
     render(<PlanogramList groups={[{ zoneId: "z", zoneName: "Zone", items: [row("a", "published"), row("b", "draft"), row("c", null)] }]} today="2026-10-08" storeKey="s" />);
