@@ -68,6 +68,16 @@ export function outcomeLine(round: RoundWords, number: number | null = null): st
   }
 }
 
+/** The reply a locked write gets (spec 4.2): who sent the draft and when, plus words ready to show. `at` is an ISO string so it crosses the action boundary. */
+export type InReviewReply = { status: "in-review"; by: string; at: string; message: string };
+
+export const savingInReviewText = (by: string) => `Sent for review by ${by}. It can't change until it's reviewed or withdrawn.`;
+export const WITHDRAW_FIRST = "Withdraw it from review first.";
+export const DRAFT_CHANGED_TEXT = "The draft changed. Check it, then send again.";
+export const NO_PUBLISHER_TEXT = "No one here can publish yet. A manager can give a role 'Publish planograms'.";
+
+export const inReviewReply = (open: { by: string; at: Date }, message: string): InReviewReply => ({ status: "in-review", by: open.by, at: open.at.toISOString(), message });
+
 /** "Already published by Sam", "Already sent back by Sam": what a reviewer who lost the race is told. */
 export function alreadyDecidedText(state: RoundWords["state"], by: string | null): string {
   const who = by ? ` by ${by}` : "";

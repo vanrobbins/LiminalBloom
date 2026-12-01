@@ -10,6 +10,7 @@ import { productFits } from "@/lib/planograms/draft-sources";
 import { previewPublish, publishDraft, restoreVersion, type Preview } from "@/lib/planograms/publish";
 import { draftState } from "@/lib/planograms/queries";
 import { restoreMessage } from "@/lib/planograms/restore";
+import { inReviewReply, savingInReviewText, WITHDRAW_FIRST, type InReviewReply } from "@/lib/planograms/review-words";
 import { changeInput, dueDateInput, summaryInput, versionInput } from "@/lib/planograms/schemas";
 import type { DraftState, ProductFit } from "@/lib/planograms/types";
 import { discardDraft, saveChange, setDueDate, startDraft } from "@/lib/planograms/write";
@@ -21,8 +22,9 @@ import { searchInput } from "@/lib/products/schemas";
 export type DraftReply =
   | { status: "saved"; draft: DraftState; notice?: string; id?: string }
   | { status: "refused"; message: string; draft: DraftState | null }
-  | { status: "forbidden"; message: string; draft: null };
-export type DoneReply = { status: "saved"; message: string } | { status: "refused"; message: string } | { status: "forbidden"; message: string };
+  | { status: "forbidden"; message: string; draft: null }
+  | (InReviewReply & { draft: DraftState | null });
+export type DoneReply = { status: "saved"; message: string } | { status: "refused"; message: string } | { status: "forbidden"; message: string } | InReviewReply;
 
 const CONFLICT = "Changed on another device";
 const NOT_ALLOWED_DRAFT = "Your role can't change planogram drafts.";
@@ -65,6 +67,7 @@ export async function saveChangeAction(fixtureId: string, raw: unknown): Promise
   if (!isId(fixtureId) || !parsed.success) return { status: "refused", message: RELOAD, draft: null };
   const result = await saveChange(activeStoreId, fixtureId, parsed.data);
   const draft = await draftState(activeStoreId, fixtureId);
+  if (result.status === "in-review") return { ...inReviewReply(result, savingInReviewText(result.by)), draft };
   if (result.status === "saved" && draft) return { status: "saved", draft, ...(result.switchedToSideHung ? { notice: "Switched to side-hung" } : {}), ...(result.id ? { id: result.id } : {}) };
   return { status: "refused", message: result.status === "invalid" ? result.message : CONFLICT, draft };
 }
@@ -82,6 +85,7 @@ export async function discardDraftAction(fixtureId: string, expectedVersion: num
   const { activeStoreId } = check.member;
   if (!isId(fixtureId) || !versionInput.safeParse(expectedVersion).success) return { status: "refused", message: RELOAD };
   const result = await discardDraft(activeStoreId, fixtureId, expectedVersion);
+  if (result.status === "in-review") return inReviewReply(result, WITHDRAW_FIRST);
   return result.status === "saved" ? { status: "saved", message: "Draft discarded" } : { status: "refused", message: CONFLICT };
 }
 
@@ -135,6 +139,7 @@ export async function restoreAction(fixtureId: string, expectedVersion: number, 
     return { status: "refused", message: RELOAD };
   }
   const result = await restoreVersion(activeStoreId, fixtureId, expectedVersion, number);
+  if (result.status === "in-review") return inReviewReply(result, WITHDRAW_FIRST);
   if (result.status === "saved") return { status: "saved", message: restoreMessage(number, result.skipped) };
   return { status: "refused", message: result.status === "not-found" ? "That version no longer exists." : CONFLICT };
 }

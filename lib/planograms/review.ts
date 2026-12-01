@@ -63,6 +63,12 @@ export async function openReview(storeId: string, planogramId: string, adjustmen
   return rows[0] ?? null;
 }
 
+/** One round by id, in this store. */
+export async function reviewById(storeId: string, reviewId: string): Promise<Round | null> {
+  const [rows] = await withStore(storeId, [db.select(roundColumns).from(reviews).where(and(eq(reviews.storeId, storeId), eq(reviews.id, reviewId)))] as const);
+  return rows[0] ?? null;
+}
+
 /** Every round of the draft's layer, newest first. */
 export async function reviewHistory(storeId: string, planogramId: string, adjustmentId: string | null): Promise<Round[]> {
   const [rows] = await withStore(storeId, [db.select(roundColumns).from(reviews).where(ofDraft(storeId, planogramId, adjustmentId)).orderBy(desc(reviews.createdAt), desc(reviews.id))] as const);

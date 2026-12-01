@@ -8,10 +8,12 @@ import { user } from "@/db/auth-schema";
 import { EVERYTHING, guardFor, memberWith } from "@/lib/access/test-guard";
 import type { Member } from "@/lib/current-member";
 import * as currentMember from "@/lib/current-member";
+import { loadPlanogram } from "@/lib/planograms/queries";
+import { sendForReview } from "@/lib/planograms/review";
 import { addProduct } from "@/lib/planograms/test-planograms";
 import { dropStores, makeStore, seedStoreFixtures, type StoreFixtures } from "@/lib/products/test-stores";
 
-import { beginDraftAction, pickerSearch, previewPublishAction, publishAction, reloadDraftAction, restoreAction, saveChangeAction, startDraftAction } from "./actions";
+import { beginDraftAction, discardDraftAction, pickerSearch, previewPublishAction, publishAction, reloadDraftAction, restoreAction, saveChangeAction, startDraftAction } from "./actions";
 
 vi.mock("@/lib/current-member");
 // publishedBy is a real foreign key, so the signed-in member must be a real user row.
@@ -105,6 +107,23 @@ describe("planogram actions", () => {
     await publishAction(f.fixtureId, preview?.planogramVersion ?? 0, null, "");
     const reply = await restoreAction(f.fixtureId, (preview?.planogramVersion ?? 0) + 1, 1);
     expect(reply).toEqual({ status: "saved", message: "Restored version 1 as a draft." });
+  });
+
+  it("answers in-review, with who and when, to a save, a discard and a restore while the draft waits", async () => {
+    const preview = await previewPublishAction(f.fixtureId);
+    await publishAction(f.fixtureId, preview?.planogramVersion ?? 0, null, "");
+    await restoreAction(f.fixtureId, (preview?.planogramVersion ?? 0) + 1, 1);
+    const version = (await loadPlanogram(store, f.fixtureId)).row?.version ?? 0;
+    expect(await sendForReview(store, f.fixtureId, null, version, { id: VAN.id, name: "Jo" }, null)).toMatchObject({ status: "sent" });
+
+    const saved = await add(tee, 4);
+    expect(saved).toMatchObject({ status: "in-review", by: "Jo", message: "Sent for review by Jo. It can't change until it's reviewed or withdrawn." });
+    if (saved.status === "in-review") {
+      expect(new Date(saved.at).toISOString()).toBe(saved.at);
+      expect(saved.draft?.placements).toBeDefined();
+    }
+    expect(await discardDraftAction(f.fixtureId, version)).toMatchObject({ status: "in-review", by: "Jo", message: "Withdraw it from review first." });
+    expect(await restoreAction(f.fixtureId, version, 1)).toMatchObject({ status: "in-review", by: "Jo", message: "Withdraw it from review first." });
   });
 
   it("finds products with both footprints for the add form", async () => {

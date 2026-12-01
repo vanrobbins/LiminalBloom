@@ -12,7 +12,7 @@ import { parseRoom } from "@/lib/realtime/rooms";
 import { issueToken } from "@/lib/realtime/server";
 
 import { sameOrigin } from "../same-origin";
-import { fixtureInStore } from "./fixture";
+import { fixtureInReview, fixtureInStore } from "./fixture";
 
 const body = z.object({ room: z.string().max(120) });
 
@@ -33,7 +33,8 @@ export async function POST(request: Request) {
   if (room.storeId !== member.activeStoreId || !can(member, "view")) return refuse();
   if (room.kind === "planogram" && !(await fixtureInStore(room.storeId, room.fixtureId))) return refuse();
 
-  const access = room.kind === "planogram" && can(member, "planograms.draft") ? "write" : "read";
+  // A draft waiting for review is read-only for everyone; already issued tokens keep write until they expire (spec 4.2).
+  const access = room.kind === "planogram" && can(member, "planograms.draft") && !(await fixtureInReview(room.storeId, room.fixtureId)) ? "write" : "read";
   const person = { userId: member.user.id, name: member.user.name, initials: personInitial(member.user.name, member.user.email) };
   const token = await issueToken(person, parsed.data.room, access);
   await touchLastSeen(member.user.id).catch(() => {});
