@@ -5,9 +5,10 @@
 
 import "server-only";
 
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { products } from "@/db/schema";
 import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
 export type StoreSizeStock = { sizeId: string; label: string; quantity: number | null };
@@ -27,6 +28,12 @@ export type ProductStock = {
   stores: StoreStockRow[];
   totals: { onHand: number; sold: number; stores: number; withoutLastWeek: number };
 };
+
+/** Is the product one of this catalog's? A product id from another catalog reads as not found, never as empty lists. */
+export async function productInCatalog(catalogId: string, productId: string): Promise<boolean> {
+  const [row] = await db.select({ id: products.id }).from(products).where(and(eq(products.catalogId, catalogId), eq(products.id, productId)));
+  return row !== undefined;
+}
 
 /** Region filter as SQL: a region's stores only, or everyone's. */
 const inRegion = (regionId: string | null) => (regionId === null ? sql`true` : sql`prof.region_id::text = ${regionId}`);
@@ -88,15 +95,32 @@ export type SentRow = {
   units: number;
 };
 
-/** A product's sends, newest first (last 20). A regional manager sees the sends that reached a store of their region. */
+/**
+ * What a send put in the stores: the sum of its movements, leaving out the balancing movement a send writes when a sized
+ * colorway's number is settled to its sizes (no size on a product that has sizes).
+ */
+const sentMovementUnits = sql`coalesce(sum(m.delta) filter (where m.size_id is not null or not exists (select 1 from product_sizes z where z.product_id = a.product_id)), 0)::int`;
+
+/**
+ * A product's sends, newest first (last 20). The company-side record is the header, so a company-wide reader still sees a
+ * send after its stores stopped carrying the product (left join); a "same number" send keeps its units from the header.
+ * A regional manager sees the sends that reached a store of their region, counted for that region's stores only.
+ */
 export async function sentHistory(catalogId: string, productId: string, regionId: string | null, limit = 20): Promise<SentRow[]> {
   if (regionId === "") return [];
+  const own = regionId === null;
+  const units = own
+    ? sql`case when a.quantity_per_store is not null then a.quantity_per_store * a.stores_reached
+        when jsonb_typeof(a.by_volume -> 'all') = 'object'
+          then (select coalesce(sum(e.value::int), 0) from jsonb_each_text(a.by_volume -> 'all') e) * a.stores_reached
+        else ${sentMovementUnits} end::int`
+    : sentMovementUnits;
   const res = await db.execute(sql`
-    select a.id, a.created_at, a.target_kind, a.target_name, a.quantity_per_store, a.by_volume, a.stores_reached, a.stores_skipped, a.actor_name,
-      coalesce(sum(m.delta), 0)::int as units
+    select a.id, a.created_at, a.target_kind, a.target_name, a.quantity_per_store, a.by_volume, a.actor_name,
+      ${own ? sql`a.stores_reached, a.stores_skipped` : sql`count(distinct m.store_id)::int as stores_reached, 0 as stores_skipped`},
+      ${units} as units
     from stock_allocations a
-    join stock_movements m on m.allocation_id = a.id
-    join store_profiles prof on prof.store_id = m.store_id
+    ${own ? sql`left join stock_movements m on m.allocation_id = a.id` : sql`join stock_movements m on m.allocation_id = a.id join store_profiles prof on prof.store_id = m.store_id`}
     where a.catalog_id = ${catalogId}::uuid and a.product_id = ${productId}::uuid and ${inRegion(regionId)}
     group by a.id
     order by a.created_at desc, a.id desc
