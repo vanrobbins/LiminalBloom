@@ -29,10 +29,10 @@ import { matchScore, styleKey } from "@/lib/products/style-search";
 export type CatalogResult = Omit<ProductRow, "status" | "statusVersion" | "carried" | "imageIsOwn"> & { carriedIn: number };
 /**
  * One result per style (0.7.4): the row is the colorway the card opens on (the one the search matched, else the first by
- * colorway_position); `colorways` lists every colorway of its style, this one included, in dot order, each with its own
+ * colorway_position); `styleId` and `colorways` list every colorway of its style, this one included, in dot order, each with its own
  * carriedIn ("Carried in N of M stores"). Absent for a style of one or a product with no style, which read as before.
  */
-export type CatalogRow = CatalogResult & { colorways?: CatalogResult[] };
+export type CatalogRow = CatalogResult & { colorways?: CatalogResult[]; styleId?: string };
 /** `storeCount`: the stores the counts are out of (the company's, or a regional manager's region). */
 export type CatalogPage = { results: CatalogRow[]; total: number; storeCount: number };
 
@@ -125,7 +125,7 @@ export async function searchCatalog(catalogId: string, input: SearchInput, regio
   const card = ({ imagePath, styleId, ...row }: (typeof siblings)[number]): CatalogResult => (void styleId, { ...row, imageKey: imageKeyOf(imagePath), carriedIn: counts.get(row.id) ?? 0 });
   const results = rows.map(({ styleId, ...row }): CatalogRow => {
     const colorways = siblings.filter((c) => c.styleId === styleId).map(card);
-    return { ...row, carriedIn: counts.get(row.id) ?? 0, ...(styleId && colorways.length > 1 ? { colorways } : {}) };
+    return { ...row, carriedIn: counts.get(row.id) ?? 0, ...(styleId && colorways.length > 1 ? { colorways, styleId } : {}) };
   });
   return { results, total, storeCount };
 }
