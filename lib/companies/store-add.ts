@@ -22,6 +22,7 @@ import { removeStore } from "@/lib/store-keys";
 import { slugify } from "@/lib/store-slug";
 import { canonicalZone } from "@/lib/time/zones";
 
+import { fanOutCovering } from "./groups-sql";
 import type { CompanyActor } from "./events";
 
 export type AddStoreInput = { name: string; timezone: string; regionId: string | null };
@@ -72,13 +73,8 @@ export async function addCompanyStore(input: AddStoreInput, actor: AddStoreActor
       // The store reads the company's catalog; the empty one the creation hook gave it goes (update first: deleting it would take the row).
       db.execute(sql`update store_catalogs set catalog_id = (select id from catalogs where company_id = ${actor.companyId}) where store_id = ${storeId}`),
       db.execute(sql`delete from catalogs where store_id = ${storeId}`),
-      // It carries what the company assigned to every store and to its region (spec §2.3b).
-      db.execute(sql`
-        insert into store_products (store_id, catalog_id, product_id, carried_by)
-        select distinct ${storeId}::text, a.catalog_id, a.product_id, 'assignment' from catalog_assignments a
-        where a.catalog_id = (select id from catalogs where company_id = ${actor.companyId})
-          and (a.group_kind = 'all' or (a.group_kind = 'region' and a.group_id = ${input.regionId}::text))
-        on conflict do nothing`),
+      // It carries what the company assigned to every store and to its region (spec §2.3b; its volume group and climate are none yet).
+      db.execute(fanOutCovering([storeId])),
       db.delete(member).where(and(eq(member.organizationId, storeId), eq(member.userId, actor.userId))),
       db.insert(companyEvents).values({ companyId: actor.companyId, actorId: actor.userId, actorName: actor.name, event: "store_added", detail: { store: name, region: regionName } }),
     ]);
