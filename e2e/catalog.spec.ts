@@ -158,7 +158,11 @@ test("a person without the catalog switch sees Set by the company and no edit co
   await expect(page.getByLabel("Use our own image")).toHaveCount(0);
   // The store's own manager chooses what the store carries.
   const manager = people.manager1.page;
-  await openStoreSheet(manager, REGIONAL);
+  await openStoreProducts(manager, REGIONAL);
+  // The definitions are the company's: no Add product or Categories to be refused at.
+  await expect(manager.getByRole("link", { name: "Add product" })).toHaveCount(0);
+  await expect(manager.getByRole("link", { name: "Categories" })).toHaveCount(0);
+  await cardOf(manager, REGIONAL).click();
   await expect(manager.getByRole("button", { name: "Stop carrying", exact: true })).toBeVisible();
   await expect(manager.getByText(`Set by ${names.company}`)).toBeVisible();
 });
