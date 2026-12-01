@@ -14,6 +14,11 @@ describe("companyEventText", () => {
     expect(companyEventText({ event: "company_renamed", actorName: "Ana", detail: { from: "Acme", to: "Acme West" } })).toBe("Ana renamed the company from Acme to Acme West");
   });
 
+  it("words a stock send", () => {
+    expect(companyEventText({ event: "stock_sent", actorName: "Ana", detail: { product: "Linen pant", target: "High", reached: 6, skipped: 2 } })).toBe("Ana sent Linen pant to High: 6 stores reached");
+    expect(companyEventText({ event: "stock_sent", actorName: "Ana", detail: { product: "Linen pant", target: "Elm St", reached: 1 } })).toBe("Ana sent Linen pant to Elm St: 1 store reached");
+  });
+
   it("words the people events", () => {
     expect(companyEventText({ event: "company_invitation_created", actorName: "Ana", detail: { email: "b@x.co", role: "Regional Manager", region: "North" } })).toBe("Ana invited b@x.co as Regional Manager for North");
     expect(companyEventText({ event: "company_invitation_created", actorName: "Ana", detail: { email: "b@x.co", role: "Corporate Admin", region: null } })).toBe("Ana invited b@x.co as Corporate Admin");

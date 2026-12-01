@@ -34,6 +34,8 @@ export function companyEventText({ event, actorName, detail }: EventRow): string
       return `${actorName} set the climate of ${str(detail.region, "a region")} from ${str(detail.from, "none")} to ${str(detail.to, "none")}`;
     case "store_climate_set":
       return `${actorName} set the climate of ${str(detail.store, "a store")} from ${str(detail.from, "same as its region")} to ${str(detail.to, "same as its region")}`;
+    case "stock_sent":
+      return `${actorName} sent ${str(detail.product, "a product")} to ${str(detail.target, "stores")}: ${Number(detail.reached) || 0} ${Number(detail.reached) === 1 ? "store" : "stores"} reached`;
     case "company_invitation_created":
       return `${actorName} invited ${str(detail.email, "someone")} as ${str(detail.role, "a company role")}${detail.region ? ` for ${str(detail.region, "a region")}` : ""}`;
     case "company_invitation_cancelled":

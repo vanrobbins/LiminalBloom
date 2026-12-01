@@ -10,6 +10,7 @@ export const COMPANY_SWITCHES = [
   "company.roles",
   "company.catalog",
   "company.assign",
+  "company.stock",
 ] as const;
 
 export type CompanySwitch = (typeof COMPANY_SWITCHES)[number];
@@ -40,6 +41,10 @@ export const COMPANY_SWITCH_TEXT: Record<CompanySwitch, { label: string; can: st
     label: "Assign products",
     can: "Choose which stores carry each product",
   },
+  "company.stock": {
+    label: "Send stock",
+    can: "Send stock to stores and see every store's stock, sales and weekly logs",
+  },
 };
 
 export function isCompanySwitch(value: unknown): value is CompanySwitch {
@@ -59,8 +64,12 @@ export function cleanCompanySwitches(stored: unknown): Set<CompanySwitch> {
 /** A regional manager's `company.assign` stops at their region (0.7.3 spec 3). */
 export const ASSIGN_IN_REGION_CAN = "Choose which stores in your region carry each product";
 
-/** The summary lines for a set of company switches, in list order; `regional` words `company.assign` for a region. */
+/** A regional manager's `company.stock` stops at their region (0.7.4 spec 6). */
+export const STOCK_IN_REGION_CAN = "Send stock to stores in your region and see their stock";
+
+/** The summary lines for a set of company switches, in list order; `regional` words `company.assign` and `company.stock` for a region. */
 export function companySummaryLines(switches: Iterable<CompanySwitch>, regional = false): string[] {
   const held = new Set(switches);
-  return COMPANY_SWITCHES.filter((s) => held.has(s)).map((s) => (regional && s === "company.assign" ? ASSIGN_IN_REGION_CAN : COMPANY_SWITCH_TEXT[s].can));
+  const regionWords: Partial<Record<CompanySwitch, string>> = { "company.assign": ASSIGN_IN_REGION_CAN, "company.stock": STOCK_IN_REGION_CAN };
+  return COMPANY_SWITCHES.filter((s) => held.has(s)).map((s) => (regional && regionWords[s]) || COMPANY_SWITCH_TEXT[s].can);
 }

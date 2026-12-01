@@ -30,8 +30,8 @@ describe("the company role table (spec 2.2)", () => {
     }
   });
 
-  it("gives a regional manager no company switch and only view and people.manage in a store", () => {
-    expect(companyRole("regional_manager").companySwitches).toEqual(["company.assign"]);
+  it("gives a regional manager only company.assign and company.stock and only view and people.manage in a store", () => {
+    expect(companyRole("regional_manager").companySwitches).toEqual(["company.assign", "company.stock"]);
     expect([...companyRole("regional_manager").storeSwitches]).toEqual(["view", "people.manage"]);
   });
 
