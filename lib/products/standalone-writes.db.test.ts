@@ -14,7 +14,7 @@ import { dropPeople } from "@/lib/access/test-roles";
 import { addAdjustment, change, storeWithPlanogram } from "@/lib/planograms/test-adjustments";
 
 import { deleteCategory } from "./category-write";
-import { listCatalogProducts, search, searchProducts } from "./queries";
+import { search, searchProducts } from "./queries";
 import { searchInput } from "./schemas";
 import { catalogOf, dropStores, productCount, seedStoreFixtures } from "./test-stores";
 import { deleteProduct, productStatus, setProductStatus } from "./write";
@@ -129,10 +129,11 @@ describe("what a store reads", () => {
     expect((await searchProducts(b, input())).map((r) => r.name)).toEqual(["Only B Carries"]);
     expect((await search(a, input())).total).toBe(1);
 
-    const whole = await listCatalogProducts(a);
+    const whole = (await search(a, { ...input(), wholeCatalog: true })).results;
     expect(whole.map((r) => [r.name, r.carried, r.status])).toEqual([
       ["Carried By A", true, "in_stock"],
-      ["Only B Carries", false, null],
+      // The screen's row has no status of its own for an uncarried product: it reads as in stock.
+      ["Only B Carries", false, "in_stock"],
     ]);
   });
 

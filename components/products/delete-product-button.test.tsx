@@ -46,6 +46,24 @@ describe("DeleteProductButton", () => {
 
   });
 
+  describe("the dialog's wording", () => {
+    const open = async (ui: React.ReactElement) => {
+      render(ui);
+      await userEvent.setup().click(screen.getByRole("button", { name: "Delete product" }));
+      return screen.getByRole("dialog");
+    };
+
+    it("says a standalone store's places go with the product", async () => {
+      expect(await open(<DeleteProductButton productId="p1" version={1} name="Jacket" />)).toHaveTextContent("Its places on fixtures and in the stockroom go with it.");
+    });
+
+    it("says a company product is refused while placed, in a company store's screens", async () => {
+      const dialog = await open(<DeleteProductButton productId="p1" version={1} name="Jacket" inCompanyStore />);
+      expect(dialog).toHaveTextContent("It can't be deleted while it is placed in any store.");
+      expect(dialog).not.toHaveTextContent("go with it");
+    });
+  });
+
   describe("a company catalog's delete", () => {
     it("shows the refusal while the product is placed and stays open", async () => {
       const user = userEvent.setup();

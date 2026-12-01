@@ -13,9 +13,9 @@ import { DeleteProductDialog } from "@/components/products/delete-product-button
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-type SearchCardMenuProps = { productId: string; version: number; name: string; onDeleted: (productId: string) => void };
+type SearchCardMenuProps = { productId: string; version: number; name: string; onDeleted: (productId: string) => void; inCompanyStore?: boolean };
 
-export function SearchCardMenu({ productId, version, name, onDeleted }: SearchCardMenuProps) {
+export function SearchCardMenu({ productId, version, name, onDeleted, inCompanyStore = false }: SearchCardMenuProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const { base } = useCatalogScope();
   return (
@@ -40,6 +40,7 @@ export function SearchCardMenu({ productId, version, name, onDeleted }: SearchCa
         name={name}
         open={isDeleting}
         onOpenChange={setIsDeleting}
+        inCompanyStore={inCompanyStore}
         onDeleted={() => onDeleted(productId)}
       />
     </>

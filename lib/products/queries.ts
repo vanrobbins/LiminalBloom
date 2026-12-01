@@ -253,18 +253,3 @@ export async function productImagePath(storeId: string, productId: string): Prom
   return rows[0]?.path ?? null;
 }
 
-/** A product of the store's catalog, carried or not (the company catalog view, 0.7.3 spec §4.1). */
-export type CatalogProductRow = Omit<ProductRow, "status" | "statusVersion"> & { status: ProductStatus | null; statusVersion: number | null; carried: boolean };
-
-/** Every product of the store's catalog: a left join to this store's carried rows, so `status` is null when not carried. */
-export async function listCatalogProducts(storeId: string): Promise<CatalogProductRow[]> {
-  const [rows] = await withStore(storeId, [
-    db
-      .select({ ...productColumns, status: storeProducts.status, carried: sql<boolean>`${storeProducts.productId} is not null` })
-      .from(products)
-      .leftJoin(storeProducts, carried(storeId))
-      .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
-      .orderBy(asc(products.name), asc(products.id)),
-  ] as const);
-  return rows.map(toRow);
-}

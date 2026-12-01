@@ -33,7 +33,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       <ProductForm key={detail.product.version} categories={categories} product={detail.product} overrides={detail.overrides} member={member} />
       <div className="mt-10 border-t border-line-subtle pt-6">
         <div className="flex flex-wrap items-center gap-3">
-          <DeleteProductButton productId={detail.product.id} version={detail.product.version} name={detail.product.name} />
+          <DeleteProductButton productId={detail.product.id} version={detail.product.version} name={detail.product.name} inCompanyStore={company !== null} />
           {/* Company catalog editors only: a plain delete is refused while the product is placed, this one removes the places too. */}
           {editableCatalog !== null ? <ForceDeleteProductButton productId={detail.product.id} version={detail.product.version} name={detail.product.name} /> : null}
         </div>

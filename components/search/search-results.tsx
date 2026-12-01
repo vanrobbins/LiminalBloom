@@ -26,9 +26,11 @@ type SearchResultsProps = {
   onCarried?: () => void;
   /** A company store with nothing carried: the empty state's way into the whole catalog. */
   onChooseFromCatalog?: () => void;
+  /** A company store: a card's Delete is the company's (refused while placed), and its dialog says so. */
+  isCompanyStore?: boolean;
 };
 
-export function SearchResults({ results, openId = null, query, hasFilters, onOpen, onClear, onDeleted, isCatalogEmpty = false, canEdit = false, onCarried, onChooseFromCatalog }: SearchResultsProps) {
+export function SearchResults({ results, openId = null, query, hasFilters, onOpen, onClear, onDeleted, isCatalogEmpty = false, canEdit = false, onCarried, onChooseFromCatalog, isCompanyStore = false }: SearchResultsProps) {
   if (results.length === 0 && isCatalogEmpty && onChooseFromCatalog) {
     return (
       <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border border-dashed border-line p-8 text-center">
@@ -72,7 +74,7 @@ export function SearchResults({ results, openId = null, query, hasFilters, onOpe
               <SearchCard result={r} isOpen={r.id === openId} onOpen={onOpen} hasMenu={menu} />
               {isCarried && onDeleted ? (
                 <div className="absolute top-2 right-2">
-                  <SearchCardMenu productId={r.id} version={r.version} name={r.name} onDeleted={onDeleted} />
+                  <SearchCardMenu productId={r.id} version={r.version} name={r.name} onDeleted={onDeleted} inCompanyStore={isCompanyStore} />
                 </div>
               ) : null}
               {!isCarried && onCarried ? (

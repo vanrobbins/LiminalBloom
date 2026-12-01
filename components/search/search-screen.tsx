@@ -181,6 +181,7 @@ export function SearchScreen({ initial, initialResults, categories, colors, bran
           canEdit={canEdit}
           onCarried={catalog !== null && canEdit ? refresh : undefined}
           onChooseFromCatalog={catalog !== null ? () => update({ wholeCatalog: true }) : undefined}
+          isCompanyStore={catalog !== null}
         />
         {canShowMore ? (
           <div className="mt-4 flex flex-col items-center gap-2">

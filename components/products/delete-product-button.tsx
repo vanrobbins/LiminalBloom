@@ -23,9 +23,15 @@ type DeleteProductDialogProps = Target & {
   onOpenChange: (open: boolean) => void;
   /** After the delete commits. Defaults to going back to Products. */
   onDeleted?: () => void;
+  /** A company catalog editor deleting from a company store's screen: the same refusal rules as /company/catalog. */
+  inCompanyStore?: boolean;
 };
 
-export function DeleteProductDialog({ productId, version, name, open, onOpenChange, onDeleted }: DeleteProductDialogProps) {
+const STANDALONE_TEXT = "Its places on fixtures and in the stockroom go with it. This can't be undone.";
+// A company's delete never removes places: it is refused while the product is placed in any store (spec §4.2).
+const COMPANY_TEXT = "Stores that carry it stop carrying it. It can't be deleted while it is placed in any store. This can't be undone.";
+
+export function DeleteProductDialog({ productId, version, name, open, onOpenChange, onDeleted, inCompanyStore = false }: DeleteProductDialogProps) {
   const router = useRouter();
   const scope = useCatalogScope();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -64,7 +70,7 @@ export function DeleteProductDialog({ productId, version, name, open, onOpenChan
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={`Delete ${name}?`} description="Its places on fixtures and in the stockroom go with it. This can't be undone.">
+    <Dialog open={open} onOpenChange={onOpenChange} title={`Delete ${name}?`} description={scope.isCompany || inCompanyStore ? COMPANY_TEXT : STANDALONE_TEXT}>
       {refusal ? (
         <p role="alert" className="text-sm text-danger">
           {refusal}
@@ -77,7 +83,7 @@ export function DeleteProductDialog({ productId, version, name, open, onOpenChan
   );
 }
 
-export function DeleteProductButton(target: Target) {
+export function DeleteProductButton(target: Target & { inCompanyStore?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>

@@ -24,6 +24,12 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
     if (!found) throw new Error("The demo store was created but can't be found.");
   }
 
+  // A reseed replaces the whole catalog the store reads; a company store's is the company's, shared by all its stores.
+  const { companyOfStoreCatalog } = await import("@/lib/catalog/store-kind");
+  if ((await companyOfStoreCatalog(found.storeId)) !== null) {
+    throw new Error(`The demo store "${DEMO_STORE}" is a company store; reseeding would replace the company's catalog. Use a standalone store.`);
+  }
+
   console.log(`${where} · store "${DEMO_STORE}" (owner ${DEMO_EMAIL}) · ${found.productCount} products now`);
   // Development always seeds the people; production only on an explicit opt-in,
   // since the accounts share DEMO_PASSWORD (docs/DECISIONS.md, 2026-11-12).
