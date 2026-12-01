@@ -119,6 +119,15 @@ describe("stop carrying", () => {
     expect(await stopCarrying(mine.store, mine.f.productId)).toEqual({ status: "not-found" });
   });
 
+  it("reports hasStock when the store holds a stock number, and stopping wipes it", async () => {
+    const { id: companyId } = await makeCompany("stop-stock");
+    const s = await companyStoreWithPlanogram(companyId, null, "stop-stock");
+    await db.update(storeProducts).set({ quantity: 6 }).where(and(eq(storeProducts.storeId, s.store), eq(storeProducts.productId, s.f.productId)));
+    expect(await stopCarryingReach(s.store, s.f.productId)).toMatchObject({ hasStock: true });
+    expect(await stopCarrying(s.store, s.f.productId)).toMatchObject({ status: "stopped" });
+    expect(await carriedBy(s.store, s.f.productId)).toBe(false);
+  });
+
   it("removes a change that names the product as the replacement", async () => {
     const { id: companyId } = await makeCompany("stop-replacement");
     const s = await companyStoreWithPlanogram(companyId, null, "stop-replacement");
