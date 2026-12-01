@@ -12,6 +12,7 @@ import { isTextQuery, normalizeQuery } from "@/lib/products/search-params";
 
 import { PRIVATE_HEADERS, paletteMember } from "../guard";
 
+// One row per colorway: a palette jump needs one exact product (0.7.4 spec §12.3).
 const PALETTE_LIMIT = 5;
 const queryParam = z.string().max(80);
 
@@ -22,6 +23,6 @@ export async function GET(request: Request) {
   if (!parsed.success) return new Response(null, { status: 400, headers: PRIVATE_HEADERS });
   const q = parsed.data;
   if (!isTextQuery(normalizeQuery(q))) return Response.json({ products: [], total: 0 }, { headers: PRIVATE_HEADERS });
-  const page = await search(guard.member.activeStoreId, searchInput.parse({ q }), PALETTE_LIMIT);
+  const page = await search(guard.member.activeStoreId, searchInput.parse({ q }), PALETTE_LIMIT, false);
   return Response.json(toPaletteProducts(page, { adjust: can(guard.member, "planograms.draft") }), { headers: PRIVATE_HEADERS });
 }

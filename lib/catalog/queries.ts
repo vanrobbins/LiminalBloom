@@ -5,10 +5,10 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, isNotNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import { productCategories, productFootprints, products } from "@/db/schema";
+import { productCategories, productFootprints, productSizes, products } from "@/db/schema";
 import { withCatalog } from "@/lib/db/with-catalog";
 import type { Overrides } from "@/lib/products/footprint";
 import {
@@ -22,12 +22,19 @@ import {
   type ProductRow,
 } from "@/lib/products/queries";
 import type { SearchInput, Sort } from "@/lib/products/schemas";
-import { effectiveSort, normalizeQuery } from "@/lib/products/search-params";
+import { effectiveSort, isTextQuery, normalizeQuery } from "@/lib/products/search-params";
+import { matchScore, styleKey } from "@/lib/products/style-search";
 
 /** A catalog product with how many of the stores in view carry it. Status is a store's fact, so it has none. */
 export type CatalogResult = Omit<ProductRow, "status" | "statusVersion" | "carried" | "imageIsOwn"> & { carriedIn: number };
+/**
+ * One result per style (0.7.4): the row is the colorway the card opens on (the one the search matched, else the first by
+ * colorway_position); `colorways` lists every colorway of its style, this one included, in dot order, each with its own
+ * carriedIn ("Carried in N of M stores"). Absent for a style of one or a product with no style, which read as before.
+ */
+export type CatalogRow = CatalogResult & { colorways?: CatalogResult[] };
 /** `storeCount`: the stores the counts are out of (the company's, or a regional manager's region). */
-export type CatalogPage = { results: CatalogResult[]; total: number; storeCount: number };
+export type CatalogPage = { results: CatalogRow[]; total: number; storeCount: number };
 
 const catalogColumns = {
   id: products.id,
@@ -66,22 +73,34 @@ export async function carriedCounts(catalogId: string, productIds: readonly stri
   return { counts, storeCount: rows[0]?.total ?? 0 };
 }
 
-async function searchRows(catalogId: string, input: SearchInput, limit: number): Promise<{ rows: Omit<CatalogResult, "carriedIn">[]; total: number }> {
+// `byStyle` false lists every colorway (the bulk assign needs every product the filter matches).
+async function searchRows(catalogId: string, input: SearchInput, limit: number, byStyle: boolean): Promise<{ rows: (Omit<CatalogResult, "carriedIn"> & { styleId: string | null })[]; total: number }> {
   const q = normalizeQuery(input.q);
-  const score = sql`greatest(word_similarity(${q}, ${products.searchText}), word_similarity(${q}, lower(${productCategories.name})))`;
+  const score = matchScore(q);
   const first: Record<Sort, SQL[]> = {
     match: [desc(score)],
     name: [],
     updated: [desc(products.updatedAt)],
     added: [desc(products.createdAt)],
   };
+  const conditions = and(eq(products.catalogId, catalogId), ...definitionConditions(input));
+  // Of the colorways that pass every filter, the best text match (when searching), then the first by position stands for its style.
+  const ranked = db
+    .select({
+      id: products.id,
+      rn: sql<number>`row_number() over (partition by ${styleKey} order by ${isTextQuery(q) ? score : sql`0`} desc, ${products.colorwayPosition} nulls last, ${products.createdAt}, ${products.id})`.as("rn"),
+    })
+    .from(products)
+    .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
+    .where(conditions)
+    .as("ranked");
   const [, rows] = await withCatalog(catalogId, [
     db.execute(sql`select set_config('pg_trgm.word_similarity_threshold', ${WORD_SIMILARITY_THRESHOLD}, true)`),
     db
-      .select({ ...catalogColumns, total: sql<number>`(count(*) over ())::int` })
+      .select({ ...catalogColumns, styleId: products.styleId, total: sql<number>`(count(*) over ())::int` })
       .from(products)
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
-      .where(and(eq(products.catalogId, catalogId), ...definitionConditions(input)))
+      .innerJoin(ranked, byStyle ? and(eq(ranked.id, products.id), eq(ranked.rn, 1)) : eq(ranked.id, products.id))
       // Ties break on name, then id, so Show more never repeats or skips a card.
       .orderBy(...first[effectiveSort(input)], asc(products.name), asc(products.id))
       .limit(limit)
@@ -92,14 +111,28 @@ async function searchRows(catalogId: string, input: SearchInput, limit: number):
 
 /** One page of the catalog for the company screen; a regional manager's counts are out of their own region's stores. */
 export async function searchCatalog(catalogId: string, input: SearchInput, regionId: string | null, limit = SEARCH_LIMIT): Promise<CatalogPage> {
-  const { rows, total } = await searchRows(catalogId, input, limit);
-  const { counts, storeCount } = await carriedCounts(catalogId, rows.map((r) => r.id), regionId);
-  return { results: rows.map((row) => ({ ...row, carriedIn: counts.get(row.id) ?? 0 })), total, storeCount };
+  const { rows, total } = await searchRows(catalogId, input, limit, true);
+  const styleIds = [...new Set(rows.flatMap((r) => (r.styleId ? [r.styleId] : [])))];
+  const siblings = styleIds.length === 0 ? [] : (await withCatalog(catalogId, [
+    db
+      .select({ ...catalogColumns, styleId: products.styleId })
+      .from(products)
+      .innerJoin(productCategories, eq(productCategories.id, products.categoryId))
+      .where(and(eq(products.catalogId, catalogId), inArray(products.styleId, styleIds)))
+      .orderBy(sql`${products.colorwayPosition} asc nulls last`, asc(products.createdAt), asc(products.id)),
+  ] as const))[0];
+  const { counts, storeCount } = await carriedCounts(catalogId, [...new Set([...rows.map((r) => r.id), ...siblings.map((r) => r.id)])], regionId);
+  const card = ({ imagePath, styleId, ...row }: (typeof siblings)[number]): CatalogResult => (void styleId, { ...row, imageKey: imageKeyOf(imagePath), carriedIn: counts.get(row.id) ?? 0 });
+  const results = rows.map(({ styleId, ...row }): CatalogRow => {
+    const colorways = siblings.filter((c) => c.styleId === styleId).map(card);
+    return { ...row, carriedIn: counts.get(row.id) ?? 0, ...(styleId && colorways.length > 1 ? { colorways } : {}) };
+  });
+  return { results, total, storeCount };
 }
 
 /** The ids the filter matches, for a bulk assign: at most `limit`, so the caller can tell "more than the cap" from "exactly the cap". */
 export async function searchCatalogIds(catalogId: string, input: SearchInput, limit: number): Promise<string[]> {
-  return (await searchRows(catalogId, { ...input, offset: 0 }, limit)).rows.map((r) => r.id);
+  return (await searchRows(catalogId, { ...input, offset: 0 }, limit, false)).rows.map((r) => r.id);
 }
 
 /** The categories (counting every product in each), colors and brands of the whole catalog, for the filters. */
@@ -125,7 +158,7 @@ export async function catalogCategories(catalogId: string): Promise<CategoryRow[
  * are fixed here ("in stock", version 0) and the form hides them on the company's screens.
  */
 export async function catalogProductDetail(catalogId: string, productId: string): Promise<ProductDetail | null> {
-  const [productRows, categoryRows, footprintRows] = await withCatalog(catalogId, [
+  const [productRows, categoryRows, footprintRows, sizeRows] = await withCatalog(catalogId, [
     db
       .select(catalogColumns)
       .from(products)
@@ -137,6 +170,11 @@ export async function catalogProductDetail(catalogId: string, productId: string)
       .innerJoin(products, eq(products.categoryId, productCategories.id))
       .where(and(eq(products.id, productId), eq(products.catalogId, catalogId))),
     db.select().from(productFootprints).where(eq(productFootprints.productId, productId)),
+    db
+      .select({ id: productSizes.id, label: productSizes.label, sku: productSizes.sku, position: productSizes.position })
+      .from(productSizes)
+      .where(and(eq(productSizes.productId, productId), eq(productSizes.catalogId, catalogId)))
+      .orderBy(asc(productSizes.position), asc(productSizes.createdAt), asc(productSizes.id)),
   ] as const);
   const row = productRows[0];
   const category = categoryRows[0];
@@ -144,7 +182,7 @@ export async function catalogProductDetail(catalogId: string, productId: string)
   const overrides: Overrides = {};
   for (const f of footprintRows) overrides[f.presentation] = { columns: f.columns, rows: f.rows };
   const { imagePath, ...rest } = row;
-  return { product: { ...rest, status: "in_stock", statusVersion: 0, imageKey: imageKeyOf(imagePath) }, category, overrides, locations: [] };
+  return { product: { ...rest, status: "in_stock", statusVersion: 0, imageKey: imageKeyOf(imagePath) }, category, overrides, locations: [], ...(sizeRows.length > 0 ? { sizes: sizeRows } : {}) };
 }
 
 /** The product's image path through the catalog's own row-level security: another company's product finds nothing. */
