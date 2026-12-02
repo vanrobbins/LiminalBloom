@@ -45,6 +45,20 @@ describe("useEditorKeys", () => {
     input.remove();
   });
 
+  it("leaves keys alone inside an open menu or dialog", async () => {
+    const dispatch = vi.fn();
+    renderHook(() => useEditorKeys(dispatch, vi.fn()));
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    const item = document.createElement("button");
+    menu.append(item);
+    document.body.append(menu);
+    item.focus();
+    await userEvent.keyboard("{Delete}");
+    expect(dispatch).not.toHaveBeenCalled();
+    menu.remove();
+  });
+
   it("turns snapping off while Alt is held", async () => {
     const dispatch = vi.fn();
     renderHook(() => useEditorKeys(dispatch, vi.fn()));
