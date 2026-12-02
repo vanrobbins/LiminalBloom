@@ -29,8 +29,8 @@ export async function signUpOwnerWithStore(page: Page, email: string, storeName:
   const db = sql();
   const [owner] = await db`select id from "user" where email = ${email}`;
   await db`update "user" set two_factor_enabled = true where id = ${owner.id}`;
-  const [made] = await db`insert into companies (name, slug, owner_user_id) values (${company}, ${`e2e-co-${randomUUID().slice(0, 8)}`}, ${owner.id}) returning id`;
-  await db`insert into catalogs (company_id) values (${made.id})`;
+  // One statement: a run killed between two would leave a company with no catalog.
+  const [made] = await db`with c as (insert into companies (name, slug, owner_user_id) values (${company}, ${`e2e-co-${randomUUID().slice(0, 8)}`}, ${owner.id}) returning id), k as (insert into catalogs (company_id) select id from c) select id from c`;
   const [region] = await db`insert into regions (company_id, name) values (${made.id}, 'North') returning id`;
   await db`insert into store_profiles (store_id, company_id, region_id) select m.organization_id, ${made.id}, ${region.id} from member m where m.user_id = ${owner.id}`;
 }
@@ -52,8 +52,8 @@ export async function approveByDb(email: string, company: string) {
   const db = sql();
   const [owner] = await db`select id from "user" where email = ${email}`;
   await db`update "user" set two_factor_enabled = true where id = ${owner.id}`;
-  const [made] = await db`insert into companies (name, slug, owner_user_id) values (${company}, ${`e2e-co-${randomUUID().slice(0, 8)}`}, ${owner.id}) returning id`;
-  await db`insert into catalogs (company_id) values (${made.id})`;
+  // One statement: a run killed between two would leave a company with no catalog.
+  const [made] = await db`with c as (insert into companies (name, slug, owner_user_id) values (${company}, ${`e2e-co-${randomUUID().slice(0, 8)}`}, ${owner.id}) returning id), k as (insert into catalogs (company_id) select id from c) select id from c`;
 }
 
 /** Owner of a new company with no store at all: they reach only /company. */
