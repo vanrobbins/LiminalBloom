@@ -206,7 +206,7 @@ test("Quick Adjust: the worker sends an adjustment and the manager publishes it 
   }
   // The worker's second tab sends it; the first tab has no room signal, so it learns on refocus (use-refresh-on-return), with no reload.
   const second = await a.context.newPage();
-  await second.goto(adjustUrl());
+  await second.goto(`/planograms/${seed.fixtureId}/adjust`); // no ?product, so no panel (a modal on a phone) covers the Send button
   await hydrated(second);
   await sendForReview(second, "Pant sold out");
   await second.close();
