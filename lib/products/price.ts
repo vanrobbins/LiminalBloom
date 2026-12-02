@@ -9,7 +9,7 @@ export const MAX_PRICE_CENTS = 9_999_999;
 export type PriceParse = { ok: true; cents: number | null } | { ok: false; message: string };
 
 const PLAIN = /^(\d+)(?:\.(\d{1,2}))?$/;
-const GROUPED = /^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/;
+const GROUPED = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?$/;
 
 /** "48", "48.5", "$1,299.00" become cents; blank becomes null (no price); 0, letters, 3 decimals and the over-cap are refused with a message for the field. */
 export function parsePrice(raw: string | null | undefined): PriceParse {

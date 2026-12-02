@@ -42,7 +42,7 @@ describe("parsePrice", () => {
   });
 
   it("refuses zero, letters, stray commas, signs and a third decimal", () => {
-    for (const raw of ["0", "0.00", "$0", "abc", "48 dollars", "-5", "1,2,3", "12,34", "48.505", "4.", ".5", "1e3", "$$5"]) expect(refusal(raw), raw).toBe(FORMAT);
+    for (const raw of ["0", "0.00", "$0", "abc", "48 dollars", "-5", "1,2,3", "12,34", "0,048", "000,048", "48.505", "4.", ".5", "1e3", "$$5"]) expect(refusal(raw), raw).toBe(FORMAT);
   });
 
   it("refuses anything over $99,999.99 with the cap message", () => {
