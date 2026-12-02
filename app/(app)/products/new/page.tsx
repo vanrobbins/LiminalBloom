@@ -6,6 +6,7 @@ import { z } from "zod";
 import { editableCatalogId } from "@/lib/catalog/owner";
 import { catalogEditableFromStore, companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import { requireSwitch } from "@/lib/current-member";
+import { colorwayOfProps } from "@/lib/products/colorway-of";
 import { listCategories } from "@/lib/products/queries";
 import { styleFormData } from "@/lib/products/style-options";
 import { colorwayPrefill } from "@/lib/products/styles-read";
@@ -29,7 +30,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
         member={member}
         style={style}
         overrides={source ? Object.fromEntries(Object.entries(source.overrides).flatMap(([k, v]) => (v ? [[k, v]] : []))) : undefined}
-        colorwayOf={source ? { sourceId: colorwayOf as string, name: source.name, brand: source.brand, categoryId: source.categoryId, priceCents: source.priceCents } : undefined}
+        colorwayOf={source ? colorwayOfProps(colorwayOf as string, source) : undefined}
       />
     </div>
   );

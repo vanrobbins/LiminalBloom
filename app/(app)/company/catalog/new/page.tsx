@@ -6,6 +6,7 @@ import { ProductForm } from "@/components/products/product-form";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireCatalogReader } from "@/lib/catalog/company-guard";
 import { catalogCategories } from "@/lib/catalog/queries";
+import { colorwayOfProps } from "@/lib/products/colorway-of";
 import { styleFormData } from "@/lib/products/style-options";
 import { colorwayPrefill } from "@/lib/products/styles-read";
 
@@ -31,7 +32,7 @@ export default async function NewCatalogProductPage({ searchParams }: { searchPa
           member={{ switches: [] }}
           style={style}
           overrides={source ? Object.fromEntries(Object.entries(source.overrides).flatMap(([k, v]) => (v ? [[k, v]] : []))) : undefined}
-          colorwayOf={source ? { sourceId: colorwayOf as string, name: source.name, brand: source.brand, categoryId: source.categoryId } : undefined}
+          colorwayOf={source ? colorwayOfProps(colorwayOf as string, source) : undefined}
         />
       </CompanyCatalogScope>
     </div>
