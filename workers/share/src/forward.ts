@@ -11,7 +11,9 @@ export async function forward(request: Request, url: URL, origin: string, gate: 
   headers.set("x-share-gate", gate);
   headers.set("x-forwarded-for", ip);
 
-  const res = await fetch(origin + url.pathname + url.search, { method: request.method, headers, redirect: "manual" });
+  // Static files never carry a query; the page's own `?` is the only one passed on.
+  const query = url.pathname.startsWith("/s/") ? url.search : "";
+  const res = await fetch(origin + url.pathname + query, { method: request.method, headers, redirect: "manual" });
   const out = new Response(res.body, res);
   out.headers.delete("set-cookie");
   return out;

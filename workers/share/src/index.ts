@@ -1,13 +1,16 @@
 // The share Worker entry (spec 0.7.6 print-share section 5). Checks run in order before any
-// work: method, path shape, limits. Only share paths are ever forwarded to the app.
+// work: method, path shape, limits. Only share paths and the page's own static files are ever forwarded to the app.
 
 import { forward } from "./forward";
+import { ipKey } from "./ip";
 import { classify } from "./path";
 
 export type ShareEnv = {
   PAGE_LIMIT: RateLimit;
   IMAGE_LIMIT: RateLimit;
   LINK_LIMIT: RateLimit;
+  STATIC_LIMIT: RateLimit;
+  LINK_IMAGE_LIMIT: RateLimit;
   ORIGIN: string;
   SHARE_GATE_SECRET?: string;
 };
@@ -30,10 +33,14 @@ export default {
     if (!target) return new Response(null, { status: 404 });
 
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    const key = ipKey(ip);
     if (target.kind === "page") {
-      if (!(await env.PAGE_LIMIT.limit({ key: ip })).success) return tooManyPage();
+      if (!(await env.PAGE_LIMIT.limit({ key })).success) return tooManyPage();
       if (!(await env.LINK_LIMIT.limit({ key: target.secret })).success) return tooManyPage();
-    } else if (!(await env.IMAGE_LIMIT.limit({ key: ip })).success) {
+    } else if (target.kind === "image") {
+      if (!(await env.IMAGE_LIMIT.limit({ key })).success) return tooManyImage();
+      if (!(await env.LINK_IMAGE_LIMIT.limit({ key: target.secret })).success) return tooManyImage();
+    } else if (!(await env.STATIC_LIMIT.limit({ key })).success) {
       return tooManyImage();
     }
 

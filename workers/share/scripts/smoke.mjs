@@ -27,7 +27,12 @@ else console.warn("warn 21 page hits produced no 429 (limits count per location)
 
 console.log("waiting 61 s for the limit to reset");
 await new Promise((r) => setTimeout(r, 61000));
-check((await get(`/s/${valid}`)).status === 200, "valid token is 200");
+const page = await get(`/s/${valid}`);
+const html = await page.text();
+check(page.status === 200, "valid token is 200");
+check(html.includes("data-print-root"), "valid token shows the planogram (not the closed-gate notice)");
+const asset = /(?:href|src)="(\/_next\/static\/[^"?]+\.(?:css|js))/.exec(html);
+check(asset !== null && (await get(asset[1])).status === 200, `page asset ${asset ? asset[1] : "(none found)"} is 200 through the Worker`);
 check((await get(`/s/${ended}`)).status === 404, "ended token is 404");
 
 console.log(failures.length ? `\n${failures.length} failed` : "\nall ok");
