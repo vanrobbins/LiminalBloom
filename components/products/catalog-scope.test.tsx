@@ -20,6 +20,7 @@ vi.mock("@/app/(app)/company/catalog/edit-actions", () => company);
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
+import { CatalogScopeProvider } from "@/components/products/catalog-scope";
 import { CompanyCatalogScope } from "@/components/catalog/company-scope";
 import { ProductForm } from "@/components/products/product-form";
 import { ProductImage } from "@/components/products/product-image";
@@ -41,6 +42,11 @@ describe("ProductImage", () => {
   it("asks for the company's image inside the company scope", () => {
     render(<CompanyCatalogScope>{image}</CompanyCatalogScope>);
     expect(screen.getByRole("img", { name: "Tee" })).toHaveAttribute("src", "/api/images/p1?v=a.webp&company=1");
+  });
+
+  it("asks the share link's own route under a provider that names an image base", () => {
+    render(<CatalogScopeProvider value={{ isCompany: false, base: "/products", imageQuery: "", imageBase: "/s/tok/images/" }}>{image}</CatalogScopeProvider>);
+    expect(screen.getByRole("img", { name: "Tee" })).toHaveAttribute("src", "/s/tok/images/p1?v=a.webp");
   });
 });
 

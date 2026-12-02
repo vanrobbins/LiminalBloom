@@ -36,6 +36,8 @@ export type CatalogScope = {
   base: string;
   /** Appended to a product image's URL so the route resolves it through the company guard. */
   imageQuery: string;
+  /** Where images are fetched from; `/api/images/` when unset. The public share page names its own (0.7.6). */
+  imageBase?: string;
   /** Each, when set, replaces the store action of the same name. */
   actions?: {
     saveProduct: typeof saveProduct;

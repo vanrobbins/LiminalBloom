@@ -43,7 +43,7 @@ export function isPhoto(imageKey: string | null): imageKey is string {
 
 export function ProductImage({ productId, name, categoryName, imageKey, view = "flat", swatch, texture, colorWord, size = "sm", decorative = false, clear = false }: ProductImageProps) {
   // Remember which key failed, so a new image gets its own chance to load.
-  const { imageQuery } = useCatalogScope();
+  const { imageQuery, imageBase = "/api/images/" } = useCatalogScope();
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const box = `${SIZES[size]} shrink-0 overflow-hidden ${clear ? "" : "bg-surface"}`;
 
@@ -51,7 +51,7 @@ export function ProductImage({ productId, name, categoryName, imageKey, view = "
     return (
       // eslint-disable-next-line @next/next/no-img-element -- the optimizer cannot fetch an authenticated route (spec §5.5)
       <img
-        src={`/api/images/${productId}?v=${encodeURIComponent(imageKey)}${imageQuery}`}
+        src={`${imageBase}${productId}?v=${encodeURIComponent(imageKey)}${imageQuery}`}
         alt={decorative ? "" : name}
         loading="lazy"
         // A native image drag takes the mouse from a planogram tile's own drag
