@@ -44,7 +44,7 @@ export default async function PrintZonePage({ params, searchParams }: Params) {
   return (
     <>
       <PrintBar backHref="/planograms" backLabel="Back to Planograms" keyOn={keyOn} keyHref={keyHref} />
-      <ZonePrint zoneName={zone.name} planograms={planograms} total={published.length} unpublished={items.filter((i) => i.publishedVersion === null).map((i) => i.name)} />
+      <ZonePrint zoneName={zone.name} planograms={planograms} total={published.length > ZONE_PRINT_CAP ? published.length : planograms.length} unpublished={items.filter((i) => i.publishedVersion === null).map((i) => i.name)} />
       <PrintFooter now={new Date().toISOString()} timeZone={timeZone} />
     </>
   );

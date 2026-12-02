@@ -28,7 +28,7 @@ export async function makeShareLinkAction(planogramId: string, days: number): Pr
   const id = idInput.safeParse(planogramId);
   const length = daysInput.safeParse(days);
   if (!id.success || !length.success) return { status: "refused", message: RELOAD };
-  const result = await makeShareLink(activeStoreId, id.data, { by: { id: user.id, name: user.name || user.email }, days: length.data as LinkDays });
+  const result = await makeShareLink(activeStoreId, id.data, { by: { id: user.id, name: user.name || "a teammate" }, days: length.data as LinkDays });
   if (result.status === "made") return { status: "made", id: result.link.id, token: result.link.token, expiresAt: result.link.expiresAt.toISOString() };
   return { status: result.status, message: CAP_TEXT[result.status] };
 }

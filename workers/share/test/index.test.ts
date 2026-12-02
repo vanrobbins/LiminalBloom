@@ -236,6 +236,11 @@ describe("forwarding", () => {
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("etag")).toBe('"z"');
   });
+  it("answers 502 when the app cannot be reached", async () => {
+    const { env } = makeEnv();
+    fetchMock.mockRejectedValueOnce(new Error("down"));
+    expect((await run(PAGE, env)).status).toBe(502);
+  });
   it("forwards HEAD as HEAD", async () => {
     const { env } = makeEnv();
     await run(PAGE, env, { method: "HEAD" });

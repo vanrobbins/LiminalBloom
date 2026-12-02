@@ -21,7 +21,7 @@ type Where = { storeId: string; storeName: string; layout: Layout; zoneName: str
 /**
  * `pick.version` asks for a past version, `pick.draft` for the draft (only when `sees`: someone who may draft or
  * publish); otherwise the published version with its published Quick Adjust applied. Null when there is nothing to
- * print: not published, or no such version.
+ * print: not published, or its fixture has no faces left. (A missing `version` falls back to the published one, as Detail does.)
  */
 export async function loadPrintable(where: Where, ownerId: string, pick: PrintPick, sees: boolean): Promise<PrintBase | null> {
   const scope = planogramScope(where.layout, ownerId);

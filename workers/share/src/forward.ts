@@ -13,7 +13,13 @@ export async function forward(request: Request, url: URL, origin: string, gate: 
 
   // Static files never carry a query; the page's own `?` is the only one passed on.
   const query = url.pathname.startsWith("/s/") ? url.search : "";
-  const res = await fetch(origin + url.pathname + query, { method: request.method, headers, redirect: "manual" });
+  let res: Response;
+  try {
+    res = await fetch(origin + url.pathname + query, { method: request.method, headers, redirect: "manual" });
+  } catch {
+    // The app is unreachable (DNS, TLS, down): a plain 502 instead of Cloudflare's error page.
+    return new Response(null, { status: 502 });
+  }
   const out = new Response(res.body, res);
   out.headers.delete("set-cookie");
   return out;

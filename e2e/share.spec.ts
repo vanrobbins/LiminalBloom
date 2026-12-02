@@ -53,7 +53,7 @@ async function makeLink(page: Page): Promise<string> {
 test("a public link opens for someone signed out: header, grid, key, images, no app shell", async ({ page, browser }, info) => {
   await openShare(page);
   const url = await makeLink(page);
-  expect(url).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
+  expect(url).toMatch(/^https?:\/\/.+\/s\/[A-Za-z0-9_-]{43}$/);
   expect(await linkStates(seed.store)).toEqual(["active"]);
 
   const guest = await signedOut(browser, info);

@@ -21,7 +21,7 @@ const LENGTHS = [
 const OFFLINE = "Couldn't reach the server. Check the connection and try again.";
 
 /** The full address of a public link: the share host when it is set, else the app's own address. */
-export const publicLinkUrl = (token: string) => `${process.env.NEXT_PUBLIC_SHARE_ORIGIN ?? window.location.origin}/s/${token}`;
+export const publicLinkUrl = (token: string) => `${process.env.NEXT_PUBLIC_SHARE_ORIGIN || window.location.origin}/s/${token}`;
 
 const opened = (n: number) => `opened ${n} ${n === 1 ? "time" : "times"}`;
 

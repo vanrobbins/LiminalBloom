@@ -1,5 +1,5 @@
 // The share Worker: the public host for share links (spec 0.7.6 print-share section 5).
-// Top level is production; `--env dev` is the workers.dev copy used by local and preview builds.
+// Top level is production; `--env dev` is the workers.dev copy for local `wrangler dev` (its ORIGIN is localhost, so a deployed copy cannot reach it).
 // SHARE_GATE_SECRET is set per env with `wrangler secret put` (locally from .dev.vars); it is not
 // in `vars`, because a placeholder there would win over .dev.vars.
 {
