@@ -28,6 +28,7 @@ import { CornerBar } from "./corner-bar";
 import type { Cell } from "./grid-builder";
 import { itemsFromDraft, itemsFromSnapshot, startFace } from "./grid-items";
 import { PastVersion } from "./past-version";
+import { useReportDraftView } from "./print-link";
 import { PlanogramBody } from "./planogram-body";
 import { PublishDialog } from "./publish-dialog";
 import { ReviewBanner } from "./review-banner";
@@ -94,6 +95,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const shownFaces = scope.isSet ? scope.faces : [face];
   const layout = scope.isSet ? combinedBlocks(scope) : singleBlock(face);
   const isEditing = draft !== null && view === "draft" && viewing === null;
+  // The header's Print button prints what is on screen: the draft when it is the view (print-link.tsx).
+  useReportDraftView(isEditing);
   // The latest version is movable too: its first change starts a draft (Part 2 spec §4 "Draft").
   // What the grid lets a person change: nothing while the draft waits for review.
   const editable = isEditing && !locked;

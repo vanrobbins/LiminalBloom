@@ -114,4 +114,6 @@ export function keyRows(entries: readonly SnapshotEntry[], faces: readonly Plano
 }
 
 /** The print page for what Planogram Detail shows: the published planogram, or the past version on screen. */
-export const printPath = (fixtureId: string, pastVersion?: number | null) => `/print/planograms/${fixtureId}${pastVersion ? `?version=${pastVersion}` : ""}`;
+/** The print page for what is on screen: a past version, the draft (only for those who may see it), or the floor. */
+export const printPath = (fixtureId: string, pastVersion?: number | null, draft?: boolean) =>
+  `/print/planograms/${fixtureId}${pastVersion ? `?version=${pastVersion}` : draft ? "?draft" : ""}`;

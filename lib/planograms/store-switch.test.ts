@@ -24,5 +24,7 @@ describe("printPath", () => {
     expect(printPath("fx")).toBe("/print/planograms/fx");
     expect(printPath("fx", null)).toBe("/print/planograms/fx");
     expect(printPath("fx", 3)).toBe("/print/planograms/fx?version=3");
+    expect(printPath("fx", null, true)).toBe("/print/planograms/fx?draft");
+    expect(printPath("fx", 3, true)).toBe("/print/planograms/fx?version=3");
   });
 });

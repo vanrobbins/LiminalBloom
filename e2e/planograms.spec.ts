@@ -125,6 +125,20 @@ test("history shows the version, and restore makes it the draft", async ({ page 
   await expect(page.getByRole("button", { name: "Add product" })).toBeVisible();
 });
 
+test("Print follows the view: the floor, the draft, and back", async ({ page }) => {
+  await publishVersionOne(page);
+  const print = page.getByRole("link", { name: "Print" });
+  await expect(print).toHaveAttribute("href", /\/print\/planograms\/[0-9a-f-]+$/);
+  await page.getByRole("link", { name: "History" }).click();
+  await hydrated(page);
+  await page.getByRole("button", { name: "Restore version 1" }).click();
+  await page.getByRole("button", { name: "Restore as draft" }).click();
+  await expect(page.getByRole("button", { name: "Add product" })).toBeVisible();
+  await expect(print).toHaveAttribute("href", /\?draft$/);
+  await page.getByRole("radio", { name: "Published" }).click();
+  await expect(print).toHaveAttribute("href", /\/print\/planograms\/[0-9a-f-]+$/);
+});
+
 test("two devices edit one draft and see each other's changes", async ({ page, browser }) => {
   await openTable(page);
   await startDraft(page);
