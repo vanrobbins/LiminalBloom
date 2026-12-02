@@ -8,7 +8,7 @@ import { storeKeys } from "@/db/schema";
 import { decrypt, encrypt, generateKey } from "@/lib/crypto";
 import { dropStores, makeStore } from "@/lib/products/test-stores";
 
-import { rewrapStoreKeys } from "./rewrap-store-keys-run";
+import { checkPasses, checkStoreKeys, rewrapStoreKeys } from "./rewrap-store-keys-run";
 
 afterAll(dropStores);
 
@@ -38,5 +38,28 @@ describe("rewrapStoreKeys", () => {
     await db.insert(storeKeys).values({ storeId: c, wrappedKey: wrapped, version: 1 });
     expect(await rewrapStoreKeys(FROM, TO, [c])).toEqual({ rewrapped: 0, alreadyNew: 0, failed: 1 });
     expect((await db.select().from(storeKeys).where(eq(storeKeys.storeId, c)))[0].wrappedKey).toBe(wrapped);
+  });
+
+  it("check counts which key opens each row and writes nothing; a swapped pair does not pass", async () => {
+    const d = await makeStore("rewrap-d");
+    const e = await makeStore("rewrap-e");
+    const oldWrap = encrypt("raw-d", FROM, d);
+    const newWrap = encrypt("raw-e", TO, e);
+    await db.insert(storeKeys).values([
+      { storeId: d, wrappedKey: oldWrap, version: 1 },
+      { storeId: e, wrappedKey: newWrap, version: 1 },
+    ]);
+    const before = await checkStoreKeys(FROM, TO, TO, [d, e]);
+    expect(before).toEqual({ total: 2, openTo: 1, openMaster: 1, onlyFrom: 1, neither: 0 });
+    expect(checkPasses(before)).toBe(false);
+    // Keys swapped in the file: the row the old key wraps reads as "new", and the new one as old-only. Neither all open.
+    expect(checkPasses(await checkStoreKeys(TO, FROM, null, [d, e]))).toBe(false);
+    expect((await db.select().from(storeKeys).where(eq(storeKeys.storeId, d)))[0].wrappedKey).toBe(oldWrap);
+    await rewrapStoreKeys(FROM, TO, [d, e]);
+    const after = await checkStoreKeys(FROM, TO, TO, [d, e]);
+    expect(after).toEqual({ total: 2, openTo: 2, openMaster: 2, onlyFrom: 0, neither: 0 });
+    expect(checkPasses(after)).toBe(true);
+    // The running key is not the new one: not passing, even though REWRAP_TO opens everything.
+    expect(checkPasses(await checkStoreKeys(FROM, TO, generateKey(), [d, e]))).toBe(false);
   });
 });

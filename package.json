@@ -21,6 +21,8 @@
 		"admin:grant:prod": "npm run admin:grant -- --prod",
 		"keys:rewrap": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --conditions=react-server --import ./scripts/ts-paths.mjs scripts/rewrap-store-keys.ts",
 		"keys:rewrap:prod": "npm run keys:rewrap -- --prod",
+		"keys:rewrap:check": "npm run keys:rewrap -- --check",
+		"keys:rewrap:check:prod": "npm run keys:rewrap -- --prod --check",
 		"key:generate": "node scripts/generate-key.mjs"
 	},
 	"dependencies": {
