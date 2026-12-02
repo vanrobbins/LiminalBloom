@@ -101,6 +101,7 @@ export const productRow = (input: ProductInput) => ({
   sizeRange: input.sizeRange,
   swatch: input.swatch,
   texture: input.texture,
+  priceCents: input.priceCents,
 });
 
 /**

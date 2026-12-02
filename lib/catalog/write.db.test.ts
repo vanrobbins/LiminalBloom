@@ -60,6 +60,17 @@ describe("company catalog writes", () => {
     expect(renamed.name).toBe("Tees");
   });
 
+  it("writes a product's price through the company path, on create and edit", async () => {
+    const { id: companyId } = await makeCompany("cw-price");
+    const s = await companyStoreWithPlanogram(companyId, null, "cw-price");
+    const made = await createCatalogProduct(s.catalogId, form(s.f.categoryId, { styleNumber: "PR-1", price: "$1,299.50" }));
+    expect(made.status).toBe("saved");
+    const id = (made as { id: string }).id;
+    expect((await db.select().from(products).where(eq(products.id, id)))[0].priceCents).toBe(129950);
+    expect(await updateCatalogProduct(s.catalogId, id, 1, form(s.f.categoryId, { styleNumber: "PR-1", price: "" }))).toEqual({ status: "saved" });
+    expect((await db.select().from(products).where(eq(products.id, id)))[0].priceCents).toBeNull();
+  });
+
   it("cannot reach another catalog's rows, and withCatalog cannot touch store_products", async () => {
     const { id: companyId } = await makeCompany("cw-scope");
     const s = await companyStoreWithPlanogram(companyId, null, "cw-scope");

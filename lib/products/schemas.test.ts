@@ -12,6 +12,22 @@ const valid = {
   overrides: { side_hung: null, face_out: null, folded: { columns: 2, rows: 2 } },
 };
 
+describe("product input price", () => {
+  it("turns the typed price into priceCents, and none into null", () => {
+    expect(productInput.parse({ ...valid, price: "$48.50" }).priceCents).toBe(4850);
+    expect(productInput.parse({ ...valid, price: "" }).priceCents).toBeNull();
+    expect(productInput.parse(valid).priceCents).toBeNull();
+  });
+
+  it("names the price field with its message", () => {
+    for (const [price, message] of [["0", "Enter a price like 48 or 48.50."], ["abc", "Enter a price like 48 or 48.50."], ["100000", "Keep the price under $100,000."]]) {
+      const result = productInput.safeParse({ ...valid, price });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(fieldErrors(result.error).price).toBe(message);
+    }
+  });
+});
+
 describe("product input", () => {
   it("trims and accepts a valid product", () => {
     const parsed = productInput.parse(valid);

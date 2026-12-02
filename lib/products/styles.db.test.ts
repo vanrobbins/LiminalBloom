@@ -59,6 +59,7 @@ const input = (categoryId: string, over: Partial<ProductInput> = {}): ProductInp
   status: "in_stock",
   swatch: null,
   texture: "solid",
+  priceCents: null,
   overrides: { side_hung: null, face_out: null, folded: null },
   ...over,
 });
