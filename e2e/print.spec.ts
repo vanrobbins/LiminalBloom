@@ -67,3 +67,17 @@ test("a zone prints its published planograms and names the ones that are not", a
   // Table 1 has one face, Rack 1 two: three faces, a break before each but the first.
   await expect(page.locator("[data-print-break]")).toHaveCount(2);
 });
+
+test("Print on the planogram goes to its print page, with ?version=K when a past version is shown; Print zone goes to the zone page", async ({ page }) => {
+  await page.goto(`/planograms/${seed.fixtureId}`);
+  await page.getByRole("link", { name: "Print", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/print/planograms/${seed.fixtureId}$`));
+
+  await page.goto(`/planograms/${seed.fixtureId}?version=1`);
+  await page.getByRole("link", { name: "Print", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/print/planograms/${seed.fixtureId}\[?]version=1$`));
+
+  await page.goto("/planograms");
+  await page.getByRole("link", { name: "Print zone" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/print/zones/${seed.zoneId}$`));
+});
