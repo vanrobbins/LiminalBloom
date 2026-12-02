@@ -102,6 +102,8 @@ export const products = pgTable(
     // A drawing's own colour, #rrggbb; null matches the colour word (spec §3.5, §4.3).
     swatch: text("swatch"),
     texture: productTexture("texture").notNull().default("solid"),
+    // Retail price in whole US cents (0.7.7); null means none. Range check below.
+    priceCents: integer("price_cents"),
     // The private Blob pathname; served only through /api/images/[productId].
     imagePath: text("image_path"),
     // The style this colorway belongs to, and its place among the style's colour dots (0.7.4).
@@ -122,6 +124,7 @@ export const products = pgTable(
   (t) => [
     uniqueIndex("products_catalog_id_unique").on(t.catalogId, t.id),
     check("products_brand_length", sql`${t.brand} is null or char_length(btrim(${t.brand})) between 1 and 60`),
+    check("products_price_cents_range", sql`${t.priceCents} is null or ${t.priceCents} between 1 and 9999999`),
     check("products_swatch_hex", sql`${t.swatch} ~ '^#[0-9a-f]{6}$'`),
     uniqueIndex("products_style_unique").on(t.catalogId, sql`lower(${t.styleNumber})`),
     index("products_category_idx").on(t.categoryId),

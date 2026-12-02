@@ -21,6 +21,7 @@ import { PRODUCT_STATUS, type ProductStatus } from "@/lib/product-status";
 import type { Overrides } from "@/lib/products/footprint";
 import { IMAGE_EXTENSION, type ImageType } from "@/lib/products/image-check";
 import type { CategoryRow, ProductRow } from "@/lib/products/queries";
+import { priceInputText } from "@/lib/products/price";
 import { drawingFor } from "@/lib/products/drawings";
 import { PRODUCT_STATUSES, type Texture } from "@/lib/products/schemas";
 import { toast } from "@/lib/toast";
@@ -44,7 +45,7 @@ type ProductFormProps = {
   /** The catalog owner's: the styles to pick from, the style the product is in, its colorways and sizes (0.7.4). Absent for anyone else, who then see no style editing. */
   style?: StyleFormData;
   /** Add colorway (0.7.4): the product this one starts from; the name, brand, category and footprint come prefilled and Save adds a colorway of its style. */
-  colorwayOf?: { sourceId: string; name: string; brand: string | null; categoryId: string };
+  colorwayOf?: { sourceId: string; name: string; brand: string | null; categoryId: string; priceCents?: number | null };
 };
 
 export function ProductForm({ categories: initialCategories, product, overrides: initialOverrides = {}, member, style, colorwayOf }: ProductFormProps) {
@@ -83,6 +84,7 @@ export function ProductForm({ categories: initialCategories, product, overrides:
       brand: String(data.get("brand") ?? ""),
       categoryId,
       color: String(data.get("color") ?? ""),
+      price: String(data.get("price") ?? ""),
       sizeRange,
       status: String(data.get("status") ?? "in_stock"),
       swatch,
@@ -149,6 +151,7 @@ export function ProductForm({ categories: initialCategories, product, overrides:
         error={errors.categoryId}
       />
       <Input label="Color" name="color" value={color} onChange={(event) => setColor(event.target.value)} error={errors.color} required />
+      <Input label="Price" name="price" defaultValue={priceInputText(product?.priceCents ?? colorwayOf?.priceCents)} placeholder="48.00" inputMode="decimal" hint="Optional. Retail, in US dollars." error={errors.price} />
       <DrawingFields shape={drawingFor(category?.name ?? "", name)} colorWord={color} swatch={swatch} texture={texture} onSwatch={setSwatch} onTexture={setTexture} />
       {errors.swatch ? <p className="text-sm text-danger">{errors.swatch}</p> : null}
       {category ? (

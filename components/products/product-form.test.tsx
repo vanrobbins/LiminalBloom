@@ -138,4 +138,38 @@ describe("ProductForm", () => {
     await user.selectOptions(select, "Tees");
     expect(screen.getByRole("group", { name: "Space on the fixture" })).toBeInTheDocument();
   });
+
+  it("sends the typed price as text, and blank when none", async () => {
+    const user = userEvent.setup();
+    actions.saveProduct.mockResolvedValue({ status: "saved", id: "new-id" });
+    render(<ProductForm member={EVERYTHING} categories={[pants]} />);
+    await fillRequired(user);
+    expect(screen.getByLabelText("Price")).toHaveValue("");
+    expect(screen.getByLabelText("Price")).toHaveAttribute("placeholder", "48.00");
+    expect(screen.getByText("Optional. Retail, in US dollars.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add product" }));
+    expect(actions.saveProduct).toHaveBeenLastCalledWith(null, null, expect.objectContaining({ price: "" }));
+    await user.type(screen.getByLabelText("Price"), "$48.5");
+    await user.click(screen.getByRole("button", { name: "Add product" }));
+    expect(actions.saveProduct).toHaveBeenLastCalledWith(null, null, expect.objectContaining({ price: "$48.5" }));
+  });
+
+  it("prefills the price on edit and on Add colorway", () => {
+    const row = { id: "p", name: "A", styleNumber: "A-1", brand: null, color: "Red", sizeRange: "", status: "in_stock", version: 2, statusVersion: 2, categoryId: pants.id, categoryName: "Pants", imageKey: null, sizeIsOwn: false, swatch: null, texture: "solid", priceCents: 4850 } as const;
+    const { unmount } = render(<ProductForm member={EVERYTHING} categories={[pants]} product={row} />);
+    expect(screen.getByLabelText("Price")).toHaveValue("48.50");
+    unmount();
+    render(<ProductForm member={EVERYTHING} categories={[pants]} colorwayOf={{ sourceId: "p", name: "A", brand: null, categoryId: pants.id, priceCents: 29 }} />);
+    expect(screen.getByLabelText("Price")).toHaveValue("0.29");
+  });
+
+  it("shows the price error beside the field", async () => {
+    const user = userEvent.setup();
+    actions.saveProduct.mockResolvedValue({ status: "invalid", errors: { price: "Enter a price like 48 or 48.50." } });
+    render(<ProductForm member={EVERYTHING} categories={[pants]} />);
+    await fillRequired(user);
+    await user.type(screen.getByLabelText("Price"), "abc");
+    await user.click(screen.getByRole("button", { name: "Add product" }));
+    expect(await screen.findByText("Enter a price like 48 or 48.50.")).toBeInTheDocument();
+  });
 });

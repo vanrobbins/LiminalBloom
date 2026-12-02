@@ -29,6 +29,7 @@ const productInput = (categoryId: string, over: Partial<ProductInput> = {}): Pro
   status: "in_stock",
   swatch: null,
   texture: "solid",
+  priceCents: null,
   overrides: { side_hung: null, face_out: null, folded: null },
   ...over,
 });
@@ -69,6 +70,20 @@ describe("products", () => {
     expect(result.status).toBe("saved");
     if (result.status !== "saved") return;
     expect((await productDetail(store, result.id))?.overrides).toEqual({ side_hung: { columns: 2, rows: 4 } });
+  });
+
+  it("saves the price on create and update, and null clears it", async () => {
+    const store = await makeStore("price");
+    const f = await seedStoreFixtures(store);
+    const made = await createProduct(store, productInput(f.categoryId, { priceCents: 4850 }));
+    expect(made.status).toBe("saved");
+    const id = (made as { id: string }).id;
+    const price = async () => (await db.select({ p: products.priceCents }).from(products).where(eq(products.id, id)))[0].p;
+    expect(await price()).toBe(4850);
+    expect(await updateProduct(store, id, 1, productInput(f.categoryId, { priceCents: 129900 }))).toEqual({ status: "saved" });
+    expect(await price()).toBe(129900);
+    expect(await updateProduct(store, id, 2, productInput(f.categoryId, { priceCents: null }))).toEqual({ status: "saved" });
+    expect(await price()).toBeNull();
   });
 
   it("refuses a duplicate style number in any case", async () => {

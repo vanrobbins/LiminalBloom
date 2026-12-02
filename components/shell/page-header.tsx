@@ -21,11 +21,13 @@ type PageHeaderProps = {
   actions?: React.ReactNode;
   /** A short line under the title, on its own row at every width, so a long hint never squeezes the title. */
   note?: React.ReactNode;
+  /** Five or so actions would squeeze the title on a phone: they take their own row under it there, and stay beside it from md up. */
+  actionsBelow?: boolean;
 };
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-export function PageHeader({ title, back, actions, note }: PageHeaderProps) {
+export function PageHeader({ title, back, actions, note, actionsBelow = false }: PageHeaderProps) {
   const shell = useShell();
   const showStore = shell !== null && shell.stores.length > 1;
 
@@ -40,7 +42,7 @@ export function PageHeader({ title, back, actions, note }: PageHeaderProps) {
           ← {back.label}
         </Link>
       ) : null}
-      <div className="flex min-h-14 items-center gap-1 md:min-h-0 md:gap-3">
+      <div className={`flex min-h-14 items-center gap-1 md:min-h-0 md:gap-3 ${actionsBelow ? "max-md:flex-wrap" : ""}`}>
         {back ? (
           <Link href={back.href} aria-label={`Back to ${back.label}`} className={`inline-flex size-11 shrink-0 items-center justify-center rounded text-ink md:hidden ${FOCUS}`}>
             <ArrowLeft aria-hidden="true" strokeWidth={1.75} className="size-5" />
@@ -54,7 +56,11 @@ export function PageHeader({ title, back, actions, note }: PageHeaderProps) {
         >
           {title}
         </h1>
-        {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+        {actions ? (
+          <div data-header-actions className={`flex shrink-0 items-center gap-1 ${actionsBelow ? `max-md:order-last max-md:basis-full max-md:pb-1 ${back ? "max-md:pl-11" : "max-md:pl-3"}` : ""}`}>
+            {actions}
+          </div>
+        ) : null}
         {shell ? (
           <div className="md:hidden">
             <PaletteTrigger />

@@ -31,7 +31,7 @@ export type GridItem = Cells & {
 export function itemsFromSnapshot(entries: readonly SnapshotEntry[], looks: Readonly<Record<string, ProductLook>>, marks = false, replaced: ReadonlySet<string> = new Set()): GridItem[] {
   return entries.map((e, i) => {
     const look = looks[e.productId];
-    return { ...e, id: `v-${i}`, ...(replaced.has(spotKey(e)) ? { adjusted: true as const } : {}), imageKey: look?.imageKey ?? null, categoryName: look?.categoryName ?? "", swatch: look?.swatch, texture: look?.texture, colorWord: look?.colorWord, ...(marks && look?.status ? { status: look.status } : {}) };
+    return { ...e, id: `v-${i}`, ...(replaced.has(spotKey(e)) ? { adjusted: true as const } : {}), imageKey: look?.imageKey ?? null, categoryName: look?.categoryName ?? "", swatch: look?.swatch, texture: look?.texture, colorWord: look?.colorWord, priceCents: look?.priceCents, ...(marks && look?.status ? { status: look.status } : {}) };
   });
 }
 

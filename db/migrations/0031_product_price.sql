@@ -1,0 +1,2 @@
+ALTER TABLE "products" ADD COLUMN "price_cents" integer;--> statement-breakpoint
+ALTER TABLE "products" ADD CONSTRAINT "products_price_cents_range" CHECK ("products"."price_cents" is null or "products"."price_cents" between 1 and 9999999);

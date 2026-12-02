@@ -46,6 +46,7 @@ const catalogColumns = {
   sizeIsOwn: sql<boolean>`${products.sizeRange} is not null`,
   swatch: products.swatch,
   texture: products.texture,
+  priceCents: products.priceCents,
   version: products.version,
   categoryId: products.categoryId,
   categoryName: productCategories.name,

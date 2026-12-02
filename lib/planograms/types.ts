@@ -36,7 +36,7 @@ export type Placement = PlacementFields & { id: string; productId: string; versi
  * texture. The drawing fields are optional: a product deleted since
  * publishing has none and draws neutral. `status` is read by the Published view only (it marks sold-out and on-sale tiles).
  */
-export type ProductLook = { imageKey: string | null; categoryName: string; swatch?: string | null; texture?: Texture; colorWord?: string; status?: ProductStatus };
+export type ProductLook = { imageKey: string | null; categoryName: string; swatch?: string | null; texture?: Texture; colorWord?: string; status?: ProductStatus; /** Retail price in cents (0.7.7); the public link and print never carry it. */ priceCents?: number | null };
 
 /** A draft row with what the screens show beside it. */
 export type PlacementView = Placement & ProductLook & { productName: string; styleNumber: string | null; brand?: string | null };

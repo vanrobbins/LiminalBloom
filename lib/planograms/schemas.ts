@@ -69,6 +69,7 @@ export const placementViewSchema = z.object({
   swatch: text.nullish(),
   texture: z.enum(TEXTURES).optional(),
   colorWord: text.optional(),
+  priceCents: z.int().nullish(),
   status: text.optional(),
 });
 

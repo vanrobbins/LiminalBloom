@@ -61,6 +61,11 @@ export function textureFor(category: string, name: string): Texture {
   return "solid";
 }
 
+// Retail prices in whole dollars by category (0.7.7); about one product in seven has none, so "N of M priced" shows.
+const DEMO_PRICE_DOLLARS: Record<string, number> = { Tees: 38, Knits: 88, Denim: 118, Pants: 98, Dresses: 128, Outerwear: 198, Accessories: 28 };
+const demoPriceCents = (category: string, index: number): number | null =>
+  index % 7 === 6 ? null : (DEMO_PRICE_DOLLARS[category] ?? 48) * 100 + (index % 3) * 500;
+
 const ACCEPTS = { wall: ["side_hung", "folded"], rack: ["side_hung"], table: ["folded"], rail: ["side_hung"] } as const;
 
 export function buildDemo(storeId: string, catalogId: string, newId: () => string = randomUUID): DemoPlan {
@@ -73,13 +78,14 @@ export function buildDemo(storeId: string, catalogId: string, newId: () => strin
   const styles = [...new Set(names.filter((name, i) => names.indexOf(name) !== i))].map((name) => ({ id: newId(), catalogId, name }));
   const styleOf = new Map(styles.map((s) => [s.name, s.id]));
   const colorwaysSeen = new Map<string, number>();
-  const productRows = DEMO_PRODUCTS.map((p) => {
+  const productRows = DEMO_PRODUCTS.map((p, index) => {
     const styleId = styleOf.get(p.name) ?? null;
     const colorwayPosition = styleId ? (colorwaysSeen.set(p.name, (colorwaysSeen.get(p.name) ?? -1) + 1), colorwaysSeen.get(p.name)!) : null;
     return {
       id: newId(), catalogId, name: p.name, styleNumber: p.styleNumber, brand: p.brand, categoryId: categoryOf.get(p.category)!.id,
       color: p.color, sizeRange: p.sizeRange, imagePath: null,
       swatch: p.hex.toLowerCase(), texture: textureFor(p.category, p.name), styleId, colorwayPosition,
+      priceCents: demoPriceCents(p.category, index),
     };
   });
   // The sized pant: one row per size, each with its own SKU for the weekly log to match.

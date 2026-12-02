@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { MAX_FOOTPRINT_COLUMNS, MAX_FOOTPRINT_ROWS } from "./footprint";
+import { PRICE_FORMAT_MESSAGE, parsePrice } from "./price";
 
 export const PRODUCT_STATUSES = ["in_stock", "sold_out", "on_sale"] as const;
 export const PLACES = ["floor", "stockroom", "unplaced"] as const;
@@ -32,7 +33,18 @@ const optionalText = (label: string, max: number) =>
 
 export const footprintInput = z.object({ columns, rows });
 
-export const productInput = z.object({
+/** The price as typed ("48.50", "$1,299", blank): cents or null, or the message beside the field (price.ts). */
+const priceField = z
+  .string({ error: PRICE_FORMAT_MESSAGE })
+  .optional()
+  .transform((value, ctx) => {
+    const parsed = parsePrice(value);
+    if (parsed.ok) return parsed.cents;
+    ctx.addIssue({ code: "custom", message: parsed.message });
+    return z.NEVER;
+  });
+
+const productFields = z.object({
   name: text("a name", 120),
   /** Optional since 0.7.1c: null when blank. */
   styleNumber: optionalText("a style number", 40),
@@ -52,8 +64,11 @@ export const productInput = z.object({
     .nullable()
     .default(null),
   texture: z.enum(TEXTURES).default("solid"),
+  /** Typed dollars in, whole cents out as `priceCents` (below); optional, blank is none (0.7.7). */
+  price: priceField,
   overrides: z.object({ side_hung: footprintInput.nullable(), face_out: footprintInput.nullable(), folded: footprintInput.nullable() }),
 });
+export const productInput = productFields.transform(({ price, ...rest }) => ({ ...rest, priceCents: price }));
 export type ProductInput = z.infer<typeof productInput>;
 
 export const categoryInput = z.object({

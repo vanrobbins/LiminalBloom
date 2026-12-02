@@ -44,6 +44,15 @@ describe("ProductSheet", () => {
     expect(screen.getByText("HR-1")).toHaveClass("wrap-anywhere");
   });
 
+  it("shows the price when the product has one, and no Price row when it has none", () => {
+    const { unmount } = render(<ProductSheet open item={{ ...pant, priceCents: 6450 }} face={top} onClose={vi.fn()} />);
+    expect(screen.getByText("Price")).toBeInTheDocument();
+    expect(screen.getByText("$64.50")).toBeInTheDocument();
+    unmount();
+    render(<ProductSheet open item={pant} face={top} onClose={vi.fn()} />);
+    expect(screen.queryByText("Price")).not.toBeInTheDocument();
+  });
+
   it("holds the editor while editing", () => {
     render(<ProductSheet open item={pant} face={top} onClose={vi.fn()}><p>editor</p></ProductSheet>);
     expect(screen.getByText("editor")).toBeInTheDocument();

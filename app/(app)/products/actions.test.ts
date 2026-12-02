@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { eq } from "drizzle-orm";
+
+import { db } from "@/db";
+import { products } from "@/db/schema";
 import { dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
 import { EVERYTHING, guardFor, memberWith } from "@/lib/access/test-guard";
 import * as currentMember from "@/lib/current-member";
@@ -38,6 +42,17 @@ describe("server actions", () => {
       if (result.status === "saved") {
         expect(result.id).toMatch(/^[0-9a-f-]{36}$/);
       }
+    });
+
+    it("writes the typed price as cents, and refuses a bad one beside the field", async () => {
+      const fixtures = await seedStoreFixtures(storeId);
+      const base = { name: "Priced", styleNumber: "PRC-1", categoryId: fixtures.categoryId, color: "Blue", sizeRange: "S–L", status: "in_stock", overrides: { side_hung: null, face_out: null, folded: null } };
+      const bad = await saveProduct(null, null, { ...base, price: "abc" });
+      expect(bad.status === "invalid" && bad.errors.price).toBeTruthy();
+      const saved = await saveProduct(null, null, { ...base, price: "$1,299.10" });
+      expect(saved.status).toBe("saved");
+      const [row] = await db.select({ priceCents: products.priceCents }).from(products).where(eq(products.id, (saved as { id: string }).id));
+      expect(row.priceCents).toBe(129910);
     });
 
     it("returns invalid when schema validation fails", async () => {
