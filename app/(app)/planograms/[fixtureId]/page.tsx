@@ -1,13 +1,15 @@
 // Planogram Detail (spec §5.2): the published planogram, the draft, or a past
 // version (?version=K), face by face; ?product=<id> highlights a product.
 
-import { History, Zap } from "lucide-react";
+import { History, Printer, Zap } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { AdjustmentLines } from "@/components/planograms/adjusted-line";
 import { PlanogramScreen } from "@/components/planograms/planogram-screen";
+import { ShareSheet } from "@/components/planograms/share-sheet";
+import { SwitchStoreCard } from "@/components/planograms/switch-store-card";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access/can";
@@ -15,10 +17,12 @@ import { requireMember } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
 import { adjustedFloor, replacedSpots } from "@/lib/planograms/adjust";
 import { planogramOwner, planogramScope } from "@/lib/planograms/faces";
+import { printPath } from "@/lib/planograms/print";
 import { productLooks } from "@/lib/planograms/product-looks";
 import { loadPlanogram, loadVersion } from "@/lib/planograms/queries";
 import { reviewHistory } from "@/lib/planograms/review";
 import { shownRound } from "@/lib/planograms/review-words";
+import { switchTarget } from "@/lib/planograms/store-switch";
 import { storeTimezone } from "@/lib/store-settings";
 import { storeToday } from "@/lib/time/format";
 
@@ -35,7 +39,19 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
 
   const layout = await loadLayout(activeStoreId);
   const owner = planogramOwner(layout, fixtureId);
-  if (!owner) notFound();
+  if (!owner) {
+    // A member link from another of the person's stores (?store=): offer the switch, never switch on GET (spec �4.2).
+    const other = switchTarget(member.stores, activeStoreId, query.store);
+    if (other && (await loadLayout(other.id)).fixtures.some((f) => f.id === fixtureId)) {
+      return (
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+          <PageHeader title="Planogram" back={{ href: "/planograms", label: "Planograms" }} />
+          <SwitchStoreCard activeStoreId={activeStoreId} store={other} />
+        </div>
+      );
+    }
+    notFound();
+  }
   if (owner.id !== fixtureId) {
     const rest = new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])));
     redirect(`/planograms/${owner.id}${rest.size ? `?${rest}` : ""}`);
@@ -65,6 +81,13 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
         actions={
           state.row?.publishedVersion ? (
             <>
+              <ShareSheet fixtureId={owner.id} planogramId={state.row.id} storeId={activeStoreId} fixtureName={scope.fixtureName} canPublish={can(member, "planograms.publish")} />
+              {/* The draft/published toggle is client state inside PlanogramScreen, so Print opens the published planogram, or the past version on screen; ?draft is reached from the print page's URL. */}
+              <Button asChild variant="secondary" icon>
+                <Link href={printPath(owner.id, viewing?.number)} aria-label="Print">
+                  <Printer aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                </Link>
+              </Button>
               {can(member, "planograms.draft") ? (
                 <Button asChild variant="secondary" icon>
                   <Link href={`/planograms/${owner.id}/adjust`} aria-label="Quick Adjust">

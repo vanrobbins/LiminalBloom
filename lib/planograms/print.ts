@@ -112,3 +112,6 @@ export function keyRows(entries: readonly SnapshotEntry[], faces: readonly Plano
       };
     });
 }
+
+/** The print page for what Planogram Detail shows: the published planogram, or the past version on screen. */
+export const printPath = (fixtureId: string, pastVersion?: number | null) => `/print/planograms/${fixtureId}${pastVersion ? `?version=${pastVersion}` : ""}`;

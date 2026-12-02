@@ -11,6 +11,7 @@ import { SharedPlanogramView } from "@/components/planograms/shared-planogram-vi
 import { gateOpen } from "@/lib/share/gate";
 import { lookShareLink, touchShareLink } from "@/lib/share/lookup";
 import { sharedPlanogram } from "@/lib/share/shared-view";
+import { storeTimezone } from "@/lib/store-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +37,12 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
   const view = await sharedPlanogram(link);
   if (!view) notFound();
   // The count is a nicety: a failed write never blocks the page, and only the link id is logged.
+  const timeZone = await storeTimezone(link.storeId);
   void touchShareLink(link.linkId).catch((error) => console.error("Could not count a share link open", link.linkId, error));
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
-      <header className="flex flex-col gap-1">
+    <main data-print-root className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
+      <header data-print-hidden className="flex flex-col gap-1 print:hidden">
         <h1 className="text-xl font-semibold text-ink">
           {[view.storeName, view.fixtureName].join(" · ")} · Version {view.version}, {day(view.publishedAt)}
         </h1>
@@ -48,7 +50,7 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
           Shared by {link.createdByName} · link ends {day(link.expiresAt)}
         </p>
       </header>
-      <SharedPlanogramView token={token} view={view} />
+      <SharedPlanogramView token={token} view={view} timeZone={timeZone} now={new Date().toISOString()} />
     </main>
   );
 }
