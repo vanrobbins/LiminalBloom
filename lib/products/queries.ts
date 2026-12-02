@@ -55,6 +55,8 @@ export type ProductRow = {
   categoryId: string;
   categoryName: string;
   imageKey: string | null;
+  /** Retail price in whole cents; null or absent when unpriced (0.7.7). */
+  priceCents?: number | null;
   /** This store set its own image for the product (store_products.image_override); absent reads as no. */
   imageIsOwn?: boolean;
   /** False for a catalog product this store does not carry (the Whole catalog view); absent reads as carried. */

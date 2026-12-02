@@ -74,4 +74,16 @@ describe("ProductForm style area", () => {
     expect(styleActions.addColorwayAction).toHaveBeenCalledWith("p1", expect.objectContaining({ name: "Linen pant", color: "Olive", categoryId: pantsId }));
     expect(actions.saveProduct).not.toHaveBeenCalled();
   });
+
+  it("Add colorway starts at the source's price and sends the typed one", async () => {
+    const user = userEvent.setup();
+    styleActions.addColorwayAction.mockResolvedValue({ status: "saved", id: "p2", styleId: "s1" });
+    render(<ProductForm member={EVERYTHING} categories={[pants]} style={style} colorwayOf={{ sourceId: "p1", name: "Linen pant", brand: null, categoryId: pantsId, priceCents: 4800 }} />);
+    expect(screen.getByLabelText("Price")).toHaveValue("48.00");
+    await user.type(screen.getByLabelText("Color"), "Olive");
+    await user.clear(screen.getByLabelText("Price"));
+    await user.type(screen.getByLabelText("Price"), "52");
+    await user.click(screen.getByRole("button", { name: "Add colorway" }));
+    expect(styleActions.addColorwayAction).toHaveBeenCalledWith("p1", expect.objectContaining({ price: "52" }));
+  });
 });

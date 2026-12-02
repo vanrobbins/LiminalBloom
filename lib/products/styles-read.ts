@@ -11,13 +11,13 @@ import { productFootprints, products } from "@/db/schema";
 import { PRESENTATIONS } from "./footprint";
 import type { ProductInput } from "./schemas";
 
-export type ColorwayPrefill = Pick<ProductInput, "name" | "brand" | "categoryId" | "overrides"> & { styleId: string | null };
+export type ColorwayPrefill = Pick<ProductInput, "name" | "brand" | "categoryId" | "overrides"> & { styleId: string | null; priceCents: number | null };
 
 /** What the Add colorway form starts from: the source's name, brand, category, footprint and style (colour, swatch and image stay empty); null when it is not in this catalog. */
 export async function colorwayPrefill(catalogId: string, sourceId: string): Promise<ColorwayPrefill | null> {
   const [[source], footprints] = await Promise.all([
     db
-      .select({ name: products.name, brand: products.brand, categoryId: products.categoryId, styleId: products.styleId })
+      .select({ name: products.name, brand: products.brand, categoryId: products.categoryId, styleId: products.styleId, priceCents: products.priceCents })
       .from(products)
       .where(and(eq(products.id, sourceId), eq(products.catalogId, catalogId))),
     db.select().from(productFootprints).where(and(eq(productFootprints.productId, sourceId), eq(productFootprints.catalogId, catalogId))),

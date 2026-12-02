@@ -29,7 +29,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
         member={member}
         style={style}
         overrides={source ? Object.fromEntries(Object.entries(source.overrides).flatMap(([k, v]) => (v ? [[k, v]] : []))) : undefined}
-        colorwayOf={source ? { sourceId: colorwayOf as string, name: source.name, brand: source.brand, categoryId: source.categoryId } : undefined}
+        colorwayOf={source ? { sourceId: colorwayOf as string, name: source.name, brand: source.brand, categoryId: source.categoryId, priceCents: source.priceCents } : undefined}
       />
     </div>
   );

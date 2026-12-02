@@ -98,6 +98,12 @@ describe("with company.catalog", () => {
     expect(mocks.updateCatalogProduct).toHaveBeenCalledWith("catalog-of-c1", ID, 2, expect.anything());
   });
 
+  it("carries the typed price to the write as cents", async () => {
+    await saveCatalogProduct(null, null, { ...PRODUCT, price: "48.50" });
+    expect(mocks.createCatalogProduct).toHaveBeenCalledWith("catalog-of-c1", expect.objectContaining({ priceCents: 4850 }));
+    expect(await saveCatalogProduct(null, null, { ...PRODUCT, price: "x" })).toMatchObject({ status: "invalid", errors: { price: expect.any(String) } });
+  });
+
   it("turns an id without its version (or the reverse) into an invalid save, not a create", async () => {
     expect(await saveCatalogProduct(ID, null, PRODUCT)).toMatchObject({ status: "invalid" });
     expect(mocks.createCatalogProduct).not.toHaveBeenCalled();
