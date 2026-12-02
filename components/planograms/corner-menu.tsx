@@ -4,7 +4,7 @@
 
 "use client";
 
-import { CalendarDays, ClipboardCheck, History, MoreHorizontal } from "lucide-react";
+import { CalendarDays, ClipboardCheck, History, Keyboard, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -27,13 +27,15 @@ type CornerMenuProps = {
   hasHistory: boolean;
   /** The planogram's draft has been sent for review at least once. */
   hasReviews?: boolean;
+  /** The desktop builder: Keyboard shortcuts. */
+  onShortcuts?: () => void;
 };
 
-export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasReviews = false }: CornerMenuProps) {
+export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasReviews = false, onShortcuts }: CornerMenuProps) {
   const [editing, setEditing] = useState(false);
   const [reviews, setReviews] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  if (!canSetDueDate && !hasHistory && !hasReviews) return null;
+  if (!canSetDueDate && !hasHistory && !hasReviews && !onShortcuts) return null;
   return (
     <>
       <DropdownMenu>
@@ -61,6 +63,12 @@ export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasR
             <DropdownMenuItem onSelect={() => setReviews(true)}>
               <ClipboardCheck {...ICON} />
               Review history
+            </DropdownMenuItem>
+          ) : null}
+          {onShortcuts ? (
+            <DropdownMenuItem onSelect={onShortcuts}>
+              <Keyboard {...ICON} />
+              Keyboard shortcuts
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>

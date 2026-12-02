@@ -25,6 +25,8 @@ export type GridBuilder = {
   onEmpty: () => void;
   /** A still tap on empty space with nothing selected (the cell tapped), or Enter on the focused grid (no cell): opens Add product. */
   onAdd?: (cell?: Cell) => void;
+  /** Ctrl+D, or the tile menu's Duplicate (desktop only): absent elsewhere. */
+  onDuplicate?: (item: GridItem) => void;
   onDragging: (isDragging: boolean) => void;
   /** Trash on the selected tile: resolves true once it's gone, false if refused (the tile comes back). With onEdit, shows the corner discs. */
   onRemove?: (item: GridItem) => Promise<boolean>;

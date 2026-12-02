@@ -33,9 +33,12 @@ import { PlanogramBody } from "./planogram-body";
 import { PublishDialog } from "./publish-dialog";
 import { ReviewBanner } from "./review-banner";
 import { StartPlanogram } from "./start-planogram";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 import { StatusRow } from "./status-row";
 import { useAddProduct } from "./use-add-product";
 import { useBuilder } from "./use-builder";
+import { useBuilderKeys } from "./use-builder-keys";
+import { useDuplicate } from "./use-duplicate";
 import { useFaceView } from "./use-face-view";
 import { spotWords, usePlacementActions } from "./use-placement-actions";
 import { useLibrary } from "./use-library";
@@ -90,6 +93,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const [adding, setAdding] = useState<{ cell: Cell | null } | null>(null);
   // Publish from the review banner (the corner bar's own Publish is gone while the draft waits).
   const [reviewPublishing, setReviewPublishing] = useState(false);
+  const [helping, setHelping] = useState(false);
 
   const shownFaces = scope.isSet ? scope.faces : [face];
   const layout = scope.isSet ? combinedBlocks(scope) : singleBlock(face);
@@ -163,7 +167,11 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const add = useAddProduct({ scope, face, placements, items, isEditing, builder, select, showFace, note });
   // Desktop: the products panel; with a product armed, a click on an open cell places it (use-library.tsx).
   const library = useLibrary({ canMove, addProduct: add.addProduct, focusAdded: add.focusAdded, select });
-  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd: (cell) => (cell && library.placeArmed(cell)) || setAdding({ cell: cell ?? null }) });
+  // + and the A key: the panel's search when it shows, else the Add dialog.
+  const openAdd = () => (library.visible ? library.focusSearch() : setAdding({ cell: null }));
+  const duplicate = useDuplicate({ scope, face, placements, items, isEditing, builder, select, showFace });
+  useBuilderKeys({ enabled: library.extras, scope, face, items, selectedId, showFace, duplicate, onAdd: openAdd, onHelp: () => setHelping(true) });
+  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onDuplicate: library.extras ? duplicate : undefined, onAdd: (cell) => (cell && library.placeArmed(cell)) || setAdding({ cell: cell ?? null }) });
 
   const body = (
     <PlanogramBody
@@ -225,7 +233,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       draftVersion={draft?.planogramVersion ?? null}
       status={isEditing ? status : null}
       canAdd={canMove}
-      onAdd={() => (library.visible ? library.focusSearch() : setAdding({ cell: null }))}
+      onAdd={openAdd}
+      onShortcuts={library.extras ? () => setHelping(true) : undefined}
       onShowLibrary={library.hidden ? library.show : undefined}
       canPublish={canPublish}
       canUndo={builder.canUndo}
@@ -282,6 +291,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
         body
       )}
       {canMove ? <AddProductDialog open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} onPick={(product) => add.addProduct(product, adding?.cell)} tapped={adding?.cell != null} onCloseAutoFocus={add.focusAdded} /> : null}
+      {library.extras ? <ShortcutsDialog open={helping} onOpenChange={setHelping} /> : null}
       <PublishDialog open={reviewPublishing} onOpenChange={setReviewPublishing} fixtureId={scope.fixtureId} initialSummary={review?.sentNote ?? ""} onPublished={leaveDraft} />
       <p aria-live="polite" className="sr-only">
         {builder.announcement}

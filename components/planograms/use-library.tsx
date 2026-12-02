@@ -60,6 +60,8 @@ export function useLibrary({ canMove, addProduct, focusAdded, select }: Options)
   return {
     panel,
     visible,
+    /** A desktop and an editable grid: the extras (panel, keys, menus) are on, shown or not. */
+    extras: desktop && canMove,
     /** Desktop with the panel put away: the corner bar offers Show products. */
     hidden: desktop && canMove && !shown,
     show: () => setShown(true),

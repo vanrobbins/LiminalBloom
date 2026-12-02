@@ -48,9 +48,11 @@ type Options = {
   editNumbers: (id: string) => void;
   /** Opens Add product, at the cell tapped or (none) the first open spot. */
   onAdd: (cell?: Cell) => void;
+  /** Desktop only: Ctrl+D and the tile menu (use-duplicate.ts). */
+  onDuplicate?: (item: GridItem) => void;
 };
 
-export function usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd }: Options) {
+export function usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd, onDuplicate }: Options) {
   // What is selected now, for a removal that lands after the person has moved on.
   const current = useRef(selectedId);
   // A layout effect, so it is current before any later task (a save landing) can read it.
@@ -118,6 +120,7 @@ export function usePlacementActions({ scope, face, layout, placements, items, pl
         onReorder: reorder,
         onEmpty: () => select(null),
         onAdd,
+        onDuplicate,
         onDragging: builder.setDragging,
         // The corner discs: only on a draft's tiles, which have rows to remove and edit.
         ...(isEditing ? { onRemove: trash, onEdit: (item: GridItem) => editNumbers(item.id) } : {}),

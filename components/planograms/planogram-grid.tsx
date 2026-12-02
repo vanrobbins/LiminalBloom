@@ -186,6 +186,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
                   }
                   onReorder={builder && isMoving ? (direction) => builder.onReorder(item, direction) : undefined}
                   onEscape={builder?.onEmpty}
+                  shortcuts={builder?.onDuplicate != null}
                 />
               );
             })}

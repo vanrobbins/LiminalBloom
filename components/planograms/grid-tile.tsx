@@ -71,9 +71,11 @@ type GridTileProps = {
   onKey?: (key: string, shift: boolean) => void;
   onReorder?: (direction: "forward" | "back") => void;
   onEscape?: () => void;
+  /** The desktop shortcuts are on: the selected tile says which keys it answers to. */
+  shortcuts?: boolean;
 };
 
-export function GridTile({ item, layer = null, block, rect, words, selected, highlighted, issue, movable, offset, held = false, readOnly = false, invalid, bounds, gestures, onSelect, corners, leaving = false, onKey, onReorder, onEscape }: GridTileProps) {
+export function GridTile({ item, layer = null, block, rect, words, selected, highlighted, issue, movable, offset, held = false, readOnly = false, invalid, bounds, gestures, onSelect, corners, leaving = false, onKey, onReorder, onEscape, shortcuts = false }: GridTileProps) {
   // Under 2 ft wide there is room for the photo and stock only; the name is in the sheet and the card.
   // Sharing a rail, the name strip would hide the product behind: its name is in the label and the Layers list.
   const named = rect.width >= 2 * ROW_UNITS && !layer && item.adjust?.kind !== "empty";
@@ -113,6 +115,7 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
         data-leaving={leaving ? "" : undefined}
         data-layered={layer ? "" : undefined}
         data-status={mark ?? undefined}
+        aria-keyshortcuts={movable && shortcuts ? "Delete Enter Control+D" : undefined}
         data-rank={layer ? layer.rank : undefined}
         aria-label={`${tileName(item, mark)}, ${words}, ${PRESENTATION_LABEL[item.presentation]} ${item.pieceCount}${issue ? `. ${issue}` : ""}`}
         onClick={readOnly ? undefined : (e: React.MouseEvent) => {
