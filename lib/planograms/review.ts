@@ -84,7 +84,7 @@ export async function reviewHistory(storeId: string, planogramId: string, adjust
 }
 
 /** `version` is the draft's version after the send (the send bumps it), `at` the round's creation time: what the sender's screen carries on. */
-export type SendOutcome = { status: "sent"; id: string; version: number; at: Date } | { status: "draft-changed" } | { status: "already-waiting"; round: Round | null };
+export type SendOutcome = { status: "sent"; id: string; version: number; at: Date } | { status: "draft-changed" } | { status: "already-waiting" };
 
 /**
  * One statement: the draft's version moves up and the round is inserted only if that guarded update hit a row (a planogram: has a draft
@@ -119,19 +119,19 @@ export async function sendForReview(
     const made = (written.rows as { id: string; draft_version: number; created_at: string | Date }[])[0];
     if (made) return { status: "sent", id: made.id, version: made.draft_version, at: new Date(made.created_at) };
     // Not sent: the draft moved, or another send got there first and moved it (that one is what the sender should hear about).
-    const waiting = await waitingOn(storeId, fixtureId, adjustmentId);
-    return waiting ? { status: "already-waiting", round: waiting } : { status: "draft-changed" };
+    const waiting = await isWaiting(storeId, fixtureId, adjustmentId);
+    return waiting ? { status: "already-waiting" } : { status: "draft-changed" };
   } catch (error) {
     const failure = databaseError(error);
     if (failure?.code !== "23505" || !failure.constraint?.startsWith("planogram_reviews_one_waiting")) throw error;
-    return { status: "already-waiting", round: await waitingOn(storeId, fixtureId, adjustmentId) };
+    return { status: "already-waiting" };
   }
 }
 
-/** The round waiting on this fixture's draft (planogram or Quick Adjust), or null. */
-async function waitingOn(storeId: string, fixtureId: string, adjustmentId: string | null): Promise<Round | null> {
+/** Whether a round is waiting on this fixture's draft (planogram or Quick Adjust). */
+async function isWaiting(storeId: string, fixtureId: string, adjustmentId: string | null): Promise<boolean> {
   const [draft] = await withStore(storeId, [db.select({ id: planograms.id }).from(planograms).where(and(eq(planograms.storeId, storeId), eq(planograms.fixtureId, fixtureId)))] as const);
-  return draft[0] ? openReview(storeId, draft[0].id, adjustmentId) : null;
+  return draft[0] ? (await openReview(storeId, draft[0].id, adjustmentId)) !== null : false;
 }
 
 export type DecideOutcome = { status: "saved" } | { status: "already-decided"; state: ReviewState; by: string | null } | { status: "not-found" };
