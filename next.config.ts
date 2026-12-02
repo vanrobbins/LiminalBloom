@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   // Temporary (307): a 308 is cached forever. (The command palette, 0.7.0.8, didn't claim the word: it has no URL.)
   // People and Roles moved into the Store panel (0.7.0.7 spec section 2.1): `/store` and `/store/roles`.
   // Config redirects run before any page, so the guards there decide who sees what; 307 for the same reason.
+  // The public share page (0.7.6 spec 4.3) is never stored by a shared cache or the browser; its images set their own
+  // `private, max-age=300`, so only the one-segment page path matches here, not /s/:token/images/...
+  headers: async () => [{ source: "/s/:token", headers: [{ key: "Cache-Control", value: "private, no-store" }] }],
   redirects: async () => [
     { source: "/search", destination: "/products", permanent: false },
     { source: "/people", destination: "/store", permanent: false },

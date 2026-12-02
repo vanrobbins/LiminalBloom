@@ -8,6 +8,9 @@ import { z } from "zod";
 
 import { AdjustmentLines } from "@/components/planograms/adjusted-line";
 import { PlanogramScreen } from "@/components/planograms/planogram-screen";
+import { PrintLink, PrintViewProvider } from "@/components/planograms/print-link";
+import { ShareSheet } from "@/components/planograms/share-sheet";
+import { SwitchStoreCard } from "@/components/planograms/switch-store-card";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access/can";
@@ -19,6 +22,7 @@ import { productLooks } from "@/lib/planograms/product-looks";
 import { loadPlanogram, loadVersion } from "@/lib/planograms/queries";
 import { reviewHistory } from "@/lib/planograms/review";
 import { shownRound } from "@/lib/planograms/review-words";
+import { switchTarget } from "@/lib/planograms/store-switch";
 import { storeTimezone } from "@/lib/store-settings";
 import { storeToday } from "@/lib/time/format";
 
@@ -35,7 +39,19 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
 
   const layout = await loadLayout(activeStoreId);
   const owner = planogramOwner(layout, fixtureId);
-  if (!owner) notFound();
+  if (!owner) {
+    // A member link from another of the person's stores (?store=): offer the switch, never switch on GET (spec �4.2).
+    const other = switchTarget(member.stores, activeStoreId, query.store);
+    if (other && (await loadLayout(other.id)).fixtures.some((f) => f.id === fixtureId)) {
+      return (
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+          <PageHeader title="Planogram" back={{ href: "/planograms", label: "Planograms" }} />
+          <SwitchStoreCard activeStoreId={activeStoreId} store={other} />
+        </div>
+      );
+    }
+    notFound();
+  }
   if (owner.id !== fixtureId) {
     const rest = new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])));
     redirect(`/planograms/${owner.id}${rest.size ? `?${rest}` : ""}`);
@@ -58,51 +74,56 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
   const product = typeof query.product === "string" && z.uuid().safeParse(query.product).success ? query.product : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <PageHeader
-        title={scope.fixtureName}
-        back={{ href: "/planograms", label: "Planograms" }}
-        actions={
-          state.row?.publishedVersion ? (
-            <>
-              {can(member, "planograms.draft") ? (
+    <PrintViewProvider>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <PageHeader
+          title={scope.fixtureName}
+          back={{ href: "/planograms", label: "Planograms" }}
+          actions={
+            state.row?.publishedVersion ? (
+              <>
+                <ShareSheet fixtureId={owner.id} planogramId={state.row.id} storeId={activeStoreId} fixtureName={scope.fixtureName} canPublish={can(member, "planograms.publish")} />
+                {/* Print follows the view on screen: the draft, a past version, or the floor (print-link.tsx). */}
+                <PrintLink fixtureId={owner.id} pastVersion={viewing?.number} />
+                {can(member, "planograms.draft") ? (
+                  <Button asChild variant="secondary" icon>
+                    <Link href={`/planograms/${owner.id}/adjust`} aria-label="Quick Adjust">
+                      <Zap aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                    </Link>
+                  </Button>
+                ) : null}
                 <Button asChild variant="secondary" icon>
-                  <Link href={`/planograms/${owner.id}/adjust`} aria-label="Quick Adjust">
-                    <Zap aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                  <Link href={`/planograms/${owner.id}/history`} aria-label="History">
+                    <History aria-hidden="true" strokeWidth={1.75} className="size-5" />
                   </Link>
                 </Button>
-              ) : null}
-              <Button asChild variant="secondary" icon>
-                <Link href={`/planograms/${owner.id}/history`} aria-label="History">
-                  <History aria-hidden="true" strokeWidth={1.75} className="size-5" />
-                </Link>
-              </Button>
-            </>
-          ) : null
-        }
-      />
-      <PlanogramScreen
-        key={`${state.row?.version ?? 0}-${viewing?.number ?? 0}`}
-        scope={scope}
-        row={state.row}
-        latest={adjusted}
-        plain={state.latest}
-        draft={state.draft}
-        viewing={viewing}
-        looks={looks}
-        highlightProductId={product}
-        dueDate={state.row?.dueDate ?? null}
-        today={today}
-        replacedSpots={replacedSpots(state.adjustments.published?.changes ?? [])}
-        afterStatus={state.latest && !viewing ? <AdjustmentLines fixtureId={owner.id} scope={scope} adjustments={sees ? state.adjustments : { ...state.adjustments, draft: null }} version={state.latest} looks={looks} member={member} /> : undefined}
-        member={member}
-        storeId={activeStoreId}
-        userId={member.user.id}
-        latestRound={rounds[0] ? { id: rounds[0].id, state: rounds[0].state, at: rounds[0].createdAt.getTime() } : null}
-        review={review}
-        now={new Date().toISOString()}
-        hasReviews={rounds.length > 0}
-      />
-    </div>
+              </>
+            ) : null
+          }
+        />
+        <PlanogramScreen
+          key={`${state.row?.version ?? 0}-${viewing?.number ?? 0}`}
+          scope={scope}
+          row={state.row}
+          latest={adjusted}
+          plain={state.latest}
+          draft={state.draft}
+          viewing={viewing}
+          looks={looks}
+          highlightProductId={product}
+          dueDate={state.row?.dueDate ?? null}
+          today={today}
+          replacedSpots={replacedSpots(state.adjustments.published?.changes ?? [])}
+          afterStatus={state.latest && !viewing ? <AdjustmentLines fixtureId={owner.id} scope={scope} adjustments={sees ? state.adjustments : { ...state.adjustments, draft: null }} version={state.latest} looks={looks} member={member} /> : undefined}
+          member={member}
+          storeId={activeStoreId}
+          userId={member.user.id}
+          latestRound={rounds[0] ? { id: rounds[0].id, state: rounds[0].state, at: rounds[0].createdAt.getTime() } : null}
+          review={review}
+          now={new Date().toISOString()}
+          hasReviews={rounds.length > 0}
+        />
+      </div>
+    </PrintViewProvider>
   );
 }

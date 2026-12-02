@@ -1,0 +1,2 @@
+# Copy to .dev.vars (git-ignored). Must equal SHARE_GATE_SECRET in the app's .env.local, if set there.
+SHARE_GATE_SECRET=dev-gate-secret

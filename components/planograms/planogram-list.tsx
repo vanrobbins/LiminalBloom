@@ -6,6 +6,7 @@
 
 "use client";
 
+import { Printer } from "lucide-react";
 import Link from "next/link";
 
 import { LocalTime } from "@/components/time/local-time";
@@ -42,6 +43,14 @@ export function PlanogramList({ groups, today, storeKey }: { groups: ListGroup[]
             open={isOpen(id)}
             canFold={canFold}
             onToggle={() => toggle(id)}
+            action={
+              group.zoneId ? (
+                <Link href={`/print/zones/${group.zoneId}`} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-2 text-sm text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink">
+                  <Printer aria-hidden="true" strokeWidth={1.75} className="size-4" />
+                  Print zone
+                </Link>
+              ) : undefined
+            }
           >
             <ul className="mt-1 flex flex-col divide-y divide-line-subtle rounded-lg border border-line-subtle bg-raised">
               {group.items.map((item) => {

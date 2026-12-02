@@ -1,0 +1,42 @@
+// The share Worker: the public host for share links (spec 0.7.6 print-share section 5).
+// Top level is production; `--env dev` is the workers.dev copy for local `wrangler dev` (its ORIGIN is localhost, so a deployed copy cannot reach it).
+// SHARE_GATE_SECRET is set per env with `wrangler secret put` (locally from .dev.vars); it is not
+// in `vars`, because a placeholder there would win over .dev.vars.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "liminal-bloom-share",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": { "ORIGIN": "https://liminalbloom.app" },
+  // Per-IP page, image and static-file limits, per-link page and image limits (src/index.ts). Each env has its own
+  // namespaces so counts never mix. namespace_id is any account-unique integer we choose.
+  "ratelimits": [
+    { "name": "PAGE_LIMIT", "namespace_id": "2001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "IMAGE_LIMIT", "namespace_id": "2002", "simple": { "limit": 200, "period": 60 } },
+    { "name": "LINK_LIMIT", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } },
+    { "name": "STATIC_LIMIT", "namespace_id": "2007", "simple": { "limit": 1000, "period": 60 } },
+    { "name": "LINK_IMAGE_LIMIT", "namespace_id": "2009", "simple": { "limit": 1200, "period": 60 } }
+  ],
+  // Cloudflare makes the DNS record and certificate for this host on deploy.
+  "routes": [{ "pattern": "share.liminalbloom.app", "custom_domain": true }],
+  // Production answers only on its own domain.
+  "workers_dev": false,
+  "env": {
+    "dev": {
+      "name": "liminal-bloom-share-dev",
+      // routes and workers_dev are inherited from the top level; without these two lines a dev
+      // deploy takes over share.liminalbloom.app and turns off its own workers.dev URL.
+      "routes": [],
+      "workers_dev": true,
+      "vars": { "ORIGIN": "http://localhost:3000" },
+      "ratelimits": [
+        { "name": "PAGE_LIMIT", "namespace_id": "2004", "simple": { "limit": 20, "period": 60 } },
+        { "name": "IMAGE_LIMIT", "namespace_id": "2005", "simple": { "limit": 200, "period": 60 } },
+        { "name": "LINK_LIMIT", "namespace_id": "2006", "simple": { "limit": 60, "period": 60 } },
+        { "name": "STATIC_LIMIT", "namespace_id": "2008", "simple": { "limit": 1000, "period": 60 } },
+        { "name": "LINK_IMAGE_LIMIT", "namespace_id": "2010", "simple": { "limit": 1200, "period": 60 } }
+      ]
+    }
+  }
+}

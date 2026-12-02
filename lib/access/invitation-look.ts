@@ -14,12 +14,13 @@ import { and, desc, eq, notExists, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, organization } from "@/db/auth-schema";
-import { roleDefinitions, storeSuspensions } from "@/db/schema";
+import { roleDefinitions } from "@/db/schema";
 import { lookCompanyInvitation } from "@/lib/companies/invite-look";
 import { companyOfStore, otherCompanyName } from "@/lib/companies/one-company";
 
 import { inviterMayGrant } from "./invitation-lapse";
 import { MAX_PEOPLE } from "./invite-limits";
+import { storePaused } from "./store-paused";
 
 export type Viewer = { id: string; email: string };
 
@@ -52,8 +53,7 @@ export async function lookInvitation(id: string, viewer: Viewer | null, now: Dat
       expiresAt: invitation.expiresAt,
       storeName: organization.name,
       roleName: roleDefinitions.name,
-      paused: sql<boolean>`(exists (select 1 from ${storeSuspensions} where ${storeSuspensions.storeId} = ${invitation.organizationId})
-        or exists (select 1 from store_profiles sp join companies pc on pc.id = sp.company_id where sp.store_id = ${invitation.organizationId} and pc.suspended_at is not null))`,
+      paused: storePaused(invitation.organizationId),
       lapsed: sql<boolean>`not ${inviterMayGrant(invitation.organizationId, invitation.roleId, invitation.inviterId)}`,
     })
     .from(invitation)

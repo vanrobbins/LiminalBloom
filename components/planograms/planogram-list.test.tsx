@@ -47,7 +47,7 @@ describe("PlanogramList", () => {
   it("shows version, draft and due state in words once a zone is opened", async () => {
     render(<PlanogramList groups={groups} today="2026-10-08" storeKey="s" />);
     const denim = screen.getByRole("region", { name: "Denim" });
-    expect(within(denim).queryByRole("link")).toBeNull();
+    expect(within(denim).queryByRole("link", { name: /Denim Wall|Rack/ })).toBeNull();
     await userEvent.setup().click(within(denim).getByRole("button", { name: /Denim/ }));
     const bayLink = within(denim).getByRole("link", { name: /Denim Wall · Bay 3/ });
     expect(bayLink).toHaveAttribute("href", "/planograms/bay");
@@ -74,5 +74,13 @@ describe("PlanogramList", () => {
     // Not published is a state of the row, not a chore for the summary; nothing to do says nothing.
     expect(zoneSummary([rack], "2026-10-08")).toBe("");
     expect(zoneSummary([{ ...bay, hasDraft: false, dueDate: null }], "2026-10-08")).toBe("");
+  });
+});
+
+describe("Print zone", () => {
+  it("is a link on each zone heading with a zone, and not on Not in a zone", () => {
+    render(<PlanogramList groups={groups} today="2026-10-08" storeKey="s" />);
+    expect(screen.getByRole("link", { name: "Print zone" })).toHaveAttribute("href", "/print/zones/z1");
+    expect(screen.getAllByRole("link", { name: "Print zone" })).toHaveLength(1);
   });
 });
