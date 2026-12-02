@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { combinedBlocks, rowScale, setBlocks, singleBlock } from "./set-grid";
+import { cellAt, combinedBlocks, rowScale, rowUnits, setBlocks, singleBlock, spanRect } from "./set-grid";
 import type { PlanogramFace } from "./types";
 
 const face = (over: Partial<PlanogramFace> = {}): PlanogramFace => ({
@@ -23,28 +23,59 @@ describe("rowScale", () => {
   });
 });
 
-describe("a grid's row scale", () => {
-  it("comes from a standing face's height and rows", () => {
-    expect(singleBlock(face()).rowScale).toBeCloseTo(1.4);
-    expect(singleBlock(face({ fixtureHeight: 72, rows: 3 })).rowScale).toBe(2);
+describe("a block's row scale", () => {
+  it("comes from a standing face's height and rows, and draws its rows that tall", () => {
+    const bay = singleBlock(face()).blocks[0];
+    expect(bay.rowScale).toBeCloseTo(1.4);
+    expect(bay.height).toBeCloseTo(14);
+    expect(singleBlock(face({ fixtureHeight: 72, rows: 3 })).blocks[0].rowScale).toBe(2);
   });
 
   it("is absent for a top face, a face with no height, and a 12 in row", () => {
-    expect(singleBlock(face({ side: "top", fixtureType: "table" })).rowScale).toBeUndefined();
-    expect(singleBlock(face({ fixtureHeight: null })).rowScale).toBeUndefined();
-    expect(singleBlock(face({ fixtureHeight: 60 })).rowScale).toBeUndefined();
+    expect(singleBlock(face({ side: "top", fixtureType: "table" })).blocks[0].rowScale).toBeUndefined();
+    expect(singleBlock(face({ fixtureHeight: null })).blocks[0].rowScale).toBeUndefined();
+    expect(singleBlock(face({ fixtureHeight: 60 })).blocks[0].rowScale).toBeUndefined();
+    expect(singleBlock(face({ fixtureHeight: 60 })).rowFloor).toBeUndefined();
   });
 
   it("is never set on a table set, whose faces are all tops", () => {
     const top = (faceId: string, setSide: PlanogramFace["setSide"]) => face({ faceId, side: "top", fixtureType: "table", setSide, fixtureHeight: 30, rows: 3 });
-    expect(setBlocks([top("u", null), top("f", "front")]).rowScale).toBeUndefined();
+    expect(setBlocks([top("u", null), top("f", "front")]).rowFloor).toBeUndefined();
   });
 
-  it("uses the run's shared height across all its racks", () => {
+  it("scales one rail row of a 10 ft rack to ten old rows", () => {
     const rack = (faceId: string) => face({ faceId, fixtureType: "frame_rack", rows: 1, columns: 8, fixtureHeight: 120 });
     const grid = combinedBlocks({ isRun: true, faces: [rack("a"), rack("b")] });
-    // One 120 in rail row is ten feet tall: ten old rows' worth.
-    expect(grid.rowScale).toBe(10);
-    expect(grid.blocks.map((b) => b.height)).toEqual([2, 2]);
+    expect(grid.blocks.map((b) => b.height)).toEqual([20, 20]);
+    expect(grid.rowFloor).toBe(10);
+  });
+});
+
+describe("a run of racks with different level counts (F-P1)", () => {
+  const rack = (faceId: string, rows: number) => face({ faceId, fixtureType: "frame_rack", rows, columns: 8, fixtureHeight: 60 });
+  const run = () => combinedBlocks({ isRun: true, faces: [rack("a", 4), rack("b", 5)] });
+
+  it("draws both racks the same height, each on its own row height (15 in and 12 in)", () => {
+    const [four, five] = run().blocks;
+    expect(four.height).toBeCloseTo(10);
+    expect(five.height).toBeCloseTo(10);
+    expect(rowUnits(four) * 6).toBeCloseTo(15);
+    expect(rowUnits(five) * 6).toBeCloseTo(12);
+    expect(run().height).toBeCloseTo(10);
+  });
+
+  it("round-trips every row of both racks through spanRect and cellAt", () => {
+    const grid = run();
+    for (const b of grid.blocks) {
+      for (let row = 0; row < b.rows; row++) {
+        const r = spanRect(b, { col: 2, row, colSpan: 1, rowSpan: 1 });
+        expect(r.height).toBeCloseTo(rowUnits(b));
+        expect(cellAt(grid.blocks, r.x + r.width / 2, r.y + r.height / 2)).toEqual({ faceId: b.faceId, col: 2, row });
+      }
+    }
+  });
+
+  it("keeps the smallest scale as the grid's floor", () => {
+    expect(run().rowFloor).toBe(1);
   });
 });

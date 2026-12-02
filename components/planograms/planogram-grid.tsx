@@ -54,7 +54,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
   const cellPx = useCellPx(space, layout.width, faceKey);
   // Rows drawn to scale are measured on their own; otherwise a y unit is a cell.
   const measuredRowPx = useCellPx(space, layout.height, faceKey, "height");
-  const scaled = layout.rowScale !== undefined;
+  const scaled = layout.rowFloor !== undefined;
   const rowPx = scaled ? measuredRowPx : cellPx;
   const removal = useTileRemoval(builder?.onRemove, items);
   // A keyboard selection shows the corner discs with no animation.
@@ -131,7 +131,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
           style={
             {
               "--cell": fit ? `calc(100cqw / ${layout.width})` : `max(1.25rem, calc(100cqw / ${layout.width}))`,
-              "--row": rowUnit(layout.rowScale),
+              "--row": rowUnit(layout.rowFloor),
               width: at(layout.width),
               height: `calc(${GUTTER} + ${atRow(layout.height)})`,
             } as React.CSSProperties

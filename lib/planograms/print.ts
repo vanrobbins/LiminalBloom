@@ -67,9 +67,9 @@ export function draftEntries(placements: readonly PlacementView[], scope: Planog
 }
 
 /** How wide a grid prints, in inches: full width, narrowed when it would be taller than a page. */
-export function printWidthInches(layout: Pick<GridLayout, "width" | "height" | "rowScale">): number {
+export function printWidthInches(layout: Pick<GridLayout, "width" | "height">): number {
   if (layout.width <= 0 || layout.height <= 0) return PRINT_WIDTH_IN;
-  const aspect = layout.width / (layout.height * (layout.rowScale ?? 1));
+  const aspect = layout.width / layout.height;
   return Math.round(Math.min(PRINT_WIDTH_IN, PRINT_HEIGHT_IN * aspect) * 100) / 100;
 }
 

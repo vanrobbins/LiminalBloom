@@ -71,6 +71,28 @@ test("a run is one planogram: both rails on one grid, hung only", async ({ page 
   await expect(page.getByText("Frame racks hold hanging product only, on their one rail.")).toBeVisible();
 });
 
+test("a run of 4- and 5-level racks draws each rack's levels at its own height (F-P1)", async ({ page }) => {
+  await seedFrameRun(["Frame A1", "Frame A2"], 300, [4, 5]);
+  await page.goto("/planograms");
+  await page.getByRole("link", { name: /Frame A1/ }).click();
+  await hydrated(page);
+  await page.getByRole("button", { name: "Start planogram" }).click();
+  await expect(page.locator("[data-block]")).toHaveCount(2);
+  const [four, five] = await page.locator("[data-block]").all();
+  const [boxFour, boxFive] = [(await four.boundingBox())!, (await five.boundingBox())!];
+  // One shared height: the racks end level with each other.
+  expect(Math.abs(boxFour.height - boxFive.height)).toBeLessThan(2);
+  // Each rule sits at its own rack's fraction of the height: 4 levels at 1/4, 2/4, 3/4; 5 levels at 1/5 ... 4/5.
+  for (const [block, box, levels] of [[four, boxFour, 4], [five, boxFive, 5]] as const) {
+    const rules = block.locator("[data-level-rule]");
+    await expect(rules).toHaveCount(levels - 1);
+    for (let i = 0; i < levels - 1; i++) {
+      const rule = (await rules.nth(i).boundingBox())!;
+      expect(Math.abs(rule.y - box.y - (box.height * (i + 1)) / levels)).toBeLessThan(3);
+    }
+  }
+});
+
 const rackBox = async (page: Page, name: string) => (await page.locator(`[data-fixture-name="${name}"]`).boundingBox())!;
 
 test("dragging a rack near a run's end shows the join, and only Link links it", async ({ page }) => {

@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { setBlocks, singleBlock, spanRect, ROW_UNITS } from "../set-grid";
+import { combinedBlocks, setBlocks, singleBlock, spanRect, ROW_UNITS } from "../set-grid";
 import type { PlacementFields, PlanogramFace } from "../types";
 
 import { dragTarget } from "./drag";
@@ -81,5 +81,22 @@ describe("dragTarget", () => {
       ),
       { numRuns: 2000 },
     );
+  });
+});
+
+describe("across racks of different level counts (F-P1)", () => {
+  const rack = (faceId: string, rows: number): PlanogramFace => ({
+    faceId, fixtureId: "r", fixtureName: "Rack", fixtureType: "frame_rack", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 60,
+  });
+  // 4 levels draw 2.5 y units a row (15 in); 5 levels draw 2 (12 in); both 10 tall.
+  const run = combinedBlocks({ isRun: true, faces: [rack("a", 4), rack("b", 5)] });
+  const piece: PlacementFields = { faceId: "a", presentation: "side_hung", col: 1, row: 3, colSpan: 2, rowSpan: 1, pieceCount: 1 };
+
+  it("lands on the target rack's own rows", () => {
+    // Bottom level of the 4-level rack, carried right onto the 5-level rack (x 9 units on) and up 5 y units.
+    const to = dragTarget(run, piece, 9, -5);
+    expect(to).toMatchObject({ faceId: "b", col: 1, row: 1 });
+    // Straight down the same rack, one row is that rack's 2.5.
+    expect(dragTarget(run, { ...piece, row: 0 }, 0, 2.5)).toMatchObject({ faceId: "a", row: 1 });
   });
 });

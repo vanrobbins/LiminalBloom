@@ -171,7 +171,7 @@ export async function seedLoneRack(name: string, x: number, y: number): Promise<
 }
 
 /** A run of two racks that keep their own names; the run takes the anchor's, as the migration backfills it. */
-export async function seedFrameRun(names: [string, string] = ["Frame A1", "Frame A2"], x = 300): Promise<{ anchorId: string; secondId: string }> {
+export async function seedFrameRun(names: [string, string] = ["Frame A1", "Frame A2"], x = 300, rows: [number, number] = [1, 1]): Promise<{ anchorId: string; secondId: string }> {
   const runName = names[0];
   const db = sql();
   const store = await storeId(HOME_STORE);
@@ -181,8 +181,8 @@ export async function seedFrameRun(names: [string, string] = ["Frame A1", "Frame
   await db`insert into frame_runs (id, store_id, name) values (${runId}, ${store}, ${runName})`;
   await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${anchorId}, ${store}, 'frame_rack', ${names[0]}, ${x}, 260, 48, 24, 60, ${runId}, 0)`;
   await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${secondId}, ${store}, 'frame_rack', ${names[1]}, ${x + 48}, 260, 48, 24, 60, ${runId}, 1)`;
-  for (const id of [anchorId, secondId]) {
-    await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', 8, 1)`;
+  for (const [i, id] of [anchorId, secondId].entries()) {
+    await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', 8, ${rows[i]})`;
   }
   return { anchorId, secondId };
 }

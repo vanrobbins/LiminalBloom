@@ -11,8 +11,8 @@ export const atRow = (n: number) => `calc(var(--row) * ${n})`;
 
 /** The grid's smallest row, as its smallest cell is (planogram-grid.tsx): a row never draws shorter. */
 export const MIN_ROW_REM = 1.25;
-/** The value of `--row` for a grid whose y unit is `scale` cells tall (set-grid.ts rowScale). */
-export const rowUnit = (scale = 1) => (scale === 1 ? "var(--cell)" : `max(${MIN_ROW_REM / ROW_UNITS}rem, calc(var(--cell) * ${scale}))`);
+/** The value of `--row`, a y unit: a cell, but never so short that the grid's smallest row (`floor`, set-grid.ts rowFloor; each block's rows are ROW_UNITS × its own scale) draws under MIN_ROW_REM. */
+export const rowUnit = (floor?: number) => (floor === undefined ? "var(--cell)" : `max(${MIN_ROW_REM / ROW_UNITS / floor}rem, var(--cell))`);
 
 /** A tile sits 1 px inside its space, so neighbours read as separate. */
 export const placed = (r: Rect): React.CSSProperties => ({

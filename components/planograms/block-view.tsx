@@ -3,7 +3,7 @@
 
 "use client";
 
-import { ROW_UNITS, type Block } from "@/lib/planograms/set-grid";
+import { rowUnits, type Block } from "@/lib/planograms/set-grid";
 
 import { at, atRow } from "./grid-units";
 
@@ -46,7 +46,7 @@ export function BlockView({ block, labelled, empty, wrap }: BlockViewProps) {
         </span>
       ) : null}
       {Array.from({ length: rules }, (_, i) => (
-        <span key={i} aria-hidden="true" data-level-rule className="absolute inset-x-0 border-t border-line-subtle" style={{ top: atRow((i + 1) * ROW_UNITS) }} />
+        <span key={i} aria-hidden="true" data-level-rule className="absolute inset-x-0 border-t border-line-subtle" style={{ top: atRow((i + 1) * rowUnits(block)) }} />
       ))}
     </div>
   );

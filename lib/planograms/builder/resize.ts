@@ -6,7 +6,7 @@
 // start and the left edge the row end. Level handles show only when the face
 // has more than one level: a single-level face has nothing to span.
 
-import { ROW_UNITS, type Block } from "../set-grid";
+import { rowUnits, type Block } from "../set-grid";
 import type { PlacementFields } from "../types";
 
 export type Edge = "left" | "right" | "top" | "bottom";
@@ -32,7 +32,7 @@ export function resizeTarget(block: Block, start: PlacementFields, edge: Edge, d
     return edge === "left" || edge === "top" ? fromStart(start, "col", "colSpan", delta) : { ...start, colSpan: Math.max(1, start.colSpan + delta) };
   }
   // Rows count the opposite way on screen when turned, so the delta flips and the edges swap.
-  const delta = block.turned ? 0 - Math.round(screenDelta / ROW_UNITS) : Math.round(screenDelta / ROW_UNITS);
+  const delta = block.turned ? 0 - Math.round(screenDelta / rowUnits(block)) : Math.round(screenDelta / rowUnits(block));
   const isStart = block.turned ? edge === "right" : edge === "top";
   return isStart ? fromStart(start, "row", "rowSpan", delta) : { ...start, rowSpan: Math.max(1, start.rowSpan + delta) };
 }

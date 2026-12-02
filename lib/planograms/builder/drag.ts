@@ -4,7 +4,7 @@
 // land on another top; its span keeps its meaning (columns along that face).
 // Whether it may land there is only ever rules.ts.
 
-import { blockAt, ROW_UNITS, spanRect, type GridLayout } from "../set-grid";
+import { blockAt, rowUnits, spanRect, type GridLayout } from "../set-grid";
 import type { PlacementFields } from "../types";
 
 export function dragTarget(layout: GridLayout, start: PlacementFields, dx: number, dy: number): PlacementFields | null {
@@ -16,12 +16,12 @@ export function dragTarget(layout: GridLayout, start: PlacementFields, dx: numbe
   const target = blockAt(layout.blocks, centreX, centreY);
   if (!target) return null;
   // The tile as drawn on the target face, kept centred where the pointer has it.
-  const width = target.turned ? start.rowSpan * ROW_UNITS : start.colSpan;
-  const height = target.turned ? start.colSpan : start.rowSpan * ROW_UNITS;
+  const width = target.turned ? start.rowSpan * rowUnits(target) : start.colSpan;
+  const height = target.turned ? start.colSpan : start.rowSpan * rowUnits(target);
   const left = centreX - width / 2 - target.x;
   const top = centreY - height / 2 - target.y;
   const col = Math.round(target.turned ? top : left);
   // A turned block draws its row 0 at the far side (spanRect), so count rows back from there.
-  const row = target.turned ? target.rows - start.rowSpan - Math.round(left / ROW_UNITS) : Math.round(top / ROW_UNITS);
+  const row = target.turned ? target.rows - start.rowSpan - Math.round(left / rowUnits(target)) : Math.round(top / rowUnits(target));
   return { ...start, faceId: target.faceId, col, row };
 }

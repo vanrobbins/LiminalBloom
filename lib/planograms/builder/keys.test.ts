@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { setBlocks, singleBlock, spanRect } from "../set-grid";
+import { combinedBlocks, setBlocks, singleBlock, spanRect } from "../set-grid";
 import type { PlacementFields, PlanogramFace } from "../types";
 
 import { keyTarget } from "./keys";
@@ -54,5 +54,17 @@ describe("keyTarget", () => {
       expect(screen("ArrowDown", true)).toEqual({ ...at, height: at.height + 1 });
       expect(screen("ArrowUp", true)).toEqual({ ...at, height: at.height - 1 });
     });
+  });
+});
+
+describe("keyTarget on a scaled rack (F-P1)", () => {
+  const rack = (faceId: string, rows: number): PlanogramFace => ({ faceId, fixtureId: "r", fixtureName: "Rack", fixtureType: "frame_rack", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 60 });
+  const run = combinedBlocks({ isRun: true, faces: [rack("a", 4), rack("b", 5)] });
+  const piece = (faceId: string): PlacementFields => ({ faceId, presentation: "side_hung", col: 1, row: 1, colSpan: 2, rowSpan: 1, pieceCount: 1 });
+
+  it("moves one level of the rack's own height per arrow", () => {
+    expect(keyTarget(run, piece("a"), "ArrowDown", false)).toEqual({ ...piece("a"), row: 2 });
+    expect(keyTarget(run, piece("b"), "ArrowDown", false)).toEqual({ ...piece("b"), row: 2 });
+    expect(keyTarget(run, piece("a"), "ArrowDown", true)).toEqual({ ...piece("a"), rowSpan: 2 });
   });
 });
