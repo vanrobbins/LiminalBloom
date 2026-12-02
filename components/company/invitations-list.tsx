@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { CopyCheckIcon } from "@/components/people/copy-check-icon";
 import { LocalTime } from "@/components/time/local-time";
 import { Button } from "@/components/ui/button";
+import { EmailText } from "@/components/ui/email-text";
 import type { CompanyInvitationRow } from "@/lib/companies/people-read";
 
 import { CancelInvitationDialog } from "./people-dialogs";
@@ -41,7 +42,7 @@ export function InvitationsList({ invitations }: { invitations: CompanyInvitatio
         {invitations.map((row, index) => (
           <li key={row.id ?? `${row.email}-${index}`} className="flex items-center gap-2 py-2">
             <span className="min-w-0 flex-1 text-ink">
-              <span className="block wrap-anywhere">{row.email}</span>
+              <EmailText email={row.email} className="block" />
               <span className="text-sm text-ink-muted">
                 {row.roleName}
                 {row.regionName ? ` · ${row.regionName}` : ""}

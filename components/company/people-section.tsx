@@ -11,6 +11,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmailText } from "@/components/ui/email-text";
 import type { CompanyInvitationRow, PersonRow } from "@/lib/companies/people-read";
 
 import { InvitationsList } from "./invitations-list";
@@ -49,7 +50,7 @@ export function PeopleSection({ people, invitations, roles, regions }: { people:
                 {p.roleName}
                 {p.regionName ? ` · ${p.regionName}` : ""}
               </span>
-              <span className="block text-sm text-ink-muted wrap-anywhere">{p.email}</span>
+              <EmailText email={p.email} className="block text-sm text-ink-muted" />
             </span>
             <RowMenu
               name={p.name}
