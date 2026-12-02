@@ -238,9 +238,10 @@ test("the company sheet reads each store's number and last week's sales, and /co
 
   // The picker: the week before holds the .xlsx log; its row opens the lines, and the Not sent row is not a button.
   const logs = section(page, "Weekly logs");
-  const previous = ((await logs.getByLabel("Week").locator("option").nth(1).textContent()) ?? "").trim();
+  // Options read "Week of Nov 16"; the summary line reads the whole week, "Nov 16–22 · …".
+  const previous = ((await logs.getByLabel("Week").locator("option").nth(1).textContent()) ?? "").trim().replace(/^Week of /, "");
   await logs.getByLabel("Week").selectOption({ index: 1 });
-  await expect(logs).toContainText(`${previous} · 1 of 2 stores sent`);
+  await expect(logs).toContainText(new RegExp(`${previous}–[^·]+ · 1 of 2 stores sent`));
   await expect(rowOf(page, "Weekly logs", names.store2).getByRole("button")).toHaveCount(0);
   await rowOf(page, "Weekly logs", names.store1).getByRole("button").click();
   const lines = page.getByRole("dialog");
