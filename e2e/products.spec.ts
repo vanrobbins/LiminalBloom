@@ -241,3 +241,22 @@ test("create without a style number and with a brand, then find it by brand", as
   const row = page.getByRole("main").getByRole("button", { name: new RegExp(`^${name}`) });
   await expect(row).toContainText(`${brand} · White`);
 });
+
+test("the product form's Save stays in view above the bottom tabs on phones", async ({ page }) => {
+  test.skip(sizeOf(test.info()) !== "phone", "The sticky Save bar and the bottom tabs are the phone's.");
+  await page.goto("/products/new");
+  await hydrated(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const save = page.getByRole("button", { name: "Add product" });
+  await expect(save).toBeVisible();
+  const [button, tabs] = [await save.boundingBox(), await page.locator('[data-nav="tabs"]').boundingBox()];
+  // Not under the tabs, and inside the screen, with the form still long below it.
+  expect(button!.y + button!.height).toBeLessThanOrEqual(tabs!.y + 0.5);
+  expect(button!.y).toBeGreaterThanOrEqual(0);
+  // The element at the button's centre is the button, not the tab bar over it.
+  const covered = await save.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  });
+  expect(covered).toBe(false);
+});

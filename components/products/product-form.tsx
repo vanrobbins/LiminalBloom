@@ -180,8 +180,8 @@ export function ProductForm({ categories: initialCategories, product, overrides:
       {category ? <SpaceFields key={category.id} categoryName={category.name} category={category} overrides={overrides} onChange={setOverrides} /> : null}
       {errors.overrides ? <p className="text-sm text-danger">{errors.overrides}</p> : null}
       {scope.isCompany ? null : <StatusField current={currentStatus} choices={statusChoices} />}
-      {/* Sticky on a phone, so Save stays in reach down a long form. */}
-      <div className="max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:bg-surface max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {/* Sticky on a phone, so Save stays in reach down a long form: just above the fixed bottom tabs (57 px), under their z-30. */}
+      <div className="max-md:sticky max-md:bottom-[calc(3.5rem+1px)] max-md:z-20 max-md:-mx-4 max-md:bg-surface max-md:px-4 max-md:py-3">
         <Button type="submit" loading={isSaving} loadingText="Saving…" className="w-full md:w-auto">
           {product ? "Save changes" : colorwayOf ? "Add colorway" : "Add product"}
         </Button>
