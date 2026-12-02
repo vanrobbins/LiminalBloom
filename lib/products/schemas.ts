@@ -5,7 +5,7 @@
 import { z } from "zod";
 
 import { MAX_FOOTPRINT_COLUMNS, MAX_FOOTPRINT_ROWS } from "./footprint";
-import { parsePrice } from "./price";
+import { PRICE_FORMAT_MESSAGE, parsePrice } from "./price";
 
 export const PRODUCT_STATUSES = ["in_stock", "sold_out", "on_sale"] as const;
 export const PLACES = ["floor", "stockroom", "unplaced"] as const;
@@ -35,7 +35,7 @@ export const footprintInput = z.object({ columns, rows });
 
 /** The price as typed ("48.50", "$1,299", blank): cents or null, or the message beside the field (price.ts). */
 const priceField = z
-  .string()
+  .string({ error: PRICE_FORMAT_MESSAGE })
   .optional()
   .transform((value, ctx) => {
     const parsed = parsePrice(value);

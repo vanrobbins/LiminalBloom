@@ -20,7 +20,7 @@ describe("product input price", () => {
   });
 
   it("names the price field with its message", () => {
-    for (const [price, message] of [["0", "Enter a price like 48 or 48.50."], ["abc", "Enter a price like 48 or 48.50."], ["100000", "Keep the price under $100,000."]]) {
+    for (const [price, message] of [["0", "Enter a price like 48 or 48.50."], ["abc", "Enter a price like 48 or 48.50."], ["100000", "Keep the price under $100,000."], ["0,048", "Enter a price like 48 or 48.50."], [48, "Enter a price like 48 or 48.50."], [null, "Enter a price like 48 or 48.50."]]) {
       const result = productInput.safeParse({ ...valid, price });
       expect(result.success).toBe(false);
       if (!result.success) expect(fieldErrors(result.error).price).toBe(message);
