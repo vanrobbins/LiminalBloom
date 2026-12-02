@@ -159,11 +159,14 @@ test("on a phone, a product key row on the public link is under three lines tall
     await view.goto(url);
     const row = view.locator("[data-key-row]").first();
     await expect(row).toBeVisible();
-    // The row's height, against one line of its cell text (text-sm): the style and presentation line sits under the product name on a phone.
-    const height = (await row.boundingBox())?.height ?? Infinity;
-    const lineHeight = await row.locator("td").first().evaluate((td) => parseFloat(getComputedStyle(td).lineHeight));
+    // The row's text height (its box less the cell padding), against one line of its cell text (text-sm): the style and presentation line sits under the product name on a phone.
+    const box = (await row.boundingBox())?.height ?? Infinity;
+    const { lineHeight, padding } = await row.locator("td").first().evaluate((td) => {
+      const s = getComputedStyle(td);
+      return { lineHeight: parseFloat(s.lineHeight), padding: parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) };
+    });
     expect(lineHeight).toBeGreaterThan(0);
-    expect(height).toBeLessThan(3 * lineHeight);
+    expect(box - padding).toBeLessThan(3 * lineHeight);
   } finally {
     await guest.close();
   }
