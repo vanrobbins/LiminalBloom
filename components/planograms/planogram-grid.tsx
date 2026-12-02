@@ -38,6 +38,8 @@ import { useTileRemoval } from "./use-tile-removal";
 
 /** Room above the grid for a table set's labels, the ruler and the drag chip. */
 const GUTTER = "1.5rem";
+// A run's labels stack above its ruler row (block-view.tsx), so a run reserves the room for both.
+const RUN_GUTTER = "2.75rem";
 const OFF_FACE = "Off the edge of the face";
 
 export type { GridBuilder };
@@ -47,6 +49,7 @@ const sameSpot = (a: PlacementFields, b: PlacementFields) =>
 
 export function PlanogramGrid({ layout, items, label, selectedId, highlightProductId, issues, onSelect, slideFrom = null, onSwipe, builder, editing = false, fit = false, readOnly = false, peers, onLanding }: PlanogramGridProps) {
   const faceKey = layout.blocks.map((b) => b.faceId).join();
+  const gutter = layout.blocks.length > 1 ? RUN_GUTTER : GUTTER;
   const { ref, edges } = useScrollEdges<HTMLDivElement>(faceKey);
   const space = useRef<HTMLDivElement>(null);
   const swipe = useFaceSwipe(edges, onSwipe);
@@ -128,11 +131,11 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
               "--cell": fit ? `calc(100cqw / ${layout.width})` : `max(1.25rem, calc(100cqw / ${layout.width}))`,
               "--row": rowUnit(layout.rowFloor),
               width: at(layout.width),
-              height: `calc(${GUTTER} + ${atRow(layout.height)})`,
+              height: `calc(${gutter} + ${atRow(layout.height)})`,
             } as React.CSSProperties
           }
         >
-          <div ref={space} className="absolute inset-x-0 bottom-0" style={{ top: GUTTER }}>
+          <div ref={space} className="absolute inset-x-0 bottom-0" style={{ top: gutter }}>
             {layout.blocks.map((block) => (
               <BlockView key={block.faceId} block={block} labelled={layout.blocks.length > 1} empty={empty.block} wrap={builder?.menu ? (surface) => <CellMenu builder={builder} menu={builder.menu!} cellAtPoint={empty.cellAtPoint}>{surface}</CellMenu> : undefined} />
             ))}

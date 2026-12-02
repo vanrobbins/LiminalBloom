@@ -30,7 +30,8 @@ export function BlockView({ block, labelled, empty, wrap }: BlockViewProps) {
       style={{ left: at(block.x), top: atRow(block.y), width: at(block.width), height: atRow(block.height) }}
     >
       {labelled ? (
-        <span aria-hidden="true" className="absolute -top-px left-0 -translate-y-full pb-0.5 text-xs whitespace-nowrap text-ink-muted">
+        // Lifted past the ruler row (its numbers are one text-xs line, 1rem, above the edge): the label stacks above the ruler, never over it.
+        <span aria-hidden="true" data-run-label className="absolute -top-px left-0 -translate-y-[calc(100%+1.25rem)] pb-0.5 text-xs whitespace-nowrap text-ink-muted">
           {block.corner ? (
             <svg data-corner-mark viewBox="0 0 10 10" className="mr-1 inline size-2.5 align-baseline">
               <path d="M2 1 V8 H9" fill="none" stroke="currentColor" strokeWidth={2} />
