@@ -72,6 +72,16 @@ describe("useRefreshOnReturn", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("does not poll while the tab is hidden, and the return refreshes once", () => {
+    const refresh = vi.fn();
+    renderHook(() => useRefreshOnReturn({ active: true, refresh }));
+    act(() => show("hidden"));
+    act(() => vi.advanceTimersByTime(POLL_MS * 3));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => show("visible"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("a new refresh function each render does not restart the poll or the listeners", () => {
     const refresh = vi.fn();
     const { rerender } = renderHook(({ fn }) => useRefreshOnReturn({ active: true, refresh: fn }), { initialProps: { fn: refresh } });

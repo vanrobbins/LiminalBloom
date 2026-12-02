@@ -28,7 +28,8 @@ export function useRefreshOnReturn({ active, refresh }: { active: boolean; refre
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", refreshNow);
-    const poll = active ? setInterval(refreshNow, POLL_MS) : undefined;
+    // A hidden tab does not poll: coming back refreshes (above).
+    const poll = active ? setInterval(() => document.visibilityState === "visible" && refreshNow(), POLL_MS) : undefined;
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", refreshNow);
