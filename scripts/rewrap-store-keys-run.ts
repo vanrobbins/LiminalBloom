@@ -52,6 +52,9 @@ export const checkSummary = (c: CheckCounts) => `${c.total} keys: ${c.openTo} op
 /** Every row opens with the new key (and with the running MASTER_KEY, when it is set). */
 export const checkPasses = (c: CheckCounts) => c.openTo === c.total && (c.openMaster === null || c.openMaster === c.total);
 
+/** A write run has nothing to do when no row opens with REWRAP_FROM but some already open with REWRAP_TO: done before, or the pair is swapped. */
+export const nothingToRewrap = (c: CheckCounts) => c.onlyFrom === 0 && c.openTo > 0;
+
 /** `only` limits the run to some stores (tests); a real run passes nothing and sees every row. */
 export async function rewrapStoreKeys(from: Buffer, to: Buffer, only?: readonly string[]): Promise<Counts> {
   const { and, eq, inArray } = await import("drizzle-orm");

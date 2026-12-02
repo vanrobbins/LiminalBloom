@@ -8,7 +8,7 @@ import { storeKeys } from "@/db/schema";
 import { decrypt, encrypt, generateKey } from "@/lib/crypto";
 import { dropStores, makeStore } from "@/lib/products/test-stores";
 
-import { checkPasses, checkStoreKeys, rewrapStoreKeys } from "./rewrap-store-keys-run";
+import { checkPasses, checkStoreKeys, nothingToRewrap, rewrapStoreKeys } from "./rewrap-store-keys-run";
 
 afterAll(dropStores);
 
@@ -61,5 +61,26 @@ describe("rewrapStoreKeys", () => {
     expect(checkPasses(after)).toBe(true);
     // The running key is not the new one: not passing, even though REWRAP_TO opens everything.
     expect(checkPasses(await checkStoreKeys(FROM, TO, generateKey(), [d, e]))).toBe(false);
+  });
+
+  it("a swapped pair is refused as nothing to do before any move, and fails a check of a finished rewrap", async () => {
+    const f = await makeStore("rewrap-f");
+    const g = await makeStore("rewrap-g");
+    await db.insert(storeKeys).values([
+      { storeId: f, wrappedKey: encrypt("raw-f", FROM, f), version: 1 },
+      { storeId: g, wrappedKey: encrypt("raw-g", FROM, g), version: 1 },
+    ]);
+    // Data still under the old key and the file swapped (FROM=new, TO=old): every row opens with "TO", none with "FROM".
+    expect(nothingToRewrap(await checkStoreKeys(TO, FROM, null, [f, g]))).toBe(true);
+    // The right pair has work to do.
+    expect(nothingToRewrap(await checkStoreKeys(FROM, TO, null, [f, g]))).toBe(false);
+    await rewrapStoreKeys(FROM, TO, [f, g]);
+    // After the real rewrap, a swapped file would move the data back: it is not "nothing to do", so the fingerprint of TO is what
+    // stops it (see fingerprintMatches); and checking with the swapped pair does not pass the expected-new-key test.
+    const swapped = await checkStoreKeys(TO, FROM, null, [f, g]);
+    expect(nothingToRewrap(swapped)).toBe(false);
+    expect(swapped.openTo).toBe(0);
+    expect(checkPasses(swapped)).toBe(false);
+    expect(checkPasses(await checkStoreKeys(FROM, TO, null, [f, g]))).toBe(true);
   });
 });

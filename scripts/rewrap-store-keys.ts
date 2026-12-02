@@ -10,7 +10,7 @@ import { createInterface } from "node:readline/promises";
 
 import { config } from "dotenv";
 
-import { fingerprint, parseArgs, parseRewrapFile, PROD_PHRASE, REWRAP_FILE, RewrapError } from "./rewrap-store-keys-args";
+import { fingerprint, fingerprintMatches, parseArgs, parseRewrapFile, PROD_PHRASE, REWRAP_FILE, RewrapError } from "./rewrap-store-keys-args";
 
 config({ path: ".env.local", quiet: true });
 
@@ -38,25 +38,44 @@ try {
     if (!url) throw new RewrapError("PRODUCTION_DATABASE_URL is not set.");
     process.env.DATABASE_URL = url;
     delete process.env.DATABASE_URL_POOLED;
-    // A check writes nothing: no phrase to type.
+    // Production is the one place a swapped .keys.rewrap does damage, and the local MASTER_KEY says nothing about it: the operator
+    // names the new key by its fingerprint (printed by key:generate) and REWRAP_TO must match it.
+    const prompt = createInterface({ input: process.stdin, output: process.stdout });
+    let typed = command.expect;
     if (!command.check) {
-      const prompt = createInterface({ input: process.stdin, output: process.stdout });
-      const answer = await prompt.question(`On PRODUCTION: rewrap every store key to the new master key.\nType "${PROD_PHRASE}" to go on: `);
-      prompt.close();
+      const answer = await prompt.question(`On PRODUCTION: rewrap every store key to the new master key.
+Type "${PROD_PHRASE}" to go on: `);
       if (answer.trim() !== PROD_PHRASE) {
+        prompt.close();
         console.log("Stopped. Nothing changed.");
         process.exit(0);
       }
     }
+    typed ??= await prompt.question("Fingerprint of the NEW key (8 hex, printed by key:generate): ");
+    prompt.close();
+    if (!fingerprintMatches(typed, keys.to)) {
+      console.error("That is not the fingerprint of REWRAP_TO. Nothing changed. Is .keys.rewrap swapped?");
+      process.exit(1);
+    }
+  } else if (command.expect && !fingerprintMatches(command.expect, keys.to)) {
+    console.error("That is not the fingerprint of REWRAP_TO. Nothing changed.");
+    process.exit(1);
   }
   const where = command.prod ? "PRODUCTION" : "development";
 
-  const { checkPasses, checkStoreKeys, checkSummary, rewrapStoreKeys, summary } = await import("./rewrap-store-keys-run");
+  const { checkPasses, checkStoreKeys, checkSummary, nothingToRewrap, rewrapStoreKeys, summary } = await import("./rewrap-store-keys-run");
   if (command.check) {
-    const found = await checkStoreKeys(keys.from, keys.to, master);
+    // Production: never the local MASTER_KEY (it is the dev key); the fingerprint above is the proof.
+    const found = await checkStoreKeys(keys.from, keys.to, command.prod ? null : master);
     console.log(`${where} check: ${checkSummary(found)}`);
     if (!checkPasses(found)) process.exitCode = 1;
   } else {
+    const before = await checkStoreKeys(keys.from, keys.to, null);
+    if (nothingToRewrap(before)) {
+      console.log(`${where}: nothing to rewrap (${checkSummary(before)}). If this is the first run, .keys.rewrap may be swapped.`);
+      if (before.neither > 0) process.exitCode = 1;
+      process.exit();
+    }
     const counts = await rewrapStoreKeys(keys.from, keys.to);
     console.log(`${where}: ${summary(counts)}`);
     if (counts.failed > 0) process.exitCode = 1;
