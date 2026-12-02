@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { PlanogramFace } from "@/lib/planograms/types";
@@ -25,10 +25,38 @@ describe("PriceSummary", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("lists each priced face and says so on a past version", () => {
+  it("labels one face by its name and has no Whole fixture row", () => {
+    render(<PriceSummary items={[item("1", "a", "p", 1, 1000)]} faces={[face("a", "Top")]} />);
+    expect(screen.getByRole("heading", { name: "Top" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Whole fixture" })).not.toBeInTheDocument();
+  });
+
+  it("gives the whole fixture and each face their own figures, and says so on a past version", () => {
     render(<PriceSummary items={[item("1", "a", "p", 1, 1000), item("2", "b", "q", 1, 3000)]} faces={[face("a", "Left"), face("b", "Right")]} pastVersion />);
-    expect(screen.getByRole("heading", { name: "Left" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Right" })).toBeInTheDocument();
+    const group = (name: string) => within(screen.getByRole("heading", { name }).parentElement as HTMLElement);
+    expect(group("Whole fixture").getAllByText("$20.00")).toHaveLength(2);
+    expect(group("Left").getAllByText("$10.00")).toHaveLength(2);
+    expect(group("Left").queryByText("$30.00")).not.toBeInTheDocument();
+    expect(group("Right").getAllByText("$30.00")).toHaveLength(2);
     expect(screen.getByText("At today's prices")).toBeInTheDocument();
+  });
+
+  it("shows No prices for a face with products but none priced, and skips an empty face", () => {
+    render(<PriceSummary items={[item("1", "a", "p", 1, 1000), item("2", "b", "q", 1)]} faces={[face("a", "Left"), face("b", "Right"), face("c", "Empty")]} />);
+    expect(within(screen.getByRole("heading", { name: "Right" }).parentElement as HTMLElement).getByText("No prices")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Empty" })).not.toBeInTheDocument();
+  });
+
+  it("keeps a product's price when another placement of it has none, in either order", () => {
+    for (const items of [[item("1", "a", "p", 1, 1000), item("2", "a", "p", 1)], [item("1", "a", "p", 1), item("2", "a", "p", 1, 1000)]]) {
+      const { unmount } = render(<PriceSummary items={items} faces={[face("a", "Top")]} />);
+      expect(screen.getAllByText("$10.00")).toHaveLength(2);
+      unmount();
+    }
+  });
+
+  it("words the By space tip per the spec and gives its trigger a 44px target", () => {
+    render(<PriceSummary items={[item("1", "a", "p", 1, 1000)]} faces={[face("a", "Top")]} />);
+    expect(screen.getByText("By space")).toHaveClass("min-h-11");
   });
 });

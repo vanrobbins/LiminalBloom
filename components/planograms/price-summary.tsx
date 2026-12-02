@@ -11,7 +11,7 @@ import type { GridItem } from "./grid-items";
 
 type PriceSummaryProps = { items: readonly GridItem[]; faces: readonly PlanogramFace[]; pastVersion?: boolean };
 
-const BY_SPACE_TIP = "Each product counts once for every cell it takes, so a wide product weighs more.";
+const BY_SPACE_TIP = "Weighted by the space each product takes on the fixture";
 
 function Figures({ average }: { average: PriceAverage }) {
   return (
@@ -20,7 +20,7 @@ function Figures({ average }: { average: PriceAverage }) {
       <dd className="font-mono text-ink">{average.averageCents == null ? "" : formatPrice(average.averageCents)}</dd>
       <dt className="text-ink-muted">
         <NameTip label={BY_SPACE_TIP}>
-          <span tabIndex={0}>By space</span>
+          <span tabIndex={0} className="inline-flex min-h-11 items-center">By space</span>
         </NameTip>
       </dt>
       <dd className="font-mono text-ink">{average.bySpaceCents == null ? "" : formatPrice(average.bySpaceCents)}</dd>
@@ -35,27 +35,47 @@ const Partial = ({ average }: { average: PriceAverage }) =>
     </p>
   ) : null;
 
+const Group = ({ label, children, first = false }: { label: string; children: React.ReactNode; first?: boolean }) => (
+  <div className={first ? "flex flex-col gap-1" : "flex flex-col gap-1 border-t border-line-subtle pt-2"}>
+    <h3 className="text-sm font-medium text-ink">{label}</h3>
+    {children}
+  </div>
+);
+
 export function PriceSummary({ items, faces, pastVersion = false }: PriceSummaryProps) {
+  // A product's price is the first one any placement of it carries, so an unpriced or stale copy never hides a priced one.
   const prices: Record<string, number | null | undefined> = {};
-  for (const item of items) prices[item.productId] = item.priceCents;
+  for (const item of items) prices[item.productId] ??= item.priceCents ?? undefined;
   const { fixture, faces: perFace } = priceAverages(items, faces.map((f) => f.faceId), prices);
   if (fixture.priced === 0) return null;
 
-  const shown = faces.length > 1 ? perFace.filter((f) => f.priced > 0) : [];
+  const labelOf = (faceId: string) => faces.find((f) => f.faceId === faceId)?.label ?? "";
+  const many = faces.length > 1;
   return (
     <section aria-labelledby="price-summary" className="flex flex-col gap-2 rounded-lg border border-line-subtle bg-raised p-4">
       <h2 id="price-summary" className="text-sm font-medium text-ink">
         Prices
       </h2>
-      <Figures average={fixture} />
-      <Partial average={fixture} />
-      {shown.map((face) => (
-        <div key={face.faceId} className="flex flex-col gap-1 border-t border-line-subtle pt-2">
-          <h3 className="text-sm font-medium text-ink">{faces.find((f) => f.faceId === face.faceId)?.label}</h3>
-          <Figures average={face} />
-          <Partial average={face} />
-        </div>
-      ))}
+      <Group label={many ? "Whole fixture" : labelOf(faces[0]?.faceId)} first>
+        <Figures average={fixture} />
+        <Partial average={fixture} />
+      </Group>
+      {many
+        ? perFace
+            .filter((face) => face.total > 0)
+            .map((face) => (
+              <Group key={face.faceId} label={labelOf(face.faceId)}>
+                {face.priced > 0 ? (
+                  <>
+                    <Figures average={face} />
+                    <Partial average={face} />
+                  </>
+                ) : (
+                  <p className="text-sm text-ink-muted">No prices</p>
+                )}
+              </Group>
+            ))
+        : null}
       {pastVersion ? <p className="text-sm text-ink-muted">At today&apos;s prices</p> : null}
     </section>
   );
