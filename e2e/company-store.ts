@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 
 import { newEmail, PASSWORD, signUpWithStore } from "./account-store";
-import { hydrated } from "./fixtures";
+import { hydrated, putLibraryAway } from "./fixtures";
 import { sql } from "./map-store";
 
 export { newEmail };
@@ -66,6 +66,7 @@ export async function signUpCompanyOnly(page: Page, email: string, company = "E2
 export async function newGuest(browser: Browser, testInfo: TestInfo): Promise<{ context: BrowserContext; page: Page }> {
   const { viewport, hasTouch, isMobile, colorScheme, baseURL } = testInfo.project.use;
   const context = await browser.newContext({ viewport, hasTouch, isMobile, colorScheme, baseURL, storageState: { cookies: [], origins: [] } });
+  await putLibraryAway(context);
   return { context, page: await context.newPage() };
 }
 
