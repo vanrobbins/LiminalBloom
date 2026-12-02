@@ -4,13 +4,12 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 import { db } from "@/db";
-import { fixtures, frameRuns, planogramReviews as reviews, planograms } from "@/db/schema";
+import { planogramReviews as reviews, planograms } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
-import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 import { databaseError } from "@/lib/products/errors";
 
 import { closeRound, type Decider } from "./review-sql";
@@ -176,40 +175,4 @@ export function withdrawReview(storeId: string, reviewId: string, expectedVersio
   return decide(storeId, reviewId, expectedVersion, "withdrawn", decider, null);
 }
 
-export type WaitingReview = {
-  id: string;
-  fixtureId: string;
-  fixtureName: string;
-  kind: "planogram" | "adjustment";
-  sentByName: string;
-  sentNote: string | null;
-  createdAt: Date;
-};
-
-/** The publishers' queue as a query: what is waiting in the store, oldest first. Exported so Home can batch it with a limit. */
-export const waitingQuery = (storeId: string) =>
-  db
-    .select({
-      id: reviews.id,
-      fixtureId: planograms.fixtureId,
-      fixtureName: planogramNameSql,
-      adjustmentId: reviews.adjustmentId,
-      sentByName: reviews.sentByName,
-      sentNote: reviews.sentNote,
-      createdAt: reviews.createdAt,
-    })
-    .from(reviews)
-    .innerJoin(planograms, and(eq(planograms.storeId, reviews.storeId), eq(planograms.id, reviews.planogramId)))
-    .innerJoin(fixtures, and(eq(fixtures.storeId, planograms.storeId), eq(fixtures.id, planograms.fixtureId)))
-    .leftJoin(frameRuns, frameRunJoin)
-    .where(and(eq(reviews.storeId, storeId), eq(reviews.state, "waiting")))
-    .orderBy(asc(reviews.createdAt));
-
-type WaitingRow = Awaited<ReturnType<typeof waitingQuery>>[number];
-export const toWaiting = ({ adjustmentId, ...rest }: WaitingRow): WaitingReview => ({ ...rest, kind: adjustmentId === null ? "planogram" : "adjustment" });
-
-/** What is waiting in the store, oldest first (the publishers' queue). */
-export async function waitingReviews(storeId: string): Promise<WaitingReview[]> {
-  const [rows] = await withStore(storeId, [waitingQuery(storeId)] as const);
-  return rows.map(toWaiting);
-}
+export * from "./review-waiting";
