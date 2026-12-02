@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { spotKey } from "./adjust";
 import { adjustmentLine, capLine, draftEntries, dueLine, emptyZoneLine, keyRows, printedLine, printWidthInches, sourceLine, unpublishedLine } from "./print";
+import { combinedBlocks, singleBlock } from "./set-grid";
 import type { PlacementView, PlanogramFace, PlanogramScope, SnapshotEntry } from "./types";
 
 const face: PlanogramFace = { faceId: "f1", fixtureId: "fx", fixtureName: "Table 1", fixtureType: "table", side: "top", setSide: null, label: "Top", columns: 12, rows: 3 };
@@ -59,5 +60,16 @@ describe("draftEntries and width", () => {
     expect(printWidthInches({ width: 12, height: 6 })).toBe(10);
     expect(printWidthInches({ width: 6, height: 12 })).toBe(2.7);
     expect(printWidthInches({ width: 0, height: 0 })).toBe(10);
+  });
+  it("prints a scaled layout by its drawn height, which already holds the row scale", () => {
+    const bay = (faceId: string, rows: number): PlanogramFace => ({ faceId, fixtureId: "fx", fixtureName: "Bay", fixtureType: "wall_bay", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 84 });
+    // A 7 ft bay of 5 levels: 8 wide, 14 drawn tall (rows of 2.8): 5.4 in tall at 8/14 of that, not narrowed again by the 1.4 scale.
+    const one = singleBlock(bay("a", 5));
+    expect([one.width, one.height]).toEqual([8, expect.closeTo(14)]);
+    expect(printWidthInches(one)).toBe(3.09);
+    // A run of a 4- and a 5-level bay: 17 wide (a one-unit gap) and the same 14 tall.
+    const run = combinedBlocks({ isRun: true, faces: [bay("a", 4), bay("b", 5)] });
+    expect(run.width).toBe(17);
+    expect(printWidthInches(run)).toBe(6.56);
   });
 });
