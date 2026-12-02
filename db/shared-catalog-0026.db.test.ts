@@ -41,10 +41,13 @@ const refusedBy = async (constraint: string, run: () => Promise<unknown>) => {
 
 describe("after migration 0026", () => {
   it("gives every store one catalog and every product a carried row of its own catalog", async () => {
-    // Rows older than any running test: other DB test files make stores and products in parallel.
-    const stores = await db.execute(sql`select count(*)::int as n from organization o where o.created_at < now() - interval '10 minutes' and (select count(*) from store_catalogs sc where sc.store_id = o.id) <> 1`);
+    // What the migration left behind is the rows that existed when it was written. Later rows belong to other tests
+    // and seeds (a killed seed leaves a product no store carries), so they are not this test's to count.
+    const journal = JSON.parse(readFileSync(resolve("db/migrations/meta/_journal.json"), "utf8")) as { entries: { tag: string; when: number }[] };
+    const written = new Date(journal.entries.find((e) => e.tag === "0026_shared_catalog")!.when).toISOString();
+    const stores = await db.execute(sql`select count(*)::int as n from organization o where o.created_at < ${written}::timestamptz and (select count(*) from store_catalogs sc where sc.store_id = o.id) <> 1`);
     expect(stores.rows[0].n).toBe(0);
-    const uncarried = await db.execute(sql`select count(*)::int as n from products p where p.created_at < now() - interval '10 minutes' and not exists (select 1 from store_products sp where sp.product_id = p.id)`);
+    const uncarried = await db.execute(sql`select count(*)::int as n from products p where p.created_at < ${written}::timestamptz and not exists (select 1 from store_products sp where sp.product_id = p.id)`);
     expect(uncarried.rows[0].n).toBe(0);
     const crossed = await db.execute(sql`select count(*)::int as n from store_products sp join store_catalogs sc on sc.store_id = sp.store_id where sc.catalog_id <> sp.catalog_id`);
     expect(crossed.rows[0].n).toBe(0);
