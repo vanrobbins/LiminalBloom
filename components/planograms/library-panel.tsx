@@ -71,11 +71,6 @@ export function LibraryPanel({ searchRef, armed, onArm, onPlace, onHide, error }
         </Button>
       </div>
       <Input ref={searchRef} label="Find a product" type="search" value={query} onChange={(e) => search(e.target.value)} />
-      {armed ? (
-        <p role="status" className="text-sm text-ink">
-          {armedWords(armed)}
-        </p>
-      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}
@@ -107,6 +102,12 @@ export function LibraryPanel({ searchRef, armed, onArm, onPlace, onHide, error }
           );
         })}
       </ul>
+      {/* After the list, not before it: a line inserted above would push the rows down between the two clicks of a double-click. */}
+      {armed ? (
+        <p role="status" className="shrink-0 text-sm text-ink">
+          {armedWords(armed)}
+        </p>
+      ) : null}
     </aside>
   );
 }
