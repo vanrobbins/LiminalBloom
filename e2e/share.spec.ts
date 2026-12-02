@@ -6,7 +6,7 @@
 
 import type { Browser, Page, TestInfo } from "@playwright/test";
 
-import { expect, hydrated, switchStore, test } from "./fixtures";
+import { expect, hydrated, sizeOf, switchStore, test } from "./fixtures";
 import { resetLayout } from "./map-store";
 import { actAs, type AdjustSeed } from "./quick-adjust-store";
 import { SECOND_STORE } from "./test-account";
@@ -147,4 +147,24 @@ test("the member link to another store shows the switch card, and the switch ope
   await page.getByRole("button", { name: "Switch to Pioneer Place" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Table 1" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("This planogram is in")).toHaveCount(0);
+});
+
+test("on a phone, a product key row on the public link is under three lines tall", async ({ page, browser }, info) => {
+  test.skip(sizeOf(info) !== "phone", "phone only");
+  await openShare(page);
+  const url = await makeLink(page);
+  const guest = await signedOut(browser, info);
+  try {
+    const view = await guest.newPage();
+    await view.goto(url);
+    const row = view.locator("[data-key-row]").first();
+    await expect(row).toBeVisible();
+    // The row's height, against one line of its cell text (text-sm): the style and presentation line sits under the product name on a phone.
+    const height = (await row.boundingBox())?.height ?? Infinity;
+    const lineHeight = await row.locator("td").first().evaluate((td) => parseFloat(getComputedStyle(td).lineHeight));
+    expect(lineHeight).toBeGreaterThan(0);
+    expect(height).toBeLessThan(3 * lineHeight);
+  } finally {
+    await guest.close();
+  }
 });
