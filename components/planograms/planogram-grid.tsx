@@ -9,7 +9,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { dragTarget } from "@/lib/planograms/builder/drag";
 import { layerGroups, layerOffset, layerRanks, sharesSpace } from "@/lib/planograms/layers";
@@ -29,6 +29,7 @@ import { at, atRow, rowUnit } from "./grid-units";
 import type { GridItem } from "./grid-items";
 import { edgeFade, useFaceSwipe } from "./use-face-swipe";
 import { useCellPx } from "./use-cell-px";
+import { useLandingReport } from "./use-landing-report";
 import { usePendingLanding } from "./use-pending-landing";
 import { useEmptyTap } from "./use-empty-tap";
 import { useScrollEdges } from "./use-scroll-edges";
@@ -73,13 +74,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
   }
   const target = drag ? landing(drag) : null;
   const targetBlock = target ? (layout.blocks.find((b) => b.faceId === target.faceId) ?? null) : null;
-  // Others see where the tile would land while it is dragged; cleared when it drops or the press is cancelled.
-  const [lId, lFace, lCol, lRow, lColSpan, lRowSpan] = moving && target ? [moving.id, target.faceId, target.col, target.row, target.colSpan, target.rowSpan] : [];
-  useEffect(() => {
-    if (lId === undefined) return;
-    onLanding?.({ placementId: lId, faceId: lFace, col: lCol!, row: lRow!, colSpan: lColSpan!, rowSpan: lRowSpan! });
-    return () => onLanding?.(null);
-  }, [onLanding, lId, lFace, lCol, lRow, lColSpan, lRowSpan]);
+  useLandingReport(onLanding, moving?.id, target);
   const refusal = drag && moving ? (target ? (builder?.check(moving, target) ?? null) : OFF_FACE) : null;
   // Landing on hung product it didn't share space with: it joins at the back (layers.ts).
   const joining = drag && moving && target && !refusal ? drawn.filter((o) => sharesSpace({ ...target, id: moving.id }, o) && !sharesSpace(moving, o)) : [];
