@@ -50,4 +50,35 @@ describe("WeeklyLogsSection", () => {
     await userEvent.setup().selectOptions(screen.getByLabelText("Week"), "2026-11-16");
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load that week");
   });
+
+  it("titles the sheet by the spec: store, weekly log, week of the Monday", async () => {
+    render(<WeeklyLogsSection rows={FIRST} week={WEEKS[0]} weeks={WEEKS} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /Elm St/ }));
+    expect(await screen.findByRole("dialog", { name: "Elm St · weekly log, week of Nov 23" })).toBeInTheDocument();
+  });
+
+  it("while another week loads, the old week's rows are not shown or openable under the new label", async () => {
+    let resolve: (rows: ReturnType<typeof row>[]) => void = () => {};
+    mocks.weeks.mockReturnValue(new Promise((r) => (resolve = r)));
+    render(<WeeklyLogsSection rows={FIRST} week={WEEKS[0]} weeks={WEEKS} />);
+    await userEvent.setup().selectOptions(screen.getByLabelText("Week"), "2026-11-16");
+    expect(screen.getByText("Nov 16–22", { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+    expect(screen.queryByRole("button", { name: /Elm St/ })).toBeNull();
+    resolve([row("s1", "Elm St", true)]);
+    expect(await screen.findByRole("button", { name: /Elm St/ })).toBeInTheDocument();
+    expect(screen.queryByText("Loading…")).toBeNull();
+  });
+
+  it("after a failed load the old rows are gone and Try again asks for that week once more", async () => {
+    mocks.weeks.mockResolvedValueOnce(null).mockResolvedValueOnce([row("s1", "Elm St", true)]);
+    render(<WeeklyLogsSection rows={FIRST} week={WEEKS[0]} weeks={WEEKS} />);
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText("Week"), "2026-11-16");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load that week");
+    expect(screen.queryByRole("button", { name: /Elm St/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: /Elm St/ })).toBeInTheDocument();
+    expect(mocks.weeks).toHaveBeenLastCalledWith("2026-11-16");
+  });
 });

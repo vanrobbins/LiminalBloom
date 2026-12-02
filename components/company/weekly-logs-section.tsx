@@ -18,6 +18,8 @@ import { WeeklyLogSheet, type OpenLog } from "./weekly-log-sheet";
 
 export function WeeklyLogsSection({ rows: first, week: firstWeek, weeks }: { rows: WeeklyLogRow[]; week: string; weeks: string[] }) {
   const id = useId();
+  // `picked` is the select; `week` is the week `rows` were read for. They differ while a pick loads or after it fails.
+  const [picked, setPicked] = useState(firstWeek);
   const [week, setWeek] = useState(firstWeek);
   const [rows, setRows] = useState(first);
   const [failed, setFailed] = useState(false);
@@ -27,17 +29,21 @@ export function WeeklyLogsSection({ rows: first, week: firstWeek, weeks }: { row
   async function pick(next: string) {
     const ticket = ++latest.current;
     setFailed(false);
-    setWeek(next);
+    setPicked(next);
     try {
       const found = await weeklyLogsAction(next);
       if (ticket !== latest.current) return;
-      if (found) setRows(found);
-      else setFailed(true);
+      if (found) {
+        setRows(found);
+        setWeek(next);
+      } else setFailed(true);
     } catch {
       if (ticket === latest.current) setFailed(true);
     }
   }
 
+  const loading = picked !== week && !failed;
+  const stale = picked !== week;
   return (
     <Card compact role="region" aria-labelledby="company-weekly-logs-heading">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
@@ -46,15 +52,15 @@ export function WeeklyLogsSection({ rows: first, week: firstWeek, weeks }: { row
             Weekly logs
           </h2>
           <p className="text-sm text-ink-muted">
-            {weekLabel(week)}
-            {rows.length > 0 ? ` · ${weeklySummary(rows)}` : ""}
+            {weekLabel(picked)}
+            {stale ? "" : rows.length > 0 ? ` · ${weeklySummary(rows)}` : ""}
           </p>
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={id} className="text-sm text-ink">
             Week
           </label>
-          <select id={id} value={week} onChange={(event) => void pick(event.target.value)} className={FIELD_CLASSES}>
+          <select id={id} value={picked} onChange={(event) => void pick(event.target.value)} className={FIELD_CLASSES}>
             {weeks.map((w) => (
               <option key={w} value={w}>
                 {weekLabel(w)}
@@ -65,10 +71,19 @@ export function WeeklyLogsSection({ rows: first, week: firstWeek, weeks }: { row
       </div>
       {failed ? (
         <p role="alert" className="mb-2 text-danger">
-          Couldn&apos;t load that week. Check your connection and try again.
+          Couldn&apos;t load that week. Check your connection and try again.{" "}
+          <button type="button" onClick={() => void pick(picked)} className="min-h-11 underline focus-visible:outline-2 focus-visible:outline-gold">
+            Try again
+          </button>
         </p>
       ) : null}
-      {rows.length === 0 ? (
+      {stale ? (
+        loading ? (
+          <p role="status" className="text-ink-muted">
+            Loading…
+          </p>
+        ) : null
+      ) : rows.length === 0 ? (
         <p className="text-ink-muted">No stores yet.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line-subtle">
@@ -88,7 +103,7 @@ export function WeeklyLogsSection({ rows: first, week: firstWeek, weeks }: { row
                 {sent ? (
                   <button
                     type="button"
-                    onClick={() => setOpen({ storeId: row.storeId, storeName: row.storeName, reportId: sent.reportId, by: sent.by })}
+                    onClick={() => setOpen({ storeId: row.storeId, storeName: row.storeName, reportId: sent.reportId, by: sent.by, week })}
                     className="flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-gold"
                   >
                     {line}
@@ -101,7 +116,7 @@ export function WeeklyLogsSection({ rows: first, week: firstWeek, weeks }: { row
           })}
         </ul>
       )}
-      {open ? <WeeklyLogSheet log={open} week={week} onClose={() => setOpen(null)} /> : null}
+      {open ? <WeeklyLogSheet log={open} onClose={() => setOpen(null)} /> : null}
     </Card>
   );
 }

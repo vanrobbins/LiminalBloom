@@ -8,13 +8,14 @@ import { LinesList } from "@/components/stock/lines-list";
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Dialog } from "@/components/ui/dialog";
-import { weekLabel } from "@/lib/stock/week";
+import { weekStartLabel } from "@/lib/stock/week";
 
-export type OpenLog = { storeId: string; storeName: string; reportId: string; by: string };
+/** `week` is the week the row was read for, so the title never follows a later pick. */
+export type OpenLog = { storeId: string; storeName: string; reportId: string; by: string; week: string };
 
-export function WeeklyLogSheet({ log, week, onClose }: { log: OpenLog; week: string; onClose: () => void }) {
+export function WeeklyLogSheet({ log, onClose }: { log: OpenLog; onClose: () => void }) {
   const isPhone = useMediaQuery(PHONE_QUERY);
-  const title = `${log.storeName}, ${weekLabel(week)}`;
+  const title = `${log.storeName} · weekly log, week of ${weekStartLabel(log.week)}`;
   const change = (open: boolean) => (open ? null : onClose());
   const body = <LinesList note={`Sent by ${log.by}.`} load={(query, offset) => companyLogLinesAction(log.storeId, log.reportId, query, offset)} />;
   if (isPhone) {
