@@ -11,12 +11,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { can, type Holder } from "@/lib/access/can";
 import type { PlanogramRow, PublishedVersion } from "@/lib/planograms/queries";
 import type { Round } from "@/lib/planograms/review";
-import { outOfDate, type LatestRound, type ReviewSignal } from "@/lib/planograms/review-signal";
+import type { LatestRound, ReviewSignal } from "@/lib/planograms/review-signal";
 import { draftIssues } from "@/lib/planograms/rules";
 import { combinedBlocks, singleBlock } from "@/lib/planograms/set-grid";
 import type { DraftState, PlanogramScope, ProductLook } from "@/lib/planograms/types";
@@ -38,12 +38,11 @@ import { useAddProduct } from "./use-add-product";
 import { useBuilder } from "./use-builder";
 import { useFaceView } from "./use-face-view";
 import { spotWords, usePlacementActions } from "./use-placement-actions";
+import { useLibrary } from "./use-library";
 import { useLiveDraft } from "./use-live-draft";
 import { usePlanogramDraft } from "./use-planogram-draft";
+import { useReviewRefresh } from "./use-review-refresh";
 import { useSelection } from "./use-selection";
-
-/** A peer's review signals cause at most one reload in this long. */
-const REFRESH_GAP_MS = 5000;
 
 type PlanogramScreenProps = {
   scope: PlanogramScope;
@@ -112,20 +111,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const [landing, setLanding] = useState<PresenceDrag | null>(null);
   // The live room: drafts the server confirmed pass through it (use-live-draft.ts), and who else is here.
   // A peer says a round was sent or closed: reload to the server's word, once per (round, state), and at most once in REFRESH_GAP_MS.
-  const seen = useRef(new Set<string>());
-  const refreshedAt = useRef(0);
-  const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(refreshTimer.current), []);
-  function onReview(signal: ReviewSignal) {
-    const key = `${signal.id}-${signal.state}`;
-    if (seen.current.has(key) || !outOfDate(signal, latestRound)) return;
-    seen.current.add(key);
-    clearTimeout(refreshTimer.current);
-    refreshTimer.current = setTimeout(() => {
-      refreshedAt.current = Date.now();
-      router.refresh();
-    }, Math.max(0, refreshedAt.current + REFRESH_GAP_MS - Date.now()));
-  }
+  const onReview = useReviewRefresh(latestRound, () => router.refresh());
   const live = useLiveDraft({
     storeId: storeId && !viewing ? storeId : null,
     fixtureId: scope.fixtureId,
@@ -174,8 +160,10 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
     select(null);
   }
 
-  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd: (cell) => setAdding({ cell: cell ?? null }) });
   const add = useAddProduct({ scope, face, placements, items, isEditing, builder, select, showFace, note });
+  // Desktop: the products panel; with a product armed, a click on an open cell places it (use-library.tsx).
+  const library = useLibrary({ canMove, addProduct: add.addProduct, focusAdded: add.focusAdded, select });
+  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd: (cell) => (cell && library.placeArmed(cell)) || setAdding({ cell: cell ?? null }) });
 
   const body = (
     <PlanogramBody
@@ -196,7 +184,11 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       busy={busy}
       slideFrom={slideFrom}
       builder={actions.gridBuilder}
-      onTile={onTile}
+      onTile={(id) => {
+        library.disarm();
+        onTile(id);
+      }}
+      library={library.panel}
       onSwipe={onSwipe}
       onFace={showFace}
       onEdit={actions.edit}
@@ -233,7 +225,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       draftVersion={draft?.planogramVersion ?? null}
       status={isEditing ? status : null}
       canAdd={canMove}
-      onAdd={() => setAdding({ cell: null })}
+      onAdd={() => (library.visible ? library.focusSearch() : setAdding({ cell: null }))}
+      onShowLibrary={library.hidden ? library.show : undefined}
       canPublish={canPublish}
       canUndo={builder.canUndo}
       canRedo={builder.canRedo}

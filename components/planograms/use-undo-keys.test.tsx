@@ -8,7 +8,7 @@ function Harness({ enabled = true, travel }: { enabled?: boolean; travel: (direc
   return <input aria-label="Name" />;
 }
 
-const key = (init: KeyboardEventInit, target: EventTarget = window) => fireEvent.keyDown(target, init);
+const key = (init: KeyboardEventInit, target: Element | Window = window) => fireEvent.keyDown(target, init);
 
 describe("useUndoKeys", () => {
   it("Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo, Cmd works as Ctrl", () => {

@@ -75,7 +75,8 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
 
   return (
     <PrintViewProvider>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      {/* Wider while the desktop products panel shows (library-panel.tsx marks itself data-library). */}
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 has-[[data-library]]:max-w-7xl">
         <PageHeader
           title={scope.fixtureName}
           back={{ href: "/planograms", label: "Planograms" }}
