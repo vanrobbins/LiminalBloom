@@ -186,6 +186,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       items={items}
       issues={issues}
       isEditing={editable}
+      pastVersion={viewing !== null}
       selectedId={selectedId}
       setSelectedId={select}
       sheetId={sheetId}

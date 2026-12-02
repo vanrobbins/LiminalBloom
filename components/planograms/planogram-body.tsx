@@ -15,6 +15,7 @@ import type { GridItem } from "./grid-items";
 import { LayerList } from "./layer-list";
 import { PlacementList } from "./placement-list";
 import { PlacementEditor } from "./placement-panel";
+import { PriceSummary } from "./price-summary";
 import { PlanogramGrid, type GridBuilder } from "./planogram-grid";
 import { ProductSheet } from "./product-sheet";
 import type { CommitResult } from "./use-builder";
@@ -28,6 +29,8 @@ type PlanogramBodyProps = {
   items: readonly GridItem[];
   issues: ReadonlyMap<string, string>;
   isEditing: boolean;
+  /** An older published version is on screen: its prices are today's, not that day's. */
+  pastVersion?: boolean;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   sheetId: string | null;
@@ -63,6 +66,7 @@ export function PlanogramBody({
   items,
   issues,
   isEditing,
+  pastVersion = false,
   selectedId,
   setSelectedId,
   sheetId,
@@ -138,6 +142,7 @@ export function PlanogramBody({
             ) : null}
             {sheetItem ? <LayerList item={sheetItem} items={items} onPick={onTile} onReorder={onReorder} busy={busy} /> : null}
           </ProductSheet>
+          <PriceSummary items={items} faces={scope.faces} pastVersion={pastVersion} />
           <PlacementList faces={shownFaces} items={items} orphans={orphans} issues={issues} highlightProductId={highlightProductId} selectedId={selectedId} onSelect={fromCard} />
         </div>
       </div>

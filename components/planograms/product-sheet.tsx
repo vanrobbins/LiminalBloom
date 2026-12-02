@@ -21,6 +21,7 @@ import { PRESENTATION_LABEL } from "@/lib/products/footprint";
 import { spotOf } from "@/lib/planograms/set-grid";
 import type { PlanogramFace } from "@/lib/planograms/types";
 import { productDetails } from "@/lib/products/display";
+import { formatPrice } from "@/lib/products/price";
 import { feetLine, placeWords } from "@/lib/products/location-words";
 
 import type { GridItem } from "./grid-items";
@@ -70,6 +71,12 @@ export function ProductSheet({ open, item, face, onClose, children }: ProductShe
               <dd className="text-ink">{PRESENTATION_LABEL[item.presentation]}</dd>
               <dt className="text-ink-muted">Pieces</dt>
               <dd className="font-mono text-ink">{item.pieceCount}</dd>
+              {item.priceCents != null ? (
+                <>
+                  <dt className="text-ink-muted">Price</dt>
+                  <dd className="font-mono text-ink">{formatPrice(item.priceCents)}</dd>
+                </>
+              ) : null}
             </dl>
           </div>
           <Button asChild icon variant="secondary" className="self-start">

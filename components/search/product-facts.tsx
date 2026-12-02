@@ -1,9 +1,10 @@
 // A product's brand, style, category, color and sizes as a small definition list. The location sheet and the company
 // catalog's sheet show the same facts, so they share this.
 
+import { formatPrice } from "@/lib/products/price";
 import type { ProductRow } from "@/lib/products/queries";
 
-export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | "styleNumber" | "categoryName" | "color" | "sizeRange"> }) {
+export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | "styleNumber" | "categoryName" | "color" | "sizeRange" | "priceCents"> }) {
   return (
     <dl className="grid content-start gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_1fr]">
       {product.brand ? (
@@ -22,6 +23,12 @@ export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | 
       <dd className="text-ink">{product.categoryName}</dd>
       <dt className="text-ink-muted">Color</dt>
       <dd className="text-ink">{product.color}</dd>
+      {product.priceCents != null ? (
+        <>
+          <dt className="text-ink-muted">Price</dt>
+          <dd className="font-mono text-ink">{formatPrice(product.priceCents)}</dd>
+        </>
+      ) : null}
       {product.sizeRange ? (
         <>
           <dt className="text-ink-muted">Sizes</dt>
