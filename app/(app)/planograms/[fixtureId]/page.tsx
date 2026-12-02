@@ -79,6 +79,7 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
         <PageHeader
           title={scope.fixtureName}
           back={{ href: "/planograms", label: "Planograms" }}
+          actionsBelow
           actions={
             state.row?.publishedVersion ? (
               <>

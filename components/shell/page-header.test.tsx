@@ -70,6 +70,17 @@ describe("PageHeader", () => {
     expect(h1).toHaveAttribute("title", long);
   });
 
+  it("with actionsBelow, the actions take their own row on a phone so the title keeps its width, and sit beside it from md", () => {
+    const { rerender } = render(<PageHeader title="Table 1" back={{ href: "/planograms", label: "Planograms" }} actions={<button>History</button>} actionsBelow />);
+    const actions = screen.getByRole("button", { name: "History" }).parentElement as HTMLElement;
+    expect(actions.parentElement).toHaveClass("max-md:flex-wrap");
+    expect(actions).toHaveClass("max-md:order-last", "max-md:basis-full");
+    rerender(<PageHeader title="Table 1" actions={<button>History</button>} />);
+    const plain = screen.getByRole("button", { name: "History" }).parentElement as HTMLElement;
+    expect(plain.parentElement).not.toHaveClass("max-md:flex-wrap");
+    expect(plain).not.toHaveClass("max-md:basis-full");
+  });
+
   // loading.tsx and the page each draw a header, so the one a sheet was opened from
   // is swapped for another when the page arrives (B7).
   it.each([["Account menu", "Van"]])("a sheet opened from %s stays open when the page replaces the loading header, and closes on navigation", async (trigger, sheet) => {
