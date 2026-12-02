@@ -24,6 +24,7 @@ const ALLOWED: Record<string, Allowed> = {
   "components/admin/reason-dialog.tsx": { calls: 1, why: "an admin help action that finishes (pause, restore, sign out everywhere) reloads the page and its result is out of sight; refusals and a lost connection show inline in the dialog" },
   "components/company/ownership-section.tsx": { calls: 1, why: "a hand-off turns this section into a corporate admin's page, so its result is out of sight and is a toast" },
   "components/company/store-dialogs.tsx": { calls: 1, why: "adding a store normally goes to its Home; when the session could not move into it the dialog closes on the same page, so \"Store added\" is a toast" },
+  "components/store/encryption-key-card.tsx": { calls: 1, why: "\"Key rotated\" (spec 0.7.8 §6): re-sealing every saved secret is a longer task, counted in the toast allowance" },
   "components/help/use-help-call.ts": { calls: 1, why: "the one toast on the Help screens (spec 0.7.1 12): a lost connection; a refusal shows beside the control used" },
   "components/invite/accept-button.tsx": { calls: 1, why: "accepting an invitation navigates away, so the confirmation must outlive the page" },
   "components/invite/decline-confirm.tsx": { calls: 1, why: CONNECTION },
