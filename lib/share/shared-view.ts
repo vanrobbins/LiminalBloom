@@ -148,9 +148,8 @@ export function assemble(i: {
   };
 }
 
-/** Null when the planogram has no published version, or its fixture is gone from the map. */
-export async function sharedPlanogram(link: Pick<LookedLink, "storeId" | "planogramId">): Promise<SharedPlanogram | null> {
-  const { storeId, planogramId } = link;
+/** The published version row and its published Quick Adjust: the one batch both reads below start from. */
+async function readPublished(storeId: string, planogramId: string) {
   const [rows, adjustmentRows, changeRows] = await withStore(storeId, [
     db
       .select({ fixtureId: planograms.fixtureId, number: planogramVersions.number, publishedAt: planogramVersions.publishedAt, placements: planogramVersions.placements })
@@ -161,14 +160,32 @@ export async function sharedPlanogram(link: Pick<LookedLink, "storeId" | "planog
   ] as const);
   const row = rows[0];
   if (!row) return null;
+  const latest = { number: row.number, placements: parseSnapshot(row.placements) };
+  const published = toAdjustments(adjustmentRows, changeRows).published;
+  return { row, published, floor: adjustedFloor(latest, published?.changes ?? null) };
+}
+
+/**
+ * The product ids on this planogram's floor, for the image route: the published version's placements and its
+ * published Quick Adjust only. No layout, looks or store name (an image hit must stay cheap). Null when there is
+ * no published version.
+ */
+export async function sharedFloorProductIds(link: Pick<LookedLink, "storeId" | "planogramId">): Promise<string[] | null> {
+  const read = await readPublished(link.storeId, link.planogramId);
+  return read && [...new Set(read.floor.map((e) => e.productId))];
+}
+
+/** Null when the planogram has no published version, or its fixture is gone from the map. */
+export async function sharedPlanogram(link: Pick<LookedLink, "storeId" | "planogramId">): Promise<SharedPlanogram | null> {
+  const { storeId, planogramId } = link;
+  const read = await readPublished(storeId, planogramId);
+  if (!read) return null;
+  const { row, published, floor } = read;
 
   const layout = await loadLayout(storeId);
   const scope = planogramScope(layout, row.fixtureId);
   if (!scope) return null;
 
-  const latest = { number: row.number, placements: parseSnapshot(row.placements) };
-  const published = toAdjustments(adjustmentRows, changeRows).published;
-  const floor = adjustedFloor(latest, published?.changes ?? null);
   const looks = await productLooks(storeId, floor.map((e) => e.productId));
   const [store] = await db.select({ name: organization.name }).from(organization).where(eq(organization.id, storeId));
   const zoneId = layout.fixtures.find((f) => f.id === row.fixtureId)?.zoneId ?? null;

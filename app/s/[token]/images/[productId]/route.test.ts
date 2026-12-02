@@ -6,10 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ look: vi.fn(), view: vi.fn(), path: vi.fn(), get: vi.fn() }));
 vi.mock("@/lib/share/lookup", () => ({ lookShareLink: m.look }));
-vi.mock("@/lib/share/shared-view", async () => ({
-  sharedPlanogram: m.view,
-  sharedProductIds: (v: { entries: { productId: string }[] }) => v.entries.map((e) => e.productId),
-}));
+vi.mock("@/lib/share/shared-view", () => ({ sharedFloorProductIds: m.view }));
 vi.mock("@/lib/products/queries", () => ({ productImagePath: m.path }));
 vi.mock("@/lib/products/images", () => ({ getImage: m.get }));
 
@@ -22,7 +19,7 @@ const call = (productId: string, headers: Record<string, string> = {}) =>
 const pid = randomUUID();
 beforeEach(() => {
   m.look.mockReset().mockResolvedValue({ linkId: "l1", storeId: "s1", planogramId: "p1" });
-  m.view.mockReset().mockResolvedValue({ entries: [{ productId: pid }] });
+  m.view.mockReset().mockResolvedValue([pid]);
   m.path.mockReset().mockResolvedValue("stores/s1/a.webp");
   m.get.mockReset().mockResolvedValue({ statusCode: 200, stream: new Blob(["img"]).stream(), blob: { contentType: "image/webp", etag: '"e1"' } });
 });
@@ -52,6 +49,11 @@ describe("GET /s/[token]/images/[productId]", () => {
   it("is 404 for a product that is not on the shared planogram", async () => {
     expect((await call(randomUUID())).status).toBe(404);
     expect(m.get).not.toHaveBeenCalled();
+  });
+
+  it("is 404 when the planogram has no published version", async () => {
+    m.view.mockResolvedValue(null);
+    expect((await call(pid)).status).toBe(404);
   });
 
   it("streams a planogram product with the 5-minute private cache and sandbox headers", async () => {

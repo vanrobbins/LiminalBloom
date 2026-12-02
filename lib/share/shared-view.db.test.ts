@@ -11,7 +11,7 @@ import { setChange } from "@/lib/planograms/adjust-write";
 import { openDraft, VAN } from "@/lib/planograms/test-adjust-flow";
 import { dropStores } from "@/lib/products/test-stores";
 
-import { sharedPlanogram, sharedProductIds } from "./shared-view";
+import { sharedFloorProductIds, sharedPlanogram, sharedProductIds } from "./shared-view";
 import { publishedWithId } from "./test-share";
 
 afterAll(dropStores);
@@ -26,6 +26,7 @@ describe("sharedPlanogram", () => {
     expect(view?.entries).toMatchObject([{ productId: s.f.productId, col: 0, row: 0, colSpan: 2, rowSpan: 2 }]);
     expect(Object.keys(view?.looks[s.f.productId] ?? {}).sort()).toEqual(["categoryName", "colorWord", "imageKey", "swatch", "texture"]);
     expect(sharedProductIds(view!)).toEqual([s.f.productId]);
+    expect(await sharedFloorProductIds({ storeId: s.store, planogramId: s.planogramId })).toEqual(sharedProductIds(view!));
     expect(JSON.stringify(view)).not.toContain(s.store);
   });
 
@@ -39,12 +40,19 @@ describe("sharedPlanogram", () => {
     expect(view?.entries.map((e) => e.productId)).toEqual([s.slim]);
     expect(view?.adjustedAt).toEqual(expect.any(String));
     expect(Object.keys(view?.looks ?? {})).toEqual([s.slim]);
+    expect(await sharedFloorProductIds({ storeId: s.store, planogramId: s.planogramId })).toEqual(sharedProductIds(view!));
   });
 
   it("is null with no published version", async () => {
     const s = await publishedWithId("sv-none");
     await db.update(planograms).set({ publishedVersion: null }).where(eq(planograms.id, s.planogramId));
     expect(await sharedPlanogram({ storeId: s.store, planogramId: s.planogramId })).toBeNull();
+  });
+
+  it("sharedFloorProductIds is null with no published version", async () => {
+    const s = await publishedWithId("sv-ids-none");
+    await db.update(planograms).set({ publishedVersion: null }).where(eq(planograms.id, s.planogramId));
+    expect(await sharedFloorProductIds({ storeId: s.store, planogramId: s.planogramId })).toBeNull();
   });
 
   it("is null when the version row is gone", async () => {
