@@ -27,3 +27,4 @@ export * from "./passkey-uses";
 export * from "./company-roles";
 export * from "./account-settings";
 export * from "./reviews";
+export * from "./share-links";
