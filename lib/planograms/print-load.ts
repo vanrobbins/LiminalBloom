@@ -49,6 +49,9 @@ export async function loadPrintable(where: Where, ownerId: string, pick: PrintPi
   } else {
     return null;
   }
-  const looks = await productLooks(where.storeId, entries.map((e) => e.productId));
+  // A printout never carries a price (0.7.7): it would ride in the page's data even though nothing draws it.
+  const looks = Object.fromEntries(
+    Object.entries(await productLooks(where.storeId, entries.map((e) => e.productId))).map(([id, { priceCents: _price, ...look }]) => [id, look]),
+  );
   return { ...base, source, entries, looks, adjustmentAt, replaced, marks: source.kind === "published" };
 }
