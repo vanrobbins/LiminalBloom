@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 
+import type { ReviewSignal } from "@/lib/planograms/review-signal";
 import type { Peer } from "@/lib/realtime/types";
 
 export const AWAY_AFTER_MS = 5 * 60 * 1000;
@@ -32,6 +33,8 @@ export type PresencePayload = {
   hiddenSince?: number;
   selection?: string;
   drag?: PresenceDrag;
+  /** A review round this tab just sent or closed (review-signal.ts); an event for peers, never shown as presence. */
+  review?: ReviewSignal;
 };
 
 /** Safe defaults for anything missing or wrong: Online, no text, on People, tab visible. */
@@ -104,6 +107,7 @@ export function ownPresence(args: {
   hiddenSince?: number;
   selection?: string;
   drag?: PresenceDrag;
+  review?: ReviewSignal;
 }): PresencePayload {
   return {
     status: args.status,
@@ -114,5 +118,6 @@ export function ownPresence(args: {
     hiddenSince: args.hidden ? args.hiddenSince : undefined,
     selection: args.selection,
     drag: args.drag,
+    review: args.review,
   };
 }

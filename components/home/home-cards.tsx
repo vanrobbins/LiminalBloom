@@ -18,9 +18,11 @@ import { NotPlacedCard } from "./not-placed-card";
 import { PlanogramWorkCard } from "./planogram-work-card";
 import { RecentChangesCard } from "./recent-changes-card";
 import { RecentPublishesCard } from "./recent-publishes-card";
+import { ReviewCard } from "./review-card";
 import { SetupCard } from "./setup-card";
 import { SoldOutCard } from "./sold-out-card";
 import { WaitingInvitationsCard } from "./waiting-invitations-card";
+import { YourDraftsCard } from "./your-drafts-card";
 
 function Card({ cardKey, data, canDraft }: { cardKey: CardKey; data: HomeData; canDraft: boolean }) {
   switch (cardKey) {
@@ -36,6 +38,10 @@ function Card({ cardKey, data, canDraft }: { cardKey: CardKey; data: HomeData; c
       return data.soldOut ? <SoldOutCard soldOut={data.soldOut} /> : null;
     case "notPlaced":
       return data.notPlaced ? <NotPlacedCard notPlaced={data.notPlaced} /> : null;
+    case "review":
+      return data.review ? <ReviewCard work={data.review} /> : null;
+    case "drafts":
+      return data.drafts ? <YourDraftsCard rows={data.drafts} /> : null;
     case "published":
       return data.published ? <RecentPublishesCard rows={data.published} /> : null;
   }

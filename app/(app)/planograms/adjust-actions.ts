@@ -15,6 +15,7 @@ import { draftOf, looksOfDraft, previewAdjustment, suggestionsFor, type AdjustPr
 import { changeVersionInput, choiceInput, targetInput } from "@/lib/planograms/adjust-schemas";
 import { discardAdjustment, openAdjustment, setChange } from "@/lib/planograms/adjust-write";
 import { versionInput } from "@/lib/planograms/schemas";
+import { inReviewReply, savingInReviewText, WITHDRAW_FIRST, type InReviewReply } from "@/lib/planograms/review-words";
 import type { ProductLook } from "@/lib/planograms/types";
 
 import type { DoneReply } from "./actions";
@@ -22,7 +23,8 @@ import type { DoneReply } from "./actions";
 export type AdjustReply =
   | { status: "saved"; draft: AdjustmentState; looks: Record<string, ProductLook> }
   | { status: "refused"; message: string; draft: AdjustmentState | null }
-  | { status: "forbidden"; message: string; draft: null };
+  | { status: "forbidden"; message: string; draft: null }
+  | (InReviewReply & { draft: AdjustmentState | null });
 
 const CONFLICT = "Changed on another device";
 const NOT_ALLOWED_DRAFT = "Your role can't change Quick Adjusts.";
@@ -51,6 +53,7 @@ export async function setChangeAction(fixtureId: string, adjustmentId: string, t
   if (!isId(fixtureId) || !isId(adjustmentId) || !ref.success || !pick.success || !version.success) return { status: "refused", message: RELOAD, draft: null };
   const result = await setChange(activeStoreId, fixtureId, adjustmentId, ref.data, pick.data, version.data);
   const draft = await draftOf(activeStoreId, fixtureId);
+  if (result.status === "in-review") return { ...inReviewReply(result, savingInReviewText(result.by)), draft };
   if (result.status === "saved" && draft) return { status: "saved", draft, looks: await looksOfDraft(activeStoreId, draft) };
   return { status: "refused", message: result.status === "invalid" ? result.message : result.status === "not-found" ? GONE : CONFLICT, draft };
 }
@@ -108,6 +111,7 @@ export async function discardAdjustmentAction(fixtureId: string, adjustmentId: s
   const { activeStoreId } = check.member;
   if (!isId(fixtureId) || !isId(adjustmentId) || !versionInput.safeParse(expectedVersion).success) return { status: "refused", message: RELOAD };
   const result = await discardAdjustment(activeStoreId, fixtureId, adjustmentId, expectedVersion);
+  if (result.status === "in-review") return inReviewReply(result, WITHDRAW_FIRST);
   if (result.status === "saved") return { status: "saved", message: "Quick Adjust discarded" };
   return { status: "refused", message: result.status === "not-found" ? GONE : CONFLICT };
 }

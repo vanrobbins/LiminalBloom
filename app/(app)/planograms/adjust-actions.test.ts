@@ -100,6 +100,21 @@ describe("planograms.draft", () => {
     expect(await setChangeAction(f, adj, target, replace, null)).toMatchObject({ status: "refused", message: "Slim jean is sold out." });
   });
 
+  it("says in-review, with who and when, to a change or a discard while the draft waits", async () => {
+    as("planograms.draft");
+    const open = { status: "in-review", by: "Jo", at: new Date("2026-12-01T10:00:00Z") };
+    fake.setChange.mockResolvedValueOnce(open as never);
+    expect(await setChangeAction(f, adj, target, replace, null)).toEqual({
+      status: "in-review",
+      by: "Jo",
+      at: "2026-12-01T10:00:00.000Z",
+      message: "Sent for review by Jo. It can't change until it's reviewed or withdrawn.",
+      draft: fake.draft,
+    });
+    fake.discardAdjustment.mockResolvedValueOnce(open as never);
+    expect(await discardAdjustmentAction(f, adj, 2)).toEqual({ status: "in-review", by: "Jo", at: "2026-12-01T10:00:00.000Z", message: "Withdraw it from review first." });
+  });
+
   it("suggestionsForAction reads nothing without the switch", async () => {
     expect(await suggestionsForAction(f, target)).toEqual([]);
     expect(fake.suggestionsFor).not.toHaveBeenCalled();

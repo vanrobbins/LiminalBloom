@@ -31,7 +31,8 @@ export function createFakeHub() {
       m.peerFns.forEach((f) => f());
     });
 
-  function join(person: Person, { canWrite }: { canWrite: boolean }): RealtimeRoom {
+  /** `onReconnect` stands in for the token route being asked again: it says whether the new connection may write. */
+  function join(person: Person, { canWrite, onReconnect }: { canWrite: boolean; onReconnect?: () => boolean }): RealtimeRoom {
     const doc = new Y.Doc();
     const me: Member = { person, canWrite, doc, local: null, awarenessFns: new Set(), statusFns: new Set(), peerFns: new Set() };
     // Catch up with whoever is already here, then relay this doc's own changes to the others.
@@ -73,6 +74,9 @@ export function createFakeHub() {
         if (!me.canWrite) return false;
         doc.transact(() => fn(doc));
         return true;
+      },
+      reconnect() {
+        if (onReconnect) me.canWrite = onReconnect();
       },
       leave() {
         members.delete(me);

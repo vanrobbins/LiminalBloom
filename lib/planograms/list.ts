@@ -6,6 +6,8 @@ import { planogramName } from "@/lib/layout/run-names";
 import type { Layout } from "@/lib/layout/types";
 import { byName, compareNames } from "@/lib/natural-sort";
 
+import { rowStateText, shownRound, type RoundWords } from "./review-words";
+
 export type PlanogramSummary = {
   fixtureId: string;
   publishedVersion: number | null;
@@ -14,12 +16,15 @@ export type PlanogramSummary = {
   dueDate: string | null;
   /** A Quick Adjust under way ("draft") or on the floor ("published"): the row's one extra word. */
   adjustment?: "draft" | "published" | null;
+  /** The planogram's latest round (not a Quick Adjust's), any state; the list shows it only while it applies (shownRound). */
+  review?: RoundWords | null;
 };
-export type ListItem = Omit<PlanogramSummary, "fixtureId"> & { fixtureId: string; name: string; typeLabel: string };
+/** `reviewText` is the row's state in place of "Draft" ("Waiting for review · Jo, 2 h ago"), or null. */
+export type ListItem = Omit<PlanogramSummary, "fixtureId" | "review"> & { fixtureId: string; name: string; typeLabel: string; reviewText?: string | null };
 /** `zoneId` is null for "Not in a zone"; it keys the group's fold (A1). */
 export type ListGroup = { zoneId: string | null; zoneName: string; items: ListItem[] };
 
-export function planogramList(layout: Layout, summaries: readonly PlanogramSummary[]): ListGroup[] {
+export function planogramList(layout: Layout, summaries: readonly PlanogramSummary[], now: Date = new Date()): ListGroup[] {
   const byFixture = new Map(summaries.map((s) => [s.fixtureId, s]));
   const shown = layout.fixtures
     // A run is listed once, by its anchor (frame racks spec §4.2).
@@ -36,6 +41,7 @@ export function planogramList(layout: Layout, summaries: readonly PlanogramSumma
       hasDraft: s?.hasDraft ?? false,
       dueDate: s?.dueDate ?? null,
       adjustment: s?.adjustment ?? null,
+      reviewText: rowStateText(shownRound(s?.review ? [s.review] : [], s?.hasDraft ?? false), now),
     };
   };
   const groups: ListGroup[] = byName(layout.zones).map((z) => ({ zoneId: z.id, zoneName: z.name, items: shown.filter((f) => f.zoneId === z.id).map(item) }));

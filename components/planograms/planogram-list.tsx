@@ -60,10 +60,11 @@ export function PlanogramList({ groups, today, storeKey }: { groups: ListGroup[]
                             {item.adjustment ? ` · ${item.adjustment === "draft" ? "adjusting" : "adjusted"}` : null}
                           </span>
                         ) : item.hasDraft ? (
-                          <span className="rounded border border-line px-2 text-ink">Draft</span>
+                          <span className="rounded border border-line px-2 text-ink">{item.reviewText ?? "Draft"}</span>
                         ) : (
                           <span className="text-ink-muted">Not published</span>
                         )}
+                        {item.reviewText && item.publishedVersion ? <span className="rounded border border-line px-2 text-ink">{item.reviewText}</span> : null}
                         {item.dueDate ? <DueBadge dueDate={item.dueDate} today={today} /> : null}
                       </span>
                     </Link>

@@ -20,6 +20,8 @@ import { attemptAdjust, CONFLICT, invalid, isAdjustClash, NOT_FOUND, pinVersion,
 import { loadAdjustments, loadCandidates } from "./adjust-queries";
 import { fitProblem, othersOf } from "./adjust-suggest";
 import { loadPlanogram } from "./queries";
+import { openReview } from "./review";
+import { adjustmentNotInReview } from "./review-sql";
 import type { PlanogramFace, SnapshotEntry } from "./types";
 import { scopeFor, type Statements } from "./write-core";
 
@@ -103,7 +105,7 @@ export function changeStatements(
       db
         .update(adjustments)
         .set({ version: sql`${adjustments.version} + 1`, updatedAt: new Date() })
-        .where(and(eq(adjustments.storeId, storeId), eq(adjustments.id, draft.id), eq(adjustments.state, "draft")))
+        .where(and(eq(adjustments.storeId, storeId), eq(adjustments.id, draft.id), eq(adjustments.state, "draft"), adjustmentNotInReview(storeId, draft.id)))
         .returning({ id: adjustments.id }),
       "adjustment",
     ),
@@ -121,7 +123,19 @@ async function replacementFor(storeId: string, entry: SnapshotEntry, floor: read
   return problem ? `${product.name} doesn't fit there: ${problem}.` : { kind: "replace", productId: product.id, colSpan, rowSpan };
 }
 
-export function setChange(storeId: string, fixtureId: string, adjustmentId: string, ref: TargetRef, choice: Choice, expectedVersion: number | null): Promise<AdjustOutcome> {
+/** A clash is "in review" when a round is waiting on the adjustment; read only now, for the reply (the guard is in the write's SQL). */
+async function inReviewAfterClash(storeId: string, adjustmentId: string, outcome: AdjustOutcome): Promise<AdjustOutcome> {
+  if (outcome.status !== "conflict") return outcome;
+  const [adjustment] = await withStore(storeId, [db.select({ planogramId: adjustments.planogramId }).from(adjustments).where(and(eq(adjustments.storeId, storeId), eq(adjustments.id, adjustmentId)))] as const);
+  const open = adjustment[0] ? await openReview(storeId, adjustment[0].planogramId, adjustmentId) : null;
+  return open ? { status: "in-review", by: open.sentByName, at: open.createdAt } : outcome;
+}
+
+export async function setChange(storeId: string, fixtureId: string, adjustmentId: string, ref: TargetRef, choice: Choice, expectedVersion: number | null): Promise<AdjustOutcome> {
+  return inReviewAfterClash(storeId, adjustmentId, await setChangeOnce(storeId, fixtureId, adjustmentId, ref, choice, expectedVersion));
+}
+
+function setChangeOnce(storeId: string, fixtureId: string, adjustmentId: string, ref: TargetRef, choice: Choice, expectedVersion: number | null): Promise<AdjustOutcome> {
   return attemptAdjust(async () => {
     const scope = await scopeFor(storeId, fixtureId);
     const { row, latest } = await loadPlanogram(storeId, fixtureId);
@@ -143,7 +157,11 @@ export function setChange(storeId: string, fixtureId: string, adjustmentId: stri
   });
 }
 
-export function discardAdjustment(storeId: string, fixtureId: string, adjustmentId: string, expectedVersion: number): Promise<AdjustOutcome> {
+export async function discardAdjustment(storeId: string, fixtureId: string, adjustmentId: string, expectedVersion: number): Promise<AdjustOutcome> {
+  return inReviewAfterClash(storeId, adjustmentId, await discardAdjustmentOnce(storeId, fixtureId, adjustmentId, expectedVersion));
+}
+
+function discardAdjustmentOnce(storeId: string, fixtureId: string, adjustmentId: string, expectedVersion: number): Promise<AdjustOutcome> {
   return attemptAdjust(async () => {
     const { row } = await loadPlanogram(storeId, fixtureId);
     if (!row) return NOT_FOUND;
@@ -151,7 +169,7 @@ export function discardAdjustment(storeId: string, fixtureId: string, adjustment
       guarded(
         db
           .delete(adjustments)
-          .where(and(eq(adjustments.storeId, storeId), eq(adjustments.id, adjustmentId), eq(adjustments.planogramId, row.id), eq(adjustments.state, "draft"), eq(adjustments.version, expectedVersion)))
+          .where(and(eq(adjustments.storeId, storeId), eq(adjustments.id, adjustmentId), eq(adjustments.planogramId, row.id), eq(adjustments.state, "draft"), eq(adjustments.version, expectedVersion), adjustmentNotInReview(storeId, adjustmentId)))
           .returning({ id: adjustments.id }),
         "adjustment",
       ),

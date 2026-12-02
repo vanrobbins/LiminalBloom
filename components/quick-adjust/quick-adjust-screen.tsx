@@ -13,7 +13,11 @@ import { DraftStatusLine } from "@/components/planograms/draft-status";
 import { FaceSwitcher } from "@/components/planograms/face-switcher";
 import { itemsFromSnapshot, startFace } from "@/components/planograms/grid-items";
 import { PlanogramGrid } from "@/components/planograms/planogram-grid";
+import { ReviewBanner } from "@/components/planograms/review-banner";
+import { ReviewHistory } from "@/components/planograms/review-history";
+import { ReviewSendDialog } from "@/components/planograms/review-send-dialog";
 import type { PublishedVersion } from "@/lib/planograms/queries";
+import type { Round } from "@/lib/planograms/review";
 import { useUndoKeys } from "@/components/planograms/use-undo-keys";
 import { useFaceView } from "@/components/planograms/use-face-view";
 import { InfoPopover } from "@/components/ui/info-popover";
@@ -39,19 +43,28 @@ type QuickAdjustScreenProps = {
   /** ?product=: its first tile is selected and its panel open. */
   productId: string | null;
   member: Holder;
+  /** The round over the draft: waiting for review, or the last one sent back (review-words.ts `shownRound`). */
+  review?: Round | null;
+  /** Server time (ISO), for the banner's "2 h ago". */
+  now?: string;
+  viewerId?: string;
+  /** Something has been sent for review before. */
+  hasReviews?: boolean;
 };
 
-type Dialog = "compare" | "publish" | "discard" | "search" | null;
+type Dialog = "compare" | "publish" | "discard" | "search" | "send" | "history" | null;
 
-export function QuickAdjustScreen({ scope, version, draft: pageDraft, published, looks: pageLooks, productId, member }: QuickAdjustScreenProps) {
+export function QuickAdjustScreen({ scope, version, draft: pageDraft, published, looks: pageLooks, productId, member, review = null, now, viewerId, hasReviews = false }: QuickAdjustScreenProps) {
   const router = useRouter();
   const entries = version.placements;
-  const a = useAdjustment({ fixtureId: scope.fixtureId, entries, draft: pageDraft, published, looks: pageLooks, onGone: () => router.refresh() });
+  const a = useAdjustment({ fixtureId: scope.fixtureId, entries, draft: pageDraft, published, looks: pageLooks, onGone: () => router.refresh(), onLocked: () => router.refresh() });
   const first = productId ? entries.findIndex((e) => e.productId === productId) : -1;
   const [selectedId, setSelectedId] = useState<string | null>(first >= 0 ? `v-${first}` : null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const { face, slideFrom, showFace, onSwipe } = useFaceView(scope, () => startFace(scope, entries, null, productId));
-  useUndoKeys(true, (direction) => void (direction === "undo" ? a.undo() : a.redo()));
+  // Waiting for review: nothing here can change (the server refuses every write too).
+  const locked = review?.state === "waiting";
+  useUndoKeys(!locked, (direction) => void (direction === "undo" ? a.undo() : a.redo()));
 
   const items = adjustItems(entries, a.changes, a.looks);
   const shownFaces = scope.isSet ? scope.faces : [face];
@@ -64,8 +77,10 @@ export function QuickAdjustScreen({ scope, version, draft: pageDraft, published,
   const fixtureId = scope.fixtureId;
   const hasDraft = a.draft !== null;
 
+  const canPublish = can(member, "planograms.publish");
   return (
     <div className="flex flex-col gap-4">
+      {review && now ? <ReviewBanner key={review.id} round={review} now={now} viewerId={viewerId} canPublish={canPublish} onPublish={() => setDialog("publish")} onChanged={() => router.refresh()} /> : null}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <AdjustBar
           status={a.status}
@@ -76,11 +91,16 @@ export function QuickAdjustScreen({ scope, version, draft: pageDraft, published,
           onRedo={() => void a.redo()}
           canCompare={hasDraft || published !== null}
           onCompare={() => setDialog("compare")}
-          canPublish={can(member, "planograms.publish")}
+          canPublish={canPublish}
           canPublishNow={a.draft !== null && a.draft.changes.length > 0}
           onPublish={() => setDialog("publish")}
           canDiscard={hasDraft}
           onDiscard={() => setDialog("discard")}
+          locked={locked}
+          canSend={can(member, "planograms.draft") && !canPublish}
+          onSend={() => setDialog("send")}
+          hasReviews={hasReviews}
+          onHistory={() => setDialog("history")}
         />
         <p className="flex items-center text-sm text-ink-muted">
           Quick Adjust on Version {version.number}
@@ -112,6 +132,7 @@ export function QuickAdjustScreen({ scope, version, draft: pageDraft, published,
           onChoose={(choice) => entry && void a.choose(entry, choice)}
           onSearch={() => setDialog("search")}
           onClose={() => setSelectedId(null)}
+          locked={locked}
         />
       </div>
       <AdjustCompare
@@ -126,6 +147,18 @@ export function QuickAdjustScreen({ scope, version, draft: pageDraft, published,
           router.push(`/planograms/${fixtureId}`);
         }}
       />
+      {a.draft ? (
+        <ReviewSendDialog
+          open={dialog === "send"}
+          onOpenChange={(open) => !open && setDialog(null)}
+          fixtureId={fixtureId}
+          adjustmentId={a.draft.id}
+          // Every pending choice has gone and the send carries the version it left: the review is of what is on screen.
+          flush={async () => (await a.settled())?.version ?? null}
+          onSent={() => router.refresh()}
+        />
+      ) : null}
+      {hasReviews ? <ReviewHistory open={dialog === "history"} onOpenChange={(open) => !open && setDialog(null)} fixtureId={fixtureId} adjustmentId={a.draft?.id ?? null} /> : null}
       {a.draft ? <DiscardAdjustment open={dialog === "discard"} onOpenChange={(open) => !open && setDialog(null)} fixtureId={fixtureId} adjustmentId={a.draft.id} expectedVersion={a.draft.version} /> : null}
       <AddProductDialog
         open={dialog === "search" && entry !== null}

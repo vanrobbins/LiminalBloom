@@ -59,3 +59,27 @@ describe("planogramList", () => {
     expect(planogramList(run, []).flatMap((g) => g.items.map((i) => [i.fixtureId, i.name]))).toEqual([["a", "Back wall run"]]);
   });
 });
+
+describe("planogramList review words (0.7.5 spec §5.1)", () => {
+  const now = new Date("2026-12-01T14:00:00Z");
+  const round = (over: Partial<NonNullable<Parameters<typeof planogramList>[1][number]["review"]>>) => ({ state: "waiting" as const, sentByName: "Jo", sentNote: null, decidedByName: null, decidedNote: null, createdAt: new Date("2026-12-01T12:00:00Z"), ...over });
+  const textOf = (summary: Partial<Parameters<typeof planogramList>[1][number]>) =>
+    planogramList(layout, [{ fixtureId: "bay", publishedVersion: null, publishedAt: null, hasDraft: true, dueDate: null, ...summary }], now)
+      .flatMap((g) => g.items)
+      .find((i) => i.fixtureId === "bay")?.reviewText;
+
+  it("words a waiting round and a sent-back round in place of Draft", () => {
+    expect(textOf({ review: round({}) })).toBe("Waiting for review · Jo, 2 h ago");
+    expect(textOf({ review: round({ state: "changes_requested", decidedByName: "Sam" }) })).toBe("Changes requested · Sam");
+  });
+
+  it("says nothing when no round applies: none, ended ones, or a sent-back round whose draft is gone", () => {
+    expect(textOf({ review: null })).toBeNull();
+    expect(textOf({})).toBeNull();
+    expect(textOf({ review: round({ state: "withdrawn" }) })).toBeNull();
+    expect(textOf({ review: round({ state: "published" }) })).toBeNull();
+    expect(textOf({ review: round({ state: "changes_requested", decidedByName: "Sam" }), hasDraft: false })).toBeNull();
+    // A fresh draft over a sent-back round whose draft ended (published or discarded) carries no old chip.
+    expect(textOf({ review: round({ state: "changes_requested", decidedByName: "Sam", draftEnded: true }), hasDraft: true })).toBeNull();
+  });
+});

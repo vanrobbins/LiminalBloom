@@ -47,6 +47,15 @@ export async function addCompanyStyle(company: string, p: { name: string; catego
   return ids;
 }
 
+/** A store carries one colorway of a company's style (idempotent), as the store's own Carry would. */
+export async function carryColorway(storeName: string, productName: string, color: string): Promise<void> {
+  await sql()`
+    insert into store_products (store_id, catalog_id, product_id)
+    select o.id, p.catalog_id, p.id from organization o, products p
+    where o.name = ${storeName} and p.name = ${productName} and p.color = ${color}
+    on conflict (store_id, product_id) do nothing`;
+}
+
 /** The colours of a style's colorways a store carries, by name of the style. */
 export async function carriedColors(storeName: string, productName: string): Promise<string[]> {
   const rows = await sql()`

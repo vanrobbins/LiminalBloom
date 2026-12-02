@@ -275,3 +275,38 @@ describe("Also here", () => {
     expect(view.container.querySelector("[aria-live=polite]")?.textContent).toBe("");
   });
 });
+
+describe("review signal and access (0.7.5 spec 4.2)", () => {
+  const sent = { id: "r1", state: "waiting" as const, at: 5 };
+
+  it("carries a review signal to a read-only peer through awareness, not the doc", () => {
+    const seen = vi.fn();
+    mocks.room = hub.join(who("Abe"), { canWrite: false });
+    renderHook(() => useLiveDraft({ storeId: "store-1", fixtureId: "fx", showDraft: true, selfId: "u-Abe", takeIn: vi.fn(), onReview: seen }));
+    const sender = peerRoom("Bea", false);
+    act(() => sender.awareness.setLocalState({ ...here, review: sent }));
+    expect(seen).toHaveBeenCalledWith(sent);
+    expect([...sender.doc.getMap("meta").keys()]).toEqual([]);
+  });
+
+  it("announces its own signal even on a read-only connection", () => {
+    const a = mountA(false);
+    const peer = peerRoom();
+    act(() => a.result.current.live.signalReview(sent));
+    expect(peer.peers()[0].state).toMatchObject({ review: sent });
+  });
+
+  it("reconnects for a fresh token when the lock changes, not otherwise", () => {
+    let allowed = false;
+    mocks.room = hub.join(who("Abe"), { canWrite: false, onReconnect: () => allowed });
+    const reconnect = vi.spyOn(mocks.room, "reconnect");
+    const view = renderHook((locked: boolean) => useLiveDraft({ storeId: "store-1", fixtureId: "fx", showDraft: true, takeIn: vi.fn(), locked }), { initialProps: true });
+    expect(reconnect).not.toHaveBeenCalled();
+    allowed = true;
+    view.rerender(false);
+    expect(reconnect).toHaveBeenCalledTimes(1);
+    expect(mocks.room.canWrite()).toBe(true);
+    view.rerender(false);
+    expect(reconnect).toHaveBeenCalledTimes(1);
+  });
+});

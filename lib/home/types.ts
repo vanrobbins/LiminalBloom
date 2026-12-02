@@ -3,8 +3,9 @@
 // the loader fills only the cards the viewer's switches allow.
 
 import type { ListItem } from "@/lib/planograms/list";
+import type { WaitingReview } from "@/lib/planograms/review";
 
-export type CardKey = "setup" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes";
+export type CardKey = "setup" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts";
 
 /** One missing step on card 1. */
 export type SetupRow = { key: "layout" | "product" | "team"; label: string; href: string };
@@ -29,6 +30,12 @@ export type PublishRow = { fixtureId: string; fixtureName: string; version: numb
 /** An access event on card 6, already worded by `activityText`. */
 export type ChangeRow = { id: string; text: string; at: Date };
 
+/** "Waiting for review" (publishers): the oldest few, the whole count, and the now the ages are judged against. */
+export type ReviewWork = { rows: WaitingReview[]; total: number; now: Date };
+
+/** A row of "Your drafts": the viewer's own round, `status` already worded. */
+export type DraftRow = { id: string; fixtureId: string; fixtureName: string; kind: "planogram" | "adjustment"; status: string };
+
 export type HomeData = {
   setup?: SetupRow[];
   planograms?: PlanogramWork;
@@ -37,4 +44,6 @@ export type HomeData = {
   notPlaced?: NotPlaced;
   published?: PublishRow[];
   changes?: ChangeRow[];
+  review?: ReviewWork;
+  drafts?: DraftRow[];
 };

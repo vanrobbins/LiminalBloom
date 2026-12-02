@@ -11,11 +11,11 @@ import { faceSummary } from "@/lib/planograms/diff";
 import type { Preview } from "@/lib/planograms/publish";
 import { toast } from "@/lib/toast";
 
-export function PublishBody({ fixtureId, store, onDone, onPublished }: { fixtureId: string; store: string; onDone: () => void; onPublished?: () => void }) {
+export function PublishBody({ fixtureId, store, onDone, onPublished, initialSummary = "" }: { fixtureId: string; store: string; onDone: () => void; onPublished?: () => void; initialSummary?: string }) {
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null | "loading">("loading");
   const [reloads, setReloads] = useState(0);
-  const [summary, setSummary] = useState("");
+  const [summary, setSummary] = useState(initialSummary.slice(0, 200));
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

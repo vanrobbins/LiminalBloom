@@ -9,6 +9,7 @@ import { optionLabels, openPalette } from "./palette-page";
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products"];
+const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 const MANAGE_PRODUCTS = ["Add product", "Categories"];
 const STOCK_LOG = ["Weekly stock log"]; // stock.report: Store Manager + Assistant Manager (0.7.4)
 const MAP = ["Edit the store map"];
@@ -23,10 +24,12 @@ const ACTIONS: Record<BuiltinRoleKey, string[]> = {
   sales_associate: ALWAYS,
 };
 
+const PUBLISHERS: BuiltinRoleKey[] = ["store_manager", "assistant_manager", "vm_manager"];
+
 async function expectActions(page: Page, key: BuiltinRoleKey) {
   await page.goto("/account");
   await openPalette(page);
-  expect(await optionLabels(page, "Go to")).toEqual(GO_TO);
+  expect(await optionLabels(page, "Go to")).toEqual(PUBLISHERS.includes(key) ? [...GO_TO, ...REVIEW] : GO_TO);
   const actions = (await optionLabels(page, "Actions")).filter((label) => !label.startsWith("Switch to "));
   expect(actions).toEqual(ACTIONS[key]);
   // The theme row is everyone's.

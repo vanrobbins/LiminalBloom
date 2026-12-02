@@ -11,11 +11,12 @@ const mocks = vi.hoisted(() => ({
   member: { current: {} as Record<string, unknown> },
   issueToken: vi.fn(),
   fixtureInStore: vi.fn(),
+  fixtureInReview: vi.fn(),
   touchLastSeen: vi.fn(),
 }));
 vi.mock("@/lib/current-member", async (original) => ({ ...(await original<object>()), getCurrentMember: async () => mocks.member.current }));
 vi.mock("@/lib/realtime/server", () => ({ issueToken: mocks.issueToken }));
-vi.mock("./fixture", () => ({ fixtureInStore: mocks.fixtureInStore }));
+vi.mock("./fixture", () => ({ fixtureInStore: mocks.fixtureInStore, fixtureInReview: mocks.fixtureInReview }));
 vi.mock("@/lib/presence/last-seen", () => ({ touchLastSeen: mocks.touchLastSeen }));
 
 const { POST } = await import("./route");
@@ -44,6 +45,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.issueToken.mockResolvedValue({ status: 200, body: '{"token":"t"}' });
   mocks.fixtureInStore.mockResolvedValue(true);
+  mocks.fixtureInReview.mockResolvedValue(false);
   mocks.touchLastSeen.mockResolvedValue(undefined);
   asMember(["view"]);
 });
@@ -99,6 +101,17 @@ describe("POST /api/realtime/auth", () => {
     asMember(["view", "planograms.draft"]);
     await post({ room: planogram });
     expect(mocks.issueToken).toHaveBeenCalledWith(expect.anything(), planogram, "write");
+  });
+
+  it("gives a drafter read access while the planogram waits for review, and write once it does not", async () => {
+    asMember(["view", "planograms.draft"]);
+    mocks.fixtureInReview.mockResolvedValue(true);
+    await post({ room: planogram });
+    expect(mocks.fixtureInReview).toHaveBeenCalledWith(STORE, FIXTURE);
+    expect(mocks.issueToken).toHaveBeenLastCalledWith(expect.anything(), planogram, "read");
+    mocks.fixtureInReview.mockResolvedValue(false);
+    await post({ room: planogram });
+    expect(mocks.issueToken).toHaveBeenLastCalledWith(expect.anything(), planogram, "write");
   });
 
   it("gives a drafter only read access to the store room", async () => {
