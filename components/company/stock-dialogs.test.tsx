@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ preview: vi.fn(), send: vi.fn(), read: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/app/(app)/company/catalog/stock-actions", () => ({ sendPreviewAction: mocks.preview, sendStockAction: mocks.send, productStockAction: mocks.read }));
+vi.mock("@/app/(app)/company/weekly-actions", () => ({ weeklyLogsAction: vi.fn(), companyLogLinesAction: vi.fn() }));
 
 import { SendStockDialog } from "./send-stock-dialog";
 import { StockSection } from "./stock-section";
@@ -105,9 +106,10 @@ describe("WeeklyLogsSection", () => {
   it("says who sent and who didn't", () => {
     render(
       <WeeklyLogsSection
+        weeks={["2026-11-23", "2026-11-16"]}
         week="2026-11-23"
         rows={[
-          { storeId: "s1", storeName: "Elm St", regionName: "West", zone: "America/New_York", sent: { by: "Jo", at: new Date("2026-11-24T15:00:00Z"), sold: 318, products: 40 } },
+          { storeId: "s1", storeName: "Elm St", regionName: "West", zone: "America/New_York", sent: { reportId: "r1", by: "Jo", at: new Date("2026-11-24T15:00:00Z"), sold: 318, products: 40 } },
           { storeId: "s2", storeName: "Oak Ave", regionName: "East", zone: "America/New_York", sent: null },
         ]}
       />,

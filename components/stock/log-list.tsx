@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 
-import type { StockLog, StockLogEntry } from "@/lib/stock/history";
+import type { StockLog, StockLogEntry } from "@/lib/stock/stock-logs";
 import { totalsText } from "@/lib/stock/text";
 import { weekLabel } from "@/lib/stock/week";
 

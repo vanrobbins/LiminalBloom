@@ -93,3 +93,12 @@ export async function submitPreview(page: Page): Promise<string> {
   await expect(saved).toBeVisible();
   return (await saved.textContent()) ?? "";
 }
+
+/** A colorway with two sizes whose SKUs are the CSV's LB-P410-30 and LB-P410-32 (the log fills them by size SKU). Returns the product id. */
+export async function addSizedPant(company: string, categoryId: string): Promise<string> {
+  const db = sql();
+  const [catalog] = await db`select c.id from catalogs c join companies co on co.id = c.company_id where co.name = ${company}`;
+  const [row] = await db`insert into products (catalog_id, name, style_number, category_id, color) values (${catalog.id}, 'Pull-On Pant', 'LB-P410', ${categoryId}, 'Olive') returning id`;
+  await db`insert into product_sizes (catalog_id, product_id, label, sku, position) values (${catalog.id}, ${row.id}, '30', 'LB-P410-30', 0), (${catalog.id}, ${row.id}, '32', 'LB-P410-32', 1)`;
+  return String(row.id);
+}
