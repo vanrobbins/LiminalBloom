@@ -54,6 +54,13 @@ describe("wrapStoreKey and unwrapStoreKey", () => {
     expect(unwrapStoreKey("s1", wrappedNew)).toBe("raw2");
   });
 
+  it("wraps a new key even when MASTER_KEY_PREVIOUS is garbage", () => {
+    process.env.MASTER_KEY_PREVIOUS = "not-a-key";
+    const wrapped = wrapStoreKey("s1", "raw");
+    delete process.env.MASTER_KEY_PREVIOUS;
+    expect(unwrapStoreKey("s1", wrapped)).toBe("raw");
+  });
+
   it("refuses a key wrapped by neither, and an old key once the previous is removed", () => {
     const wrappedOld = wrapStoreKey("s1", "raw");
     process.env.MASTER_KEY = b64(NEW);
