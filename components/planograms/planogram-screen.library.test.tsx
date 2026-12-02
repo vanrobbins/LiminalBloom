@@ -53,9 +53,9 @@ const published: PublishedVersion = {
 };
 const draftOf = (...placements: PlacementView[]): DraftState => ({ planogramVersion: 3, placements });
 
-function screenWith(latest: PublishedVersion | null, draft: DraftState | null, member = EVERYTHING) {
+function screenWith(latest: PublishedVersion | null, draft: DraftState | null, member = EVERYTHING, shown: PlanogramScope = scope) {
   hook.draft = draft;
-  return <PlanogramScreen member={member} scope={scope} row={null} latest={latest} draft={draft} viewing={null} looks={{}} highlightProductId={null} dueDate={null} today="2026-10-11" />;
+  return <PlanogramScreen member={member} scope={shown} row={null} latest={latest} draft={draft} viewing={null} looks={{}} highlightProductId={null} dueDate={null} today="2026-10-11" />;
 }
 
 // 4 units across, drawn 80 px wide: 20 px a unit, a row is 40 px. Column 2 / row 1 is (50, 50); column 3 / row 2 is (70, 90).
@@ -216,6 +216,62 @@ describe("PlanogramScreen products panel", () => {
     await user.click(screen.getByRole("menuitem", { name: "Add product here" }));
     expect(await screen.findByRole("dialog", { name: "Add product" })).toBeInTheDocument();
     expect(hook.save).not.toHaveBeenCalled();
+  });
+
+  it("Add product here remembers the cell: the next Enter on a row places there, not at the first open spot", async () => {
+    saveOk([pant, tee], "d2");
+    const user = userEvent.setup();
+    render(screenWith(published, draftOf(pant)));
+    const tile = await row(/^Tee/);
+    fireEvent.contextMenu(block(), { clientX: 50, clientY: 50 });
+    await user.click(screen.getByRole("menuitem", { name: "Add product here" }));
+    expect(hook.save).not.toHaveBeenCalled();
+    tile.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(hook.save).toHaveBeenCalledTimes(1));
+    expect(hook.save).toHaveBeenCalledWith({ kind: "add", productId: "tee", fields: expect.objectContaining({ col: 2, row: 1 }) });
+  });
+
+  it("Add product here, then a click on a row places at the cell instead of arming", async () => {
+    saveOk([pant, tee], "d2");
+    const user = userEvent.setup();
+    render(screenWith(published, draftOf(pant)));
+    const tile = await row(/^Tee/);
+    fireEvent.contextMenu(block(), { clientX: 50, clientY: 50 });
+    await user.click(screen.getByRole("menuitem", { name: "Add product here" }));
+    await user.click(tile);
+    await waitFor(() => expect(hook.save).toHaveBeenCalledTimes(1));
+    expect(hook.save).toHaveBeenCalledWith({ kind: "add", productId: "tee", fields: expect.objectContaining({ col: 2, row: 1 }) });
+  });
+
+  it("Escape forgets the remembered cell: Enter on a row goes to the first open spot", async () => {
+    saveOk([pant, { ...tee, row: 0 }], "d2");
+    const user = userEvent.setup();
+    render(screenWith(published, draftOf(pant)));
+    const tile = await row(/^Tee/);
+    fireEvent.contextMenu(block(), { clientX: 50, clientY: 50 });
+    await user.click(screen.getByRole("menuitem", { name: "Add product here" }));
+    await user.keyboard("{Escape}");
+    tile.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(hook.save).toHaveBeenCalledTimes(1));
+    expect(hook.save).toHaveBeenCalledWith({ kind: "add", productId: "tee", fields: expect.objectContaining({ col: 2, row: 0 }) });
+  });
+
+  it("switching face forgets the remembered cell", async () => {
+    const back: PlanogramFace = { ...front, faceId: "00000000-0000-4000-8000-000000000002", side: "back", label: "Back" };
+    saveOk([pant, { ...tee, row: 0 }], "d2");
+    const user = userEvent.setup();
+    render(screenWith(published, draftOf(pant), EVERYTHING, { ...scope, faces: [front, back] }));
+    const tile = await row(/^Tee/);
+    fireEvent.contextMenu(block(), { clientX: 50, clientY: 50 });
+    await user.click(screen.getByRole("menuitem", { name: "Add product here" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    await user.click(screen.getByRole("button", { name: "Front" }));
+    tile.focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(hook.save).toHaveBeenCalledTimes(1));
+    expect(hook.save).toHaveBeenCalledWith({ kind: "add", productId: "tee", fields: expect.objectContaining({ col: 2, row: 0 }) });
   });
 
   it("hiding the panel lets the armed product go: showing it again leaves nothing armed", async () => {

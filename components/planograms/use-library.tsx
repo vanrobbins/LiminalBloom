@@ -5,11 +5,11 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { DESKTOP_QUERY } from "@/components/ui/desktop-query";
 import { useMediaQuery } from "@/components/store-map/use-media-query";
-import type { ProductFit } from "@/lib/planograms/types";
+import type { PlacementView, ProductFit } from "@/lib/planograms/types";
 
 import type { Cell } from "./grid-builder";
 import { LibraryPanel } from "./library-panel";
@@ -23,20 +23,37 @@ type Options = {
   /** Focuses the tile an add placed. */
   focusAdded: (event: Event) => void;
   select: (id: string | null) => void;
+  /** The face shown: a cell remembered on another face is forgotten. */
+  faceId: string;
+  /** The face's placements: a remembered cell is forgotten once something covers it. */
+  placements: readonly PlacementView[];
   /** Opens the Add dialog, at a cell or (none) the first open spot. */
   openDialog: (cell: Cell | null) => void;
 };
 
-export function useLibrary({ canMove, addProduct, focusAdded, select, openDialog }: Options) {
+export function useLibrary({ canMove, addProduct, focusAdded, select, faceId, placements, openDialog }: Options) {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const [shown, setShown] = useLibraryShown();
   const visible = desktop && canMove && shown;
   const { armed, arm } = useArmedProduct(visible);
   const [error, setError] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Add product here with the panel showing: the cell the next pick goes to.
+  const [remembered, setRemembered] = useState<Cell | null>(null);
+  const covered = (c: Cell) => placements.some((p) => p.faceId === c.faceId && c.col >= p.col && c.col < p.col + p.colSpan && c.row >= p.row && c.row < p.row + p.rowSpan);
+  const target = visible && !armed && remembered?.faceId === faceId && !covered(remembered) ? remembered : null;
+  // Forgotten for good, not just hidden: it does not come back if the cell empties again.
+  if (remembered && !target) setRemembered(null);
+  useEffect(() => {
+    if (!target) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setRemembered(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [target]);
 
   async function place(product: ProductFit, cell?: Cell) {
     arm(null);
+    setRemembered(null);
     const refusal = await addProduct(product, cell);
     setError(refusal);
     // The tile it placed is selected; focus follows once it is drawn.
@@ -56,11 +73,12 @@ export function useLibrary({ canMove, addProduct, focusAdded, select, openDialog
       error={error}
       onArm={(product) => {
         setError(null);
+        if (target && product) return void place(product, target);
         // Nothing selected, so the next click on an open cell is an add, not a deselect.
         if (product) select(null);
         arm(product);
       }}
-      onPlace={(product) => void place(product)}
+      onPlace={(product) => void place(product, target ?? undefined)}
       onHide={() => setShown(false)}
     />
   ) : null;
@@ -77,8 +95,15 @@ export function useLibrary({ canMove, addProduct, focusAdded, select, openDialog
     focusSearch: () => searchRef.current?.focus(),
     /** A click on an open cell: places the armed product there and says whether one was. */
     placeArmed,
-    /** + and the A key: the panel's search when it shows, else the Add dialog. With a cell (Add product here) it never places. */
-    openAdd: (cell: Cell | null = null) => (visible ? searchRef.current?.focus() : openDialog(cell)),
+    /** + and the A key: the panel's search when it shows, else the Add dialog. With a cell (Add product here) the cell is remembered for the next pick. */
+    openAdd: (cell: Cell | null = null) => {
+      if (!visible) return openDialog(cell);
+      if (cell) {
+        arm(null);
+        setRemembered(cell);
+      }
+      searchRef.current?.focus();
+    },
     /** A tap on an open cell (or Enter on the grid): places the armed product, else opens the Add dialog. */
     onCell: (cell?: Cell) => (cell && placeArmed(cell)) || openDialog(cell ?? null),
     /** The empty-cell menu's armed product, for its Place item. */

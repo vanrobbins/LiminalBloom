@@ -122,6 +122,20 @@ test("right-click an open spot: Add product here, and Place the armed product he
   await expect(tiles(page, TEE)).toHaveCount(1);
 });
 
+test("right-click an open spot: Add product here, then Enter on a row places at that spot", async ({ page }) => {
+  await openTable(page);
+  await startDraft(page);
+  const { box, position } = await emptySpot(page);
+  await block(page).click({ button: "right", position });
+  await page.getByRole("menuitem", { name: "Add product here" }).click();
+  await expect(page.getByLabel("Find a product")).toBeFocused();
+  await row(page, TEE).focus();
+  await page.keyboard.press("Enter");
+  await saved(page);
+  const tee = await tiles(page, TEE).boundingBox();
+  expect(tee && tee.x).toBeGreaterThan(box.x + box.width * 0.5);
+});
+
 test("Ctrl+D duplicates, Ctrl+Z then Ctrl+Y undo and redo, A focuses the panel's search, ? opens the shortcuts", async ({ page }) => {
   await openTable(page);
   await startDraft(page);

@@ -166,7 +166,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
 
   const add = useAddProduct({ scope, face, placements, items, isEditing, builder, select, showFace, note });
   // Desktop: the products panel; with a product armed, a click on an open cell places it (use-library.tsx).
-  const library = useLibrary({ canMove, addProduct: add.addProduct, focusAdded: add.focusAdded, select, openDialog: (cell) => setAdding({ cell }) });
+  const library = useLibrary({ canMove, addProduct: add.addProduct, focusAdded: add.focusAdded, select, faceId: face.faceId, placements, openDialog: (cell) => setAdding({ cell }) });
   const duplicate = useDuplicate({ scope, face, placements, items, isEditing, builder, select, showFace });
   useBuilderKeys({ enabled: library.extras, scope, face, items, selectedId, showFace, duplicate, onAdd: () => library.openAdd(), onHelp: () => setHelping(true) });
   const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onDuplicate: library.extras ? duplicate : undefined, armed: library.armedMenu, onAdd: library.onCell, onAddAt: library.openAdd });
