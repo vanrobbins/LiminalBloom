@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { openAdjustmentAction, setChangeAction } from "@/app/(app)/planograms/adjust-actions";
 import type { DraftStatus } from "@/components/planograms/use-planogram-draft";
@@ -72,6 +72,19 @@ export function useAdjustment({ fixtureId, entries, draft: initial, published, l
     setDraft(next);
     if (more) setLooks((l) => ({ ...l, ...more }));
   };
+  // The page reloaded with another draft than this device holds (opened, ended or discarded elsewhere): take it and start the
+  // history over. The same draft coming back (this device opened it) changes nothing, so the screen is not remounted for it.
+  useEffect(() => {
+    if ((held.current?.id ?? null) === (initial?.id ?? null)) return;
+    held.current = initial;
+    setDraft(initial);
+    setLooks((l) => ({ ...l, ...initialLooks }));
+    cleared.current += 1;
+    stack.current = NONE;
+    setHistoryState(NONE);
+    // Only a different draft id matters; the other values are read as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial?.id]);
   const queued = <T,>(run: () => Promise<T>): Promise<T> => {
     const turn = tail.current.then(run);
     tail.current = turn.catch(() => null);
