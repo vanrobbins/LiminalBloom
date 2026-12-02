@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   requireCompanyForAction: vi.fn(),
   assignProduct: vi.fn(async () => ({ status: "assigned", assigned: 1 })),
   unassignProduct: vi.fn(async () => ({ status: "unassigned", removed: 1, stillCarried: 2, message: "Still carried in 2 stores where it's placed or has stock." })),
-  assignmentsFor: vi.fn(async () => [{ kind: "region", regionId: "r1", regionName: "North", createdAt: new Date() }]),
+  assignmentsFor: vi.fn(async () => [{ kind: "region", groupId: "r1", groupName: "North", createdAt: new Date() }]),
   searchCatalog: vi.fn(async () => ({ results: [], total: 0, storeCount: 4 })),
   searchCatalogIds: vi.fn(async () => ["a", "b"]),
   styleProductIds: vi.fn(async () => ["c1", "c2", "c3"]),
@@ -63,7 +63,7 @@ describe("reads", () => {
   it("answers null to input that does not parse, and lists a product's assignments for a reader with no switches", async () => {
     as("regional_manager", [], REGION);
     expect(await searchCatalogAction({ offset: -5 })).toBeNull();
-    expect(await assignmentsOfAction(P1)).toEqual({ status: "ok", rows: [{ kind: "region", regionId: "r1", regionName: "North" }] });
+    expect(await assignmentsOfAction(P1)).toEqual({ status: "ok", rows: [{ kind: "region", groupId: "r1", groupName: "North" }] });
     expect(await assignmentsOfAction("nope")).toEqual({ status: "not-found" });
   });
 });

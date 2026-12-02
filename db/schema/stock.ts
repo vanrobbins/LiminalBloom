@@ -119,6 +119,7 @@ export const stockAllocations = pgTable(
       .references(() => companies.id, { onDelete: "cascade" }),
     catalogId: uuid("catalog_id").notNull(),
     productId: uuid("product_id").notNull(),
+    // Never written (0.7.9 council): a send's sizes live in by_volume. Stays null; no migration.
     sizeId: uuid("size_id").references(() => productSizes.id, { onDelete: "no action" }),
     targetKind: text("target_kind").notNull(),
     targetId: text("target_id"),

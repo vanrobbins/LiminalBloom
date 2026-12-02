@@ -13,7 +13,7 @@ import { climateLabel } from "@/lib/companies/climate-words";
 
 import { GroupSelect, choiceOf, firstChoice, groupLabel, type AssignOptions } from "./group-select";
 
-type Row = { kind: "all" | "region" | "volume" | "climate"; regionId: string | null; regionName: string | null; volumeName?: string | null };
+type Row = { kind: "all" | "region" | "volume" | "climate"; groupId: string | null; groupName: string | null };
 
 type AssignPanelProps = {
   productId: string;
@@ -26,15 +26,15 @@ type AssignPanelProps = {
   style?: { id: string; count: number };
 };
 
-const rowValue = (row: Row) => (row.kind === "all" ? "all" : row.kind === "region" ? (row.regionId ?? "") : `${row.kind}:${row.regionId ?? ""}`);
+const rowValue = (row: Row) => (row.kind === "all" ? "all" : row.kind === "region" ? (row.groupId ?? "") : `${row.kind}:${row.groupId ?? ""}`);
 const rowName = (row: Row) =>
   row.kind === "all"
     ? "All stores"
     : row.kind === "volume"
-      ? `Volume: ${row.volumeName ?? "a volume group"}`
+      ? `Volume: ${row.groupName ?? "a volume group"}`
       : row.kind === "climate"
-        ? `Climate: ${climateLabel(row.regionId)}`
-        : (row.regionName ?? "A region");
+        ? `Climate: ${climateLabel(row.groupId)}`
+        : (row.groupName ?? "A region");
 
 export function AssignPanel({ productId, name, options, onChanged, style }: AssignPanelProps) {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -61,7 +61,7 @@ export function AssignPanel({ productId, name, options, onChanged, style }: Assi
   }, [productId, reloads]);
 
   // A regional manager's own region is the only group they hold; the owner and admins hold all of them.
-  const mayUnassign = (row: Row) => options !== null && (options.canAssignAll || (row.kind === "region" && options.regions.some((r) => r.id === row.regionId)));
+  const mayUnassign = (row: Row) => options !== null && (options.canAssignAll || (row.kind === "region" && options.regions.some((r) => r.id === row.groupId)));
 
   async function assign(wholeStyle = false) {
     if (!options || value === "") return;

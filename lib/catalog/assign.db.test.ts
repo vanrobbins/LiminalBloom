@@ -70,7 +70,7 @@ describe("assign", { timeout: 60_000 }, () => {
     expect(await carriers(q)).toEqual(sorted(t.s1, t.s2, t.s3));
     expect(await carriers(r)).toEqual(sorted(t.s1, t.s2, t.s3));
     const rows = await assignmentsFor(t.catalogId, p);
-    expect(rows).toMatchObject([{ kind: "region", regionId: t.a, regionName: "Region A" }]);
+    expect(rows).toMatchObject([{ kind: "region", groupId: t.a, groupName: "Region A" }]);
   });
 
   it("ignores a product of another catalog and refuses another company's region", async () => {

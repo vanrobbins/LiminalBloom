@@ -140,7 +140,7 @@ describe("with company.assign", () => {
   });
 
   it("names volume and climate assignments in the list", async () => {
-    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "volume", regionId: "g1", regionName: null, volumeName: "High" }, { kind: "climate", regionId: "cold", regionName: null, volumeName: null }] });
+    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "volume", groupId: "g1", groupName: "High" }, { kind: "climate", groupId: "cold", groupName: null }] });
     show({ assign: { canAssignAll: true, regions: REGIONS } });
     await userEvent.setup().click(screen.getByRole("button", { name: /^Pocket Tee/ }));
     expect(await screen.findByText("Volume: High")).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("with company.assign", () => {
   });
 
   it("lists the assignments with Un-assign, and shows the report of stores that keep it", async () => {
-    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "all", regionId: null, regionName: null }, { kind: "region", regionId: "r1", regionName: "North" }] });
+    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "all", groupId: null, groupName: null }, { kind: "region", groupId: "r1", groupName: "North" }] });
     actions.unassignProductAction.mockResolvedValue({ status: "unassigned", removed: 2, stillCarried: 1, message: "Still carried in 1 store where it's placed or has stock." });
     show({ assign: { canAssignAll: true, regions: REGIONS } });
     const user = userEvent.setup();
@@ -170,7 +170,7 @@ describe("with company.assign", () => {
   });
 
   it("a regional manager can un-assign their own region's row but not 'All stores'", async () => {
-    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "all", regionId: null, regionName: null }, { kind: "region", regionId: "r1", regionName: "North" }] });
+    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "all", groupId: null, groupName: null }, { kind: "region", groupId: "r1", groupName: "North" }] });
     show({ assign: { canAssignAll: false, regions: [REGIONS[0]] }, regionName: "North" });
     await userEvent.setup().click(screen.getByRole("button", { name: /^Pocket Tee/ }));
     await screen.findByText("All stores");
@@ -179,7 +179,7 @@ describe("with company.assign", () => {
   });
 
   it("without company.assign the assignments are listed read-only", async () => {
-    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "region", regionId: "r1", regionName: "North" }] });
+    actions.assignmentsOfAction.mockResolvedValue({ status: "ok", rows: [{ kind: "region", groupId: "r1", groupName: "North" }] });
     show();
     await userEvent.setup().click(screen.getByRole("button", { name: /^Pocket Tee/ }));
     expect(await screen.findByText("North")).toBeInTheDocument();
