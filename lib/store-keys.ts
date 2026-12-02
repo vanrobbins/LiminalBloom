@@ -21,35 +21,16 @@ import { organization } from "@/db/auth-schema";
 import { catalogs, keyEvents, storeKeys } from "@/db/schema";
 
 import { decrypt, encrypt, generateKey } from "./crypto";
-import { requiredEnv } from "./env";
+import { unwrapStoreKey, wrapStoreKey } from "./keys/master";
 import { formatSealed, parseSealed } from "./keys/seal-format";
 import { deleteStoreImagesQuietly } from "./products/images";
-
-/**
- * The master key, read fresh from the environment on each use.
- *
- * Deliberately not a module-level constant: that would run at import time and
- * crash anything that touches this file in an environment without the key,
- * with an error far from the real cause.
- */
-function masterKey(): Buffer {
-  const key = Buffer.from(requiredEnv("MASTER_KEY"), "base64");
-
-  if (key.length !== 32) {
-    throw new Error(
-      `MASTER_KEY must be 32 bytes, base64 encoded; got ${key.length}.`,
-    );
-  }
-
-  return key;
-}
 
 /**
  * A fresh store key, already wrapped with the master key (never the raw key). The store id is bound into the wrapping, so a row
  * copied into another store's records cannot be unwrapped there. Rotation (lib/keys/rotate.ts) uses it too.
  */
 export function newWrappedKey(storeId: string): string {
-  return encrypt(generateKey().toString("base64"), masterKey(), storeId);
+  return wrapStoreKey(storeId, generateKey().toString("base64"));
 }
 
 /**
@@ -117,7 +98,7 @@ async function unlock(storeId: string, version?: number): Promise<{ key: Buffer;
     throw new Error(version === undefined ? `Store ${storeId} has no active encryption key.` : `Store ${storeId} has no encryption key version ${version}.`);
   }
 
-  return { key: Buffer.from(decrypt(row.wrappedKey, masterKey(), storeId), "base64"), version: row.version };
+  return { key: Buffer.from(unwrapStoreKey(storeId, row.wrappedKey), "base64"), version: row.version };
 }
 
 /** Seal a value so that only this store can read it: "k<version>." and the base64, under the active key. */
