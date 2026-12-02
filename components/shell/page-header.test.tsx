@@ -74,11 +74,22 @@ describe("PageHeader", () => {
     const { rerender } = render(<PageHeader title="Table 1" back={{ href: "/planograms", label: "Planograms" }} actions={<button>History</button>} actionsBelow />);
     const actions = screen.getByRole("button", { name: "History" }).parentElement as HTMLElement;
     expect(actions.parentElement).toHaveClass("max-md:flex-wrap");
-    expect(actions).toHaveClass("max-md:order-last", "max-md:basis-full");
+    expect(actions).toHaveClass("max-md:basis-full", "max-md:pl-12");
     rerender(<PageHeader title="Table 1" actions={<button>History</button>} />);
     const plain = screen.getByRole("button", { name: "History" }).parentElement as HTMLElement;
     expect(plain.parentElement).not.toHaveClass("max-md:flex-wrap");
     expect(plain).not.toHaveClass("max-md:basis-full");
+  });
+
+  it("with actionsBelow, the focus order is the visual order on a phone: title, search, avatar, then the actions", () => {
+    const { unmount } = render(
+      <ShellProvider value={two}>
+        <PageHeader title="Table 1" actions={<button>History</button>} actionsBelow />
+      </ShellProvider>,
+    );
+    const names = within(screen.getByRole("banner")).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names).toEqual(["Search", "Account menu", "History"]);
+    unmount();
   });
 
   // loading.tsx and the page each draw a header, so the one a sheet was opened from

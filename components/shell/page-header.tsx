@@ -30,6 +30,12 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 export function PageHeader({ title, back, actions, note, actionsBelow = false }: PageHeaderProps) {
   const shell = useShell();
   const showStore = shell !== null && shell.stores.length > 1;
+  // Focus order follows the screen: beside the title (before the search and avatar) unless the actions take their own row on a phone, where they come last.
+  const actionsEl = actions ? (
+    <div data-header-actions className={`flex shrink-0 items-center gap-1 ${actionsBelow ? `max-md:basis-full ${back ? "max-md:pl-12" : "max-md:pl-3"}` : ""}`}>
+      {actions}
+    </div>
+  ) : null;
 
   return (
     <header
@@ -56,11 +62,7 @@ export function PageHeader({ title, back, actions, note, actionsBelow = false }:
         >
           {title}
         </h1>
-        {actions ? (
-          <div data-header-actions className={`flex shrink-0 items-center gap-1 ${actionsBelow ? `max-md:order-last max-md:basis-full max-md:pb-1 ${back ? "max-md:pl-11" : "max-md:pl-3"}` : ""}`}>
-            {actions}
-          </div>
-        ) : null}
+        {actionsBelow ? null : actionsEl}
         {shell ? (
           <div className="md:hidden">
             <PaletteTrigger />
@@ -71,10 +73,11 @@ export function PageHeader({ title, back, actions, note, actionsBelow = false }:
             <UserMenu variant="sheet" user={shell.user} stores={shell.stores} activeStoreId={shell.activeStoreId} isPlatformAdmin={shell.isPlatformAdmin} helpReplies={shell.helpReplies} companyName={shell.companyName ?? null} />
           </div>
         ) : null}
+        {actionsBelow ? actionsEl : null}
       </div>
-      {note ? <p className={`pb-1 text-sm text-ink-muted md:px-0 ${back ? "pl-11" : "pl-3"}`}>{note}</p> : null}
+      {note ? <p className={`pb-1 text-sm text-ink-muted md:px-0 ${back ? "pl-12" : "pl-3"}`}>{note}</p> : null}
       {showStore ? (
-        <div className={`-mt-2 pb-1 md:hidden ${back ? "pl-11" : "pl-3"}`}>
+        <div className={`-mt-2 pb-1 md:hidden ${back ? "pl-12" : "pl-3"}`}>
           <StoreName variant="sheet" stores={shell.stores} activeStoreId={shell.activeStoreId} />
         </div>
       ) : null}
