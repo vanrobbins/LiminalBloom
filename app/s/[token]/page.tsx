@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 
 import { SharedPlanogramView } from "@/components/planograms/shared-planogram-view";
 import { gateOpen } from "@/lib/share/gate";
@@ -18,7 +19,8 @@ export const dynamic = "force-dynamic";
 // The secret is in the path: keep the page out of search results and never send it on as a referrer.
 export const metadata: Metadata = { title: "Shared planogram", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-const day = (iso: string | Date) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+// In the store's zone, as the printable block under the header is, so the two never name different days.
+const day = (iso: string | Date, timeZone: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone });
 
 export default async function SharedPage({ params }: { params: Promise<{ token: string }> }) {
   const gate = gateOpen(await headers());
@@ -36,18 +38,19 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
   if (!link) notFound();
   const view = await sharedPlanogram(link);
   if (!view) notFound();
-  // The count is a nicety: a failed write never blocks the page, and only the link id is logged.
   const timeZone = await storeTimezone(link.storeId);
-  void touchShareLink(link.linkId).catch((error) => console.error("Could not count a share link open", link.linkId, error));
+  // The count is a nicety: a failed write never blocks the page, and only the link id is logged. `after` keeps the
+  // function alive until the write ends (a bare promise can be frozen with the function once the stream closes).
+  after(() => touchShareLink(link.linkId).catch((error) => console.error("Could not count a share link open", link.linkId, error)));
 
   return (
     <main data-print-root className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
       <header data-print-hidden className="flex flex-col gap-1 print:hidden">
         <h1 className="text-xl font-semibold text-ink">
-          {[view.storeName, view.fixtureName].join(" · ")} · Version {view.version}, {day(view.publishedAt)}
+          {[view.storeName, view.fixtureName].join(" · ")} · Version {view.version}, {day(view.publishedAt, timeZone)}
         </h1>
         <p className="text-sm text-ink-muted">
-          Shared by {link.createdByName} · link ends {day(link.expiresAt)}
+          Shared by {link.createdByName} · link ends {day(link.expiresAt, timeZone)}
         </p>
       </header>
       <SharedPlanogramView token={token} view={view} timeZone={timeZone} now={new Date().toISOString()} />

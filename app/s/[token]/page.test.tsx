@@ -5,9 +5,11 @@ import SharedNotFound from "./not-found";
 
 const m = vi.hoisted(() => ({ headers: vi.fn(), look: vi.fn(), touch: vi.fn(), view: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: m.headers }));
+vi.mock("next/server", () => ({ after: (run: () => unknown) => void run() }));
+const tz = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/share/lookup", () => ({ lookShareLink: m.look, touchShareLink: m.touch }));
 vi.mock("@/lib/share/shared-view", () => ({ sharedPlanogram: m.view }));
-vi.mock("@/lib/store-settings", () => ({ storeTimezone: vi.fn(async () => "UTC") }));
+vi.mock("@/lib/store-settings", () => ({ storeTimezone: tz }));
 vi.mock("@/components/planograms/shared-planogram-view", () => ({ SharedPlanogramView: () => <div>planogram</div> }));
 
 const { default: SharedPage } = await import("./page");
@@ -22,6 +24,7 @@ beforeEach(() => {
   for (const f of Object.values(m)) f.mockReset();
   m.look.mockResolvedValue(null);
   m.touch.mockResolvedValue(undefined);
+  tz.mockReset().mockResolvedValue("UTC");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -47,6 +50,17 @@ describe("shared page's gate", () => {
     render(await open());
     expect(screen.getByText("Sharing is unavailable right now.")).toBeInTheDocument();
     expect(m.look).not.toHaveBeenCalled();
+  });
+
+  it("counts the open after the response and shows dates in the store's zone", async () => {
+    vi.stubEnv("SHARE_GATE_SECRET", "");
+    m.look.mockResolvedValue({ linkId: "l1", storeId: "s1", createdByName: "Jo", expiresAt: new Date("2026-12-09T05:00:00Z") });
+    m.view.mockResolvedValue({ storeName: "Downtown", fixtureName: "Wall", version: 4, publishedAt: "2026-11-29T02:00:00Z" });
+    tz.mockResolvedValue("America/Los_Angeles");
+    render(await open());
+    expect(screen.getByRole("heading")).toHaveTextContent("Downtown · Wall · Version 4, Nov 28");
+    expect(screen.getByText(/link ends Dec 8/)).toBeInTheDocument();
+    expect(m.touch).toHaveBeenCalledWith("l1");
   });
 
   it("runs the lookup when the secret matches", async () => {
