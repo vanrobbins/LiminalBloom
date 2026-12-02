@@ -57,12 +57,12 @@ describe("keyTarget", () => {
   });
 });
 
-describe("keyTarget on a scaled rack (F-P1)", () => {
-  const rack = (faceId: string, rows: number): PlanogramFace => ({ faceId, fixtureId: "r", fixtureName: "Rack", fixtureType: "frame_rack", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 60 });
-  const run = combinedBlocks({ isRun: true, faces: [rack("a", 4), rack("b", 5)] });
+describe("keyTarget on a scaled wall bay (F-P1)", () => {
+  const bay = (faceId: string, rows: number): PlanogramFace => ({ faceId, fixtureId: "r", fixtureName: "Bay", fixtureType: "wall_bay", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 84 });
+  const run = combinedBlocks({ isRun: true, faces: [bay("a", 4), bay("b", 5)] });
   const piece = (faceId: string): PlacementFields => ({ faceId, presentation: "side_hung", col: 1, row: 1, colSpan: 2, rowSpan: 1, pieceCount: 1 });
 
-  it("moves one level of the rack's own height per arrow", () => {
+  it("moves one level of the bay's own height per arrow", () => {
     expect(keyTarget(run, piece("a"), "ArrowDown", false)).toEqual({ ...piece("a"), row: 2 });
     expect(keyTarget(run, piece("b"), "ArrowDown", false)).toEqual({ ...piece("b"), row: 2 });
     expect(keyTarget(run, piece("a"), "ArrowDown", true)).toEqual({ ...piece("a"), rowSpan: 2 });

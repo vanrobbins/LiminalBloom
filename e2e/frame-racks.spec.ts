@@ -71,10 +71,11 @@ test("a run is one planogram: both rails on one grid, hung only", async ({ page 
   await expect(page.getByText("Frame racks hold hanging product only, on their one rail.")).toBeVisible();
 });
 
-test("a run of 4- and 5-level racks draws each rack's levels at its own height (F-P1)", async ({ page }) => {
-  await seedFrameRun(["Frame A1", "Frame A2"], 300, [4, 5]);
+// Wall bays are the run type whose levels may differ (a frame rack has one rail, so one row).
+test("a run of 4- and 5-level wall bays draws each bay's levels at its own height (F-P1)", async ({ page }) => {
+  await seedFrameRun(["Bay A1", "Bay A2"], 300, [4, 5], "wall_bay");
   await page.goto("/planograms");
-  await page.getByRole("link", { name: /Frame A1/ }).click();
+  await page.getByRole("link", { name: /Bay A1/ }).click();
   await hydrated(page);
   await page.getByRole("button", { name: "Start planogram" }).click();
   await expect(page.locator("[data-block]")).toHaveCount(2);

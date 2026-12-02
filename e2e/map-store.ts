@@ -160,7 +160,6 @@ export async function seedWallBay(name: string, x: number, y: number, rotation =
   return { bayId: id };
 }
 
-/** Two frame racks joined straight into a run, "Frame A1" the anchor. Seed the layout first. */
 /** A frame rack on its own, for dragging up to a run. */
 export async function seedLoneRack(name: string, x: number, y: number): Promise<void> {
   const db = sql();
@@ -170,17 +169,21 @@ export async function seedLoneRack(name: string, x: number, y: number): Promise<
   await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', 8, 1)`;
 }
 
-/** A run of two racks that keep their own names; the run takes the anchor's, as the migration backfills it. */
-export async function seedFrameRun(names: [string, string] = ["Frame A1", "Frame A2"], x = 300, rows: [number, number] = [1, 1]): Promise<{ anchorId: string; secondId: string }> {
+/**
+ * A run of two racks that keep their own names; the run takes the anchor's, as the migration backfills it. Two racks (or, with `type: "wall_bay"`, two bays) joined straight into a run, the first name the anchor. `rows` are the
+ * faces' levels: a frame rack has one rail, so only bays may differ. Seed the layout first.
+ */
+export async function seedFrameRun(names: [string, string] = ["Frame A1", "Frame A2"], x = 300, rows: [number, number] = [1, 1], type: "frame_rack" | "wall_bay" = "frame_rack"): Promise<{ anchorId: string; secondId: string }> {
   const runName = names[0];
   const db = sql();
   const store = await storeId(HOME_STORE);
   const runId = randomUUID();
   const anchorId = randomUUID();
   const secondId = randomUUID();
+  const height = type === "wall_bay" ? 84 : 60;
   await db`insert into frame_runs (id, store_id, name) values (${runId}, ${store}, ${runName})`;
-  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${anchorId}, ${store}, 'frame_rack', ${names[0]}, ${x}, 260, 48, 24, 60, ${runId}, 0)`;
-  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${secondId}, ${store}, 'frame_rack', ${names[1]}, ${x + 48}, 260, 48, 24, 60, ${runId}, 1)`;
+  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${anchorId}, ${store}, ${type}, ${names[0]}, ${x}, 260, 48, 24, ${height}, ${runId}, 0)`;
+  await db`insert into fixtures (id, store_id, type, name, x, y, width, depth, height, run_id, run_index) values (${secondId}, ${store}, ${type}, ${names[1]}, ${x + 48}, 260, 48, 24, ${height}, ${runId}, 1)`;
   for (const [i, id] of [anchorId, secondId].entries()) {
     await db`insert into fixture_faces (id, store_id, fixture_id, side, grid_columns, grid_rows) values (${randomUUID()}, ${store}, ${id}, 'front', 8, ${rows[i]})`;
   }

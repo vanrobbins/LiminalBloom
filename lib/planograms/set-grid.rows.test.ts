@@ -51,20 +51,21 @@ describe("a block's row scale", () => {
   });
 });
 
-describe("a run of racks with different level counts (F-P1)", () => {
-  const rack = (faceId: string, rows: number) => face({ faceId, fixtureType: "frame_rack", rows, columns: 8, fixtureHeight: 60 });
-  const run = () => combinedBlocks({ isRun: true, faces: [rack("a", 4), rack("b", 5)] });
+// Only wall bays can differ: a frame rack has one rail, so one row (validate-fixtures.ts), and its run shares one scale.
+describe("a run of wall bays with different level counts (F-P1)", () => {
+  const bay = (faceId: string, rows: number) => face({ faceId, fixtureType: "wall_bay", rows, columns: 8, fixtureHeight: 84 });
+  const run = () => combinedBlocks({ isRun: true, faces: [bay("a", 4), bay("b", 5)] });
 
-  it("draws both racks the same height, each on its own row height (15 in and 12 in)", () => {
+  it("draws both bays the same height, each on its own row height (21 in and 16.8 in)", () => {
     const [four, five] = run().blocks;
-    expect(four.height).toBeCloseTo(10);
-    expect(five.height).toBeCloseTo(10);
-    expect(rowUnits(four) * 6).toBeCloseTo(15);
-    expect(rowUnits(five) * 6).toBeCloseTo(12);
-    expect(run().height).toBeCloseTo(10);
+    expect(four.height).toBeCloseTo(14);
+    expect(five.height).toBeCloseTo(14);
+    expect(rowUnits(four) * 6).toBeCloseTo(21);
+    expect(rowUnits(five) * 6).toBeCloseTo(16.8);
+    expect(run().height).toBeCloseTo(14);
   });
 
-  it("round-trips every row of both racks through spanRect and cellAt", () => {
+  it("round-trips every row of both bays through spanRect and cellAt", () => {
     const grid = run();
     for (const b of grid.blocks) {
       for (let row = 0; row < b.rows; row++) {
@@ -76,6 +77,6 @@ describe("a run of racks with different level counts (F-P1)", () => {
   });
 
   it("keeps the smallest scale as the grid's floor", () => {
-    expect(run().rowFloor).toBe(1);
+    expect(run().rowFloor).toBeCloseTo(1.4);
   });
 });

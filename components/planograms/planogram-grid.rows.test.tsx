@@ -29,15 +29,17 @@ describe("PlanogramGrid with rows to scale", () => {
     expect(document.querySelector<HTMLElement>("[data-block]")!.style.height).toBe("calc(var(--row) * 12)");
   });
 
-  it("puts each rack's level rules at its own row height in a run (F-P1)", () => {
-    const rack = (faceId: string, rows: number): PlanogramFace => ({ ...bay, faceId, fixtureType: "frame_rack", rows, fixtureHeight: 60 });
+  it("puts each bay's level rules at its own row height in a run of wall bays (F-P1)", () => {
+    const rack = (faceId: string, rows: number): PlanogramFace => ({ ...bay, faceId, fixtureType: "wall_bay", rows, fixtureHeight: 84 });
     const run = combinedBlocks({ isRun: true, faces: [rack("a", 4), rack("b", 5)] });
     render(<PlanogramGrid layout={run} items={[]} label="R" onSelect={vi.fn()} />);
     const rules = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-block="${id}"] [data-level-rule]`)].map((e) => e.style.top);
-    expect(rules("a")).toEqual(["calc(var(--row) * 2.5)", "calc(var(--row) * 5)", "calc(var(--row) * 7.5)"]);
-    expect(rules("b")).toEqual(["calc(var(--row) * 2)", "calc(var(--row) * 4)", "calc(var(--row) * 6)", "calc(var(--row) * 8)"]);
+    expect(rules("a")).toEqual(["calc(var(--row) * 3.5)", "calc(var(--row) * 7)", "calc(var(--row) * 10.5)"]);
+    const units = (id: string) => rules(id).map((top) => Number(/\* ([\d.]+)\)/.exec(top)![1]));
+    units("b").forEach((u, i) => expect(u).toBeCloseTo(2.8 * (i + 1)));
+    expect(units("b")).toHaveLength(4);
     const heights = [...document.querySelectorAll<HTMLElement>("[data-block]")].map((e) => e.style.height);
-    expect(heights).toEqual(["calc(var(--row) * 10)", "calc(var(--row) * 10)"]);
+    expect(heights.map((h) => Number(/\* ([\d.]+)\)/.exec(h)![1]))).toEqual([expect.closeTo(14), expect.closeTo(14)]);
   });
 
   it("leaves a top face on square cells", () => {

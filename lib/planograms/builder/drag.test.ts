@@ -84,19 +84,19 @@ describe("dragTarget", () => {
   });
 });
 
-describe("across racks of different level counts (F-P1)", () => {
-  const rack = (faceId: string, rows: number): PlanogramFace => ({
-    faceId, fixtureId: "r", fixtureName: "Rack", fixtureType: "frame_rack", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 60,
+describe("across wall bays of different level counts (F-P1)", () => {
+  const bay = (faceId: string, rows: number): PlanogramFace => ({
+    faceId, fixtureId: "r", fixtureName: "Bay", fixtureType: "wall_bay", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 84,
   });
-  // 4 levels draw 2.5 y units a row (15 in); 5 levels draw 2 (12 in); both 10 tall.
-  const run = combinedBlocks({ isRun: true, faces: [rack("a", 4), rack("b", 5)] });
+  // 4 levels draw 3.5 y units a row (21 in); 5 levels draw 2.8 (16.8 in); both 14 tall.
+  const run = combinedBlocks({ isRun: true, faces: [bay("a", 4), bay("b", 5)] });
   const piece: PlacementFields = { faceId: "a", presentation: "side_hung", col: 1, row: 3, colSpan: 2, rowSpan: 1, pieceCount: 1 };
 
-  it("lands on the target rack's own rows", () => {
-    // Bottom level of the 4-level rack, carried right onto the 5-level rack (x 9 units on) and up 5 y units.
-    const to = dragTarget(run, piece, 9, -5);
+  it("lands on the target bay's own rows", () => {
+    // Bottom level of the 4-level bay, carried right onto the 5-level bay (x 9 units on) and up 8 y units.
+    const to = dragTarget(run, piece, 9, -8);
     expect(to).toMatchObject({ faceId: "b", col: 1, row: 1 });
-    // Straight down the same rack, one row is that rack's 2.5.
-    expect(dragTarget(run, { ...piece, row: 0 }, 0, 2.5)).toMatchObject({ faceId: "a", row: 1 });
+    // Straight down the same bay, one row is that bay's 3.5.
+    expect(dragTarget(run, { ...piece, row: 0 }, 0, 3.5)).toMatchObject({ faceId: "a", row: 1 });
   });
 });
