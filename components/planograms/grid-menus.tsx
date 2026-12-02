@@ -106,6 +106,8 @@ export function CellMenu({ builder, menu, cellAtPoint, children }: CellMenuProps
   // Where the pointer was when the menu opened: the contextmenu event comes before the menu does.
   const [cell, setCell] = useState<Cell | null>(null);
   const { armed } = menu;
+  // Add product here moves focus (the panel's search): after the menu has given focus back, not before.
+  const adding = useRef(false);
   return (
     <ContextMenu>
       <ContextMenuTrigger>
@@ -115,9 +117,18 @@ export function CellMenu({ builder, menu, cellAtPoint, children }: CellMenuProps
           },
         })}
       </ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent
+        onCloseAutoFocus={(event) => {
+          if (!adding.current) return;
+          adding.current = false;
+          event.preventDefault();
+          if (cell) menu.onAddAt(cell);
+        }}
+      >
         {armed ? <ContextMenuItem onSelect={() => cell && armed.place(cell)}>Place {armed.name} here</ContextMenuItem> : null}
-        <ContextMenuItem onSelect={() => builder.onAdd?.(cell ?? undefined)}>Add product here</ContextMenuItem>
+        <ContextMenuItem onSelect={() => {
+            adding.current = true;
+          }}>Add product here</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );

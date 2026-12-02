@@ -166,12 +166,10 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
 
   const add = useAddProduct({ scope, face, placements, items, isEditing, builder, select, showFace, note });
   // Desktop: the products panel; with a product armed, a click on an open cell places it (use-library.tsx).
-  const library = useLibrary({ canMove, addProduct: add.addProduct, focusAdded: add.focusAdded, select });
-  // + and the A key: the panel's search when it shows, else the Add dialog.
-  const openAdd = () => (library.visible ? library.focusSearch() : setAdding({ cell: null }));
+  const library = useLibrary({ canMove, addProduct: add.addProduct, focusAdded: add.focusAdded, select, openDialog: (cell) => setAdding({ cell }) });
   const duplicate = useDuplicate({ scope, face, placements, items, isEditing, builder, select, showFace });
-  useBuilderKeys({ enabled: library.extras, scope, face, items, selectedId, showFace, duplicate, onAdd: openAdd, onHelp: () => setHelping(true) });
-  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onDuplicate: library.extras ? duplicate : undefined, armed: library.armed ? { name: library.armed.name, place: (cell) => void library.placeArmed(cell) } : null, onAdd: (cell) => (cell && library.placeArmed(cell)) || setAdding({ cell: cell ?? null }) });
+  useBuilderKeys({ enabled: library.extras, scope, face, items, selectedId, showFace, duplicate, onAdd: () => library.openAdd(), onHelp: () => setHelping(true) });
+  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onDuplicate: library.extras ? duplicate : undefined, armed: library.armedMenu, onAdd: library.onCell, onAddAt: library.openAdd });
 
   const body = (
     <PlanogramBody
@@ -192,10 +190,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       busy={busy}
       slideFrom={slideFrom}
       builder={actions.gridBuilder}
-      onTile={(id) => {
-        library.disarm();
-        onTile(id);
-      }}
+      onTile={(id) => void (library.disarm(), onTile(id))}
       library={library.panel}
       onSwipe={onSwipe}
       onFace={showFace}
@@ -233,7 +228,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       draftVersion={draft?.planogramVersion ?? null}
       status={isEditing ? status : null}
       canAdd={canMove}
-      onAdd={openAdd}
+      onAdd={() => library.openAdd()}
       onShortcuts={library.extras ? () => setHelping(true) : undefined}
       onShowLibrary={library.hidden ? library.show : undefined}
       canPublish={canPublish}

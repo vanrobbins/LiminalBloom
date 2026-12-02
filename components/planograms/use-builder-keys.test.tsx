@@ -28,6 +28,9 @@ function setup(over: { enabled?: boolean; isSet?: boolean; face?: PlanogramFace;
     return (
       <>
         <input aria-label="Search" />
+        <div role="menu">
+          <button type="button">In menu</button>
+        </div>
         <div role="dialog">
           <button type="button">In dialog</button>
         </div>
@@ -77,9 +80,9 @@ describe("useBuilderKeys", () => {
     expect(calls.showFace).not.toHaveBeenCalled();
   });
 
-  it("stand down in a text field and in a dialog", () => {
+  it("stand down in a text field, in a dialog and in an open context or dropdown menu", () => {
     const { calls, getByLabelText, getByRole } = setup();
-    for (const target of [getByLabelText("Search"), getByRole("button", { name: "In dialog" })]) {
+    for (const target of [getByLabelText("Search"), getByRole("button", { name: "In dialog" }), getByRole("button", { name: "In menu" })]) {
       press({ key: "a", bubbles: true }, target);
       press({ key: "?", shiftKey: true, bubbles: true }, target);
       press({ key: "d", ctrlKey: true, bubbles: true }, target);

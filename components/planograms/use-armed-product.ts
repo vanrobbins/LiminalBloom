@@ -11,6 +11,8 @@ export function useArmedProduct(active: boolean) {
   const [armed, setArmed] = useState<ProductFit | null>(null);
   // Nothing is armed while the panel is away.
   const current = active ? armed : null;
+  // And it stays let go: showing the panel again (or unlocking the draft) does not bring it back armed.
+  if (!active && armed) setArmed(null);
   useEffect(() => {
     if (!current) return;
     function onKey(event: KeyboardEvent) {

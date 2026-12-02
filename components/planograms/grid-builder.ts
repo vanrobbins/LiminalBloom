@@ -43,4 +43,6 @@ export type GridMenu = {
   onMoveToFace: (item: GridItem, faceId: string) => Promise<string | null>;
   /** The product armed in the products panel, and where it goes. */
   armed: { name: string; place: (cell: Cell) => void } | null;
+  /** Add product here: the panel search when it shows, else the Add dialog at this cell. Never places the armed product. */
+  onAddAt: (cell: Cell) => void;
 };

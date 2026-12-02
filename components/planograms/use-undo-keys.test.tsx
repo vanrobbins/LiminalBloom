@@ -17,8 +17,9 @@ describe("useUndoKeys", () => {
     key({ key: "z", ctrlKey: true });
     key({ key: "Z", ctrlKey: true, shiftKey: true });
     key({ key: "y", ctrlKey: true });
-    key({ key: "y", metaKey: true });
-    expect(travel.mock.calls.map(([d]) => d)).toEqual(["undo", "redo", "redo", "redo"]);
+    key({ key: "z", metaKey: true });
+    key({ key: "Z", metaKey: true, shiftKey: true });
+    expect(travel.mock.calls.map(([d]) => d)).toEqual(["undo", "redo", "redo", "undo", "redo"]);
   });
 
   it("ignores Ctrl+Shift+Y, Alt combinations, a bare y and other keys", () => {
@@ -27,6 +28,7 @@ describe("useUndoKeys", () => {
     key({ key: "y", ctrlKey: true, shiftKey: true });
     key({ key: "y", ctrlKey: true, altKey: true });
     key({ key: "y" });
+    key({ key: "y", metaKey: true });
     key({ key: "x", ctrlKey: true });
     expect(travel).not.toHaveBeenCalled();
   });

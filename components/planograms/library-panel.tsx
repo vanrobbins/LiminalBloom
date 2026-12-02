@@ -63,7 +63,7 @@ export function LibraryPanel({ searchRef, armed, onArm, onPlace, onHide, error }
   }
 
   return (
-    <aside aria-label="Products" data-library className="flex min-h-0 flex-col gap-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start">
+    <aside aria-label="Products" data-library className="flex min-h-0 flex-col gap-3 lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:self-start">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-ink">Products</h2>
         <Button variant="ghost" icon aria-label="Hide products" onClick={onHide}>
@@ -92,22 +92,24 @@ export function LibraryPanel({ searchRef, armed, onArm, onPlace, onHide, error }
                   type="button"
                   aria-pressed={armed?.id === p.id}
                   onClick={(e) => onRow(p, e.detail)}
-                  className="flex min-h-11 w-full flex-col items-start rounded border-b border-line-subtle px-2 py-2 text-left aria-pressed:border-transparent aria-pressed:bg-brand aria-pressed:text-on-brand"
+                  className="group flex min-h-11 w-full flex-col items-start rounded border-b border-line-subtle px-2 py-2 text-left aria-pressed:border-transparent aria-pressed:bg-brand aria-pressed:text-on-brand"
                 >
                   <span>{size > 1 && p.color ? `${p.name} · ${p.color}` : p.name}</span>
-                  <span className="text-sm opacity-80">{productDetails(p)}</span>
+                  <span className="text-sm opacity-80 group-aria-pressed:opacity-100">{productDetails(p)}</span>
                 </button>
               </li>
             </Fragment>
           );
         })}
       </ul>
-      {/* After the list, not before it: a line inserted above would push the rows down between the two clicks of a double-click. */}
-      {armed ? (
-        <p role="status" className="shrink-0 text-sm text-ink">
-          {armedWords(armed)}
-        </p>
-      ) : null}
+      {/* Pinned under the list, outside its scroll, in space that is always reserved: a line inserted above would push the rows down between the two clicks of a double-click, and one inside the list can be scrolled out of sight. */}
+      <div className="min-h-10 shrink-0">
+        {armed ? (
+          <p role="status" className="text-sm text-ink">
+            {armedWords(armed)}
+          </p>
+        ) : null}
+      </div>
     </aside>
   );
 }

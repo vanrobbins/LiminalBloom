@@ -23,9 +23,11 @@ type Options = {
   /** Focuses the tile an add placed. */
   focusAdded: (event: Event) => void;
   select: (id: string | null) => void;
+  /** Opens the Add dialog, at a cell or (none) the first open spot. */
+  openDialog: (cell: Cell | null) => void;
 };
 
-export function useLibrary({ canMove, addProduct, focusAdded, select }: Options) {
+export function useLibrary({ canMove, addProduct, focusAdded, select, openDialog }: Options) {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const [shown, setShown] = useLibraryShown();
   const visible = desktop && canMove && shown;
@@ -39,6 +41,12 @@ export function useLibrary({ canMove, addProduct, focusAdded, select }: Options)
     setError(refusal);
     // The tile it placed is selected; focus follows once it is drawn.
     if (!refusal) requestAnimationFrame(() => focusAdded(new Event("focus")));
+  }
+
+  function placeArmed(cell: Cell) {
+    if (!armed) return false;
+    void place(armed, cell);
+    return true;
   }
 
   const panel = visible ? (
@@ -68,11 +76,13 @@ export function useLibrary({ canMove, addProduct, focusAdded, select }: Options)
     show: () => setShown(true),
     focusSearch: () => searchRef.current?.focus(),
     /** A click on an open cell: places the armed product there and says whether one was. */
-    placeArmed: (cell: Cell) => {
-      if (!armed) return false;
-      void place(armed, cell);
-      return true;
-    },
+    placeArmed,
+    /** + and the A key: the panel's search when it shows, else the Add dialog. With a cell (Add product here) it never places. */
+    openAdd: (cell: Cell | null = null) => (visible ? searchRef.current?.focus() : openDialog(cell)),
+    /** A tap on an open cell (or Enter on the grid): places the armed product, else opens the Add dialog. */
+    onCell: (cell?: Cell) => (cell && placeArmed(cell)) || openDialog(cell ?? null),
+    /** The empty-cell menu's armed product, for its Place item. */
+    armedMenu: armed ? { name: armed.name, place: (cell: Cell) => void place(armed, cell) } : null,
     /** A click on a tile: the armed product is let go. */
     disarm: () => arm(null),
   };

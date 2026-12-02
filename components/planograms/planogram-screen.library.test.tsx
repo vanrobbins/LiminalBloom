@@ -196,4 +196,34 @@ describe("PlanogramScreen products panel", () => {
     await user.click(screen.getByRole("button", { name: "Add product" }));
     expect(await screen.findByRole("dialog", { name: "Add product" })).toBeInTheDocument();
   });
+
+  it("right-click Add product here, with a product armed, focuses the search and places nothing (panel shown)", async () => {
+    const user = userEvent.setup();
+    render(screenWith(published, draftOf(pant)));
+    await user.click(await row(/^Tee/));
+    fireEvent.contextMenu(block(), { clientX: 50, clientY: 50 });
+    await user.click(screen.getByRole("menuitem", { name: "Add product here" }));
+    expect(hook.save).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: "Add product" })).toBeNull();
+    expect(screen.getByLabelText("Find a product")).toHaveFocus();
+  });
+
+  it("right-click Add product here opens the Add dialog when the panel is hidden", async () => {
+    const user = userEvent.setup();
+    render(screenWith(published, draftOf(pant)));
+    await user.click(screen.getByRole("button", { name: "Hide products" }));
+    fireEvent.contextMenu(block(), { clientX: 50, clientY: 50 });
+    await user.click(screen.getByRole("menuitem", { name: "Add product here" }));
+    expect(await screen.findByRole("dialog", { name: "Add product" })).toBeInTheDocument();
+    expect(hook.save).not.toHaveBeenCalled();
+  });
+
+  it("hiding the panel lets the armed product go: showing it again leaves nothing armed", async () => {
+    const user = userEvent.setup();
+    render(screenWith(published, draftOf(pant)));
+    await user.click(await row(/^Tee/));
+    await user.click(screen.getByRole("button", { name: "Hide products" }));
+    await user.click(screen.getByRole("button", { name: "Show products" }));
+    expect(screen.queryByText(/Click an open spot/)).toBeNull();
+  });
 });

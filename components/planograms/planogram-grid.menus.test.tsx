@@ -24,7 +24,7 @@ function builderWith(over: Partial<GridBuilder> = {}, menu: Partial<GridMenu> | 
   return {
     canMove: true, check: () => null, onCommit: vi.fn(() => Promise.resolve()), onRefused: vi.fn(), onKey: vi.fn(), onReorder: vi.fn(), onEmpty: vi.fn(), onDragging: vi.fn(),
     onAdd: vi.fn(), onDuplicate: vi.fn(), onRemove: vi.fn(() => Promise.resolve(true)), onEdit: vi.fn(),
-    ...(menu ? { menu: { faces: [front, back], armed: null, onMoveToFace: vi.fn(() => Promise.resolve(null)), ...menu } } : {}),
+    ...(menu ? { menu: { faces: [front, back], armed: null, onAddAt: vi.fn(), onMoveToFace: vi.fn(() => Promise.resolve(null)), ...menu } } : {}),
     ...over,
   };
 }
@@ -120,14 +120,15 @@ describe("empty-cell menu", () => {
   afterEach(() => vi.restoreAllMocks());
   const block = () => document.querySelector<HTMLElement>("[data-block]")!;
 
-  it("offers Add product here for the cell under the pointer", () => {
+  it("offers Add product here for the cell under the pointer", async () => {
     sized();
     const builder = builderWith();
     grid(builder, []);
     // 20 px a unit, a row is 40 px: (50, 50) is column 2, row 1.
     fireEvent.contextMenu(block(), { clientX: 50, clientY: 50 });
     fireEvent.click(screen.getByRole("menuitem", { name: "Add product here" }));
-    expect(builder.onAdd).toHaveBeenCalledWith({ faceId: "front", col: 2, row: 1 });
+    await waitFor(() => expect(builder.menu?.onAddAt).toHaveBeenCalledWith({ faceId: "front", col: 2, row: 1 }));
+    expect(builder.onAdd).not.toHaveBeenCalled();
   });
 
   it("with a product armed it leads with Place it here, which places it at that cell", () => {

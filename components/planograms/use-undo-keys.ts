@@ -12,8 +12,8 @@ export function useUndoKeys(enabled: boolean, travel: (direction: "undo" | "redo
     function onKey(event: KeyboardEvent) {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target)) return;
       const key = event.key.toLowerCase();
-      // Ctrl+Y is Redo too (the Windows habit); with Shift it is nothing.
-      if (key !== "z" && !(key === "y" && !event.shiftKey)) return;
+      // Ctrl+Y is Redo too (the Windows habit; Cmd+Y on a Mac is the browser's History); with Shift it is nothing.
+      if (key !== "z" && !(key === "y" && event.ctrlKey && !event.metaKey && !event.shiftKey)) return;
       event.preventDefault();
       travel(key === "y" || event.shiftKey ? "redo" : "undo");
     }

@@ -53,9 +53,11 @@ type Options = {
   onDuplicate?: (item: GridItem) => void;
   /** Desktop only: the product armed in the products panel, for the empty-cell menu. */
   armed?: GridMenu["armed"];
+  /** Desktop only: the empty-cell menu's Add product here. */
+  onAddAt?: GridMenu["onAddAt"];
 };
 
-export function usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd, onDuplicate, armed = null }: Options) {
+export function usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd, onDuplicate, armed = null, onAddAt }: Options) {
   // What is selected now, for a removal that lands after the person has moved on.
   const current = useRef(selectedId);
   // A layout effect, so it is current before any later task (a save landing) can read it.
@@ -128,7 +130,7 @@ export function usePlacementActions({ scope, face, layout, placements, items, pl
         // The corner discs: only on a draft's tiles, which have rows to remove and edit.
         ...(isEditing ? { onRemove: trash, onEdit: (item: GridItem) => editNumbers(item.id) } : {}),
         // The right-click menus: the desktop's, on a draft being edited.
-        ...(isEditing && onDuplicate ? { menu: { faces: scope.faces, armed, onMoveToFace: moveItemToFace } } : {}),
+        ...(isEditing && onDuplicate && onAddAt ? { menu: { faces: scope.faces, armed, onAddAt, onMoveToFace: moveItemToFace } } : {}),
       }
     : undefined;
 
