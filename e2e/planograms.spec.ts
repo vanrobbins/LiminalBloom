@@ -135,7 +135,7 @@ test("Print follows the view: the floor, the draft, and back", async ({ page }) 
   await page.getByRole("button", { name: "Restore as draft" }).click();
   await expect(page.getByRole("button", { name: "Add product" })).toBeVisible();
   await expect(print).toHaveAttribute("href", /\?draft$/);
-  await page.getByRole("radio", { name: "Published" }).click();
+  await page.getByRole("button", { name: "Published", exact: true }).click();
   await expect(print).toHaveAttribute("href", /\/print\/planograms\/[0-9a-f-]+$/);
 });
 
