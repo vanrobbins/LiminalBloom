@@ -20,7 +20,7 @@ function Figures({ average }: { average: PriceAverage }) {
       <dd className="font-mono text-ink">{average.averageCents == null ? "" : formatPrice(average.averageCents)}</dd>
       <dt className="text-ink-muted">
         <NameTip label={BY_SPACE_TIP}>
-          <span tabIndex={0} className="inline-flex min-h-11 items-center">By space</span>
+          <button type="button" className="inline-flex min-h-11 items-center">By space</button>
         </NameTip>
       </dt>
       <dd className="font-mono text-ink">{average.bySpaceCents == null ? "" : formatPrice(average.bySpaceCents)}</dd>

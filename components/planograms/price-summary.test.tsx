@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { PlanogramFace } from "@/lib/planograms/types";
@@ -55,8 +56,12 @@ describe("PriceSummary", () => {
     }
   });
 
-  it("words the By space tip per the spec and gives its trigger a 44px target", () => {
+  it("makes the By space tip a named button that shows the tip on focus", async () => {
+    const user = userEvent.setup();
     render(<PriceSummary items={[item("1", "a", "p", 1, 1000)]} faces={[face("a", "Top")]} />);
-    expect(screen.getByText("By space")).toHaveClass("min-h-11");
+    const trigger = screen.getByRole("button", { name: "By space" });
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    expect(await screen.findByText("Weighted by the space each product takes on the fixture")).toBeInTheDocument();
   });
 });
