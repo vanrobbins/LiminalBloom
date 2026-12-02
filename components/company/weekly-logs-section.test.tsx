@@ -29,6 +29,7 @@ describe("WeeklyLogsSection", () => {
     mocks.weeks.mockResolvedValue([row("s1", "Elm St", false), row("s2", "Oak Ave", false)]);
     render(<WeeklyLogsSection rows={FIRST} week={WEEKS[0]} weeks={WEEKS} />);
     expect(screen.getByText("Nov 23–29 · 1 of 2 stores sent")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Week of Nov 16" })).toBeInTheDocument();
     await userEvent.setup().selectOptions(screen.getByLabelText("Week"), "2026-11-16");
     await waitFor(() => expect(screen.getByText("Nov 16–22 · 0 of 2 stores sent")).toBeInTheDocument());
     expect(mocks.weeks).toHaveBeenCalledWith("2026-11-16");

@@ -9,7 +9,7 @@ import { useId, useRef, useState } from "react";
 import { weeklyLogsAction } from "@/app/(app)/company/weekly-actions";
 import { Card } from "@/components/ui/card";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
-import { weekLabel } from "@/lib/stock/week";
+import { weekLabel, weekStartLabel } from "@/lib/stock/week";
 import type { WeeklyLogRow } from "@/lib/stock/weekly-logs";
 import { weeklyLogText, weeklySummary } from "@/lib/stock/weekly-text";
 
@@ -63,7 +63,7 @@ export function WeeklyLogsSection({ rows: first, week: firstWeek, weeks }: { row
           <select id={id} value={picked} onChange={(event) => void pick(event.target.value)} className={FIELD_CLASSES}>
             {weeks.map((w) => (
               <option key={w} value={w}>
-                {weekLabel(w)}
+                Week of {weekStartLabel(w)}
               </option>
             ))}
           </select>
