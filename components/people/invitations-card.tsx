@@ -17,6 +17,7 @@ import { LocalTime } from "@/components/time/local-time";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CollapseItem } from "@/components/ui/collapse-item";
+import { EmailText } from "@/components/ui/email-text";
 import { focusNearRow } from "@/components/ui/focus-near-row";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { useAnnouncement } from "@/components/ui/use-announcement";
@@ -102,7 +103,7 @@ export function InvitationsCard({ invitations }: { invitations: InvitationRow[] 
           return (
             <CollapseItem key={id ?? `read-only-${n}`} leaving={id !== null && isLeaving(id)} className="flex flex-wrap items-center gap-3 bg-raised px-4 py-3">
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-medium text-ink wrap-break-word">{i.email}</span>
+                <EmailText email={i.email} className="font-medium text-ink" />
                 <span className="text-sm text-ink-muted">
                   {i.linkWorks && !i.declined ? `${i.roleName} role` : i.roleName} · {i.declined ? "Declined" : i.lapsed && !i.expired ? "Lapsed" : <>{i.expired ? "Expired" : "Expires"} <LocalTime at={i.expiresAt} /></>}
                 </span>

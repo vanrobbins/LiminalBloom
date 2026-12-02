@@ -2,6 +2,7 @@
 // here: company people change on /company. Names for everyone in the store; emails are sent only to someone
 // with people.manage (the server decides, so a null email simply shows no address).
 
+import { EmailText } from "@/components/ui/email-text";
 import type { RegionalManagerRow } from "@/lib/access/people-view";
 
 export function RegionalManagers({ managers }: { managers: readonly RegionalManagerRow[] }) {
@@ -18,7 +19,7 @@ export function RegionalManagers({ managers }: { managers: readonly RegionalMana
               {m.name}
               {m.isYou ? <span className="font-normal text-ink-muted"> (you)</span> : null}
             </span>
-            {m.email ? <span className="text-sm text-ink-muted wrap-break-word">{m.email}</span> : null}
+            {m.email ? <EmailText email={m.email} className="text-sm text-ink-muted" /> : null}
           </li>
         ))}
       </ul>
