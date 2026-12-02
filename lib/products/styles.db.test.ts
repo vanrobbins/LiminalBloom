@@ -87,7 +87,7 @@ describe("creating a style and adding colorways", () => {
     const source = await t.product("Linen pant", "Navy");
     await db.insert(productFootprints).values({ catalogId: t.catalogId, productId: source, presentation: "folded", columns: 3, rows: 2 });
     const prefill = await colorwayPrefill(t.catalogId, source);
-    expect(prefill).toEqual({ name: "Linen pant", brand: null, categoryId: t.pants, styleId: null, overrides: { side_hung: null, face_out: null, folded: { columns: 3, rows: 2 } } });
+    expect(prefill).toEqual({ name: "Linen pant", brand: null, categoryId: t.pants, styleId: null, priceCents: null, overrides: { side_hung: null, face_out: null, folded: { columns: 3, rows: 2 } } });
 
     const out = await addColorway(t.catalogId, source, input(t.pants, { overrides: prefill!.overrides }));
     if (out.status !== "saved") throw new Error(out.status);
@@ -101,6 +101,15 @@ describe("creating a style and adding colorways", () => {
     if (third.status !== "saved") throw new Error(third.status);
     expect(await inStyle(style.id)).toEqual([source, out.id, third.id]);
     expect(await styles(t.catalogId)).toHaveLength(1);
+  });
+
+  it("writes the colorway's own price, and offers the source's price to prefill", async () => {
+    const t = await catalogWith("sty-colorway-price");
+    const [source] = await db.insert(products).values({ catalogId: t.catalogId, categoryId: t.pants, name: "Linen pant", color: "Navy", priceCents: 6450 }).returning({ id: products.id });
+    expect((await colorwayPrefill(t.catalogId, source.id))?.priceCents).toBe(6450);
+    const out = await addColorway(t.catalogId, source.id, input(t.pants, { priceCents: 5200 }));
+    if (out.status !== "saved") throw new Error(out.status);
+    expect((await row(out.id)).priceCents).toBe(5200);
   });
 
   it("refuses a colorway in another category and writes nothing, not even the style", async () => {

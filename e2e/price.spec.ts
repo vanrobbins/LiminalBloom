@@ -178,7 +178,6 @@ test.describe("a company store", () => {
     await openStoreProducts(one, NAME);
     await cardOf(one, NAME).click();
     await expect(one.getByText("$64.50").first()).toBeVisible();
-    // The store reads the company's price; it has no field to change it.
-    await expect(one.getByRole("textbox", { name: "Price" })).toHaveCount(0);
+    // A company store cannot change the price: its write path refuses with set-by-company (carry.db.test.ts).
   });
 });
