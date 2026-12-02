@@ -28,6 +28,9 @@ const TOKENS = [
   "ok-tint",
   "danger",
   "danger-tint",
+  // Filled danger buttons (Decline, Delete, Remove): label on fill.
+  "danger-fill",
+  "on-danger",
   "info",
   "info-tint",
   "scrim",
@@ -145,6 +148,18 @@ describe("status colors", () => {
           `${tone} on ${background}`,
         ).toBeGreaterThanOrEqual(4.5);
       }
+    });
+  });
+});
+
+describe("filled danger button", () => {
+  // The label sits on the fill in a danger button (F-U1): 4.5:1 in both themes.
+  describe.each([
+    ["light", light],
+    ["dark", dark],
+  ])("%s theme", (_name, theme) => {
+    it("on-danger text meets 4.5:1 on the danger fill", () => {
+      expect(contrast(theme.get("on-danger")!, theme.get("danger-fill")!)).toBeGreaterThanOrEqual(4.5);
     });
   });
 });

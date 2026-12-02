@@ -30,7 +30,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary: "border border-line bg-raised text-ink",
   // Ink, not gold: gold underline read as decoration (UX audit U2).
   ghost: "text-ink underline underline-offset-4",
-  danger: "bg-danger font-medium text-raised disabled:bg-danger-tint disabled:text-danger disabled:border disabled:border-line",
+  danger: "bg-danger-fill font-medium text-on-danger disabled:bg-danger-tint disabled:text-danger disabled:border disabled:border-line",
   // A destructive action that isn't the page's main one, e.g. Delete beside Edit.
   "quiet-danger": "border border-line bg-raised text-danger",
 };

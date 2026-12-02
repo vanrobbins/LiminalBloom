@@ -31,6 +31,9 @@
   --ok-tint: oklch(93% 0.04 150);
   --danger: oklch(45% 0.13 30);
   --danger-tint: oklch(93% 0.04 30);
+  /* Filled danger buttons: the fill and its label (light: same as --danger / --raised). */
+  --danger-fill: oklch(45% 0.13 30);
+  --on-danger: oklch(97.7% 0.010 81.8);
   --info: oklch(42% 0.08 250);
   --info-tint: oklch(93% 0.03 250);
   /* Presence (0.7.2b): Away. Online is --ok and Do not disturb is --danger; each dot also differs in shape. */
@@ -78,6 +81,9 @@
   --ok-tint: oklch(30% 0.05 150);
   --danger: oklch(85% 0.08 30);
   --danger-tint: oklch(30% 0.07 30);
+  /* Dark fill is deeper than --danger so the near-white label reads at 4.5:1 (contrast test in lib/tokens.test.ts). */
+  --danger-fill: oklch(55% 0.16 28);
+  --on-danger: oklch(98% 0.005 80);
   --info: oklch(85% 0.06 250);
   --info-tint: oklch(30% 0.05 250);
   --away: oklch(80% 0.12 80);
@@ -180,6 +186,8 @@
   --color-ok-tint: var(--ok-tint);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
+  --color-danger-fill: var(--danger-fill);
+  --color-on-danger: var(--on-danger);
   --color-info: var(--info);
   --color-info-tint: var(--info-tint);
   --color-away: var(--away);
