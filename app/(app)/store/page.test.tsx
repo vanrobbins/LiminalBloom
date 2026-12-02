@@ -8,7 +8,7 @@ const STANDALONE = [
   { id: "a", name: "Pioneer Place", companyId: null, companyName: null, regionName: null },
   { id: "b", name: "Other", companyId: null, companyName: null, regionName: null },
 ];
-const mocks = vi.hoisted(() => ({ switches: ["view", "store.settings"] as string[], view: null as PeopleView | null, viewFor: vi.fn(), stores: [] as unknown[], company: null as unknown }));
+const mocks = vi.hoisted(() => ({ switches: ["view", "store.settings"] as string[], view: null as PeopleView | null, viewFor: vi.fn(), stores: [] as unknown[], company: null as unknown, keyLine: vi.fn() }));
 
 vi.mock("@/lib/current-member", () => ({
   requireMember: async () => ({ kind: "member", user: { id: "u", name: "Van", email: "v@x.co" }, stores: mocks.stores, activeStoreId: "a", switches: mocks.switches, company: mocks.company }),
@@ -17,6 +17,8 @@ vi.mock("@/lib/current-member", () => ({
 vi.mock("@/lib/store-settings", () => ({ storeSettingsFor: async () => ({ timezone: "America/Los_Angeles", version: 1 }) }));
 vi.mock("@/lib/access/people", () => ({ peopleViewFor: async (...args: unknown[]) => (mocks.viewFor(...args), mocks.view) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock("@/lib/keys/read", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/keys/read")>()), activeKeyLine: mocks.keyLine }));
+vi.mock("./key-actions", () => ({ rotateStoreKeyAction: vi.fn() }));
 vi.mock("./actions", () => ({ renameStoreAction: vi.fn(), saveTimezoneAction: vi.fn() }));
 vi.mock("./people-actions", () => ({ cancelInvitationAction: vi.fn(), changeRoleAction: vi.fn(), createInvitationAction: vi.fn(), removePersonAction: vi.fn() }));
 
@@ -39,6 +41,7 @@ describe("StorePage", () => {
     mocks.view = STAFF;
     mocks.stores = STANDALONE;
     mocks.company = null;
+    mocks.keyLine.mockReset().mockResolvedValue({ version: 3, madeAt: new Date("2026-12-02T18:00:00Z"), by: "Jo" });
   });
 
   it("gives everyone the Store title, the details and one People list, in that order, with no back link", async () => {
@@ -63,6 +66,20 @@ describe("StorePage", () => {
   it("links Roles and permissions to /store/roles with roles.manage", async () => {
     await show(["view", "roles.manage"], STAFF);
     expect(screen.getByRole("link", { name: "Roles and permissions" })).toHaveAttribute("href", "/store/roles");
+  });
+
+  it("shows the Encryption key card to a store.settings holder, after the details, and reads the key only for them", async () => {
+    await show(["view", "store.settings"], STAFF);
+    const card = screen.getByRole("region", { name: "Encryption key" });
+    expect(card).toHaveTextContent("Key version 3 · made Dec 2 by Jo");
+    expect(screen.getByRole("region", { name: "Store details" }).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(mocks.keyLine).toHaveBeenCalledWith("a");
+  });
+
+  it("has no Encryption key card, and never reads the key, without store.settings", async () => {
+    await show(["view", "people.manage", "roles.manage"], MANAGER);
+    expect(screen.queryByRole("region", { name: "Encryption key" })).toBeNull();
+    expect(mocks.keyLine).not.toHaveBeenCalled();
   });
 
   it("has no Roles link without roles.manage", async () => {

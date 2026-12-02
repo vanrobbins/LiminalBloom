@@ -17,6 +17,7 @@ import { shortSpot } from "@/lib/products/location-words";
 
 import type { Cell } from "./grid-builder";
 import type { GridItem } from "./grid-items";
+import type { GridMenu } from "./grid-builder";
 import type { GridBuilder } from "./planogram-grid";
 import type { useBuilder } from "./use-builder";
 import { usePanelEdits } from "./use-panel-edits";
@@ -48,9 +49,15 @@ type Options = {
   editNumbers: (id: string) => void;
   /** Opens Add product, at the cell tapped or (none) the first open spot. */
   onAdd: (cell?: Cell) => void;
+  /** Desktop only: Ctrl+D and the tile menu (use-duplicate.ts). */
+  onDuplicate?: (item: GridItem) => void;
+  /** Desktop only: the product armed in the products panel, for the empty-cell menu. */
+  armed?: GridMenu["armed"];
+  /** Desktop only: the empty-cell menu's Add product here. */
+  onAddAt?: GridMenu["onAddAt"];
 };
 
-export function usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd }: Options) {
+export function usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd, onDuplicate, armed = null, onAddAt }: Options) {
   // What is selected now, for a removal that lands after the person has moved on.
   const current = useRef(selectedId);
   // A layout effect, so it is current before any later task (a save landing) can read it.
@@ -118,9 +125,12 @@ export function usePlacementActions({ scope, face, layout, placements, items, pl
         onReorder: reorder,
         onEmpty: () => select(null),
         onAdd,
+        onDuplicate,
         onDragging: builder.setDragging,
         // The corner discs: only on a draft's tiles, which have rows to remove and edit.
         ...(isEditing ? { onRemove: trash, onEdit: (item: GridItem) => editNumbers(item.id) } : {}),
+        // The right-click menus: the desktop's, on a draft being edited.
+        ...(isEditing && onDuplicate && onAddAt ? { menu: { faces: scope.faces, armed, onAddAt, onMoveToFace: moveItemToFace } } : {}),
       }
     : undefined;
 
@@ -166,6 +176,12 @@ export function usePlacementActions({ scope, face, layout, placements, items, pl
   }
 
   const { edit, moveToFace } = usePanelEdits({ scope, placements, builder, change });
+
+  /** The tile menu's Move to face: the panel's, for the draft row of that tile. */
+  function moveItemToFace(item: GridItem, faceId: string): Promise<string | null> {
+    const row = placements.find((p) => p.id === item.id);
+    return row ? moveToFace(row, faceId) : Promise.resolve(null);
+  }
 
   return { gridBuilder, reorder, remove, moveToFace, edit, gone };
 }

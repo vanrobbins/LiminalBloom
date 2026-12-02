@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Neighbour } from "../rules";
 import type { PlanogramFace, ProductFit } from "../types";
 
-import { firstOpenSpot, placeNew, presentationsFor } from "./place";
+import { firstOpenSpot, placeNear, placeNew, presentationsFor } from "./place";
 
 const face = (faceId: string, columns: number, rows: number): PlanogramFace => ({
   faceId, fixtureId: "r", fixtureName: "Rack 1", fixtureType: "rack", side: "front", setSide: null, label: faceId, columns, rows,
@@ -92,5 +92,39 @@ describe("presentationsFor", () => {
     expect(presentationsFor(front)).toEqual(["side_hung", "face_out", "folded"]);
     expect(presentationsFor({ ...front, fixtureType: "frame_rack" })).toEqual(["side_hung", "face_out"]);
     expect(presentationsFor(tableFace)).toEqual(["folded", "side_hung", "face_out"]);
+  });
+});
+
+describe("placeNear (Duplicate)", () => {
+  const fields = { faceId: "front", presentation: "folded" as const, col: 0, row: 0, colSpan: 2, rowSpan: 1, pieceCount: 4 };
+  const from = { faceId: "front", col: 0, row: 0, colSpan: 2, rowSpan: 1 };
+  const original: Neighbour = { id: "o", faceId: "front", productName: "Tee", col: 0, row: 0, colSpan: 2, rowSpan: 1 };
+  const box = (id: string, faceId: string, col: number, row: number, colSpan = 2, rowSpan = 1): Neighbour => ({ id, faceId, productName: "X", col, row, colSpan, rowSpan });
+
+  it("goes right of the original first, with every field copied", () => {
+    expect(placeNear([front, back], [original], fields, from)).toEqual({ ...fields, col: 2, row: 0 });
+  });
+
+  it("goes below when the right is taken", () => {
+    expect(placeNear([front, back], [original, box("r", "front", 2, 0)], fields, from)).toEqual({ ...fields, col: 0, row: 1 });
+  });
+
+  it("goes to the first open spot on the face when right and below are taken", () => {
+    const taken = [original, box("r", "front", 2, 0), box("b", "front", 0, 1)];
+    expect(placeNear([front, back], taken, fields, from)).toEqual({ ...fields, col: 4, row: 0 });
+  });
+
+  it("does not run off the right edge: it goes below", () => {
+    const edge = { ...from, col: 6 };
+    expect(placeNear([front], [box("o", "front", 6, 0)], { ...fields, col: 6 }, edge)).toEqual({ ...fields, col: 6, row: 1 });
+  });
+
+  it("goes to another face when the shown one is full, after the shown face", () => {
+    const full = [original, box("a", "front", 2, 0, 6, 3), box("b", "front", 0, 1, 2, 2)];
+    expect(placeNear([front, back], full, fields, from)).toEqual({ ...fields, faceId: "back", col: 0, row: 0 });
+  });
+
+  it("is null when nothing fits anywhere", () => {
+    expect(placeNear([front], [box("all", "front", 0, 0, 8, 3)], fields, from)).toBeNull();
   });
 });

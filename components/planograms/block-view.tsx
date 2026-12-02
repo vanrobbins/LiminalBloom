@@ -9,11 +9,20 @@ import { at, atRow } from "./grid-units";
 
 type Empty = Pick<React.ComponentProps<"div">, "onPointerDown" | "onPointerCancel" | "onClick">;
 
-export function BlockView({ block, labelled, empty }: { block: Block; labelled: boolean; /** What a tap on this empty surface does (use-empty-tap.ts). */ empty?: Empty }) {
+type BlockViewProps = {
+  block: Block;
+  labelled: boolean;
+  /** What a tap on this empty surface does (use-empty-tap.ts). */
+  empty?: Empty;
+  /** Puts the surface inside the empty-cell menu (grid-menus.tsx). */
+  wrap?: (surface: React.ReactElement) => React.ReactElement;
+};
+
+export function BlockView({ block, labelled, empty, wrap }: BlockViewProps) {
   // Shelves and rails are physical, so a standing face shows its levels; a table top has none
   // (turned blocks are always lower table tops, so the rules below are never turned).
   const rules = block.side === "top" || block.turned ? 0 : block.rows - 1;
-  return (
+  const surface = (
     <div
       data-block={block.faceId}
       {...empty}
@@ -41,4 +50,5 @@ export function BlockView({ block, labelled, empty }: { block: Block; labelled: 
       ))}
     </div>
   );
+  return wrap ? wrap(surface) : surface;
 }

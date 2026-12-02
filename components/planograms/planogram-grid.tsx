@@ -23,6 +23,7 @@ import { BlockView } from "./block-view";
 import { PeerMarks } from "./peer-marks";
 import type { GridBuilder } from "./grid-builder";
 import type { PlanogramGridProps } from "./planogram-grid-props";
+import { CellMenu, TileMenu } from "./grid-menus";
 import { GridTile } from "./grid-tile";
 import { at, atRow, rowUnit } from "./grid-units";
 import type { GridItem } from "./grid-items";
@@ -138,7 +139,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
         >
           <div ref={space} className="absolute inset-x-0 bottom-0" style={{ top: GUTTER }}>
             {layout.blocks.map((block) => (
-              <BlockView key={block.faceId} block={block} labelled={layout.blocks.length > 1} empty={empty.block} />
+              <BlockView key={block.faceId} block={block} labelled={layout.blocks.length > 1} empty={empty.block} wrap={builder?.menu ? (surface) => <CellMenu builder={builder} menu={builder.menu!} cellAtPoint={empty.cellAtPoint}>{surface}</CellMenu> : undefined} />
             ))}
             {editing || builder?.canMove || drag ? <DragGuides layout={layout} dragging={drag !== null} /> : null}
             {drag?.mode === "move" && target && targetBlock ? <DropGhost rect={spanRect(targetBlock, target)} invalid={refusal !== null} /> : null}
@@ -186,6 +187,8 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
                   }
                   onReorder={builder && isMoving ? (direction) => builder.onReorder(item, direction) : undefined}
                   onEscape={builder?.onEmpty}
+                  shortcuts={builder?.onDuplicate != null}
+                  menu={builder?.menu ? (tile) => <TileMenu item={item} items={drawn} builder={builder} menu={builder.menu!} onSelect={() => item.id !== selectedId && onSelect(item.id)} onRemove={() => removal.remove(item)}>{tile}</TileMenu> : undefined}
                 />
               );
             })}

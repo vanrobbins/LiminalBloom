@@ -12,7 +12,7 @@ import { useEffect, useRef } from "react";
 
 import { cellAt, type GridLayout } from "@/lib/planograms/set-grid";
 
-import type { GridBuilder } from "./grid-builder";
+import type { Cell, GridBuilder } from "./grid-builder";
 import { DRAG_START_PX } from "./use-tile-gesture";
 
 type Options = {
@@ -43,20 +43,26 @@ export function useEmptyTap({ builder, selected, layout, space, scroller }: Opti
     return Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_START_PX && (scroller()?.scrollLeft ?? 0) === from.scroll;
   }
 
+  /** The cell under a point on the screen, or null off every face. */
+  function cellAtPoint(x: number, y: number): Cell | null {
+    const rect = space()?.getBoundingClientRect();
+    const unit = rect && layout.width > 0 ? rect.width / layout.width : 0;
+    // Rows drawn to scale are their own height over the layout's; else a unit is square.
+    const unitY = rect && layout.rowScale && layout.height > 0 ? rect.height / layout.height : unit;
+    return rect && unit > 0 && unitY > 0 ? cellAt(layout.blocks, (x - rect.left) / unit, (y - rect.top) / unitY) : null;
+  }
+
   function onClick(e: React.MouseEvent) {
     if (!builder) return;
     const isStill = still(e);
     if (selected || !builder.onAdd) return builder.onEmpty();
     if (!isStill) return;
-    const rect = space()?.getBoundingClientRect();
-    const unit = rect && layout.width > 0 ? rect.width / layout.width : 0;
-    // Rows drawn to scale are their own height over the layout's; else a unit is square.
-    const unitY = rect && layout.rowScale && layout.height > 0 ? rect.height / layout.height : unit;
-    const cell = rect && unit > 0 && unitY > 0 ? cellAt(layout.blocks, (e.clientX - rect.left) / unit, (e.clientY - rect.top) / unitY) : null;
+    const cell = cellAtPoint(e.clientX, e.clientY);
     if (cell) builder.onAdd(cell);
   }
 
   return {
+    cellAtPoint,
     /** Spread on each block's surface; absent when nothing may change. */
     block: builder
       ? {

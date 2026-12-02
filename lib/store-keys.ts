@@ -21,26 +21,16 @@ import { organization } from "@/db/auth-schema";
 import { catalogs, keyEvents, storeKeys } from "@/db/schema";
 
 import { decrypt, encrypt, generateKey } from "./crypto";
-import { requiredEnv } from "./env";
+import { unwrapStoreKey, wrapStoreKey } from "./keys/master";
+import { formatSealed, parseSealed } from "./keys/seal-format";
 import { deleteStoreImagesQuietly } from "./products/images";
 
 /**
- * The master key, read fresh from the environment on each use.
- *
- * Deliberately not a module-level constant: that would run at import time and
- * crash anything that touches this file in an environment without the key,
- * with an error far from the real cause.
+ * A fresh store key, already wrapped with the master key (never the raw key). The store id is bound into the wrapping, so a row
+ * copied into another store's records cannot be unwrapped there. Rotation (lib/keys/rotate.ts) uses it too.
  */
-function masterKey(): Buffer {
-  const key = Buffer.from(requiredEnv("MASTER_KEY"), "base64");
-
-  if (key.length !== 32) {
-    throw new Error(
-      `MASTER_KEY must be 32 bytes, base64 encoded; got ${key.length}.`,
-    );
-  }
-
-  return key;
+export function newWrappedKey(storeId: string): string {
+  return wrapStoreKey(storeId, generateKey().toString("base64"));
 }
 
 /**
@@ -51,13 +41,7 @@ function masterKey(): Buffer {
  * go through `getStoreKey`, so there is one path and one place to audit.
  */
 export async function createStoreKey(storeId: string): Promise<void> {
-  const key = generateKey();
-
-  // The store id is bound into the wrapping, so a row copied into another
-  // store's records cannot be unwrapped there.
-  const wrappedKey = encrypt(key.toString("base64"), masterKey(), storeId);
-
-  await db.insert(storeKeys).values({ storeId, wrappedKey, version: 1 });
+  await db.insert(storeKeys).values({ storeId, wrappedKey: newWrappedKey(storeId), version: 1 });
 
   await db.insert(keyEvents).values({
     storeId,
@@ -94,42 +78,42 @@ export async function removeStore(storeId: string): Promise<void> {
 }
 
 /**
- * Unlock a store's active key for the length of one request.
+ * Unlock one of a store's keys for the length of one request: the active one, or the row of `version` (active or retired, so a
+ * value sealed before a rotation still opens).
  *
- * Throws when the store has no active key: callers should not proceed with a
- * fallback, because there is no safe way to handle a store whose key is
- * missing.
+ * Throws when the store has no such key: callers should not proceed with a fallback, because there is no safe way to handle a
+ * store whose key is missing.
  */
-export async function getStoreKey(storeId: string): Promise<Buffer> {
+export async function getStoreKey(storeId: string, version?: number): Promise<Buffer> {
+  return (await unlock(storeId, version)).key;
+}
+
+async function unlock(storeId: string, version?: number): Promise<{ key: Buffer; version: number }> {
   const [row] = await db
     .select()
     .from(storeKeys)
-    .where(and(eq(storeKeys.storeId, storeId), eq(storeKeys.status, "active")));
+    .where(and(eq(storeKeys.storeId, storeId), version === undefined ? eq(storeKeys.status, "active") : eq(storeKeys.version, version)));
 
   if (!row) {
-    throw new Error(`Store ${storeId} has no active encryption key.`);
+    throw new Error(version === undefined ? `Store ${storeId} has no active encryption key.` : `Store ${storeId} has no encryption key version ${version}.`);
   }
 
-  return Buffer.from(decrypt(row.wrappedKey, masterKey(), storeId), "base64");
+  return { key: Buffer.from(unwrapStoreKey(storeId, row.wrappedKey), "base64"), version: row.version };
 }
 
-/** Seal a value so that only this store can read it. */
-export async function encryptForStore(
-  storeId: string,
-  plaintext: string,
-): Promise<string> {
-  return encrypt(plaintext, await getStoreKey(storeId), storeId);
+/** Seal a value so that only this store can read it: "k<version>." and the base64, under the active key. */
+export async function encryptForStore(storeId: string, plaintext: string): Promise<string> {
+  const { key, version } = await unlock(storeId);
+  return formatSealed(version, encrypt(plaintext, key, storeId));
 }
 
 /**
- * Open a value sealed for this store.
+ * Open a value sealed for this store, with the key version its prefix names.
  *
- * Throws if the value belongs to a different store, even when that store's
- * key is available -- the store id is bound into the ciphertext itself.
+ * Throws if the value has no version, belongs to a different store (the store id is bound into the ciphertext itself), or
+ * names a key the store does not have.
  */
-export async function decryptForStore(
-  storeId: string,
-  sealed: string,
-): Promise<string> {
-  return decrypt(sealed, await getStoreKey(storeId), storeId);
+export async function decryptForStore(storeId: string, sealed: string): Promise<string> {
+  const { version, body } = parseSealed(sealed);
+  return decrypt(body, await getStoreKey(storeId, version), storeId);
 }

@@ -225,6 +225,13 @@
       "when": 1796232252618,
       "tag": "0031_product_price",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796236647615,
+      "tag": "0032_store_keys_rotation",
+      "breakpoints": true
     }
   ]
 }

@@ -56,6 +56,8 @@ type PlanogramBodyProps = {
   /** Other people's selection and drag (live room), and where this device's drag would land. */
   peers?: readonly PeerMark[];
   onLanding?: (spot: PresenceDrag | null) => void;
+  /** The desktop products panel (library-panel.tsx): a third column on its left. */
+  library?: React.ReactNode;
 };
 
 export function PlanogramBody({
@@ -86,6 +88,7 @@ export function PlanogramBody({
   onReorder,
   peers,
   onLanding,
+  library = null,
 }: PlanogramBodyProps) {
   const orphans = isEditing ? items.filter((i) => !scope.faces.some((f) => f.faceId === i.faceId)) : [];
 
@@ -105,7 +108,8 @@ export function PlanogramBody({
   return (
     <>
       {scope.isSet ? null : <FaceSwitcher faces={scope.faces} value={face.faceId} onChange={onFace} />}
-      <div className="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className={`grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]${library ? " lg:grid-cols-[14rem_minmax(0,1fr)_18rem]" : ""}`}>
+        {library}
         <PlanogramGrid
           layout={layout}
           items={items.filter((i) => shownFaces.some((f) => f.faceId === i.faceId))}

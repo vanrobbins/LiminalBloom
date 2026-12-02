@@ -11,12 +11,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { can, type Holder } from "@/lib/access/can";
 import type { PlanogramRow, PublishedVersion } from "@/lib/planograms/queries";
 import type { Round } from "@/lib/planograms/review";
-import { outOfDate, type LatestRound, type ReviewSignal } from "@/lib/planograms/review-signal";
+import type { LatestRound, ReviewSignal } from "@/lib/planograms/review-signal";
 import { draftIssues } from "@/lib/planograms/rules";
 import { combinedBlocks, singleBlock } from "@/lib/planograms/set-grid";
 import type { DraftState, PlanogramScope, ProductLook } from "@/lib/planograms/types";
@@ -33,17 +33,19 @@ import { PlanogramBody } from "./planogram-body";
 import { PublishDialog } from "./publish-dialog";
 import { ReviewBanner } from "./review-banner";
 import { StartPlanogram } from "./start-planogram";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 import { StatusRow } from "./status-row";
 import { useAddProduct } from "./use-add-product";
 import { useBuilder } from "./use-builder";
+import { useBuilderKeys } from "./use-builder-keys";
+import { useDuplicate } from "./use-duplicate";
 import { useFaceView } from "./use-face-view";
 import { spotWords, usePlacementActions } from "./use-placement-actions";
+import { useLibrary } from "./use-library";
 import { useLiveDraft } from "./use-live-draft";
 import { usePlanogramDraft } from "./use-planogram-draft";
+import { useReviewRefresh } from "./use-review-refresh";
 import { useSelection } from "./use-selection";
-
-/** A peer's review signals cause at most one reload in this long. */
-const REFRESH_GAP_MS = 5000;
 
 type PlanogramScreenProps = {
   scope: PlanogramScope;
@@ -91,6 +93,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const [adding, setAdding] = useState<{ cell: Cell | null } | null>(null);
   // Publish from the review banner (the corner bar's own Publish is gone while the draft waits).
   const [reviewPublishing, setReviewPublishing] = useState(false);
+  const [helping, setHelping] = useState(false);
 
   const shownFaces = scope.isSet ? scope.faces : [face];
   const layout = scope.isSet ? combinedBlocks(scope) : singleBlock(face);
@@ -112,20 +115,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const [landing, setLanding] = useState<PresenceDrag | null>(null);
   // The live room: drafts the server confirmed pass through it (use-live-draft.ts), and who else is here.
   // A peer says a round was sent or closed: reload to the server's word, once per (round, state), and at most once in REFRESH_GAP_MS.
-  const seen = useRef(new Set<string>());
-  const refreshedAt = useRef(0);
-  const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(refreshTimer.current), []);
-  function onReview(signal: ReviewSignal) {
-    const key = `${signal.id}-${signal.state}`;
-    if (seen.current.has(key) || !outOfDate(signal, latestRound)) return;
-    seen.current.add(key);
-    clearTimeout(refreshTimer.current);
-    refreshTimer.current = setTimeout(() => {
-      refreshedAt.current = Date.now();
-      router.refresh();
-    }, Math.max(0, refreshedAt.current + REFRESH_GAP_MS - Date.now()));
-  }
+  const onReview = useReviewRefresh(latestRound, () => router.refresh());
   const live = useLiveDraft({
     storeId: storeId && !viewing ? storeId : null,
     fixtureId: scope.fixtureId,
@@ -174,8 +164,12 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
     select(null);
   }
 
-  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onAdd: (cell) => setAdding({ cell: cell ?? null }) });
   const add = useAddProduct({ scope, face, placements, items, isEditing, builder, select, showFace, note });
+  // Desktop: the products panel; with a product armed, a click on an open cell places it (use-library.tsx).
+  const library = useLibrary({ canMove, addProduct: add.addProduct, focusAdded: add.focusAdded, select, faceId: face.faceId, placements, openDialog: (cell) => setAdding({ cell }) });
+  const duplicate = useDuplicate({ scope, face, placements, items, isEditing, builder, select, showFace });
+  useBuilderKeys({ enabled: library.extras, scope, face, items, selectedId, showFace, duplicate, onAdd: () => library.openAdd(), onHelp: () => setHelping(true) });
+  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onDuplicate: library.extras ? duplicate : undefined, armed: library.armedMenu, onAdd: library.onCell, onAddAt: library.openAdd });
 
   const body = (
     <PlanogramBody
@@ -196,7 +190,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       busy={busy}
       slideFrom={slideFrom}
       builder={actions.gridBuilder}
-      onTile={onTile}
+      onTile={(id) => void (library.disarm(), onTile(id))}
+      library={library.panel}
       onSwipe={onSwipe}
       onFace={showFace}
       onEdit={actions.edit}
@@ -233,7 +228,9 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       draftVersion={draft?.planogramVersion ?? null}
       status={isEditing ? status : null}
       canAdd={canMove}
-      onAdd={() => setAdding({ cell: null })}
+      onAdd={() => library.openAdd()}
+      onShortcuts={library.extras ? () => setHelping(true) : undefined}
+      onShowLibrary={library.hidden ? library.show : undefined}
       canPublish={canPublish}
       canUndo={builder.canUndo}
       canRedo={builder.canRedo}
@@ -289,6 +286,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
         body
       )}
       {canMove ? <AddProductDialog open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} onPick={(product) => add.addProduct(product, adding?.cell)} tapped={adding?.cell != null} onCloseAutoFocus={add.focusAdded} /> : null}
+      {library.extras ? <ShortcutsDialog open={helping} onOpenChange={setHelping} /> : null}
       <PublishDialog open={reviewPublishing} onOpenChange={setReviewPublishing} fixtureId={scope.fixtureId} initialSummary={review?.sentNote ?? ""} onPublished={leaveDraft} />
       <p aria-live="polite" className="sr-only">
         {builder.announcement}

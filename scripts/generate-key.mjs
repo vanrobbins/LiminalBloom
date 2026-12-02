@@ -4,6 +4,10 @@
 // randomBytes is cryptographically secure. Math.random() is NOT, and must
 // never be used for anything that protects data.
 
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
-console.log(randomBytes(32).toString("base64"));
+const key = randomBytes(32);
+console.log(key.toString("base64"));
+// The 8-hex fingerprint (same as scripts/rewrap-store-keys-args.ts): note it, the rewrap asks for it to confirm the new key.
+// On stderr so stdout stays the bare key.
+console.error(`fingerprint ${createHash("sha256").update(key).digest("hex").slice(0, 8)}`);

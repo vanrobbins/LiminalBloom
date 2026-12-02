@@ -11,7 +11,7 @@
 
 "use client";
 
-import { Plus, Redo2, Send, Trash2, Undo2 } from "lucide-react";
+import { PanelLeftOpen, Plus, Redo2, Send, Trash2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -38,6 +38,10 @@ type CornerBarProps = {
   /** A draft or the latest version is shown, and the person may draft. */
   canAdd: boolean;
   onAdd: () => void;
+  /** Desktop with the products panel put away: Show products, beside Add. */
+  onShowLibrary?: () => void;
+  /** Desktop builder: the ⋯ has Keyboard shortcuts. */
+  onShortcuts?: () => void;
   canPublish: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -71,7 +75,7 @@ const ICON = {
 const GROUP = "flex items-center gap-1";
 const SPACED = `${GROUP} border-l border-line-subtle pl-1.5 sm:pl-3`;
 
-export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAdd, onAdd, canPublish, canUndo, canRedo, onUndo, onRedo, dueDate, canSetDueDate, onLeave, panelOpen = false, locked = false, canSend = false, flush, onSent, hasReviews = false }: CornerBarProps) {
+export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAdd, onAdd, onShowLibrary, onShortcuts, canPublish, canUndo, canRedo, onUndo, onRedo, dueDate, canSetDueDate, onLeave, panelOpen = false, locked = false, canSend = false, flush, onSent, hasReviews = false }: CornerBarProps) {
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -110,7 +114,7 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
   }
 
   const hasHistory = row?.publishedVersion != null;
-  const hasMenu = canSetDueDate || hasHistory || hasReviews;
+  const hasMenu = canSetDueDate || hasHistory || hasReviews || onShortcuts !== undefined;
   // The controls that change the draft: gone while it waits for review.
   const open = editing && !locked;
   if (!open && !canAdd && !hasMenu) return null;
@@ -137,6 +141,11 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
             <Button variant="secondary" icon aria-label="Add product" onClick={onAdd}>
               <Plus {...ICON} />
             </Button>
+            {onShowLibrary ? (
+              <Button variant="secondary" icon aria-label="Show products" onClick={onShowLibrary}>
+                <PanelLeftOpen {...ICON} />
+              </Button>
+            ) : null}
           </div>
         ) : null}
         {open || hasMenu ? (
@@ -174,7 +183,7 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
                 <Trash2 {...ICON} />
               </Button>
             ) : null}
-            <CornerMenu fixtureId={fixtureId} dueDate={dueDate} canSetDueDate={canSetDueDate} hasHistory={hasHistory} hasReviews={hasReviews} />
+            <CornerMenu fixtureId={fixtureId} dueDate={dueDate} canSetDueDate={canSetDueDate} hasHistory={hasHistory} hasReviews={hasReviews} onShortcuts={onShortcuts} />
           </div>
         ) : null}
       </div>

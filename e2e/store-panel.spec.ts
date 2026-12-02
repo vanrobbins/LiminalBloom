@@ -5,13 +5,16 @@
 
 import type { Page } from "@playwright/test";
 
+import { clearAccounts, newEmail, signUpWithStore } from "./account-store";
 import { everyEmail, expectEveryoneListed, expectRefused, inviteButton, invitationRow, mainNav, mainText, openPeople, rolesLink } from "./access-page";
 import { expect, hydrated, test } from "./fixtures";
+import { sql } from "./map-store";
 import { ROLE_STORE } from "./test-account";
 
 const storeTab = (page: Page) => mainNav(page).getByRole("link", { name: "Store" });
 const nameField = (page: Page) => page.getByRole("textbox", { name: "Store name" });
 const zoneButton = (page: Page) => page.getByRole("button", { name: /^Time zone/ });
+const keyCard = (page: Page) => page.getByRole("region", { name: "Encryption key" });
 const cantChange = (page: Page) => page.getByText("Your role can't change these.");
 
 /** The Store tab is current, and the people and their groups are listed, whatever the role. */
@@ -46,6 +49,7 @@ test.describe("Store Manager", () => {
     await expect(nameField(page)).toHaveValue(ROLE_STORE);
     await expect(zoneButton(page)).toBeVisible();
     await expect(cantChange(page)).toHaveCount(0);
+    await expect(keyCard(page)).toBeVisible();
     await expect(rolesLink(page)).toHaveAttribute("href", "/store/roles");
     await expect(inviteButton(page)).toBeVisible();
     await expectAddresses(page, true);
@@ -70,6 +74,7 @@ test.describe("Visual Merchandising Manager", () => {
   test("reads the details and has Invite and the addresses, but no Roles link", async ({ page }) => {
     await expectCommon(page);
     await expectReadOnlyDetails(page);
+    await expect(keyCard(page)).toHaveCount(0);
     await expect(rolesLink(page)).toHaveCount(0);
     await expect(inviteButton(page)).toBeVisible();
     await expectAddresses(page, true);
@@ -120,5 +125,41 @@ test.describe("old addresses", () => {
       await page.goto("/people");
       await expect(page).toHaveURL(/\/store$/);
     });
+  });
+});
+
+// Rotating the store's key changes the store it is done in, so it runs on a disposable account and store (account-store.ts).
+test.describe("Encryption key", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test.setTimeout(90_000);
+  test.afterEach(clearAccounts);
+
+  test("a Store Manager rotates the key: the card follows the store details and the version goes 1 to 2", async ({ page }) => {
+    await signUpWithStore(page, newEmail(), "Rotate Me");
+    await page.goto("/store");
+    await hydrated(page);
+    const card = keyCard(page);
+    await expect(card).toContainText("Key version 1 · made when the store was created");
+    const headings = await page.locator("main h2").allTextContents();
+    expect(headings.indexOf("Encryption key")).toBe(headings.indexOf("Store details") + 1);
+
+    await card.getByRole("button", { name: "Rotate key" }).click();
+    const dialog = page.getByRole("dialog", { name: "Rotate the store's key?" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Rotate key" }).click();
+    await expect(card).toContainText(/Key version 2 · made /);
+    await expect(card).not.toContainText("Key version 1");
+  });
+
+  test("a store with no key says so and has no button", async ({ page }) => {
+    const email = newEmail();
+    await signUpWithStore(page, email, "No Key Store");
+    const db = sql();
+    await db`delete from key_events where store_id in (select m.organization_id from member m join "user" u on u.id = m.user_id where u.email = ${email})`;
+    await db`delete from store_keys where store_id in (select m.organization_id from member m join "user" u on u.id = m.user_id where u.email = ${email})`;
+    await page.goto("/store");
+    await hydrated(page);
+    await expect(keyCard(page)).toContainText("This store has no encryption key to rotate.");
+    await expect(keyCard(page).getByRole("button")).toHaveCount(0);
   });
 });

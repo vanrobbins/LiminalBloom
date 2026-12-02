@@ -5,12 +5,23 @@
 // One pattern rather than a list: Playwright reads an array passed to
 // test.use() as a [value, options] pair.
 
-import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
+import { test as base, expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
 import { backToHomeStore } from "./map-store";
 import { authFileFor, ipFor, roleAuthFile } from "./test-account";
+
+/** Starts every page of a context with the builder's products panel put away (the context fixture below; also for a spec's own contexts). */
+export async function putLibraryAway(context: BrowserContext) {
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem("lb.builder.library", "hidden");
+    } catch {
+      // No storage: the panel stays at its default.
+    }
+  });
+}
 
 export const test = base.extend<{
   /** Signs in as the person with this built-in role in the shared role store, not as the worker's own account. */
@@ -24,6 +35,12 @@ export const test = base.extend<{
   storageState: async ({ asRole }, provide, testInfo) => provide(asRole ? roleAuthFile(asRole) : authFileFor(testInfo.parallelIndex)),
   extraHTTPHeaders: async ({}, provide, testInfo) => provide({ "x-forwarded-for": ipFor(testInfo.parallelIndex) }),
   allowedConsoleError: [undefined, { option: true }],
+  // 0.7.8: on a desktop the builder shows a products panel by default, and + / A focus its search instead of opening the Add
+  // dialog. Specs written around the dialog keep it by starting with the panel put away; builder-desktop.spec.ts shows it again.
+  context: async ({ context }, provide) => {
+    await putLibraryAway(context);
+    await provide(context);
+  },
   // A test that fails halfway through a store switch must not strand the next
   // ones in the wrong store (11-04). Costs nothing when a test passes.
   homeStoreAfterFailure: [

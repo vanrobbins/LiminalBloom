@@ -63,3 +63,28 @@ export function placeAt(
   }
   return null;
 }
+
+/**
+ * Duplicate's spot (0.7.8 spec §4.4): the same fields, at the first open spot to the right of `from` on its face, then
+ * below it, then the first open spot anywhere (faces in the order given, the shown one first). Every candidate is
+ * checked by the rules (checkPlacement); null when nothing fits. `placeNew` is for products with no start hint.
+ */
+export function placeNear(
+  faces: readonly PlanogramFace[],
+  others: readonly Neighbour[],
+  fields: PlacementFields,
+  from: { faceId: string; col: number; row: number; colSpan: number; rowSpan: number },
+): PlacementFields | null {
+  const fits = (at: { faceId: string; col: number; row: number }): PlacementFields | null => {
+    const next = { ...fields, ...at };
+    return checkPlacement({ ...next, id: null }, others, faces) ? null : next;
+  };
+  const beside = fits({ faceId: from.faceId, col: from.col + from.colSpan, row: from.row }) ?? fits({ faceId: from.faceId, col: from.col, row: from.row + from.rowSpan });
+  if (beside) return beside;
+  for (const face of faces) {
+    const spot = firstOpenSpot([face], others, { colSpan: fields.colSpan, rowSpan: fields.rowSpan }, null);
+    const next = spot ? fits(spot) : null;
+    if (next) return next;
+  }
+  return null;
+}

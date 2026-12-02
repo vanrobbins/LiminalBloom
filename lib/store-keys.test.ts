@@ -220,3 +220,16 @@ describe("removeStore", () => {
     expect(await db.select().from(catalogs).where(eq(catalogs.companyId, companyId))).toHaveLength(1);
   });
 });
+
+describe("versioned sealed values", () => {
+  it("prefixes a sealed value with the key version and refuses one with none", async () => {
+    const storeId = await makeStore("versioned");
+    await createStoreKey(storeId);
+
+    const sealed = await encryptForStore(storeId, "v");
+
+    expect(sealed).toMatch(/^k1\./);
+    await expect(decryptForStore(storeId, sealed.slice(3))).rejects.toThrow(/no key version/);
+    await expect(decryptForStore(storeId, `k9.${sealed.slice(3)}`)).rejects.toThrow(/no encryption key version 9/);
+  });
+});
