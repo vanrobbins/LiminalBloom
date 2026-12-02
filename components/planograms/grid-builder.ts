@@ -1,7 +1,7 @@
 // What a planogram grid lets its selected tile do (planogram-grid.tsx): move and resize it, nudge it by
 // key, remove it and open its panel. Built by use-placement-actions.ts.
 
-import type { PlacementFields } from "@/lib/planograms/types";
+import type { PlacementFields, PlanogramFace } from "@/lib/planograms/types";
 
 import type { GridItem } from "./grid-items";
 
@@ -32,4 +32,15 @@ export type GridBuilder = {
   onRemove?: (item: GridItem) => Promise<boolean>;
   /** Pencil, or another tap on the selected tile: opens its panel. */
   onEdit?: (item: GridItem) => void;
+  /** Right-click menus (desktop, a draft being edited; absent everywhere else, where the browser's menu shows). */
+  menu?: GridMenu;
+};
+
+/** What the tile and empty-cell menus need beyond the builder's own handlers (grid-menus.tsx). */
+export type GridMenu = {
+  faces: readonly PlanogramFace[];
+  /** Move to face: resolves to why it couldn't, or null. */
+  onMoveToFace: (item: GridItem, faceId: string) => Promise<string | null>;
+  /** The product armed in the products panel, and where it goes. */
+  armed: { name: string; place: (cell: Cell) => void } | null;
 };

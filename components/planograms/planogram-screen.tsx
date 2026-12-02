@@ -171,7 +171,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const openAdd = () => (library.visible ? library.focusSearch() : setAdding({ cell: null }));
   const duplicate = useDuplicate({ scope, face, placements, items, isEditing, builder, select, showFace });
   useBuilderKeys({ enabled: library.extras, scope, face, items, selectedId, showFace, duplicate, onAdd: openAdd, onHelp: () => setHelping(true) });
-  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onDuplicate: library.extras ? duplicate : undefined, onAdd: (cell) => (cell && library.placeArmed(cell)) || setAdding({ cell: cell ?? null }) });
+  const actions = usePlacementActions({ scope, face, layout, placements, items, plainItems, isEditing, canMove, selectedId, builder, setSelectedId, select, showFace, editNumbers, onDuplicate: library.extras ? duplicate : undefined, armed: library.armed ? { name: library.armed.name, place: (cell) => void library.placeArmed(cell) } : null, onAdd: (cell) => (cell && library.placeArmed(cell)) || setAdding({ cell: cell ?? null }) });
 
   const body = (
     <PlanogramBody

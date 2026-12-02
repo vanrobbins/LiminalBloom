@@ -17,8 +17,8 @@ const PANEL = "z-50 flex w-60 max-w-[calc(100vw-16px)] flex-col overflow-y-auto 
 export const ContextMenu = Menu.Root;
 export const ContextMenuSub = Menu.Sub;
 
-/** Wraps one element (`asChild`); `disabled` leaves the browser's own menu. */
-export function ContextMenuTrigger({ disabled = false, children }: { disabled?: boolean; children: React.ReactElement }) {
+/** Wraps one element (`asChild`); `disabled` leaves the browser's own menu. `onKeyDown` joins the element's own. */
+export function ContextMenuTrigger({ disabled = false, onKeyDown, children }: { disabled?: boolean; onKeyDown?: React.KeyboardEventHandler; children: React.ReactElement }) {
   // The pointer type of the press that is in play: a touch one never opens the menu.
   const touch = useRef(false);
   return (
@@ -28,6 +28,11 @@ export function ContextMenuTrigger({ disabled = false, children }: { disabled?: 
       onPointerDownCapture={(e) => {
         touch.current = e.pointerType === "touch";
       }}
+      // A key opening it (a synthetic contextmenu from the caller) is not a touch, whatever pressed last.
+      onKeyDownCapture={() => {
+        touch.current = false;
+      }}
+      onKeyDown={onKeyDown}
       // Radix skips its own handler when ours prevents the default: no menu (the page's own menu is blocked too, as it is on touch).
       onPointerDown={(e) => {
         if (e.pointerType === "touch") e.preventDefault();
@@ -41,10 +46,11 @@ export function ContextMenuTrigger({ disabled = false, children }: { disabled?: 
   );
 }
 
-export function ContextMenuContent({ children }: { children: React.ReactNode }) {
+/** `onCloseAutoFocus`: `event.preventDefault()` to send focus somewhere other than back to the element. */
+export function ContextMenuContent({ children, onCloseAutoFocus }: { children: React.ReactNode; onCloseAutoFocus?: (event: Event) => void }) {
   return (
     <Menu.Portal>
-      <Menu.Content collisionPadding={8} className={PANEL}>
+      <Menu.Content collisionPadding={8} className={PANEL} onCloseAutoFocus={onCloseAutoFocus}>
         {children}
       </Menu.Content>
     </Menu.Portal>
