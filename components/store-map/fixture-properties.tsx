@@ -42,6 +42,9 @@ export function FixtureProperties({ layout, fixture, dispatch }: FixtureProperti
   const curveNow = fixture.curve === 0 ? "Straight" : `${formatLength(Math.abs(fixture.curve))} toward the ${fixture.curve > 0 ? "front" : "back"}`;
   const update = (changes: Partial<Pick<Fixture, "name" | "width" | "depth" | "height" | "rotation" | "curve">>) =>
     dispatch({ type: "command", command: { type: "updateFixture", id: fixture.id, changes } });
+  // A rack in a run gets its run controls (and the run's Name field) right under the header; elsewhere they stay last.
+  const runControls = isRunType(fixture.type) ? <RunControls layout={layout} rack={fixture} dispatch={dispatch} /> : null;
+  const inRun = fixture.runId !== null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -52,6 +55,7 @@ export function FixtureProperties({ layout, fixture, dispatch }: FixtureProperti
           {upper ? ` · part of ${upper.name ?? ""}` : ""}
         </p>
       </div>
+      {inRun ? runControls : null}
       {!isLower ? (
         <RackName layout={layout} fixture={fixture} onName={(name) => update({ name })} />
       ) : null}
@@ -98,7 +102,7 @@ export function FixtureProperties({ layout, fixture, dispatch }: FixtureProperti
       ) : null}
       {rule.faces.length > 0 ? <FaceSettings fixture={fixture} faces={faces} dispatch={dispatch} /> : null}
       {fixture.type === "table" && !isLower ? <LowerTables table={fixture} lowers={lowers} dispatch={dispatch} /> : null}
-      {isRunType(fixture.type) ? <RunControls layout={layout} rack={fixture} dispatch={dispatch} /> : null}
+      {inRun ? null : runControls}
       <div className="flex flex-wrap gap-2">
         {!isLower ? (
           <Button icon variant="secondary" onClick={() => dispatch({ type: "duplicate" })} aria-label="Duplicate">

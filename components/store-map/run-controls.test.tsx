@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { face, fixture, store } from "@/lib/layout/test-layouts";
 
+import { FixtureProperties } from "./fixture-properties";
 import { RunControls } from "./run-controls";
 
 const rack = (id: string, runIndex: number) => fixture({ id, type: "frame_rack", name: null, x: 100 + runIndex * 48, y: 120, width: 48, depth: 24, runId: "run", runIndex });
@@ -32,6 +33,13 @@ describe("RunControls", () => {
     await userEvent.keyboard("{Enter}");
     expect(screen.getByText("Use 1 to 60 characters.")).toBeInTheDocument();
     expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("a rack in a run lists its run controls before Height", () => {
+    render(<FixtureProperties layout={layout} fixture={layout.fixtures[1]} dispatch={() => {}} />);
+    const runName = screen.getByRole("textbox", { name: "Run name" });
+    const height = screen.getByText("Height");
+    expect(runName.compareDocumentPosition(height) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("has no Name field for a rack on its own", () => {
