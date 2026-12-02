@@ -20,7 +20,7 @@ export async function productLooks(storeId: string, ids: readonly string[]): Pro
   if (unique.length === 0) return {};
   const [rows] = await withStore(storeId, [
     db
-      .select({ id: products.id, imagePath: sql<string | null>`coalesce(${storeProducts.imageOverride}, ${products.imagePath})`, categoryName: productCategories.name, swatch: products.swatch, texture: products.texture, colorWord: products.color, status: storeProducts.status })
+      .select({ id: products.id, imagePath: sql<string | null>`coalesce(${storeProducts.imageOverride}, ${products.imagePath})`, categoryName: productCategories.name, swatch: products.swatch, texture: products.texture, colorWord: products.color, priceCents: products.priceCents, status: storeProducts.status })
       .from(products)
       .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
       .innerJoin(productCategories, eq(productCategories.id, products.categoryId))

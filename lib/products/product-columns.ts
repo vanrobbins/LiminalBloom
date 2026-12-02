@@ -17,6 +17,7 @@ export const productColumns = {
   sizeIsOwn: sql<boolean>`${products.sizeRange} is not null`,
   swatch: products.swatch,
   texture: products.texture,
+  priceCents: products.priceCents,
   status: storeProducts.status,
   statusVersion: storeProducts.version,
   version: products.version,

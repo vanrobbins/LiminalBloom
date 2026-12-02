@@ -74,6 +74,7 @@ function draftQuery(storeId: string, planogramId: string) {
       swatch: products.swatch,
       texture: products.texture,
       colorWord: products.color,
+      priceCents: products.priceCents,
     })
     .from(planogramPlacements)
     .innerJoin(products, eq(products.id, planogramPlacements.productId))
