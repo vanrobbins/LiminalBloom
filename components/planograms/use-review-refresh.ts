@@ -1,4 +1,4 @@
-// A peer's review signals cause at most one reload in REFRESH_GAP_MS, once per (round, state) (planogram-screen.tsx).
+// A peer's review signals cause at most one reload in REFRESH_GAP_MS (the same gap as returning to the page, use-refresh-on-return.ts), once per (round, state) (planogram-screen.tsx).
 
 "use client";
 
@@ -6,8 +6,7 @@ import { useEffect, useRef } from "react";
 
 import { outOfDate, type LatestRound, type ReviewSignal } from "@/lib/planograms/review-signal";
 
-/** A peer's review signals cause at most one reload in this long. */
-const REFRESH_GAP_MS = 5000;
+import { REFRESH_GAP_MS } from "./use-refresh-on-return";
 
 /** A peer says a round was sent or closed: reload to the server's word, once per (round, state), and at most once in REFRESH_GAP_MS. */
 export function useReviewRefresh(latestRound: LatestRound | null, refresh: () => void) {
