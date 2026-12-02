@@ -16,7 +16,7 @@ import { addAdjustment, change } from "@/lib/planograms/test-adjustments";
 
 import { CARRY_ALL_MAX, carryAll, carryProduct, stopCarrying, stopCarryingReach } from "./carry";
 import { dropStores, makeStore, seedStoreFixtures } from "./test-stores";
-import { createProduct } from "./write";
+import { createProduct, updateProduct } from "./write";
 
 afterAll(async () => {
   await dropStores();
@@ -173,5 +173,19 @@ describe("a company store's definitions", () => {
     };
     expect(await createProduct(s.store, input as never)).toEqual({ status: "set-by-company", company: "Test company def-refused" });
     expect(await db.select().from(products).where(eq(products.styleNumber, "X-1"))).toEqual([]);
+  });
+
+  it("cannot have its price changed through the store, and the company's price stays", async () => {
+    const { id: companyId } = await makeCompany("def-price");
+    const s = await companyStoreWithPlanogram(companyId, null, "def-price");
+    await db.update(products).set({ priceCents: 500 }).where(eq(products.id, s.f.productId));
+    const [row] = await db.select({ version: products.version }).from(products).where(eq(products.id, s.f.productId));
+    const input = {
+      name: "Priced", styleNumber: "P-1", brand: null, categoryId: s.f.categoryId, color: "Black", sizeRange: null, swatch: null, texture: null,
+      status: "in_stock" as const, overrides: {}, priceCents: 9999,
+    };
+    expect(await updateProduct(s.store, s.f.productId, row.version, input as never)).toEqual({ status: "set-by-company", company: "Test company def-price" });
+    const [after] = await db.select({ priceCents: products.priceCents }).from(products).where(eq(products.id, s.f.productId));
+    expect(after.priceCents).toBe(500);
   });
 });
