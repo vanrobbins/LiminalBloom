@@ -13,6 +13,8 @@ import type { GridLayout, Rect } from "@/lib/planograms/set-grid";
 import { at, atRow, placed } from "./grid-units";
 
 export function DragGuides({ layout, dragging }: { layout: GridLayout; dragging: boolean }) {
+  // A labelled block's name sits where the ruler's 0 would: its edge is 0 without saying so (a single face keeps its 0).
+  const first = layout.blocks.length > 1 ? 1 : 0;
   return (
     <>
       {layout.blocks.map((b) => (
@@ -31,7 +33,7 @@ export function DragGuides({ layout, dragging }: { layout: GridLayout; dragging:
         >
           {b.turned
             ? null
-            : Array.from({ length: Math.floor(b.columns / COLUMNS_PER_FOOT) + 1 }, (_, ft) => (
+            : Array.from({ length: Math.floor(b.columns / COLUMNS_PER_FOOT) + 1 - first }, (_, i) => i + first).map((ft) => (
                 <span key={ft} className="absolute -top-px -translate-x-1/2 -translate-y-full text-xs text-ink-muted tabular-nums" style={{ left: at(ft * COLUMNS_PER_FOOT) }}>
                   {ft}
                 </span>

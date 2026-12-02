@@ -204,6 +204,17 @@ test("on a phone each corner disc is a 44 px target, and a narrow tile's tap tar
     expect(b.height).toBeGreaterThanOrEqual(44);
   }
 
+  // Each resize handle is a 44 px target too: its own box, or the invisible ::before it grows when it shrinks beside a disc (F-P3).
+  for (const handle of await page.locator("[data-handle]").all()) {
+    const b = (await handle.boundingBox())!;
+    const before = await handle.evaluate((el) => {
+      const style = getComputedStyle(el, "::before");
+      return { width: parseFloat(style.width) || 0, height: parseFloat(style.height) || 0 };
+    });
+    expect(Math.max(b.width, before.width), "handle target width").toBeGreaterThanOrEqual(44);
+    expect(Math.max(b.height, before.height), "handle target height").toBeGreaterThanOrEqual(44);
+  }
+
   // The invisible extension (::before) makes the tile's tap area 44 px wide, and a tap just outside its left edge lands on it.
   expect(await tee.evaluate((el) => parseFloat(getComputedStyle(el, "::before").width))).toBeGreaterThanOrEqual(44);
   const onTile = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-placement]")?.getAttribute("data-placement") ?? null, { x: box.x - 2, y: box.y + 2 });

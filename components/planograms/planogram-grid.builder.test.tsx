@@ -57,6 +57,18 @@ describe("PlanogramGrid as the builder's surface", () => {
     expect(grid({ builder: builderWith() }).querySelector("[data-guides]")).not.toBeNull();
   });
 
+  it("the ruler starts at 1 ft on labelled blocks, so the label never covers a 0; a single face keeps its 0", () => {
+    sized();
+    const marks = (layout: ReturnType<typeof singleBlock>) => {
+      const { container, unmount } = render(<PlanogramGrid layout={layout} items={[pant]} label="T" onSelect={vi.fn()} builder={builderWith()} />);
+      const found = [...container.querySelectorAll('[data-guides] > span')].map((e) => e.textContent);
+      unmount();
+      return found;
+    };
+    expect(marks(singleBlock(face("u", null, 3)))).toEqual(["0", "1", "2", "3", "4", "5", "6"]);
+    expect(marks(setBlocks([face("u", null, 3), face("f", "front", 2)]))).toEqual(["1", "2", "3", "4", "5", "6", "1", "2", "3", "4", "5", "6"]);
+  });
+
   it("draws each table of a set as its own labelled block", () => {
     const { container } = render(<PlanogramGrid layout={setBlocks([face("u", null, 3), face("f", "front", 2)])} items={[pant]} label="Set" onSelect={vi.fn()} />);
     expect(container.querySelector('[data-block="u"]')).toHaveTextContent("Upper");
