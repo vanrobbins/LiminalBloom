@@ -32,6 +32,7 @@ describe("activityText", () => {
     expect(line("invitation_declined", { person: "Jane Park", email: "jane@x.com", role: "Sales Associate" })).not.toContain("Jane Park");
     expect(line("invitation_declined", { person: "Jane Park", email: "jane@x.com", role: "Sales Associate" }, false)).not.toContain("jane@x.com");
     expect(line("member_left_company", { person: "Jane Park" })).toBe("Jane Park left for another company");
+    expect(line("store_key_rotated", { version: 3 })).toBe("Van Robbins rotated the store's encryption key");
     expect(line("store_renamed", { from: "Pioneer Place", to: "Riverside" })).toBe("Van Robbins renamed the store from Pioneer Place to Riverside");
   });
 

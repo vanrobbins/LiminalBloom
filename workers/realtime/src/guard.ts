@@ -3,7 +3,8 @@
 
 import { type Claims, publicKey, verifyToken } from "./token";
 
-export type GuardEnv = { REALTIME_PUBLIC_KEY: string; ALLOWED_ORIGINS: string };
+/** REALTIME_PUBLIC_KEY_PREVIOUS is set only while the signing pair is being swapped (spec 0.7.8 6.2): a token verifies under either key. */
+export type GuardEnv = { REALTIME_PUBLIC_KEY: string; REALTIME_PUBLIC_KEY_PREVIOUS?: string; ALLOWED_ORIGINS: string };
 
 export const refuse = () => new Response(null, { status: 403 });
 
@@ -16,11 +17,13 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 export async function checkToken(request: Request, room: string, env: GuardEnv, now = nowSeconds()): Promise<Claims | null> {
   const token = new URL(request.url).searchParams.get("token");
   if (!token || !env.REALTIME_PUBLIC_KEY) return null;
-  // A key that will not import (misconfigured env) refuses everyone rather than throwing a 500.
-  const key = await publicKey(env.REALTIME_PUBLIC_KEY).catch(() => null);
-  if (!key) return null;
-  const claims = await verifyToken(token, key, now);
-  return claims && claims.room === room ? claims : null;
+  // A key that will not import (misconfigured env) is skipped, so a bad key refuses its tokens rather than throwing a 500.
+  for (const text of [env.REALTIME_PUBLIC_KEY, env.REALTIME_PUBLIC_KEY_PREVIOUS]) {
+    const key = text ? await publicKey(text).catch(() => null) : null;
+    const claims = key ? await verifyToken(token, key, now) : null;
+    if (claims) return claims.room === room ? claims : null;
+  }
+  return null;
 }
 
 /** One allowlist entry as a whole-string match. A `*` stands for one or more of [a-z0-9-] (never a dot or slash), for Vercel Preview hosts. */

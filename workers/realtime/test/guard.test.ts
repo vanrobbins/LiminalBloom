@@ -62,6 +62,33 @@ describe("checkToken", () => {
   });
 });
 
+describe("checkToken during a key swap (REALTIME_PUBLIC_KEY_PREVIOUS)", () => {
+  it("accepts a token signed by the previous key, and still the current one", async () => {
+    const next = await makeKeyPair();
+    const swapped = { ...env, REALTIME_PUBLIC_KEY: next.publicKey, REALTIME_PUBLIC_KEY_PREVIOUS: env.REALTIME_PUBLIC_KEY };
+    expect(await checkToken(req(`token=${await token()}`), ROOM, swapped)).toMatchObject({ sub: "u1" });
+    const fresh = await signToken({ sub: "u2", name: "Bo", initials: "B", room: ROOM, access: "read", aud: "realtime", iat: now(), exp: now() + 600 }, await importPrivate(next.privateKey));
+    expect(await checkToken(req(`token=${fresh}`), ROOM, swapped)).toMatchObject({ sub: "u2" });
+  });
+
+  it("refuses a token signed by a third key, and the previous key's room check still holds", async () => {
+    const third = await makeKeyPair();
+    const swapped = { ...env, REALTIME_PUBLIC_KEY: (await makeKeyPair()).publicKey, REALTIME_PUBLIC_KEY_PREVIOUS: env.REALTIME_PUBLIC_KEY };
+    const stranger = await signToken({ sub: "u3", name: "Cy", initials: "C", room: ROOM, access: "read", aud: "realtime", iat: now(), exp: now() + 600 }, await importPrivate(third.privateKey));
+    expect(await checkToken(req(`token=${stranger}`), ROOM, swapped)).toBeNull();
+    expect(await checkToken(req(`token=${await token("store:abcDEF12")}`), ROOM, swapped)).toBeNull();
+  });
+
+  it("refuses the old key once the previous one is removed", async () => {
+    const after = { ...env, REALTIME_PUBLIC_KEY: (await makeKeyPair()).publicKey };
+    expect(await checkToken(req(`token=${await token()}`), ROOM, after)).toBeNull();
+  });
+
+  it("does not let a broken previous key refuse the current one", async () => {
+    expect(await checkToken(req(`token=${await token()}`), ROOM, { ...env, REALTIME_PUBLIC_KEY_PREVIOUS: "bm90IGEga2V5" })).toMatchObject({ sub: "u1" });
+  });
+});
+
 describe("checkConnect", () => {
   it("forwards a good socket with its claims attached", async () => {
     const out = await checkConnect(req(`token=${await token()}`), ROOM, env);
