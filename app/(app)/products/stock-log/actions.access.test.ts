@@ -18,6 +18,7 @@ const stock = vi.hoisted(() => ({
 vi.mock("@/lib/current-member");
 vi.mock("@/lib/stock/report", () => ({ submitStockLog: stock.submitStockLog }));
 vi.mock("@/lib/stock/history", () => stock);
+vi.mock("@/lib/stock/stock-logs", () => stock);
 vi.mock("@/lib/store-settings", () => ({ storeTimezone: vi.fn(async () => "America/New_York") }));
 
 import type { Switch } from "@/lib/access/switches";

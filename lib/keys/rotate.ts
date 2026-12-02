@@ -47,6 +47,11 @@ export async function rotateStoreKey(storeId: string, actor: { userId: string; n
     throw error;
   }
 
-  await sweepStore(storeId, old.version, next);
+  // The rotation is committed: a sweep error must not read as a failed rotation. The sweep is safe to run again later.
+  try {
+    await sweepStore(storeId, next);
+  } catch (error) {
+    console.error("rotateStoreKey: re-seal sweep did not finish", storeId, next, error instanceof Error ? error.name : "error");
+  }
   return { ok: true, version: next };
 }

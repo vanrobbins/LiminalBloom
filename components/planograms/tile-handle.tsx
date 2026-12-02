@@ -11,6 +11,7 @@ import { at, atRow, KEEP_TOUCH, type Gestures } from "./grid-units";
 // edge. Where that edge is the drawing space's own, outside would be clipped or
 // add scroll, so the target turns inward over the tile (the bar stays on the edge).
 // `origin` is where the target's top-left sits from the handle's point, in target sizes (the same rule as `shift`, as numbers, for handleBox).
+const FULL = 44;
 type Place = { shift: string; align: string; origin: [number, number] };
 type HandleSpec = { at: (r: Rect) => [number, number]; atBound: (r: Rect, b: { width: number; height: number }) => boolean; out: Place; in: Place; cursor: string; bar: string };
 const HANDLE: Record<Edge, HandleSpec> = {
@@ -61,6 +62,8 @@ export function TileHandle({ edge, rect, bounds, gestures, size }: { edge: Edge;
   const [x, y] = h.at(rect);
   const inward = h.atBound(rect, bounds);
   const place = inward ? h.in : h.out;
+  // Shrunk beside a disc, the handle keeps a 44 px target with an invisible ::before on the same anchor (the discs, z-30, win where they overlap).
+  const grow = size !== undefined && size < FULL ? FULL - size : 0;
   return (
     // Shift+arrows resize from the keyboard; the handle is for pointers only.
     <div
@@ -70,9 +73,9 @@ export function TileHandle({ edge, rect, bounds, gestures, size }: { edge: Edge;
       onPointerDown={gestures.start(edge)}
       {...gestures.handlers}
       {...KEEP_TOUCH}
-      className={`absolute z-20 flex size-11 touch-none ${place.align} ${h.cursor}`}
+      className={`absolute z-20 flex size-11 touch-none ${place.align} ${h.cursor} ${grow ? "before:absolute before:top-(--by) before:left-(--bx) before:size-11 before:content-['']" : ""}`}
       // Smaller than 44 px only when a corner disc would touch it (tile-corners.tsx).
-      style={{ left: at(x), top: atRow(y), transform: place.shift, ...(size ? { width: size, height: size } : {}) }}
+      style={{ left: at(x), top: atRow(y), transform: place.shift, ...(size ? { width: size, height: size } : {}), ...(grow ? ({ "--bx": `${place.origin[0] * grow}px`, "--by": `${place.origin[1] * grow}px` } as React.CSSProperties) : {}) }}
     >
       <span className={`rounded-full border border-surface bg-ink ${h.bar}`} />
     </div>

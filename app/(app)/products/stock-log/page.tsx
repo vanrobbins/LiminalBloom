@@ -4,7 +4,7 @@
 import { PageHeader } from "@/components/shell/page-header";
 import { StockLogScreen } from "@/components/stock/stock-log-screen";
 import { can, requireSwitch } from "@/lib/current-member";
-import { stockLogs, thisWeeksLog } from "@/lib/stock/history";
+import { stockLogs, thisWeeksLog } from "@/lib/stock/stock-logs";
 import { storeTimezone } from "@/lib/store-settings";
 
 export const dynamic = "force-dynamic";

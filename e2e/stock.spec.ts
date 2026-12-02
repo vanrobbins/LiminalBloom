@@ -9,7 +9,7 @@ import type { Page } from "@playwright/test";
 import { cardOf, openCatalogSheet, openCompanyCatalog, openStoreProducts } from "./catalog-page";
 import { addCompanyCategory, clearCompanies, makeCatalogCompany, type CatalogPeople } from "./catalog-store";
 import { expect, hydrated, test } from "./fixtures";
-import { CSV, XLSX, addFixtureCatalog, carry, ledgerDrift, onHandAndLedger, openPreview, submitPreview } from "./stock-store";
+import { CSV, XLSX, addFixtureCatalog, addSizedPant, carry, ledgerDrift, onHandAndLedger, openPreview, submitPreview } from "./stock-store";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial" });
@@ -24,9 +24,12 @@ let week = "";
 test.beforeAll(async ({ browser }, testInfo) => {
   test.setTimeout(300_000);
   people = await makeCatalogCompany(browser, testInfo, names);
-  id = await addFixtureCatalog(names.company, await addCompanyCategory(names.company, "Tops"));
+  const tops = await addCompanyCategory(names.company, "Tops");
+  id = await addFixtureCatalog(names.company, tops);
+  id["LB-P410"] = await addSizedPant(names.company, tops);
   // Store 1 carries all but the Merino Polo; store 2 carries the Everyday Crew Tee. The pant is assigned from the screen.
   for (const style of ["LB-T101", "LB-T102", "LB-T110", "LB-D301", "LB-K210"]) await carry(names.store1, id[style]);
+  await carry(names.store1, id["LB-P410"]);
   await carry(names.store2, id["LB-T101"]);
 });
 test.afterAll(async () => {
@@ -120,15 +123,15 @@ test("a Sales Associate sees the log screen with no Upload log", async () => {
   await expect(page.getByRole("button", { name: "Upload log" })).toHaveCount(0);
 });
 
-test("store 1's manager uploads the CSV: the preview leaves out the unknown and the uncarried style, and Submit saves six", async () => {
+test("store 1's manager uploads the CSV: the preview leaves out the unknown and the uncarried style, and Submit saves eight", async () => {
   const page = people.manager1.page;
   week = await openPreview(page, CSV);
   const dialog = page.getByRole("dialog");
-  await expect(dialog.locator("[data-log-totals]")).toHaveText("6 products · 61 on hand · 24 sold · 2 rows skipped");
+  await expect(dialog.locator("[data-log-totals]")).toHaveText("7 products · 71 on hand · 27 sold · 2 rows skipped");
   const skipped = dialog.locator("[data-skip-list]");
   await expect(skipped).toContainText("No product with style LB-X999");
   await expect(skipped).toContainText("Not carried here");
-  expect(await submitPreview(page)).toBe(`Saved the log for ${week}: 6 lines.`);
+  expect(await submitPreview(page)).toBe(`Saved the log for ${week}: 8 lines.`);
 
   // The 12 sent became 0 (the log said 0 on hand): a movement of -12, so the ledger still sums to the number.
   expect(await onHandAndLedger(names.store1, id["LB-P401"])).toEqual({ onHand: 0, ledger: 0 });
@@ -152,6 +155,26 @@ test("the product sheet shows on hand and sold, the pant's mismatch hint, and th
   const history = page.locator("[data-stock-history]");
   await expect(history).toContainText(`Weekly log, week of ${weekOf(week)}: 0 on hand, 4 sold · manager1`);
   await expect(history).toContainText(`12 arrived from ${names.company}`);
+});
+
+test("the sized pant came in by size SKU: the company sheet shows each size, and sending 2 of size 32 raises that size", async () => {
+  const page = people.admin.page;
+  await openSheetOf(page, "LB-P410", "Pull-On Pant");
+  const one = stockSection(page).getByRole("listitem").filter({ hasText: names.store1 }).first();
+  await expect(one).toContainText("10 on hand");
+  await expect(one).toContainText("30: 4");
+  await expect(one).toContainText("32: 6");
+  await stockSection(page).getByRole("button", { name: "Send stock" }).click();
+  const dialog = page.getByRole("dialog", { name: "Send Pull-On Pant" });
+  await dialog.getByLabel("Send to").selectOption({ label: names.store1 });
+  await dialog.getByLabel("Every store 30").fill("0");
+  await dialog.getByLabel("Every store 32").fill("2");
+  await dialog.getByRole("button", { name: "Send stock" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(one).toContainText("12 on hand");
+  await expect(one).toContainText("30: 4");
+  await expect(one).toContainText("32: 8");
+  expect(await onHandAndLedger(names.store1, id["LB-P410"])).toEqual({ onHand: 12, ledger: 12 });
 });
 
 test("uploading the same week again says what it replaces, and the first log reads (replaced)", async () => {
@@ -210,8 +233,20 @@ test("the company sheet reads each store's number and last week's sales, and /co
   await page.goto("/company");
   await hydrated(page);
   await expect(section(page, "Weekly logs")).toContainText(`${week} · 1 of 2 stores sent`);
-  await expect(rowOf(page, "Weekly logs", names.store1)).toContainText(/Sent \w{3} by manager1 · 24 sold/);
+  await expect(rowOf(page, "Weekly logs", names.store1)).toContainText(/Sent \w{3} by manager1 · 27 sold/);
   await expect(rowOf(page, "Weekly logs", names.store2)).toContainText("Not sent");
+
+  // The picker: the week before holds the .xlsx log; its row opens the lines, and the Not sent row is not a button.
+  const logs = section(page, "Weekly logs");
+  // Options read "Week of Nov 16"; the summary line reads the whole week, "Nov 16–22 · …".
+  const previous = ((await logs.getByLabel("Week").locator("option").nth(1).textContent()) ?? "").trim().replace(/^Week of /, "");
+  await logs.getByLabel("Week").selectOption({ index: 1 });
+  await expect(logs).toContainText(new RegExp(`${previous}–[^·]+ · 1 of 2 stores sent`));
+  await expect(rowOf(page, "Weekly logs", names.store2).getByRole("button")).toHaveCount(0);
+  await rowOf(page, "Weekly logs", names.store1).getByRole("button").click();
+  const lines = page.getByRole("dialog");
+  await expect(lines).toContainText("Everyday Crew Tee");
+  await expect(lines).toContainText("Slub Pocket Tee");
 });
 
 test("a Regional Manager sends to their region only: no All stores, no South, and 3 to North reaches store 1", async () => {

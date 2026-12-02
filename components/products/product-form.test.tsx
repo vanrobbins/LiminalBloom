@@ -29,6 +29,15 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("ProductForm", () => {
+  it("on a phone the Save bar sticks above the fixed bottom tabs, not at the screen edge under them", () => {
+    render(<ProductForm member={EVERYTHING} categories={[pants]} />);
+    const bar = screen.getByRole("button", { name: "Add product" }).parentElement!;
+    expect(bar.className).toContain("max-md:sticky");
+    expect(bar.className).toContain("max-md:bottom-[calc(3.5rem+1px)]");
+    expect(bar.className).not.toContain("max-md:bottom-0");
+    expect(bar.className).toContain("max-md:z-20");
+  });
+
   it("saves a product with a brand and no style number", async () => {
     const user = userEvent.setup();
     actions.saveProduct.mockResolvedValue({ status: "saved", id: "new-id" });

@@ -28,6 +28,8 @@ export type Block = {
   columns: number;
   rows: number;
   turned: boolean;
+  /** Drawn y units per ROW_UNITS of this face's rows: its row inches over a row's twelve. Absent means 1 (tops, faces without a height). */
+  rowScale?: number;
   /** A frame rack that turns a corner from the rack before it. */
   corner?: boolean;
   /** Back to back with the rack before it. */
@@ -37,11 +39,16 @@ export type Block = {
   width: number;
   height: number;
 };
-/** `rowScale`: how many cells tall one y unit draws (grid-units.ts rowScale); absent means 1, square cells. */
-export type GridLayout = { blocks: Block[]; width: number; height: number; rowScale?: number };
+/**
+ * y is in drawn units like x: a block's rows are ROW_UNITS × its own `rowScale` tall (spanRect, cellAt).
+ * `rowFloor`: the smallest block scale when any block is scaled, so the grid keeps its smallest
+ * drawn row from shrinking under a minimum (grid-units.ts rowUnit); absent means all square cells.
+ */
+export type GridLayout = { blocks: Block[]; width: number; height: number; rowFloor?: number };
 export type Rect = { x: number; y: number; width: number; height: number };
 
 function block(face: PlanogramFace, turned: boolean, x: number, y: number): Block {
+  const scale = scaleOf(face);
   return {
     faceId: face.faceId,
     label: face.label,
@@ -51,12 +58,13 @@ function block(face: PlanogramFace, turned: boolean, x: number, y: number): Bloc
     columns: face.columns,
     rows: face.rows,
     turned,
+    ...(scale === 1 ? {} : { rowScale: scale }),
     ...(face.corner ? { corner: true } : {}),
     ...(face.back ? { back: true } : {}),
     x,
     y,
-    width: turned ? face.rows * ROW_UNITS : face.columns,
-    height: turned ? face.columns : face.rows * ROW_UNITS,
+    width: turned ? face.rows * ROW_UNITS * scale : face.columns,
+    height: turned ? face.columns : face.rows * ROW_UNITS * scale,
   };
 }
 
@@ -72,27 +80,32 @@ export function rowScale(height: number | null | undefined, rows: number): numbe
   return height && rows > 0 ? height / rows / (UNIT_INCHES * ROW_UNITS) : 1;
 }
 
-/** A grid has one row scale: its first standing face's. A run's racks share one height. */
-function scaleOf(faces: readonly PlanogramFace[]): number {
-  const face = faces.find((f) => f.side !== "top" && f.fixtureHeight);
-  return face ? rowScale(face.fixtureHeight, face.rows) : 1;
+/** One standing face's row scale from its own height and rows, so each rack of a run (one shared height) draws its rows to scale. */
+function scaleOf(face: PlanogramFace): number {
+  return face.side !== "top" && face.fixtureHeight ? rowScale(face.fixtureHeight, face.rows) : 1;
 }
 
-function shifted(blocks: Block[], scale = 1): GridLayout {
+/** Drawn y units in one row of this block. */
+export function rowUnits(b: Pick<Block, "rowScale">): number {
+  return ROW_UNITS * (b.rowScale ?? 1);
+}
+
+function shifted(blocks: Block[]): GridLayout {
   if (blocks.length === 0) return { blocks: [], width: 0, height: 0 };
   const minX = Math.min(...blocks.map((b) => b.x));
   const minY = Math.min(...blocks.map((b) => b.y));
+  const scaled = blocks.some((b) => b.rowScale !== undefined);
   const moved = blocks.map((b) => ({ ...b, x: b.x - minX, y: b.y - minY }));
   return {
     blocks: moved,
     width: Math.max(...moved.map((b) => b.x + b.width)),
     height: Math.max(...moved.map((b) => b.y + b.height)),
-    ...(scale === 1 ? {} : { rowScale: scale }),
+    ...(scaled ? { rowFloor: Math.min(...blocks.map((b) => b.rowScale ?? 1)) } : {}),
   };
 }
 
 export function singleBlock(face: PlanogramFace): GridLayout {
-  return shifted([block(face, false, 0, 0)], scaleOf([face]));
+  return shifted([block(face, false, 0, 0)]);
 }
 
 export function setBlocks(faces: readonly PlanogramFace[]): GridLayout {
@@ -100,8 +113,9 @@ export function setBlocks(faces: readonly PlanogramFace[]): GridLayout {
   // The upper's top can be switched off on the map: the lowers still need a place.
   if (!upper) return runBlocks(faces);
   const lower = (side: "front" | "back" | "left" | "right") => faces.find((f) => f.setSide === side);
-  const upperHeight = upper.rows * ROW_UNITS;
-  const blocks = [block(upper, false, 0, 0)];
+  const top = block(upper, false, 0, 0);
+  const upperHeight = top.height;
+  const blocks = [top];
   const back = lower("back");
   const front = lower("front");
   const left = lower("left");
@@ -124,7 +138,7 @@ export function runBlocks(faces: readonly PlanogramFace[]): GridLayout {
     x += face.columns + SET_GAP;
     return b;
   });
-  return shifted(blocks, scaleOf(faces));
+  return shifted(blocks);
 }
 
 /** The combined grid for a set or a run. */
@@ -136,8 +150,8 @@ export function combinedBlocks(scope: { isRun?: boolean; faces: readonly Planogr
 // edge against the upper on a left lower and the outer edge on a right lower.
 export function spanRect(b: Block, c: Cells): Rect {
   return b.turned
-    ? { x: b.x + (b.rows - c.row - c.rowSpan) * ROW_UNITS, y: b.y + c.col, width: c.rowSpan * ROW_UNITS, height: c.colSpan }
-    : { x: b.x + c.col, y: b.y + c.row * ROW_UNITS, width: c.colSpan, height: c.rowSpan * ROW_UNITS };
+    ? { x: b.x + (b.rows - c.row - c.rowSpan) * rowUnits(b), y: b.y + c.col, width: c.rowSpan * rowUnits(b), height: c.colSpan }
+    : { x: b.x + c.col, y: b.y + c.row * rowUnits(b), width: c.colSpan, height: c.rowSpan * rowUnits(b) };
 }
 
 export function blockAt(blocks: readonly Block[], x: number, y: number): Block | null {
@@ -150,8 +164,8 @@ export function cellAt(blocks: readonly Block[], x: number, y: number): { faceId
   const dx = x - b.x;
   const dy = y - b.y;
   return b.turned
-    ? { faceId: b.faceId, col: Math.floor(dy), row: b.rows - 1 - Math.floor(dx / ROW_UNITS) }
-    : { faceId: b.faceId, col: Math.floor(dx), row: Math.floor(dy / ROW_UNITS) };
+    ? { faceId: b.faceId, col: Math.floor(dy), row: b.rows - 1 - Math.floor(dx / rowUnits(b)) }
+    : { faceId: b.faceId, col: Math.floor(dx), row: Math.floor(dy / rowUnits(b)) };
 }
 
 /** What location-words needs to read a placement on this face. */

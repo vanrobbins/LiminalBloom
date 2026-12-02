@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { setBlocks, singleBlock, spanRect, ROW_UNITS } from "../set-grid";
+import { combinedBlocks, setBlocks, singleBlock, spanRect, ROW_UNITS } from "../set-grid";
 import type { PlacementFields, PlanogramFace } from "../types";
 
 import { dragTarget } from "./drag";
@@ -81,5 +81,22 @@ describe("dragTarget", () => {
       ),
       { numRuns: 2000 },
     );
+  });
+});
+
+describe("across wall bays of different level counts (F-P1)", () => {
+  const bay = (faceId: string, rows: number): PlanogramFace => ({
+    faceId, fixtureId: "r", fixtureName: "Bay", fixtureType: "wall_bay", side: "front", setSide: null, label: faceId, columns: 8, rows, fixtureHeight: 84,
+  });
+  // 4 levels draw 3.5 y units a row (21 in); 5 levels draw 2.8 (16.8 in); both 14 tall.
+  const run = combinedBlocks({ isRun: true, faces: [bay("a", 4), bay("b", 5)] });
+  const piece: PlacementFields = { faceId: "a", presentation: "side_hung", col: 1, row: 3, colSpan: 2, rowSpan: 1, pieceCount: 1 };
+
+  it("lands on the target bay's own rows", () => {
+    // Bottom level of the 4-level bay, carried right onto the 5-level bay (x 9 units on) and up 8 y units.
+    const to = dragTarget(run, piece, 9, -8);
+    expect(to).toMatchObject({ faceId: "b", col: 1, row: 1 });
+    // Straight down the same bay, one row is that bay's 3.5.
+    expect(dragTarget(run, { ...piece, row: 0 }, 0, 3.5)).toMatchObject({ faceId: "a", row: 1 });
   });
 });

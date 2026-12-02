@@ -204,8 +204,16 @@ test("Quick Adjust: the worker sends an adjustment and the manager publishes it 
   if (sizeOf(info) === "phone") {
     await page.getByRole("dialog").filter({ has: choices }).getByRole("button", { name: "Close" }).click();
   }
-  await sendForReview(page, "Pant sold out");
-  await expect(banner(page)).toHaveAttribute("data-state", "waiting");
+  // The worker's second tab sends it; the first tab has no room signal, so it learns on refocus (use-refresh-on-return), with no reload.
+  const second = await a.context.newPage();
+  await second.goto(`/planograms/${seed.fixtureId}/adjust`); // no ?product, so no panel (a modal on a phone) covers the Send button
+  await hydrated(second);
+  await sendForReview(second, "Pant sold out");
+  await second.close();
+  await page.evaluate(() => Object.assign(window, { keptThroughRefresh: true }));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(banner(page)).toHaveAttribute("data-state", "waiting", LIVE);
+  expect(await page.evaluate(() => (window as { keptThroughRefresh?: boolean }).keptThroughRefresh)).toBe(true);
 
   const m = manager.page;
   await m.goto("/planograms");

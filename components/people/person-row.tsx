@@ -6,6 +6,7 @@ import { UserMinus, UserRoundCog } from "lucide-react";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { Button } from "@/components/ui/button";
 import { CollapseItem } from "@/components/ui/collapse-item";
+import { EmailText } from "@/components/ui/email-text";
 import type { PersonRow } from "@/lib/access/people-view";
 import type { PresenceStatus } from "@/lib/presence/merge";
 import { lastSeenText } from "@/lib/time/format";
@@ -43,7 +44,7 @@ export function PersonListItem({ person, onChangeRole, onRemove, leaving = false
             {note}
           </span>
         ) : null}
-        {person.email ? <span className="text-sm text-ink-muted wrap-break-word">{person.email}</span> : null}
+        {person.email ? <EmailText email={person.email} className="text-sm text-ink-muted" /> : null}
       </span>
       <span data-person-role className="shrink-0 text-sm text-ink-muted">
         {person.roleName}

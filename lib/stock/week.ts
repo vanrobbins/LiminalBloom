@@ -51,6 +51,12 @@ export function weekLabel(week: string): string {
   return `${month(start)} ${start.getUTCDate()}–${sameMonth ? "" : `${month(end)} `}${end.getUTCDate()}`;
 }
 
+/** The week's first day alone: "Nov 23". */
+export function weekStartLabel(week: string): string {
+  const start = parse(week);
+  return `${new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(start)} ${start.getUTCDate()}`;
+}
+
 /** The zone most stores are in (ties go to the first seen), for a heading over rows that each use their own; the default with no rows. */
 export function commonZone(zones: string[]): string {
   const counts = new Map<string, number>();

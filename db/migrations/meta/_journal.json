@@ -232,6 +232,20 @@
       "when": 1796236647615,
       "tag": "0032_store_keys_rotation",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796246683468,
+      "tag": "0033_share_link_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796246900000,
+      "tag": "0034_key_events_delete_guard",
+      "breakpoints": true
     }
   ]
 }

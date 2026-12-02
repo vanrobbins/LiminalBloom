@@ -23,7 +23,8 @@ export function masterKeys(): { current: Buffer; previous?: Buffer } {
 
 /** Wrap a store's raw key (base64) with the current master key, bound to the store id. */
 export function wrapStoreKey(storeId: string, rawBase64: string): string {
-  return encrypt(rawBase64, masterKeys().current, storeId);
+  // The current key only: a mistyped MASTER_KEY_PREVIOUS must not break new stores (the previous key is for unwrapping).
+  return encrypt(rawBase64, parseMasterKey("MASTER_KEY", requiredEnv("MASTER_KEY")), storeId);
 }
 
 /** Open a wrapped store key: the current master key first, then the previous one. The current key's error is the one thrown. */

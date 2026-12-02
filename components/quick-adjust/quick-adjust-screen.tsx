@@ -20,6 +20,7 @@ import type { PublishedVersion } from "@/lib/planograms/queries";
 import type { Round } from "@/lib/planograms/review";
 import { useUndoKeys } from "@/components/planograms/use-undo-keys";
 import { useFaceView } from "@/components/planograms/use-face-view";
+import { useRefreshOnReturn } from "@/components/planograms/use-refresh-on-return";
 import { InfoPopover } from "@/components/ui/info-popover";
 import { can, type Holder } from "@/lib/access/can";
 import { targetKey, type AdjustmentState } from "@/lib/planograms/adjust";
@@ -76,6 +77,8 @@ export function QuickAdjustScreen({ scope, version, draft: pageDraft, published,
   const chosen = change?.kind === "replace" ? { productId: change.replacement.productId, name: change.replacement.productName, styleNumber: change.replacement.styleNumber, brand: change.replacement.brand, color: change.replacement.color } : null;
   const fixtureId = scope.fixtureId;
   const hasDraft = a.draft !== null;
+  // Back on this page: reload to the server's word. Every 30 s too while a review banner shows or there is an unpublished adjustment.
+  useRefreshOnReturn({ active: review !== null || hasDraft, refresh: () => router.refresh() });
 
   const canPublish = can(member, "planograms.publish");
   return (

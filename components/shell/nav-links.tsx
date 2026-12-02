@@ -28,7 +28,8 @@ const FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-vis
 
 const LINK: Record<NavVariant, string> = {
   tabs: `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 border-t-2 text-xs ${FOCUS}`,
-  rail: `flex min-h-14 w-16 flex-col items-center justify-center gap-1 rounded text-xs ${FOCUS}`,
+  // 72 px in the 80 px rail: "Planograms" at text-xs is about 68 px, so the label stays inside its pill.
+  rail: `flex min-h-14 w-18 flex-col items-center justify-center gap-1 rounded text-xs ${FOCUS}`,
   sidebar: `flex min-h-11 items-center gap-3 rounded px-3 text-sm ${FOCUS}`,
 };
 

@@ -15,8 +15,8 @@ import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 import { submitStockLog } from "./report";
 import { previewSend } from "./send-preview";
 import type { SendActor } from "./send-target";
-import { lastFullWeek } from "./week";
-import { weeklyLogs } from "./weekly-logs";
+import { addDays, lastFullWeek } from "./week";
+import { companyLogLines, weeklyLogs } from "./weekly-logs";
 
 afterAll(async () => {
   await dropStores();
@@ -55,7 +55,7 @@ describe("weekly logs", { timeout: 90_000 }, () => {
     const c = await setup("wl-all");
     const week = lastFullWeek(DEFAULT_TIMEZONE);
     await submitStockLog(c.n1, { userId: c.ana.userId, name: "Jo" }, { week, fileName: "a.csv", columns: { product: "Style", onHand: "On hand", sold: "Sold" }, skipped: 0, lines: [{ productId: c.P, sizeId: null, onHand: 5, sold: 7 }] });
-    const rows = await weeklyLogs(c.company.id, null);
+    const rows = await weeklyLogs(c.company.id, null, week);
     expect(rows.map((r) => [r.storeName.replace(/^.*-/, ""), r.regionName, r.sent?.by ?? null, r.sent?.sold ?? null])).toEqual([
       ["n1", "North", "Jo", 7],
       ["n2", "North", null, null],
@@ -65,12 +65,68 @@ describe("weekly logs", { timeout: 90_000 }, () => {
 
   it("a regional manager's read is their region's stores; no region reads nothing", async () => {
     const c = await setup("wl-rm");
-    expect((await weeklyLogs(c.company.id, c.north)).map((r) => r.regionName)).toEqual(["North", "North"]);
-    expect(await weeklyLogs(c.company.id, "")).toEqual([]);
+    expect((await weeklyLogs(c.company.id, c.north, lastFullWeek(DEFAULT_TIMEZONE))).map((r) => r.regionName)).toEqual(["North", "North"]);
+    expect(await weeklyLogs(c.company.id, "", lastFullWeek(DEFAULT_TIMEZONE))).toEqual([]);
   });
 });
 
-describe("send preview", { timeout: 90_000 }, () => {
+describe("weekly log lines", { timeout: 90_000 }, () => {
+  const submit = (store: string, actor: string, week: string, onHand: number, productId: string) =>
+    submitStockLog(store, { userId: actor, name: "Jo" }, { week, fileName: "a.csv", columns: { product: "Style", onHand: "On hand", sold: "Sold" }, skipped: 0, lines: [{ productId, sizeId: null, onHand, sold: 1 }] });
+
+  it("picks the report of the week asked for, and returns its id", async () => {
+    const c = await setup("wl-week");
+    const last = lastFullWeek(DEFAULT_TIMEZONE);
+    const before = addDays(last, -7);
+    await submit(c.n1, c.ana.userId, last, 5, c.P);
+    await submit(c.n1, c.ana.userId, before, 9, c.P);
+    const now = (await weeklyLogs(c.company.id, null, last)).find((r) => r.storeId === c.n1);
+    const prev = (await weeklyLogs(c.company.id, null, before)).find((r) => r.storeId === c.n1);
+    expect(now?.sent?.reportId).toBeTruthy();
+    expect(prev?.sent?.reportId).toBeTruthy();
+    expect(now?.sent?.reportId).not.toBe(prev?.sent?.reportId);
+    expect((await weeklyLogs(c.company.id, null, addDays(last, -14))).every((r) => r.sent === null)).toBe(true);
+    const lines = await companyLogLines(c.company.id, null, c.n1, prev!.sent!.reportId);
+    expect(lines?.lines.map((l) => [l.name, l.onHand])).toEqual([["Pant", 9]]);
+  });
+
+  it("reads the lines of a store in the company, and a regional manager only their own region", async () => {
+    const c = await setup("wl-scope");
+    const week = lastFullWeek(DEFAULT_TIMEZONE);
+    await submit(c.n1, c.ana.userId, week, 5, c.P);
+    await submit(c.s1, c.ana.userId, week, 8, c.P);
+    const rows = await weeklyLogs(c.company.id, null, week);
+    const id = (store: string) => rows.find((r) => r.storeId === store)!.sent!.reportId;
+    expect((await companyLogLines(c.company.id, c.north, c.n1, id(c.n1)))?.lines).toHaveLength(1);
+    expect(await companyLogLines(c.company.id, c.north, c.s1, id(c.s1))).toBeNull();
+    expect((await companyLogLines(c.company.id, c.south, c.s1, id(c.s1)))?.lines).toHaveLength(1);
+    expect(await companyLogLines(c.company.id, "", c.n1, id(c.n1))).toBeNull();
+  });
+
+  it("a search for _ or % is those characters, not a wildcard", async () => {
+    const c = await setup("wl-like");
+    const week = lastFullWeek(DEFAULT_TIMEZONE);
+    await submit(c.n1, c.ana.userId, week, 5, c.P);
+    const id = (await weeklyLogs(c.company.id, null, week)).find((r) => r.storeId === c.n1)!.sent!.reportId;
+    expect((await companyLogLines(c.company.id, null, c.n1, id, { query: "Pan" }))?.lines).toHaveLength(1);
+    for (const query of ["P_nt", "_", "%", "P%t"]) expect((await companyLogLines(c.company.id, null, c.n1, id, { query }))?.lines).toEqual([]);
+  });
+
+  it("is not found for a report of another store, another company or a store outside the company", async () => {
+    const a = await setup("wl-a");
+    const b = await setup("wl-b");
+    const week = lastFullWeek(DEFAULT_TIMEZONE);
+    await submit(a.n1, a.ana.userId, week, 5, a.P);
+    await submit(b.n1, b.ana.userId, week, 6, b.P);
+    const idA = (await weeklyLogs(a.company.id, null, week)).find((r) => r.storeId === a.n1)!.sent!.reportId;
+    expect(await companyLogLines(a.company.id, null, a.s1, idA)).toBeNull();
+    expect(await companyLogLines(b.company.id, null, a.n1, idA)).toBeNull();
+    expect(await companyLogLines(b.company.id, null, b.n1, idA)).toBeNull();
+    expect(await companyLogLines(a.company.id, null, a.n1, "00000000-0000-4000-8000-000000000000")).toBeNull();
+  });
+});
+
+describe("send preview",{ timeout: 90_000 }, () => {
   it("counts carriers per volume group, names the others and lists the sizes", async () => {
     const c = await setup("pv-all");
     await db.insert(productSizes).values({ catalogId: c.catalogId, productId: c.P, label: "30" });

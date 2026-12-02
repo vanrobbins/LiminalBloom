@@ -110,8 +110,10 @@ describe("e2e fixture", () => {
     expect(mapping).toEqual({ product: 0, onHand: 2, sold: 3 });
     const demo: CatalogProduct[] = ["LB-T101", "LB-T102", "LB-T110", "LB-D301", "LB-P401", "LB-K210"].map((s) => ({ id: s, name: s, styleNumber: s, carried: true, sizes: [] }));
     demo.push({ id: "polo", name: "Merino Polo", styleNumber: "LB-K250", carried: false, sizes: [] });
+    demo.push({ id: "pull", name: "Pull-On Pant", styleNumber: "LB-P410", carried: true, sizes: [{ id: "z30", sku: "LB-P410-30" }, { id: "z32", sku: "LB-P410-32" }] });
     const r = matchRows(parsed.table, mapping, demo);
-    expect(r.lines).toHaveLength(6);
+    expect(r.lines).toHaveLength(8);
+    expect(r.lines.filter((l) => l.productId === "pull").map((l) => l.sizeId)).toEqual(["z30", "z32"]);
     expect(r.skipped.map((s) => s.reason)).toEqual(["No product with style LB-X999", "Not carried here"]);
   });
 });

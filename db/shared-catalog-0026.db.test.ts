@@ -41,10 +41,17 @@ const refusedBy = async (constraint: string, run: () => Promise<unknown>) => {
 
 describe("after migration 0026", () => {
   it("gives every store one catalog and every product a carried row of its own catalog", async () => {
-    // Rows older than any running test: other DB test files make stores and products in parallel.
+    // drizzle records the journal's `when` (when the migration was generated) as the applied time, so it cannot say which rows
+    // existed when it ran. On a fresh or reseeded database every row is newer than that, so a time cutoff counts nothing.
+    // Stores therefore hold for every store older than a grace period (a store being created right now may not have its
+    // catalog row yet), whenever it was made: a later code path that creates one without a catalog is caught here too.
     const stores = await db.execute(sql`select count(*)::int as n from organization o where o.created_at < now() - interval '10 minutes' and (select count(*) from store_catalogs sc where sc.store_id = o.id) <> 1`);
     expect(stores.rows[0].n).toBe(0);
-    const uncarried = await db.execute(sql`select count(*)::int as n from products p where p.created_at < now() - interval '10 minutes' and not exists (select 1 from store_products sp where sp.product_id = p.id)`);
+    // Products are only checked for the rows the migration backfilled: later ones belong to other tests and seeds (a
+    // killed seed leaves a product no store carries). On a fresh database this part has no rows to check.
+    const journal = JSON.parse(readFileSync(resolve("db/migrations/meta/_journal.json"), "utf8")) as { entries: { tag: string; when: number }[] };
+    const written = new Date(journal.entries.find((e) => e.tag === "0026_shared_catalog")!.when).toISOString();
+    const uncarried = await db.execute(sql`select count(*)::int as n from products p where p.created_at < ${written}::timestamptz and not exists (select 1 from store_products sp where sp.product_id = p.id)`);
     expect(uncarried.rows[0].n).toBe(0);
     const crossed = await db.execute(sql`select count(*)::int as n from store_products sp join store_catalogs sc on sc.store_id = sp.store_id where sc.catalog_id <> sp.catalog_id`);
     expect(crossed.rows[0].n).toBe(0);

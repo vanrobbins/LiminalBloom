@@ -3,6 +3,11 @@
 
 import type { KeyRow } from "@/lib/planograms/print";
 
+// On phones the Style and Presentation columns hide; this line under the product name carries them instead.
+function phoneLine(r: KeyRow) {
+  return [r.style && `Style ${r.style}`, r.presentation].filter(Boolean).join(" · ");
+}
+
 export function ProductKey({ rows, label }: { rows: readonly KeyRow[]; label: string }) {
   if (rows.length === 0) return <p className="text-sm text-ink-muted">Nothing is placed here.</p>;
   return (
@@ -11,8 +16,8 @@ export function ProductKey({ rows, label }: { rows: readonly KeyRow[]; label: st
         <tr className="border-b border-line text-ink-muted">
           <th className="py-1 pr-3 font-medium">Cell</th>
           <th className="py-1 pr-3 font-medium">Product</th>
-          <th className="py-1 pr-3 font-medium">Style / colorway</th>
-          <th className="py-1 pr-3 font-medium">Presentation</th>
+          <th className="hidden py-1 pr-3 font-medium sm:table-cell print:table-cell">Style / colorway</th>
+          <th className="hidden py-1 pr-3 font-medium sm:table-cell print:table-cell">Presentation</th>
           <th className="py-1 text-right font-medium">Pieces</th>
         </tr>
       </thead>
@@ -27,9 +32,10 @@ export function ProductKey({ rows, label }: { rows: readonly KeyRow[]; label: st
               {r.product}
               {r.adjusted ? <span className="text-ink-muted"> (Quick Adjust)</span> : null}
               {r.soldOut ? <span className="font-medium text-danger"> · Sold out</span> : null}
+              {phoneLine(r) ? <span data-key-phone-line className="block text-xs text-ink-muted sm:hidden print:hidden">{phoneLine(r)}</span> : null}
             </td>
-            <td className="py-1 pr-3">{r.style}</td>
-            <td className="py-1 pr-3">{r.presentation}</td>
+            <td className="hidden py-1 pr-3 sm:table-cell print:table-cell">{r.style}</td>
+            <td className="hidden py-1 pr-3 sm:table-cell print:table-cell">{r.presentation}</td>
             <td className="py-1 text-right tabular-nums">{r.pieces}</td>
           </tr>
         ))}

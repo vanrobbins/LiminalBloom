@@ -9,7 +9,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { dragTarget } from "@/lib/planograms/builder/drag";
 import { layerGroups, layerOffset, layerRanks, sharesSpace } from "@/lib/planograms/layers";
@@ -29,6 +29,7 @@ import { at, atRow, rowUnit } from "./grid-units";
 import type { GridItem } from "./grid-items";
 import { edgeFade, useFaceSwipe } from "./use-face-swipe";
 import { useCellPx } from "./use-cell-px";
+import { useLandingReport } from "./use-landing-report";
 import { usePendingLanding } from "./use-pending-landing";
 import { useEmptyTap } from "./use-empty-tap";
 import { useScrollEdges } from "./use-scroll-edges";
@@ -37,6 +38,8 @@ import { useTileRemoval } from "./use-tile-removal";
 
 /** Room above the grid for a table set's labels, the ruler and the drag chip. */
 const GUTTER = "1.5rem";
+// A run's labels stack above its ruler row (block-view.tsx), so a run reserves the room for both.
+const RUN_GUTTER = "2.75rem";
 const OFF_FACE = "Off the edge of the face";
 
 export type { GridBuilder };
@@ -46,6 +49,7 @@ const sameSpot = (a: PlacementFields, b: PlacementFields) =>
 
 export function PlanogramGrid({ layout, items, label, selectedId, highlightProductId, issues, onSelect, slideFrom = null, onSwipe, builder, editing = false, fit = false, readOnly = false, peers, onLanding }: PlanogramGridProps) {
   const faceKey = layout.blocks.map((b) => b.faceId).join();
+  const gutter = layout.blocks.length > 1 ? RUN_GUTTER : GUTTER;
   const { ref, edges } = useScrollEdges<HTMLDivElement>(faceKey);
   const space = useRef<HTMLDivElement>(null);
   const swipe = useFaceSwipe(edges, onSwipe);
@@ -54,7 +58,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
   const cellPx = useCellPx(space, layout.width, faceKey);
   // Rows drawn to scale are measured on their own; otherwise a y unit is a cell.
   const measuredRowPx = useCellPx(space, layout.height, faceKey, "height");
-  const scaled = layout.rowScale !== undefined;
+  const scaled = layout.rowFloor !== undefined;
   const rowPx = scaled ? measuredRowPx : cellPx;
   const removal = useTileRemoval(builder?.onRemove, items);
   // A keyboard selection shows the corner discs with no animation.
@@ -73,13 +77,7 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
   }
   const target = drag ? landing(drag) : null;
   const targetBlock = target ? (layout.blocks.find((b) => b.faceId === target.faceId) ?? null) : null;
-  // Others see where the tile would land while it is dragged; cleared when it drops or the press is cancelled.
-  const [lId, lFace, lCol, lRow, lColSpan, lRowSpan] = moving && target ? [moving.id, target.faceId, target.col, target.row, target.colSpan, target.rowSpan] : [];
-  useEffect(() => {
-    if (lId === undefined) return;
-    onLanding?.({ placementId: lId, faceId: lFace, col: lCol!, row: lRow!, colSpan: lColSpan!, rowSpan: lRowSpan! });
-    return () => onLanding?.(null);
-  }, [onLanding, lId, lFace, lCol, lRow, lColSpan, lRowSpan]);
+  useLandingReport(onLanding, moving?.id, target);
   const refusal = drag && moving ? (target ? (builder?.check(moving, target) ?? null) : OFF_FACE) : null;
   // Landing on hung product it didn't share space with: it joins at the back (layers.ts).
   const joining = drag && moving && target && !refusal ? drawn.filter((o) => sharesSpace({ ...target, id: moving.id }, o) && !sharesSpace(moving, o)) : [];
@@ -131,13 +129,13 @@ export function PlanogramGrid({ layout, items, label, selectedId, highlightProdu
           style={
             {
               "--cell": fit ? `calc(100cqw / ${layout.width})` : `max(1.25rem, calc(100cqw / ${layout.width}))`,
-              "--row": rowUnit(layout.rowScale),
+              "--row": rowUnit(layout.rowFloor),
               width: at(layout.width),
-              height: `calc(${GUTTER} + ${atRow(layout.height)})`,
+              height: `calc(${gutter} + ${atRow(layout.height)})`,
             } as React.CSSProperties
           }
         >
-          <div ref={space} className="absolute inset-x-0 bottom-0" style={{ top: GUTTER }}>
+          <div ref={space} className="absolute inset-x-0 bottom-0" style={{ top: gutter }}>
             {layout.blocks.map((block) => (
               <BlockView key={block.faceId} block={block} labelled={layout.blocks.length > 1} empty={empty.block} wrap={builder?.menu ? (surface) => <CellMenu builder={builder} menu={builder.menu!} cellAtPoint={empty.cellAtPoint}>{surface}</CellMenu> : undefined} />
             ))}

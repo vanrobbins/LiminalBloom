@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { QuickAdjustScreen } from "@/components/quick-adjust/quick-adjust-screen";
+import { screenKey } from "@/components/quick-adjust/screen-key";
 import { PageHeader } from "@/components/shell/page-header";
 import { requireSwitch } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
@@ -50,8 +51,9 @@ export default async function AdjustPage({ params, searchParams }: Params) {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
       <PageHeader title={scope.fixtureName} back={{ href: `/planograms/${owner.id}`, label: "Planogram" }} />
       <QuickAdjustScreen
-        // A draft opened, ended or discarded elsewhere reloads this page: start over from what it reads.
-        key={`${state.latest.number}-${draft?.id ?? "none"}-${published?.id ?? "none"}`}
+        // A new version or published adjustment starts over from what the page reads. A draft opened here is not a new screen (it
+        // keeps the choice in hand through the refresh); one opened or ended elsewhere is taken by useAdjustment.
+        key={screenKey(state.latest.number, published?.id ?? null)}
         scope={scope}
         version={state.latest}
         draft={draft}

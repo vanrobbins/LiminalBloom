@@ -4,13 +4,12 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 import { db } from "@/db";
-import { fixtures, frameRuns, planogramReviews as reviews, planograms } from "@/db/schema";
+import { planogramReviews as reviews, planograms } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
-import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 import { databaseError } from "@/lib/products/errors";
 
 import { closeRound, type Decider } from "./review-sql";
@@ -84,7 +83,7 @@ export async function reviewHistory(storeId: string, planogramId: string, adjust
 }
 
 /** `version` is the draft's version after the send (the send bumps it), `at` the round's creation time: what the sender's screen carries on. */
-export type SendOutcome = { status: "sent"; id: string; version: number; at: Date } | { status: "draft-changed" } | { status: "already-waiting"; round: Round | null };
+export type SendOutcome = { status: "sent"; id: string; version: number; at: Date } | { status: "draft-changed" } | { status: "already-waiting" };
 
 /**
  * One statement: the draft's version moves up and the round is inserted only if that guarded update hit a row (a planogram: has a draft
@@ -119,19 +118,19 @@ export async function sendForReview(
     const made = (written.rows as { id: string; draft_version: number; created_at: string | Date }[])[0];
     if (made) return { status: "sent", id: made.id, version: made.draft_version, at: new Date(made.created_at) };
     // Not sent: the draft moved, or another send got there first and moved it (that one is what the sender should hear about).
-    const waiting = await waitingOn(storeId, fixtureId, adjustmentId);
-    return waiting ? { status: "already-waiting", round: waiting } : { status: "draft-changed" };
+    const waiting = await isWaiting(storeId, fixtureId, adjustmentId);
+    return waiting ? { status: "already-waiting" } : { status: "draft-changed" };
   } catch (error) {
     const failure = databaseError(error);
     if (failure?.code !== "23505" || !failure.constraint?.startsWith("planogram_reviews_one_waiting")) throw error;
-    return { status: "already-waiting", round: await waitingOn(storeId, fixtureId, adjustmentId) };
+    return { status: "already-waiting" };
   }
 }
 
-/** The round waiting on this fixture's draft (planogram or Quick Adjust), or null. */
-async function waitingOn(storeId: string, fixtureId: string, adjustmentId: string | null): Promise<Round | null> {
+/** Whether a round is waiting on this fixture's draft (planogram or Quick Adjust). */
+async function isWaiting(storeId: string, fixtureId: string, adjustmentId: string | null): Promise<boolean> {
   const [draft] = await withStore(storeId, [db.select({ id: planograms.id }).from(planograms).where(and(eq(planograms.storeId, storeId), eq(planograms.fixtureId, fixtureId)))] as const);
-  return draft[0] ? openReview(storeId, draft[0].id, adjustmentId) : null;
+  return draft[0] ? (await openReview(storeId, draft[0].id, adjustmentId)) !== null : false;
 }
 
 export type DecideOutcome = { status: "saved" } | { status: "already-decided"; state: ReviewState; by: string | null } | { status: "not-found" };
@@ -176,40 +175,4 @@ export function withdrawReview(storeId: string, reviewId: string, expectedVersio
   return decide(storeId, reviewId, expectedVersion, "withdrawn", decider, null);
 }
 
-export type WaitingReview = {
-  id: string;
-  fixtureId: string;
-  fixtureName: string;
-  kind: "planogram" | "adjustment";
-  sentByName: string;
-  sentNote: string | null;
-  createdAt: Date;
-};
-
-/** The publishers' queue as a query: what is waiting in the store, oldest first. Exported so Home can batch it with a limit. */
-export const waitingQuery = (storeId: string) =>
-  db
-    .select({
-      id: reviews.id,
-      fixtureId: planograms.fixtureId,
-      fixtureName: planogramNameSql,
-      adjustmentId: reviews.adjustmentId,
-      sentByName: reviews.sentByName,
-      sentNote: reviews.sentNote,
-      createdAt: reviews.createdAt,
-    })
-    .from(reviews)
-    .innerJoin(planograms, and(eq(planograms.storeId, reviews.storeId), eq(planograms.id, reviews.planogramId)))
-    .innerJoin(fixtures, and(eq(fixtures.storeId, planograms.storeId), eq(fixtures.id, planograms.fixtureId)))
-    .leftJoin(frameRuns, frameRunJoin)
-    .where(and(eq(reviews.storeId, storeId), eq(reviews.state, "waiting")))
-    .orderBy(asc(reviews.createdAt));
-
-type WaitingRow = Awaited<ReturnType<typeof waitingQuery>>[number];
-export const toWaiting = ({ adjustmentId, ...rest }: WaitingRow): WaitingReview => ({ ...rest, kind: adjustmentId === null ? "planogram" : "adjustment" });
-
-/** What is waiting in the store, oldest first (the publishers' queue). */
-export async function waitingReviews(storeId: string): Promise<WaitingReview[]> {
-  const [rows] = await withStore(storeId, [waitingQuery(storeId)] as const);
-  return rows.map(toWaiting);
-}
+export * from "./review-waiting";

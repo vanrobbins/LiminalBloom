@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { StockLogEntry, ThisWeek } from "@/lib/stock/history";
+import type { StockLogEntry, ThisWeek } from "@/lib/stock/stock-logs";
 import { thisWeekText } from "@/lib/stock/history-text";
 import { pluralize } from "@/lib/stock/text";
 import { weekLabel } from "@/lib/stock/week";

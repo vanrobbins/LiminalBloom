@@ -15,7 +15,8 @@ import { withStore } from "@/lib/db/with-store";
 import { dropCompanies, makeAccount } from "@/lib/companies/test-companies";
 import { catalogOf, dropStores, makeStore } from "@/lib/products/test-stores";
 
-import { stockHistory, stockLogLines, stockLogs, lastMapping, thisWeeksLog } from "./history";
+import { stockHistory } from "./history";
+import { stockLogLines, stockLogs, lastMapping, thisWeeksLog } from "./stock-logs";
 import { movementText } from "./history-text";
 import { submitStockLog, type StockActor } from "./report";
 

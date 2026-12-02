@@ -5,7 +5,7 @@
 
 import { randomUUID } from "node:crypto";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
@@ -23,12 +23,10 @@ export async function makeAccount(label: string): Promise<string> {
 /** A company with its own new owner (or `owner`, e.g. a `makeBareAccount`). Returns both ids. */
 export async function makeCompany(label: string, owner?: string): Promise<{ id: string; ownerId: string }> {
   const ownerId = owner ?? (await makeAccount(`${label}-owner`));
-  const [row] = await db
-    .insert(companies)
-    .values({ name: `Test company ${label}`, slug: `test-co-${label}-${randomUUID().slice(0, 8)}`, ownerUserId: ownerId })
-    .returning({ id: companies.id });
+  // One statement, so a run killed part-way cannot leave a company with no catalog.
+  const result = await db.execute(sql`with c as (insert into companies (name, slug, owner_user_id) values (${`Test company ${label}`}, ${`test-co-${label}-${randomUUID().slice(0, 8)}`}, ${ownerId}) returning id), k as (insert into catalogs (company_id) select id from c) select id from c`);
+  const row = result.rows[0] as { id: string };
   made.push(row.id);
-  await db.insert(catalogs).values({ companyId: row.id });
   return { id: row.id, ownerId };
 }
 

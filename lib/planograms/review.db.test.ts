@@ -85,8 +85,7 @@ describe("sendForReview", () => {
     const results = await Promise.all([sendForReview(s.store, s.f.fixtureId, null, version, JO, null), sendForReview(s.store, s.f.fixtureId, null, version, SAM, null)]);
     expect(results.map((r) => r.status).sort()).toEqual(["already-waiting", "sent"]);
     expect(await roundsOf(s.store)).toHaveLength(1);
-    const loser = results.find((r) => r.status === "already-waiting");
-    expect(loser).toMatchObject({ round: { state: "waiting" } });
+    expect(await openReview(s.store, (await rowOf(s))?.id ?? "", null)).toMatchObject({ state: "waiting" });
   });
 
   it("a send racing a save on the old version: only one lands, and a waiting round always holds the draft as it is", async () => {

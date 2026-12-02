@@ -5,7 +5,8 @@
 // browser's matched rows are re-checked against the store in lib/stock/report.ts.
 
 import { requireSwitchForAction } from "@/lib/current-member";
-import { currentLogFor, lastMapping, stockCatalog, stockHistory, stockLogLines, stockLogs, thisWeeksLog } from "@/lib/stock/history";
+import { stockCatalog, stockHistory } from "@/lib/stock/history";
+import { currentLogFor, lastMapping, stockLogLines, stockLogs, thisWeeksLog } from "@/lib/stock/stock-logs";
 import { submitStockLog, type SubmitOutcome } from "@/lib/stock/report";
 import { storeTimezone } from "@/lib/store-settings";
 import { z } from "zod";

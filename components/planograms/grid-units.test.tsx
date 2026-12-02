@@ -8,13 +8,13 @@ describe("the grid's y unit", () => {
     expect(at(3)).toBe("calc(var(--cell) * 3)");
   });
 
-  it("is a cell on a grid with no scale", () => {
+  it("is a cell on a grid with no scaled block", () => {
     expect(rowUnit()).toBe("var(--cell)");
-    expect(rowUnit(1)).toBe("var(--cell)");
   });
 
-  it("is the cell times the scale, never under half the 1.25 rem row minimum (a row is two units)", () => {
-    expect(rowUnit(1.4)).toBe("max(0.625rem, calc(var(--cell) * 1.4))");
+  it("is a cell, floored so the smallest row (ROW_UNITS cells of the smallest scale) never draws under 1.25 rem", () => {
+    expect(rowUnit(1.25)).toBe("max(0.5rem, var(--cell))");
+    expect(rowUnit(1)).toBe("max(0.625rem, var(--cell))");
     expect(MIN_ROW_REM).toBe(1.25);
   });
 

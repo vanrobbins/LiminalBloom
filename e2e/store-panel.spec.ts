@@ -155,7 +155,6 @@ test.describe("Encryption key", () => {
     const email = newEmail();
     await signUpWithStore(page, email, "No Key Store");
     const db = sql();
-    await db`delete from key_events where store_id in (select m.organization_id from member m join "user" u on u.id = m.user_id where u.email = ${email})`;
     await db`delete from store_keys where store_id in (select m.organization_id from member m join "user" u on u.id = m.user_id where u.email = ${email})`;
     await page.goto("/store");
     await hydrated(page);

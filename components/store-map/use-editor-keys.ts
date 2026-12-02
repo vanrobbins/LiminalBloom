@@ -5,17 +5,11 @@
 
 import { useEffect } from "react";
 
+import { isTyping } from "@/components/ui/is-typing";
 import type { SessionAction } from "@/lib/layout/session";
 
 const NUDGE = 1;
 const BIG_NUDGE = 12;
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
 
 export function useEditorKeys(dispatch: (action: SessionAction) => void, resetGesture: () => void) {
   useEffect(() => {

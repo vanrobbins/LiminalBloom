@@ -89,6 +89,31 @@ describe("useAdjustment", () => {
     expect(result.current.canUndo).toBe(false);
   });
 
+  it("the server's draft coming back for the one this device opened keeps the history and the draft", async () => {
+    actions.openAdjustmentAction.mockResolvedValue(saved(draftOf(1, [])));
+    actions.setChangeAction.mockResolvedValue(saved(draftOf(2, [change(0)])));
+    let draft: AdjustmentState | null = null;
+    const { result, rerender } = renderHook(() => useAdjustment({ fixtureId: "fx", entries: [tile], draft, published: null, looks: {}, onGone: vi.fn() }));
+    await act(async () => void (await result.current.choose(tile, { kind: "replace", productId: "slim" })));
+    draft = draftOf(2, [change(0)]);
+    rerender();
+    expect(result.current.canUndo).toBe(true);
+    expect(result.current.changes).toHaveLength(1);
+  });
+
+  it("a page that reloads with no draft, or another one, takes it and clears the history", async () => {
+    actions.setChangeAction.mockResolvedValue(saved(draftOf(2, [change(0)])));
+    let draft: AdjustmentState | null = draftOf(1, []);
+    const { result, rerender } = renderHook(() => useAdjustment({ fixtureId: "fx", entries: [tile], draft, published: null, looks: {}, onGone: vi.fn() }));
+    await act(async () => void (await result.current.choose(tile, { kind: "replace", productId: "slim" })));
+    expect(result.current.canUndo).toBe(true);
+    draft = null;
+    rerender();
+    expect(result.current.draft).toBeNull();
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.changes).toHaveLength(0);
+  });
+
   it("a refusal that is not a conflict keeps the history and says why", async () => {
     actions.setChangeAction.mockResolvedValueOnce(saved(draftOf(2, [change(0)])));
     const { result } = setup(draftOf(1, []));

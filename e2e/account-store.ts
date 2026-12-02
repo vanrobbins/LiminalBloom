@@ -9,6 +9,7 @@ import type { Browser, Page } from "@playwright/test";
 
 import { hydrated } from "./fixtures";
 import { relaxTwoFactor } from "./relax-two-factor";
+import { freshAddress } from "./two-factor-screens";
 import { sql } from "./map-store";
 
 export const PASSWORD = "correct-horse-battery";
@@ -33,6 +34,8 @@ export async function otherDevice(browser: Browser, page: Page) {
 
 /** Creates the account on the sign-up screen, then a store, and waits on Products. */
 export async function signUpWithStore(page: Page, email: string, storeName: string) {
+  // Better Auth limits sign-ups per address, and every worker would otherwise share one: a run of them answered "Too many requests".
+  await freshAddress(page.context());
   await page.goto("/sign-up");
   await hydrated(page);
   await page.getByLabel("Name").fill("Acct Tester");

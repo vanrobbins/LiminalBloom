@@ -1,6 +1,7 @@
 // The words for a product's stock history and the "This week's log" card (spec §5.1, §5.1b). Pure strings.
 
-import type { StockMovementRow, ThisWeek } from "./history";
+import type { StockMovementRow } from "./history";
+import type { ThisWeek } from "./stock-logs";
 import { weekLabel } from "./week";
 
 const day = (at: Date, zone: string) => new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: zone }).format(at);

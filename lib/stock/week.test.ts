@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { commonZone, currentWeek, isValidWeek, lastFullWeek, weekChoices, weekLabel, weekStartOf } from "./week";
+import { commonZone, currentWeek, isValidWeek, lastFullWeek, weekChoices, weekLabel, weekStartLabel, weekStartOf } from "./week";
 
 describe("weeks", () => {
   it("starts on Monday", () => {
@@ -36,5 +36,12 @@ describe("weeks", () => {
   it("names the most common zone of the rows, the default with none", () => {
     expect(commonZone(["America/Chicago", "America/New_York", "America/Chicago"])).toBe("America/Chicago");
     expect(commonZone([])).toBe("America/Los_Angeles");
+  });
+});
+
+describe("weekStartLabel", () => {
+  it("is the Monday's month and day", () => {
+    expect(weekStartLabel("2026-11-23")).toBe("Nov 23");
+    expect(weekStartLabel("2026-11-30")).toBe("Nov 30");
   });
 });

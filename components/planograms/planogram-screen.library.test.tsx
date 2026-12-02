@@ -4,9 +4,11 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { cloneElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PublishedVersion } from "@/lib/planograms/queries";
+import type { Round } from "@/lib/planograms/review";
 import type { DraftState, PlacementView, PlanogramFace, PlanogramScope } from "@/lib/planograms/types";
 
 const hook = vi.hoisted(() => ({
@@ -280,6 +282,19 @@ describe("PlanogramScreen products panel", () => {
     await user.click(await row(/^Tee/));
     await user.click(screen.getByRole("button", { name: "Hide products" }));
     await user.click(screen.getByRole("button", { name: "Show products" }));
+    expect(screen.queryByText(/Click an open spot/)).toBeNull();
+  });
+
+  it("a draft that becomes locked lets the armed product go: unlocked again, nothing is armed", async () => {
+    const user = userEvent.setup();
+    const el = screenWith(published, draftOf(pant));
+    const { rerender } = render(el);
+    await user.click(await row(/^Tee/));
+    expect(screen.getByText(/Click an open spot/)).toBeInTheDocument();
+    const waiting = { id: "r1", planogramId: "p1", adjustmentId: null, state: "waiting", draftVersion: 3, sentBy: "jo", sentByName: "Jo", sentNote: null, decidedBy: null, decidedByName: null, decidedNote: null, decidedAt: null, draftEnded: false, publishedNumber: null, version: 1, createdAt: new Date("2026-12-01T10:00:00Z") } as Round;
+    rerender(cloneElement(el, { review: waiting }));
+    expect(screen.queryByText(/Click an open spot/)).toBeNull();
+    rerender(cloneElement(el, { review: null }));
     expect(screen.queryByText(/Click an open spot/)).toBeNull();
   });
 });

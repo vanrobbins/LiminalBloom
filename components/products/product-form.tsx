@@ -4,31 +4,26 @@
 
 "use client";
 
-import { Label } from "radix-ui";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { saveProduct } from "@/app/(app)/products/actions";
 import { uploadProductImage } from "@/app/(app)/products/image-actions";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useCatalogScope } from "./catalog-scope";
-import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { allowedStatuses } from "@/lib/access/rank";
 import type { Holder } from "@/lib/access/can";
 import type { StyleFormData } from "@/lib/products/style-options";
-import { PRODUCT_STATUS, type ProductStatus } from "@/lib/product-status";
 import type { Overrides } from "@/lib/products/footprint";
 import { IMAGE_EXTENSION, type ImageType } from "@/lib/products/image-check";
 import type { CategoryRow, ProductRow } from "@/lib/products/queries";
-import { priceInputText } from "@/lib/products/price";
 import { drawingFor } from "@/lib/products/drawings";
 import { PRODUCT_STATUSES, type Texture } from "@/lib/products/schemas";
 import { toast } from "@/lib/toast";
 
-import { CategorySelect } from "./category-select";
 import { DrawingFields } from "./drawing-fields";
 import { ImagePicker } from "./image-picker";
+import { DefinitionFields, StatusField } from "./product-form-fields";
 import { SizeRangeField } from "./size-range-field";
 import { asFormResult } from "./colorway-save";
 import { STORE_STYLE_ACTIONS } from "./store-style-actions";
@@ -51,7 +46,6 @@ type ProductFormProps = {
 export function ProductForm({ categories: initialCategories, product, overrides: initialOverrides = {}, member, style, colorwayOf }: ProductFormProps) {
   const router = useRouter();
   const scope = useCatalogScope();
-  const statusId = useId();
   const styleActions = scope.styleActions ?? STORE_STYLE_ACTIONS;
   const [styleChoice, setStyleChoice] = useState<StyleChoice>(choiceOf(style?.currentId ?? null));
   const [categories, setCategories] = useState(initialCategories);
@@ -140,38 +134,33 @@ export function ProductForm({ categories: initialCategories, product, overrides:
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <Input label="Name" name="name" value={name} onChange={(event) => setName(event.target.value)} error={errors.name} required />
-      <Input label="Brand" name="brand" defaultValue={product?.brand ?? colorwayOf?.brand ?? ""} error={errors.brand} />
-      <Input label="Style number" name="styleNumber" defaultValue={product?.styleNumber ?? ""} hint="Optional" error={errors.styleNumber} autoCapitalize="characters" />
-      <CategorySelect
+      <DefinitionFields
+        name={name}
+        onName={setName}
+        color={color}
+        onColor={setColor}
+        brand={product?.brand ?? colorwayOf?.brand ?? ""}
+        styleNumber={product?.styleNumber ?? ""}
+        priceCents={product?.priceCents ?? colorwayOf?.priceCents}
         categories={categories}
-        value={categoryId}
-        onChange={setCategoryId}
-        onAdded={(c) => setCategories((list) => [...list, c].sort((a, b) => a.name.localeCompare(b.name)))}
-        error={errors.categoryId}
+        categoryId={categoryId}
+        onCategory={setCategoryId}
+        onCategoryAdded={(c) => setCategories((list) => [...list, c].sort((a, b) => a.name.localeCompare(b.name)))}
+        errors={errors}
       />
-      <Input label="Color" name="color" value={color} onChange={(event) => setColor(event.target.value)} error={errors.color} required />
-      <Input label="Price" name="price" defaultValue={priceInputText(product?.priceCents ?? colorwayOf?.priceCents)} placeholder="48.00" inputMode="decimal" hint="Optional. Retail, in US dollars." error={errors.price} />
+      {/* The photo and the drawing that stands in for it sit together. */}
+      <ImagePicker
+        productId={product?.id ?? null}
+        name={product?.name ?? "New product"}
+        categoryName={category?.name ?? ""}
+        imageKey={product?.imageKey ?? null}
+        onChange={setImage}
+      />
       <DrawingFields shape={drawingFor(category?.name ?? "", name)} colorWord={color} swatch={swatch} texture={texture} onSwatch={setSwatch} onTexture={setTexture} />
       {errors.swatch ? <p className="text-sm text-danger">{errors.swatch}</p> : null}
       {category ? (
         <SizeRangeField categoryName={category.name} categoryRange={category.sizeRange} value={sizeRange} onChange={setSizeRange} error={errors.sizeRange} />
       ) : null}
-      {/* A store's fact: the company's catalog keeps none, so its form has no Status. */}
-      {scope.isCompany ? null : (
-        <div className="flex flex-col gap-1">
-          <Label.Root htmlFor={statusId} className="text-sm text-ink">
-            Status
-          </Label.Root>
-          <select id={statusId} name="status" defaultValue={currentStatus} className={FIELD_CLASSES}>
-            {statusChoices.map((s: ProductStatus) => (
-              <option key={s} value={s}>
-                {PRODUCT_STATUS[s].label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
       {style && !colorwayOf ? (
         <StyleSection
           productId={product?.id ?? null}
@@ -188,18 +177,15 @@ export function ProductForm({ categories: initialCategories, product, overrides:
           actions={styleActions}
         />
       ) : null}
-      <ImagePicker
-        productId={product?.id ?? null}
-        name={product?.name ?? "New product"}
-        categoryName={category?.name ?? ""}
-        imageKey={product?.imageKey ?? null}
-        onChange={setImage}
-      />
       {category ? <SpaceFields key={category.id} categoryName={category.name} category={category} overrides={overrides} onChange={setOverrides} /> : null}
       {errors.overrides ? <p className="text-sm text-danger">{errors.overrides}</p> : null}
-      <Button type="submit" loading={isSaving} loadingText="Saving…">
-        {product ? "Save changes" : colorwayOf ? "Add colorway" : "Add product"}
-      </Button>
+      {scope.isCompany ? null : <StatusField current={currentStatus} choices={statusChoices} />}
+      {/* Sticky on a phone, so Save stays in reach down a long form: just above the fixed bottom tabs (57 px), under their z-30. */}
+      <div className="max-md:sticky max-md:bottom-[calc(3.5rem+1px)] max-md:z-20 max-md:-mx-4 max-md:bg-surface max-md:px-4 max-md:py-3">
+        <Button type="submit" loading={isSaving} loadingText="Saving…" className="w-full md:w-auto">
+          {product ? "Save changes" : colorwayOf ? "Add colorway" : "Add product"}
+        </Button>
+      </div>
     </form>
   );
 }

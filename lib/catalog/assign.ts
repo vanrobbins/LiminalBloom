@@ -182,16 +182,15 @@ async function unassignBatch(
 export type AssignmentRow = {
   kind: "all" | "region" | "volume" | "climate";
   /** The stored group id: a region or volume group id, or the climate for "climate" (null for "all"). */
-  regionId: string | null;
-  regionName: string | null;
-  volumeName: string | null;
+  groupId: string | null;
+  groupName: string | null;
   createdAt: Date;
 };
 
 /** A product's assignments, for its sheet: "All stores" first, then regions, volume groups and climates by name. */
 export async function assignmentsFor(catalogId: string, productId: string): Promise<AssignmentRow[]> {
   const rows = await db
-    .select({ kind: catalogAssignments.groupKind, regionId: catalogAssignments.groupId, regionName: regions.name, volumeName: volumeGroups.name, createdAt: catalogAssignments.createdAt })
+    .select({ kind: catalogAssignments.groupKind, groupId: catalogAssignments.groupId, groupName: sql<string | null>`coalesce(${regions.name}, ${volumeGroups.name})`, createdAt: catalogAssignments.createdAt })
     .from(catalogAssignments)
     .leftJoin(regions, and(eq(catalogAssignments.groupKind, "region"), eq(regions.id, catalogAssignments.groupId)))
     .leftJoin(volumeGroups, and(eq(catalogAssignments.groupKind, "volume"), eq(volumeGroups.id, catalogAssignments.groupId)))
