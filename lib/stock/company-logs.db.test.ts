@@ -103,6 +103,15 @@ describe("weekly log lines", { timeout: 90_000 }, () => {
     expect(await companyLogLines(c.company.id, "", c.n1, id(c.n1))).toBeNull();
   });
 
+  it("a search for _ or % is those characters, not a wildcard", async () => {
+    const c = await setup("wl-like");
+    const week = lastFullWeek(DEFAULT_TIMEZONE);
+    await submit(c.n1, c.ana.userId, week, 5, c.P);
+    const id = (await weeklyLogs(c.company.id, null, week)).find((r) => r.storeId === c.n1)!.sent!.reportId;
+    expect((await companyLogLines(c.company.id, null, c.n1, id, { query: "Pan" }))?.lines).toHaveLength(1);
+    for (const query of ["P_nt", "_", "%", "P%t"]) expect((await companyLogLines(c.company.id, null, c.n1, id, { query }))?.lines).toEqual([]);
+  });
+
   it("is not found for a report of another store, another company or a store outside the company", async () => {
     const a = await setup("wl-a");
     const b = await setup("wl-b");

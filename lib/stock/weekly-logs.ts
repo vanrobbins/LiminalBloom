@@ -65,7 +65,7 @@ export async function companyLogLines(
     .innerJoin(storeProfiles, eq(storeProfiles.storeId, stockReports.storeId))
     .where(and(eq(stockReports.id, reportId), eq(stockReports.storeId, storeId), eq(storeProfiles.companyId, companyId), regionId === null ? undefined : sql`${storeProfiles.regionId}::text = ${regionId}`));
   if (!owned) return null;
-  const text = query?.trim().replace(/[\%_]/g, "\$&");
+  const text = query?.trim().replace(/[\\%_]/g, "\\$&");
   const match = text ? or(ilike(products.name, `%${text}%`), ilike(products.styleNumber, `%${text}%`), ilike(products.color, `%${text}%`), ilike(productSizes.label, `%${text}%`)) : undefined;
   const rows = await db
     .select({
