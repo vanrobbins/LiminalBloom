@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { discardAdjustmentAction } from "@/app/(app)/planograms/adjust-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 
 type DiscardAdjustmentProps = { open: boolean; onOpenChange: (open: boolean) => void; fixtureId: string; adjustmentId: string; expectedVersion: number };
@@ -50,9 +50,14 @@ export function DiscardAdjustment({ open, onOpenChange, fixtureId, adjustmentId,
         document.getElementById("content")?.focus();
       }}
     >
-      <Button variant="danger" onClick={discard} loading={busy} loadingText="Discarding…">
-        Discard
-      </Button>
+      <DialogFooter>
+        <Button variant="secondary" autoFocus disabled={busy} onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button variant="danger" onClick={discard} loading={busy} loadingText="Discarding…">
+          Discard
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

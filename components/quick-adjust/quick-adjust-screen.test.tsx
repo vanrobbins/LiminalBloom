@@ -140,6 +140,16 @@ describe("QuickAdjustScreen", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/planograms/fx"));
   });
 
+  it("the Discard dialog has Cancel focused beside Discard, and Cancel leaves the draft alone", async () => {
+    show({ draft: draft(2, [row(0)]) });
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    const dialog = screen.getByRole("dialog", { name: "Discard this Quick Adjust?" });
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(actions.discardAdjustmentAction).not.toHaveBeenCalled();
+  });
+
   it("says which version it adjusts, with the glossary beside it", () => {
     show();
     expect(screen.getByText(/Quick Adjust on Version 3/)).toBeInTheDocument();
