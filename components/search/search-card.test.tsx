@@ -37,3 +37,10 @@ describe("SearchCard", () => {
     expect(screen.getByRole("button", { name: /High-Rise Pant/ })).toHaveAttribute("aria-current", "true");
   });
 });
+
+describe("SearchCard press", () => {
+  it("shows a pressed state on the whole card, motion only where motion is allowed", () => {
+    render(<SearchCard result={result} isOpen={false} onOpen={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /High-Rise Pant/ })).toHaveClass("motion-safe:active:scale-[0.97]");
+  });
+});

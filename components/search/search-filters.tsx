@@ -123,7 +123,7 @@ export function SearchFilters({ children, ...props }: SearchFiltersProps) {
           <SlidersHorizontal aria-hidden="true" strokeWidth={1.75} className="size-5" />
           {count > 0 ? (
             <>
-              <span aria-hidden="true" className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-ink text-xs font-medium text-surface">
+              <span aria-hidden="true" className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-ink text-xs font-medium tabular-nums text-surface">
                 {count}
               </span>
               <span id={`${id}-count`} className="sr-only">
