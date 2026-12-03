@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { sourceFiles } from "@/app/server-actions-scan";
 
-// One close X (0.7.9.5 D3): the lucide X icon is imported only by components/ui/close-button.tsx.
+// One close X (0.7.9.5 D3): the lucide X icon is imported only by the close button (packages/ui/src/close-button.tsx).
 // An action that is not a close (cancel, decline, remove) takes its own icon. Files here may keep X
 // for another reason; adding one means arguing for it.
 const ALLOWED: Record<string, string> = {
-  "components/ui/close-button.tsx": "the one close X",
+  "packages/ui/src/close-button.tsx": "the one close X (moved to the ui package in 0.8.0; components/ui/close-button.tsx re-exports it)",
   "components/planograms/tile-status.tsx": "a status mark on a tile, not a button",
   "lib/product-status.ts": "the Sold out status mark (an icon beside a label, not a button)",
 };
