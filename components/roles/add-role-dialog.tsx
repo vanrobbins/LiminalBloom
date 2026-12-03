@@ -10,7 +10,7 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { nestingProblem, nestingText } from "@/lib/access/nesting";
@@ -112,11 +112,11 @@ export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialog
             {notice}
           </p>
         ) : null}
-        <div className="sticky bottom-0 -mx-6 -mb-6 bg-raised px-6 pb-6">
+        <DialogFooter>
           <Button type="submit" loading={isSaving} loadingText="Adding…" disabled={isStale || name.trim() === "" || problem !== null}>
             Add role
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </Dialog>
   );

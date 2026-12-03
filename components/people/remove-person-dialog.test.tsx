@@ -51,3 +51,12 @@ describe("RemovePersonDialog refusals", () => {
     expect(screen.getByRole("button", { name: "Remove from store" })).toBeEnabled();
   });
 });
+
+describe("RemovePersonDialog focus", () => {
+  it("opens with Cancel focused, before the danger action, so a stray Enter backs out", () => {
+    render(<RemovePersonDialog person={jane} storeName="Spring Street" onClose={vi.fn()} onCloseAutoFocus={() => {}} />);
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveFocus();
+    expect(cancel.nextElementSibling).toHaveTextContent("Remove from store");
+  });
+});

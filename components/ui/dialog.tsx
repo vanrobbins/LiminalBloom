@@ -36,19 +36,25 @@ export function Dialog({ open, onOpenChange, title, description, wide = false, c
           }}
           // Without a description, say so, or Radix warns about a missing one.
           {...(description ? {} : { "aria-describedby": undefined })}
-          className={`fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100vw-32px)] ${wide ? "max-w-5xl" : "max-w-md"} -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-line-subtle bg-raised p-6 shadow-2xl outline-none`}
+          className={`fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100vw-32px)] ${wide ? "max-w-5xl" : "max-w-md"} -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border border-line-subtle bg-raised shadow-2xl outline-none`}
         >
-          {/* Sticky, so a long body scrolls under the title and the × stays in reach. */}
-          <div className="sticky top-0 z-10 -mx-6 -mt-6 flex items-start justify-between gap-4 bg-raised px-6 pt-6 pb-2">
+          {/* Outside the scroll area, so the title and × stay in reach and nothing ever slides under them. */}
+          <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-6 pb-4">
             <Primitive.Title className="text-xl font-semibold tracking-tight text-balance text-ink">{title}</Primitive.Title>
             <Primitive.Close asChild>
               <CloseButton corner="start-top" />
             </Primitive.Close>
           </div>
-          {description ? (
-            <Primitive.Description className="text-sm text-pretty text-ink-muted">{description}</Primitive.Description>
-          ) : null}
-          {children}
+          {/* The only part that scrolls. scroll-pb keeps a focused field clear of the pinned footer. */}
+          <div
+            data-dialog-body
+            className="flex min-h-0 flex-1 scroll-pb-24 flex-col gap-4 overflow-y-auto px-6 after:h-2 after:shrink-0"
+          >
+            {description ? (
+              <Primitive.Description className="text-sm text-pretty text-ink-muted">{description}</Primitive.Description>
+            ) : null}
+            {children}
+          </div>
         </Primitive.Content>
       </Primitive.Portal>
     </Primitive.Root>
@@ -61,5 +67,5 @@ export function Dialog({ open, onOpenChange, title, description, wide = false, c
  * field that already has focus alone. Pinned to the bottom edge so a long body scrolls under it.
  */
 export function DialogFooter({ children }: { children: React.ReactNode }) {
-  return <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 bg-raised px-6 pt-2 pb-6">{children}</div>;
+  return <div className="sticky bottom-0 z-10 -mx-6 flex flex-wrap items-center justify-end gap-2 bg-raised px-6 pt-2 pb-4">{children}</div>;
 }

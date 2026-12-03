@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { removePersonAction } from "@/app/(app)/store/people-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import type { PersonRow } from "@/lib/access/people-view";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
@@ -60,16 +60,16 @@ export function RemovePersonDialog({ person, storeName, onClose, onCloseAutoFocu
           {notice}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="danger" onClick={confirm} loading={isRemoving} loadingText="Removing…" disabled={isStale}>
-          Remove from store
-        </Button>
+      <DialogFooter>
         <RadixDialog.Close asChild>
           <Button variant="secondary" autoFocus>
             Cancel
           </Button>
         </RadixDialog.Close>
-      </div>
+        <Button variant="danger" onClick={confirm} loading={isRemoving} loadingText="Removing…" disabled={isStale}>
+          Remove from store
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }
