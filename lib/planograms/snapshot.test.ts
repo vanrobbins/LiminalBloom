@@ -43,6 +43,13 @@ describe("snapshot", () => {
     expect(restored.map((e) => e.presentation)).toEqual(["face_out", "face_out", "side_hung", "side_hung", "folded"]);
   });
 
+  it("reads a table's non-folded entry as folded, and leaves a rack's alone", () => {
+    const [base] = buildSnapshot([view({})], faces);
+    const entries = [{ ...base, presentation: "side_hung" }, { ...base, faceId: id(2), presentation: "face_out" }, { ...base, presentation: "hung", col: 4 }];
+    expect(parseSnapshot(entries, new Set([id(1)])).map((e) => e.presentation)).toEqual(["folded", "face_out", "folded"]);
+    expect(parseSnapshot(entries).map((e) => e.presentation)).toEqual(["side_hung", "face_out", "side_hung"]);
+  });
+
   it("refuses a placement on a face outside the planogram", () => {
     expect(() => buildSnapshot([view({ faceId: id(3) })], faces)).toThrow();
   });

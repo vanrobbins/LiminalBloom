@@ -44,7 +44,8 @@ describe("PlacementEditor", () => {
 
   // No stack limit since Week 6.5 (spec §3.3): a folded switch keeps the piece count. It saves on change, with no Save button.
   it("switches hung → folded without a stack limit in the way, saving at once", async () => {
-    const { props } = renderPanel();
+    // On a rack: a table holds folded product only (0.7.9.5 D1).
+    const { props } = renderPanel({ placement: { ...placement, faceId: front.faceId }, faces: [front] });
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: "Folded" }));
     expect(props.onSave).toHaveBeenCalledWith(expect.objectContaining({ id: "p" }), expect.objectContaining({ presentation: "folded", pieceCount: 20 }));

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Neighbour } from "../rules";
 import type { PlanogramFace, ProductFit } from "../types";
 
-import { firstOpenSpot, placeNear, placeNew, presentationsFor } from "./place";
+import { firstOpenSpot, placeAt, placeNear, placeNew, presentationsFor } from "./place";
 
 const face = (faceId: string, columns: number, rows: number): PlanogramFace => ({
   faceId, fixtureId: "r", fixtureName: "Rack 1", fixtureType: "rack", side: "front", setSide: null, label: faceId, columns, rows,
@@ -91,7 +91,15 @@ describe("presentationsFor", () => {
   it("tries side-hung then face-out on racks and frame racks, folded last on a rack, and folded first on a table", () => {
     expect(presentationsFor(front)).toEqual(["side_hung", "face_out", "folded"]);
     expect(presentationsFor({ ...front, fixtureType: "frame_rack" })).toEqual(["side_hung", "face_out"]);
-    expect(presentationsFor(tableFace)).toEqual(["folded", "side_hung", "face_out"]);
+    expect(presentationsFor(tableFace)).toEqual(["folded"]);
+  });
+});
+
+describe("a table", () => {
+  it("never hangs a product too wide folded: null", () => {
+    const wide: ProductFit = { ...tee, footprints: { ...tee.footprints, folded: { columns: 9, rows: 2 } } };
+    expect(placeNew([tableFace], [], wide)).toBeNull();
+    expect(placeAt([tableFace], [], wide, { faceId: "top", col: 0, row: 0 })).toBeNull();
   });
 });
 

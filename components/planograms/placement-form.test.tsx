@@ -102,6 +102,14 @@ describe("PlacementForm", () => {
     expect(onSubmit).toHaveBeenCalledWith({ ...stored, pieceCount: 5 });
   });
 
+  it("on a table, disables Side-hung and Face-out, checks Folded and says why", () => {
+    renderForm({ faces: [top, front], start: { ...initial, faceId: top.faceId, presentation: "side_hung" } });
+    expect(screen.getByLabelText("Side-hung")).toBeDisabled();
+    expect(screen.getByLabelText("Face-out")).toBeDisabled();
+    expect(screen.getByLabelText("Folded")).toBeChecked();
+    expect(screen.getByText("Tables hold folded product only.")).toBeInTheDocument();
+  });
+
   it("asks a table top for feet from the back and depth", async () => {
     const onTop = { ...initial, faceId: top.faceId };
     const { onSubmit } = renderForm({ faces: [top, front], start: onTop });

@@ -15,6 +15,7 @@ export type Neighbour = Cells & { id: string; faceId: string; productName: strin
 export type Refusal = { kind: "face" | "presentation" | "off-edge" | "pieces" | "overlap"; message: string; blockerId?: string };
 
 export const HUNG_ONLY = "Frame racks hold hanging product only";
+export const TABLE_FOLDED_ONLY = "Tables hold folded product only";
 export const FACE_OUT_ONLY = "Only face-out product can hang in front of other product";
 
 export function checkPlacement(
@@ -26,6 +27,8 @@ export function checkPlacement(
   if (!face) return { kind: "face", message: "No longer in this set" };
   // One rail, so hanging product only (frame racks spec §3); its one row keeps rowSpan at 1 via the edge check.
   if (face.fixtureType === "frame_rack" && candidate.presentation === "folded") return { kind: "presentation", message: HUNG_ONLY };
+  // A table is folded only, the mirror of the rail (0.7.9.5 D1).
+  if (face.fixtureType === "table" && candidate.presentation !== "folded") return { kind: "presentation", message: TABLE_FOLDED_ONLY };
   if (!fitsGrid(candidate, face)) return { kind: "off-edge", message: "Off the edge of the face" };
   if (!Number.isInteger(candidate.pieceCount) || candidate.pieceCount < 1) return { kind: "pieces", message: "At least 1 piece" };
   // No per-product stack limit (Week 6.5 spec §3.3): every presentation stops at MAX_PIECES.

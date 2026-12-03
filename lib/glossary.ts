@@ -4,7 +4,7 @@
 export const GLOSSARY = {
   space: { term: "Space on the fixture", text: "How wide a product is and how many rows it takes, side-hung, face-out or folded. The category sets it; a product changes it only when it differs." },
   sizeRange: { term: "Size range", text: "The sizes a product comes in, like XS–XL. A product uses its category's range unless it has its own." },
-  presentation: { term: "Side-hung, face-out or folded", text: "Side-hung hangs edge-on along a rail; face-out faces forward and can hang in front of other face-out. Folded sits in stacks on a shelf or table." },
+  presentation: { term: "Side-hung, face-out or folded", text: "Side-hung hangs edge-on along a rail; face-out faces forward and can hang in front of other face-out. Folded sits in stacks on a shelf or table. A table holds folded product only." },
   pieces: { term: "Piece count", text: "How many of this product go in the spot: hangers side by side, or pieces in a stack." },
   face: { term: "Face", text: "One side of a fixture that holds product, such as the front of a wall bay or the top of a table." },
   planogram: { term: "Planogram", text: "The plan for what goes where on a fixture. The team works from the published version." },
