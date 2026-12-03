@@ -89,10 +89,9 @@ export function CatalogSheet({ result, onClose, ...rest }: CatalogSheetProps) {
 
   if (isPhone) {
     return (
-      <BottomSheet open={result !== null} onOpenChange={(open) => (open ? null : onClose())} title={result?.name ?? "Product"}>
+      <BottomSheet open={result !== null} onOpenChange={(open) => (open ? null : onClose())} title={result?.name ?? "Product"} headerAction={edit}>
         {result ? (
           <div className="flex flex-col gap-4">
-            {edit ? <div className="self-start">{edit}</div> : null}
             <Details result={result} {...rest} />
           </div>
         ) : null}

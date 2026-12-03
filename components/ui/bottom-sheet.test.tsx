@@ -17,6 +17,17 @@ describe("BottomSheet", () => {
     expect(screen.getByText("Details")).toBeVisible();
   });
 
+  it("puts headerAction in the title row, right before Close", () => {
+    render(
+      <BottomSheet open onOpenChange={() => {}} title="Straight jean" headerAction={<button type="button">Edit product</button>}>
+        <p>Details</p>
+      </BottomSheet>,
+    );
+    const edit = screen.getByRole("button", { name: "Edit product" });
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(edit.nextElementSibling).toBe(close);
+  });
+
   it("in peek mode, leaves the page usable: no scrim, no lock, focus stays put", () => {
     const page = (open: boolean) => (
       <>

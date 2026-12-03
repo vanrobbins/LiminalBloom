@@ -39,6 +39,8 @@ type BottomSheetProps = {
   focusOnOpen?: string;
   /** On closing: `event.preventDefault()` to put focus somewhere else than the opener. */
   onCloseAutoFocus?: (event: Event) => void;
+  /** A control (an Edit link) in the title row, immediately left of the Close ×. */
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -52,6 +54,7 @@ export function BottomSheet({
   full = false,
   focusOnOpen,
   onCloseAutoFocus,
+  headerAction,
   children,
 }: BottomSheetProps) {
   const returnFocusTo = useRef<HTMLElement | null>(null);
@@ -136,9 +139,12 @@ export function BottomSheet({
           <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-line" />
           <div className="flex items-center justify-between gap-4 px-6 pt-4">
             {hideTitle ? <VisuallyHidden.Root>{heading}</VisuallyHidden.Root> : heading}
-            <Drawer.Close asChild>
-              <CloseButton corner="end" />
-            </Drawer.Close>
+            <div className="flex shrink-0 items-center gap-1">
+              {headerAction}
+              <Drawer.Close asChild>
+                <CloseButton corner="end" />
+              </Drawer.Close>
+            </div>
           </div>
           <div className={`overflow-y-auto px-6 pt-4 pb-8 ${tall || full ? "min-h-0 flex-1" : ""}`}>{children}</div>
         </Drawer.Content>
