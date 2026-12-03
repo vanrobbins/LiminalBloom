@@ -60,3 +60,14 @@ export function floorNote(floor: TaskFloor | null): { text: string; at?: Date; b
 export function dueText(dueDate: string | null, today: string): string | null {
   return dueDate === null ? null : dueLabel(dueDate, today).text;
 }
+
+type Linked = { fixtureName: string | null; adjustmentId: string | null; planogramId: string | null };
+
+/** "Planogram: Table 1" / "Quick Adjust: Table 1", or null with no link. */
+export function linkText(task: Linked): string | null {
+  if (task.planogramId === null || task.fixtureName === null) return null;
+  return task.adjustmentId !== null ? `Quick Adjust: ${task.fixtureName}` : `Planogram: ${task.fixtureName}`;
+}
+
+/** Who it is for: the name, "Unassigned", and for someone who left the store the same "Unassigned" (the sheet adds the name). */
+export const assigneeText = (task: { assigneeId: string | null; assigneeName: string | null; leftStore: boolean }): string => (task.assigneeId !== null && !task.leftStore && task.assigneeName ? task.assigneeName : "Unassigned");
