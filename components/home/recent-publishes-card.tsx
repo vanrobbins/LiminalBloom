@@ -9,6 +9,7 @@ import { LocalTime } from "@/components/time/local-time";
 import type { PublishRow } from "@/lib/home/types";
 
 import { HomeCard } from "./home-card";
+import { RowChevron } from "./row-chevron";
 
 const SHOWN = 5;
 
@@ -18,11 +19,14 @@ export function RecentPublishesCard({ rows }: { rows: PublishRow[] }) {
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.slice(0, SHOWN).map((row) => (
           <li key={`${row.fixtureId}-${row.version}`}>
-            <Link href={`/planograms/${row.fixtureId}`} aria-label={`${row.fixtureName}, Version ${row.version}, published by ${row.publisherName}`} className="flex min-h-11 flex-col justify-center py-2">
+            <Link href={`/planograms/${row.fixtureId}`} aria-label={`${row.fixtureName}, Version ${row.version}, published by ${row.publisherName}`} className="flex min-h-11 items-center gap-2 py-2 motion-safe:active:bg-line-subtle">
+              <span className="flex min-w-0 flex-1 flex-col justify-center">
               <span className="font-medium text-ink wrap-break-word">{row.fixtureName}</span>
               <span className="text-sm text-ink-muted">
                 Version {row.version} · {row.publisherName} · <LocalTime at={row.publishedAt} />
               </span>
+              </span>
+              <RowChevron />
             </Link>
           </li>
         ))}

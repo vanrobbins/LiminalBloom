@@ -11,6 +11,7 @@ import { dueLabel } from "@/lib/planograms/dates";
 import type { PlanogramWork, PlanogramWorkRow } from "@/lib/home/types";
 
 import { HomeCard } from "./home-card";
+import { RowChevron } from "./row-chevron";
 
 /** The state word the /planograms list uses; a draft is the work, so it wins over the published version, and a Quick Adjust draft over the version it adjusts. */
 function stateWord(row: PlanogramWorkRow): string {
@@ -33,7 +34,8 @@ export function PlanogramWorkCard({ work, canDraft }: { work: PlanogramWork; can
           const label = [row.name, type, stateWord(row), alsoAdjusting ? "Adjusting" : null, row.dueDate ? dueLabel(row.dueDate, work.today).text : null].filter(Boolean).join(", ");
           return (
             <li key={row.fixtureId}>
-              <Link href={`/planograms/${row.fixtureId}${adjustOnly ? "/adjust" : ""}`} aria-label={label} className="flex min-h-11 flex-col gap-1 py-2 md:flex-row md:items-center md:justify-between">
+              <Link href={`/planograms/${row.fixtureId}${adjustOnly ? "/adjust" : ""}`} aria-label={label} className="flex min-h-11 items-center gap-2 py-2 motion-safe:active:bg-line-subtle">
+                <span className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:justify-between">
                 <span className="flex flex-col">
                   <span className="font-medium text-ink wrap-break-word">{row.name}</span>
                   {type ? <span className="text-sm text-ink-muted">{type}</span> : null}
@@ -43,6 +45,8 @@ export function PlanogramWorkCard({ work, canDraft }: { work: PlanogramWork; can
                   {alsoAdjusting ? <span className="rounded border border-line px-2 text-ink">Adjusting</span> : null}
                   {row.dueDate ? <DueBadge dueDate={row.dueDate} today={work.today} /> : null}
                 </span>
+                </span>
+                <RowChevron />
               </Link>
             </li>
           );

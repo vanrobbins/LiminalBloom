@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { SetupRow } from "@/lib/home/types";
 
 import { HomeCard } from "./home-card";
+import { RowChevron } from "./row-chevron";
 
 export function SetupCard({ rows }: { rows: SetupRow[] }) {
   return (
@@ -14,8 +15,9 @@ export function SetupCard({ rows }: { rows: SetupRow[] }) {
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.map((row) => (
           <li key={row.key}>
-            <Link href={row.href} className="flex min-h-11 items-center py-2 text-ink wrap-break-word">
+            <Link href={row.href} className="flex min-h-11 items-center justify-between gap-2 py-2 text-ink wrap-break-word motion-safe:active:bg-line-subtle">
               {row.label}
+              <RowChevron />
             </Link>
           </li>
         ))}

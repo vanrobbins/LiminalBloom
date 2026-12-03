@@ -44,4 +44,9 @@ describe("SetupCard", () => {
     render(<SetupCard rows={ROWS} />);
     expect(screen.queryByRole("link", { name: /^All / })).toBeNull();
   });
+
+  it("ends every link row with a chevron so it reads as tappable", () => {
+    render(<SetupCard rows={ROWS} />);
+    for (const link of screen.getAllByRole("link")) expect(link.querySelector("[data-row-chevron]")).not.toBeNull();
+  });
 });
