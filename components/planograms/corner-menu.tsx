@@ -4,7 +4,7 @@
 
 "use client";
 
-import { CalendarDays, ClipboardCheck, Ellipsis, History, Keyboard } from "lucide-react";
+import { CalendarDays, ClipboardCheck, ClipboardList, Ellipsis, History, Keyboard } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -29,13 +29,15 @@ type CornerMenuProps = {
   hasReviews?: boolean;
   /** The desktop builder: Keyboard shortcuts. */
   onShortcuts?: () => void;
+  /** tasks.manage: Add task, to /tasks/new with this planogram prefilled. */
+  addTaskHref?: string | null;
 };
 
-export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasReviews = false, onShortcuts }: CornerMenuProps) {
+export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasReviews = false, onShortcuts, addTaskHref = null }: CornerMenuProps) {
   const [editing, setEditing] = useState(false);
   const [reviews, setReviews] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  if (!canSetDueDate && !hasHistory && !hasReviews && !onShortcuts) return null;
+  if (!canSetDueDate && !hasHistory && !hasReviews && !onShortcuts && !addTaskHref) return null;
   return (
     <>
       <DropdownMenu>
@@ -49,6 +51,14 @@ export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasR
             <DropdownMenuItem onSelect={() => setEditing(true)}>
               <CalendarDays {...ICON} />
               {dueDate ? "Change due date" : "Set due date"}
+            </DropdownMenuItem>
+          ) : null}
+          {addTaskHref ? (
+            <DropdownMenuItem asChild>
+              <Link href={addTaskHref}>
+                <ClipboardList {...ICON} />
+                Add task
+              </Link>
             </DropdownMenuItem>
           ) : null}
           {hasHistory ? (

@@ -71,3 +71,10 @@ export function linkText(task: Linked): string | null {
 
 /** Who it is for: the name, "Unassigned", and for someone who left the store the same "Unassigned" (the sheet adds the name). */
 export const assigneeText = (task: { assigneeId: string | null; assigneeName: string | null; leftStore: boolean }): string => (task.assigneeId !== null && !task.leftStore && task.assigneeName ? task.assigneeName : "Unassigned");
+
+/** The second line of a task row: "For Table 1 · Sam Lee · Due Dec 5", parts left out when empty ("Unassigned" with no one). */
+export function taskMeta(task: Linked & { assigneeId: string | null; assigneeName: string | null; leftStore: boolean; state: string; dueDate: string | null }, today: string): string[] {
+  const link = linkText(task);
+  const parts = [link ? `For ${link.replace(/^Planogram: /, "")}` : null, assigneeText(task), task.state === "complete" ? null : dueText(task.dueDate, today)];
+  return parts.filter((p): p is string => p !== null);
+}

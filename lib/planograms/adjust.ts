@@ -34,6 +34,9 @@ export type AdjustmentState = {
   createdAt: Date;
   publishedAt: Date | null;
   publishedByName: string | null;
+  /** "Set on the floor" (0.8.1): written by completing a task linked to this published Quick Adjust. */
+  floorSetAt?: Date | null;
+  floorSetByName?: string | null;
   changes: ChangeRow[];
 };
 export type Adjustments = { draft: AdjustmentState | null; published: AdjustmentState | null };

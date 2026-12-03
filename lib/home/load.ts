@@ -13,6 +13,7 @@ import { loadLayout } from "@/lib/layout/load";
 import { planogramList } from "@/lib/planograms/list";
 import { planogramSummaries } from "@/lib/planograms/queries";
 import { storeTimezone } from "@/lib/store-settings";
+import { homeTasks } from "@/lib/tasks/hub";
 import { storeToday } from "@/lib/time/format";
 
 import { isCompanyStore } from "@/lib/catalog/definitions-locked";
@@ -29,14 +30,17 @@ const CHANGES_SHOWN = 5;
 export async function loadHome(member: Member, now: Date = new Date()): Promise<HomeData> {
   const storeId = member.activeStoreId;
   const reads = readsFor(member);
-  const [layout, summaries, zone, batch, invitations, members, activity] = await Promise.all([
+  // The store's today judges every date on Home (overdue planograms, overdue tasks): one read of the zone serves both.
+  const zoneRead = storeTimezone(storeId);
+  const [layout, summaries, zone, batch, invitations, members, activity, taskReads] = await Promise.all([
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
-    reads.summaries ? storeTimezone(storeId) : null,
+    reads.summaries ? zoneRead : null,
     reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
     reads.invitations ? invitationRowsFor(member, now) : null,
     reads.invitations ? memberCount(storeId) : null,
     reads.activity ? readActivity(member, CHANGES_SHOWN) : null,
+    zoneRead.then((zone) => homeTasks(storeId, member.user.id, storeToday(zone, now), { yours: reads.tasks, team: reads.teamTasks })),
   ]);
 
   const data: HomeData = {};
@@ -56,6 +60,9 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
       member,
     );
   }
+  // A task card with nothing to say is left out of the data, as the others are (the cards hide at zero too).
+  if (taskReads.yours && taskReads.yours.total > 0 && cardAllowed(member, "yourTasks")) data.yourTasks = taskReads.yours;
+  if (taskReads.team && taskReads.team.total > 0 && cardAllowed(member, "teamTasks")) data.teamTasks = taskReads.team;
   if (groups && zone && cardAllowed(member, "planograms")) data.planograms = planogramWork(groups, storeToday(zone, now));
   if (invitationRows && cardAllowed(member, "invitations")) data.invitations = invitationRows;
   if (groups && batch && cardAllowed(member, "notPlaced")) data.notPlaced = { products: batch.unplacedCount, fixtures: fixturesWithoutPlanogram(groups) };

@@ -8,12 +8,14 @@ import type { Switch } from "@/lib/access/switches";
 
 import type { CardKey, HomeData } from "./types";
 
-/** One order for every role. "Sold out on display" follows "Planograms to finish": both are floor work for those who draft (0.7.0.9). Review (0.7.5): the publishers' queue follows "Planograms to finish", the sender's own rounds follow "Sold out". */
-export const CARD_ORDER: readonly CardKey[] = ["setup", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"];
+/** One order for every role. "Sold out on display" follows "Planograms to finish": both are floor work for those who draft (0.7.0.9). Tasks (0.8.1): "Your tasks" and "Team tasks" follow "Set up the store". Review (0.7.5): the publishers' queue follows "Planograms to finish", the sender's own rounds follow "Sold out". */
+export const CARD_ORDER: readonly CardKey[] = ["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"];
 
 /** Each card is allowed when the viewer holds any of these. */
 const CARD_SWITCHES: Record<CardKey, readonly Switch[]> = {
   setup: ["layout.edit", "products.edit", "people.manage"],
+  yourTasks: ["view"],
+  teamTasks: ["tasks.manage"],
   planograms: ["planograms.draft", "planograms.publish"],
   review: ["planograms.publish"],
   soldOut: ["planograms.draft"],
@@ -30,11 +32,14 @@ export function cardAllowed(holder: Holder, key: CardKey): boolean {
   return holdsAny(holder, CARD_SWITCHES[key]);
 }
 
-export type Reads = { planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; review: boolean; drafts: boolean; batch: boolean };
+export type Reads = { tasks: boolean; teamTasks: boolean; planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; review: boolean; drafts: boolean; batch: boolean };
 
 /** Which reads `loadHome` starts for this viewer. */
 export function readsFor(holder: Holder): Reads {
   return {
+    // Everyone sees their own tasks; the team's are for those who manage tasks (0.8.1).
+    tasks: true,
+    teamTasks: can(holder, "tasks.manage"),
     // Planogram work and the not-placed fixtures count; layout.edit also needs the layout for the setup step.
     planograms: holdsAny(holder, ["planograms.draft", "planograms.publish", "layout.edit"]),
     // The summaries (due dates, drafts) feed only cards 2 and 4; layout.edit alone needs just the layout.
@@ -54,6 +59,10 @@ function hasContent(key: CardKey, data: HomeData): boolean {
   switch (key) {
     case "setup":
       return (data.setup?.length ?? 0) > 0;
+    case "yourTasks":
+      return (data.yourTasks?.rows.length ?? 0) > 0;
+    case "teamTasks":
+      return (data.teamTasks?.rows.length ?? 0) > 0;
     case "planograms":
       return (data.planograms?.rows.length ?? 0) > 0;
     case "review":

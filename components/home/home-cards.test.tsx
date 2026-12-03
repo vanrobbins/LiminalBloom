@@ -45,6 +45,14 @@ describe("HomeCards", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Planograms to finish", "Not placed yet", "Recently published"]);
   });
 
+  it("renders Your tasks and Team tasks in the order given, from their own data", async () => {
+    const t = { id: "00000000-0000-4000-8000-000000000001", title: "Fold denim", note: null, state: "not_started" as const, dueDate: null, startedAt: null, completedAt: null, completedByName: null, setVersion: null, createdByName: "Jo", createdAt: new Date(0), version: 1, assigneeId: null, assigneeName: null, leftStore: false, planogramId: null, adjustmentId: null, fixtureId: null, fixtureName: null, floor: null };
+    mocks.data = { yourTasks: { rows: [t], total: 1, today: "2026-12-03" }, teamTasks: { rows: [t], total: 1, overdue: 0, unassigned: 1, today: "2026-12-03" } };
+    mocks.shown = ["yourTasks", "teamTasks"];
+    render(await HomeCards());
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Your tasks", "Team tasks"]);
+  });
+
   it("a Quick Adjust draft row opens the adjust page for a drafter and the planogram for a publisher who can't draft", async () => {
     const adjusting = { fixtureId: "f1", name: "Front", typeLabel: "Rack", publishedVersion: 2, publishedAt: null, hasDraft: false, dueDate: null, overdue: false, adjustment: "draft" as const };
     mocks.data = { planograms: { rows: [adjusting], total: 1, today: "2026-11-16" } };

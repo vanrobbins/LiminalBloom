@@ -28,6 +28,8 @@ export function adjustmentQueries(storeId: string, planogramId?: string) {
         createdAt: adjustments.createdAt,
         publishedAt: adjustments.publishedAt,
         publishedByName: adjustments.publishedByName,
+        floorSetAt: adjustments.floorSetAt,
+        floorSetByName: adjustments.floorSetByName,
       })
       .from(adjustments)
       .where(and(eq(adjustments.storeId, storeId), planogramId ? eq(adjustments.planogramId, planogramId) : undefined, ne(adjustments.state, "ended"))),
@@ -86,6 +88,8 @@ export function toAdjustments(adjustmentRows: readonly AdjustmentRow[], changeRo
     createdAt: r.createdAt,
     publishedAt: r.publishedAt,
     publishedByName: r.publishedByName,
+    floorSetAt: r.floorSetAt,
+    floorSetByName: r.floorSetByName,
     changes: changeRows.filter((c) => c.adjustmentId === r.id).map(toChange),
   });
   const rows = adjustmentRows.map(build);

@@ -19,7 +19,15 @@ import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
 import { planogramSummaries } from "@/lib/planograms/queries";
 
+import { homeTasks } from "@/lib/tasks/hub";
+import { addTask } from "@/lib/tasks/test-tasks";
+
 import { loadHome } from "./load";
+
+vi.mock("@/lib/tasks/hub", async (original) => {
+  const real = await original<typeof import("@/lib/tasks/hub")>();
+  return { ...real, homeTasks: vi.fn(real.homeTasks) };
+});
 
 vi.mock("@/lib/planograms/queries", async (original) => {
   const real = await original<typeof import("@/lib/planograms/queries")>();
@@ -28,6 +36,7 @@ vi.mock("@/lib/planograms/queries", async (original) => {
 
 beforeEach(() => {
   vi.mocked(planogramSummaries).mockClear();
+  vi.mocked(homeTasks).mockClear();
 });
 
 afterAll(async () => {
@@ -142,5 +151,36 @@ describe("loadHome", () => {
     expect(worker.planograms?.rows.map((r) => [r.fixtureId, r.adjustment])).toEqual([[fixtureId, "draft"]]);
     expect((await loadHome(viewer(store, roles, "sales_associate"), NOW)).soldOut).toBeUndefined();
     expect((await loadHome(viewer(store, roles, "sales_associate", ["view", "planograms.publish"]), NOW)).soldOut).toBeUndefined();
+  });
+});
+
+describe("loadHome, tasks (0.8.1)", () => {
+  it("gives each role its own tasks, and only a manager the team's; the team read never runs for anyone else", async () => {
+    const { store, roles, manager } = await busyStore("home-tasks");
+    const worker = await makePerson(store, roles.vm_worker);
+    const mine = { store };
+    await addTask(mine as never, { title: "Worker job", assignedTo: worker.userId, assignedToName: "Test person" });
+    await addTask(mine as never, { title: "Manager job", assignedTo: manager.userId, assignedToName: "Test person" });
+    await addTask(mine as never, { title: "Nobody's job" });
+
+    const asWorker = { ...viewer(store, roles, "vm_worker"), user: { id: worker.userId, name: "Wes", email: "w@example.com" } };
+    const w = await loadHome(asWorker, NOW);
+    expect(w.yourTasks?.rows.map((t) => t.title)).toEqual(["Worker job"]);
+    expect(w.teamTasks).toBeUndefined();
+    expect(vi.mocked(homeTasks).mock.calls[0][3]).toEqual({ yours: true, team: false });
+
+    vi.mocked(homeTasks).mockClear();
+    const asManager = { ...viewer(store, roles, "store_manager"), user: { id: manager.userId, name: "Mia", email: "m@example.com" } };
+    const m = await loadHome(asManager, NOW);
+    expect(m.yourTasks?.rows.map((t) => t.title)).toEqual(["Manager job"]);
+    expect(m.teamTasks?.rows.map((t) => t.title).sort()).toEqual(["Nobody's job", "Worker job"]);
+    expect(vi.mocked(homeTasks).mock.calls[0][3]).toEqual({ yours: true, team: true });
+  });
+
+  it("leaves a Sales Associate with no tasks with no task card at all", async () => {
+    const { store, roles } = await busyStore("home-tasks-sa");
+    const data = await loadHome(viewer(store, roles, "sales_associate"), NOW);
+    expect(data.yourTasks).toBeUndefined();
+    expect(data.teamTasks).toBeUndefined();
   });
 });

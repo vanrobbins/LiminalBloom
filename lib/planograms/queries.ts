@@ -24,6 +24,10 @@ export type PlanogramRow = {
   publishedVersion: number | null;
   hasDraft: boolean;
   dueDate: string | null;
+  /** "Set on the floor" (0.8.1): the published number last set, when and by whom. Set = `floorSetVersion === publishedVersion`. */
+  floorSetVersion?: number | null;
+  floorSetAt?: Date | null;
+  floorSetByName?: string | null;
   version: number;
 };
 export type PublishedVersion = { number: number; publishedAt: Date; publishedByName: string; summary: string | null; placements: SnapshotEntry[] };
@@ -37,6 +41,9 @@ const rowColumns = {
   publishedVersion: planograms.publishedVersion,
   hasDraft: planograms.hasDraft,
   dueDate: planograms.dueDate,
+  floorSetVersion: planograms.floorSetVersion,
+  floorSetAt: planograms.floorSetAt,
+  floorSetByName: planograms.floorSetByName,
   version: planograms.version,
 };
 

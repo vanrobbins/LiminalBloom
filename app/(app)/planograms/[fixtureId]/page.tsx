@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { AdjustmentLines } from "@/components/planograms/adjusted-line";
+import { OpenTaskLines } from "@/components/planograms/open-task-lines";
 import { PlanogramScreen } from "@/components/planograms/planogram-screen";
 import { PrintLink, PrintViewProvider } from "@/components/planograms/print-link";
 import { ShareSheet } from "@/components/planograms/share-sheet";
@@ -24,6 +25,7 @@ import { reviewHistory } from "@/lib/planograms/review";
 import { shownRound } from "@/lib/planograms/review-words";
 import { switchTarget } from "@/lib/planograms/store-switch";
 import { storeTimezone } from "@/lib/store-settings";
+import { openTasksFor } from "@/lib/tasks/queries";
 import { storeToday } from "@/lib/time/format";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +63,8 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
 
   const [state, zone] = await Promise.all([loadPlanogram(activeStoreId, owner.id, true), storeTimezone(activeStoreId)]);
   const today = storeToday(zone);
+  // Open tasks for this planogram (0.8.1): everyone with view sees them, as they see /tasks.
+  const openTasks = state.row ? await openTasksFor(activeStoreId, state.row.id, today) : [];
   const versionNumber = z.coerce.number().int().min(1).safeParse(query.version);
   const viewing = versionNumber.success && state.row ? await loadVersion(activeStoreId, state.row.id, versionNumber.data) : null;
   // The Published view draws the version with its published Quick Adjust applied (0.7.0.9 spec §6.4); the monthly draft and past versions are plain.
@@ -116,7 +120,14 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
           dueDate={state.row?.dueDate ?? null}
           today={today}
           replacedSpots={replacedSpots(state.adjustments.published?.changes ?? [])}
-          afterStatus={state.latest && !viewing ? <AdjustmentLines fixtureId={owner.id} scope={scope} adjustments={sees ? state.adjustments : { ...state.adjustments, draft: null }} version={state.latest} looks={looks} member={member} /> : undefined}
+          afterStatus={
+            viewing ? undefined : (
+              <>
+                {state.latest ? <AdjustmentLines fixtureId={owner.id} scope={scope} adjustments={sees ? state.adjustments : { ...state.adjustments, draft: null }} version={state.latest} looks={looks} member={member} /> : null}
+                <OpenTaskLines tasks={openTasks} fixtureId={owner.id} today={today} />
+              </>
+            )
+          }
           member={member}
           storeId={activeStoreId}
           userId={member.user.id}
