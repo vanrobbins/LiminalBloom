@@ -150,12 +150,13 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
           />
         )}
       </span>
-      <TileCount item={item} />
+      <TileCount item={item} afterIssue={Boolean(issue)} />
       {mark ? <TileStatusBadge mark={mark} /> : null}
       {issue ? <AlertTriangle aria-hidden="true" strokeWidth={2} className="absolute top-1 left-1 size-4 text-danger" /> : null}
       {named ? (
         // Under the drawing, not over it (UX audit U21).
-        <span aria-hidden="true" className="line-clamp-2 shrink-0 border-t border-line-subtle bg-raised px-1 py-0.5 text-center text-xs leading-tight font-medium text-ink">
+        // pl-7 clears the bottom-left status badge (20 px at 4 px in); pr-9 clears the pencil disc inside the bottom-right corner.
+        <span aria-hidden="true" data-name-strip className={`line-clamp-2 shrink-0 border-t border-line-subtle bg-raised py-0.5 text-center text-xs leading-tight font-medium text-ink ${mark ? "pl-7" : "pl-1"} ${selected && movable && corners ? "pr-9" : "pr-1"}`}>
           {item.productName}
         </span>
       ) : null}
