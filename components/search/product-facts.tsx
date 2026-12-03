@@ -6,7 +6,7 @@ import type { ProductRow } from "@/lib/products/queries";
 
 export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | "styleNumber" | "categoryName" | "color" | "sizeRange" | "priceCents"> }) {
   return (
-    <dl className="grid content-start gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_1fr]">
+    <dl className="grid content-start gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_minmax(0,1fr)]">
       {product.brand ? (
         <>
           <dt className="text-ink-muted">Brand</dt>
@@ -16,11 +16,11 @@ export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | 
       {product.styleNumber ? (
         <>
           <dt className="text-ink-muted">Style</dt>
-          <dd className="font-mono text-ink">{product.styleNumber}</dd>
+          <dd className="min-w-0 font-mono whitespace-nowrap text-ink">{product.styleNumber}</dd>
         </>
       ) : null}
       <dt className="text-ink-muted">Category</dt>
-      <dd className="text-ink">{product.categoryName}</dd>
+      <dd className="min-w-0 text-ink">{product.categoryName}</dd>
       <dt className="text-ink-muted">Color</dt>
       <dd className="text-ink">{product.color}</dd>
       {product.priceCents != null ? (

@@ -76,7 +76,7 @@ export function StatusControl({ product, member, onChanged, displays = 0 }: Stat
   return (
     <div>
       <div className="flex items-center gap-1">
-        <div role="radiogroup" aria-label="Status" onKeyDown={onKeyDown} className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col gap-1 rounded-lg border border-line-subtle bg-surface p-1">
+        <div role="radiogroup" aria-label="Status" onKeyDown={onKeyDown} className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-lg border border-line-subtle bg-surface p-1">
           {choices.map((status) => {
             const { label, icon: Icon } = PRODUCT_STATUS[status];
             const isChecked = product.status === status;
@@ -90,7 +90,7 @@ export function StatusControl({ product, member, onChanged, displays = 0 }: Stat
                 // Not `disabled`: that would drop keyboard focus mid-save. choose() ignores taps meanwhile.
                 aria-disabled={isSaving}
                 onClick={() => void choose(status)}
-                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-md text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${isChecked ? "bg-raised font-semibold text-ink shadow-sm" : "text-ink-muted"}`}
+                className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${isChecked ? "bg-raised text-ink shadow-sm" : "text-ink-muted"}`}
               >
                 {/* The check fades in over the status icon: one slot, two icons swapping opacity (300 ms). */}
                 <span className="relative size-4 shrink-0">

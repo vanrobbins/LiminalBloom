@@ -158,3 +158,10 @@ describe("StatusControl for a role that can mark sold out but not run sales", ()
     expect(toasts.toast).not.toHaveBeenCalled();
   });
 });
+
+describe("StatusControl selection", () => {
+  it("marks the chosen status by colour and a check, not by a heavier weight", () => {
+    render(<StatusControl member={EVERYTHING} product={product} onChanged={() => {}} />);
+    expect(screen.getByRole("radio", { name: "In stock" })).not.toHaveClass("font-semibold");
+  });
+});
