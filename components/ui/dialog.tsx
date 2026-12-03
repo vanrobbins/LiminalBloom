@@ -5,10 +5,9 @@
 
 "use client";
 
-import { X } from "lucide-react";
 import { Dialog as Primitive } from "radix-ui";
 
-import { Button } from "./button";
+import { CloseButton } from "./close-button";
 
 type DialogProps = {
   open: boolean;
@@ -42,9 +41,7 @@ export function Dialog({ open, onOpenChange, title, description, wide = false, c
           <div className="flex items-start justify-between gap-4">
             <Primitive.Title className="text-xl font-semibold tracking-tight text-ink">{title}</Primitive.Title>
             <Primitive.Close asChild>
-              <Button variant="ghost" icon aria-label="Close" className="-mt-2 -mr-2">
-                <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-              </Button>
+              <CloseButton corner="start-top" />
             </Primitive.Close>
           </div>
           {description ? (

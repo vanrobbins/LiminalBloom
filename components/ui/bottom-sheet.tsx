@@ -12,12 +12,11 @@
 
 "use client";
 
-import { X } from "lucide-react";
 import { VisuallyHidden } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { Drawer } from "vaul";
 
-import { Button } from "./button";
+import { CloseButton } from "./close-button";
 import { PeekPanel } from "./peek-panel";
 
 type BottomSheetProps = {
@@ -138,9 +137,7 @@ export function BottomSheet({
           <div className="flex items-center justify-between gap-4 px-6 pt-4">
             {hideTitle ? <VisuallyHidden.Root>{heading}</VisuallyHidden.Root> : heading}
             <Drawer.Close asChild>
-              <Button variant="ghost" icon aria-label="Close" className="-mr-2 ml-auto">
-                <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-              </Button>
+              <CloseButton corner="end" />
             </Drawer.Close>
           </div>
           <div className={`overflow-y-auto px-6 pt-4 pb-8 ${tall || full ? "min-h-0 flex-1" : ""}`}>{children}</div>

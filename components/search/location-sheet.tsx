@@ -3,13 +3,14 @@
 
 "use client";
 
-import { Pencil, X } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { can, type Holder } from "@/lib/access/can";
 import type { Layout } from "@/lib/layout/types";
 import type { ProductRow, SearchResult } from "@/lib/products/queries";
@@ -34,7 +35,7 @@ function EditLink({ productId }: { productId: string }) {
   return (
     <Button asChild icon variant="secondary" className="shrink-0">
       <Link href={`/products/${productId}`} aria-label="Edit product">
-        <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+        <SquarePen aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Link>
     </Button>
   );
@@ -85,9 +86,7 @@ export function LocationSheet({ result, layout, member, onClose, onChanged, cata
         </h2>
         <div className="flex shrink-0 items-center gap-1">
           {canEdit ? <EditLink productId={result.id} /> : null}
-          <Button variant="ghost" icon onClick={onClose} aria-label="Close">
-            <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-          </Button>
+          <CloseButton corner="start-top" onClick={onClose} />
         </div>
       </div>
       <LocationDetails result={result} layout={layout} member={member} onChanged={onChanged} catalog={catalog} onCarryChanged={onCarryChanged} onPickColorway={onPickColorway} />

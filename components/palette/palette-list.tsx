@@ -5,10 +5,10 @@
 
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { useAnnouncement } from "@/components/ui/use-announcement";
 import { ALL_PRODUCTS_ID, describeResults, keepActive } from "@/lib/palette/groups";
 import type { PaletteGroup, PaletteItem } from "@/lib/palette/types";
@@ -122,9 +122,7 @@ export function PaletteList({ query, onQueryChange, groups, products, onPick, on
           enterKeyHint="go"
           className="min-h-11 min-w-0 flex-1 rounded bg-transparent px-2 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         />
-        <Button variant="ghost" icon aria-label="Close" onClick={onClose}>
-          <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-        </Button>
+        <CloseButton onClick={onClose} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {noMatches ? <p className="px-3 py-2 text-sm text-ink-muted">No matches for &ldquo;{query.trim()}&rdquo;.</p> : null}

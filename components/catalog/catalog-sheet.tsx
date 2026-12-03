@@ -4,7 +4,7 @@
 
 "use client";
 
-import { Pencil, X } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -18,6 +18,7 @@ import { ProductFacts } from "@/components/search/product-facts";
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import type { CatalogRow } from "@/lib/catalog/queries";
 
 import { AssignPanel } from "./assign-panel";
@@ -81,7 +82,7 @@ export function CatalogSheet({ result, onClose, ...rest }: CatalogSheetProps) {
   const edit = result && rest.canEdit ? (
     <Button asChild icon variant="secondary" className="shrink-0">
       <Link href={`/company/catalog/${result.id}`} aria-label="Edit product">
-        <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+        <SquarePen aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Link>
     </Button>
   ) : null;
@@ -113,9 +114,7 @@ export function CatalogSheet({ result, onClose, ...rest }: CatalogSheetProps) {
         </h2>
         <div className="flex shrink-0 items-center gap-1">
           {edit}
-          <Button variant="ghost" icon onClick={onClose} aria-label="Close">
-            <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-          </Button>
+          <CloseButton corner="start-top" onClick={onClose} />
         </div>
       </div>
       <Details result={result} {...rest} />
