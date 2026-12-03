@@ -7,6 +7,7 @@ import type { TaskFloor, TaskStatus } from "./types";
 
 export const TASK_WORDS = {
   cantCreate: "Your role can't create tasks.",
+  cantChange: "Your role can't change tasks.",
   notYours: "Only the person it's assigned to, or someone who manages tasks, can do that.",
   adjustmentDraft: "This Quick Adjust isn't published yet.",
   adjustmentEnded: "This Quick Adjust has ended. Ask whoever manages tasks to relink it.",
