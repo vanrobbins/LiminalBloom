@@ -13,10 +13,10 @@ const NOT_ICON_ONLY = new Set([
 ]);
 
 function sources() {
-  return ["app", "components"].flatMap((dir) =>
+  return ["app", "components", "packages"].flatMap((dir) =>
     readdirSync(dir, { recursive: true, encoding: "utf8" })
       .map((file) => `${dir}/${file.replaceAll("\\", "/")}`)
-      .filter((file) => file.endsWith(".tsx") && !file.includes(".test.") && !NOT_ICON_ONLY.has(file)),
+      .filter((file) => file.endsWith(".tsx") && !file.includes(".test.") && !file.includes("/node_modules/") && !NOT_ICON_ONLY.has(file)),
   );
 }
 

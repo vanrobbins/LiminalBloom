@@ -6,13 +6,14 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import ts from "typescript";
 
-const SCANNED_ROOTS = ["app", "lib", "components"];
+// `packages` holds the workspace packages (0.8.0); their own node_modules are not our source.
+const SCANNED_ROOTS = ["app", "lib", "components", "packages"];
 
 export function sourceFiles() {
   return SCANNED_ROOTS.flatMap((root) =>
     readdirSync(root, { recursive: true, encoding: "utf8" })
       .map((file) => `${root}/${file.replaceAll("\\", "/")}`)
-      .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !file.includes(".test.") && !file.endsWith(".d.ts"))
+      .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !file.includes(".test.") && !file.endsWith(".d.ts") && !file.includes("/node_modules/"))
       .map((file) => ({ file, source: ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true) })),
   );
 }

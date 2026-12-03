@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 // PenTool outline). Overflow menus use Ellipsis, never MoreHorizontal.
 // Adding a Pencil import means adding its file here on purpose, with its reason.
 
-const SCANNED_ROOTS = ["app", "components"];
+const SCANNED_ROOTS = ["app", "components", "packages"];
 
 /** Files that may import lucide's Pencil, each with the reason it is the right level. */
 const PENCIL_ALLOWED: Record<string, string> = {
@@ -29,7 +29,7 @@ const lucideNames = (source: string) =>
 const walk = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, encoding: "utf8" })
     .map((file) => `${dir}/${file.replaceAll("\\", "/")}`)
-    .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !file.includes(".test.") && !file.endsWith(".d.ts"));
+    .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !file.includes(".test.") && !file.endsWith(".d.ts") && !file.includes("node_modules"));
 
 const sources = SCANNED_ROOTS.flatMap(walk).map((file) => ({ file, names: lucideNames(readFileSync(file, "utf8")) }));
 

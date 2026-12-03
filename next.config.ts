@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The workspace packages ship TypeScript source (no build step), so Next compiles them (0.8.0 spec §4).
+  transpilePackages: ["@liminal-bloom/auth", "@liminal-bloom/db", "@liminal-bloom/scheduler", "@liminal-bloom/ui"],
   // The dev badge is bottom-right because bottom-left covers the tablet rail's
   // account button; it is hidden under Playwright (E2E) because bottom-right
   // covers the phone tabs' Account link.

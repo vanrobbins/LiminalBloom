@@ -34,8 +34,8 @@ describe("GLOSSARY", () => {
   });
 
   it("has every term an InfoPopover names", () => {
-    const files = ["app", "components"].flatMap((dir) =>
-      readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx$/.test(f) && !f.includes(".test.")).map((f) => `${dir}/${f}`),
+    const files = ["app", "components", "packages"].flatMap((dir) =>
+      readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx$/.test(f) && !f.includes(".test.") && !f.includes("node_modules")).map((f) => `${dir}/${f}`),
     );
     const used = files.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/<InfoPopover term="(\w+)"/g)].map((m) => m[1]));
     for (const term of used) expect(Object.keys(GLOSSARY), term).toContain(term);
