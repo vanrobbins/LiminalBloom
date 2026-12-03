@@ -119,10 +119,10 @@ describe("listStores and storeDetail", () => {
     const manager = await makePerson(store, roles.store_manager);
     await db.update(user).set({ name: "Mona Manager" }).where(eq(user.id, manager.userId));
     await makePerson(store, roles.sales_associate);
-    const row = (await listStores()).stores.find((s) => s.id === store);
+    const row = (await listStores("Test store list")).stores.find((s) => s.id === store);
     expect(row).toMatchObject({ name: "Test store list", people: 2, managers: ["Mona Manager"], paused: false });
     await db.insert(storeSuspensions).values({ storeId: store, reason: REASON, suspendedByName: "Reads test" });
-    expect((await listStores()).stores.find((s) => s.id === store)?.paused).toBe(true);
+    expect((await listStores("Test store list")).stores.find((s) => s.id === store)?.paused).toBe(true);
   });
 
   it("searches names without treating % or _ as wildcards", async () => {
