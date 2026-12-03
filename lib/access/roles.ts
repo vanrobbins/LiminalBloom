@@ -24,6 +24,7 @@ const EDITOR_BASE: readonly Switch[] = Object.freeze([
   "products.sale",
   "planograms.draft",
   "planograms.publish",
+  "tasks.manage",
   "layout.edit",
   "products.edit",
 ]);

@@ -4,13 +4,14 @@ import { describe, expect, it } from "vitest";
 import { SWITCHES, SWITCH_TEXT, type Switch, cleanSwitches, isSwitch, summaryLines } from "./switches";
 
 describe("the switch list", () => {
-  it("is the eleven permissions, in order", () => {
+  it("is the twelve permissions, in order", () => {
     expect(SWITCHES).toEqual([
       "view",
       "products.stock",
       "products.sale",
       "planograms.draft",
       "planograms.publish",
+      "tasks.manage",
       "layout.edit",
       "products.edit",
       "people.manage",
@@ -87,5 +88,12 @@ describe("products.edit text by store kind (0.7.3 spec 3)", () => {
 
   it("other lines do not change with the kind", () => {
     expect(summaryLines(["layout.edit"], "company")).toEqual(summaryLines(["layout.edit"]));
+  });
+});
+
+describe("tasks.manage", () => {
+  it("sits after planograms.publish, with its toggle and summary words", () => {
+    expect(SWITCHES[SWITCHES.indexOf("planograms.publish") + 1]).toBe("tasks.manage");
+    expect(SWITCH_TEXT["tasks.manage"]).toEqual({ label: "Manage tasks", can: "Create tasks, assign them, change or delete them, and complete anyone's" });
   });
 });

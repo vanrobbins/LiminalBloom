@@ -48,7 +48,7 @@ describe("saveSwitches", () => {
     const vmm = await byBuiltin(s.store, "vm_manager");
     const out = await saveSwitches(s.store, actor, [
       edit(vmw, ["view", "products.stock", "products.sale"]),
-      edit(vmm, ["view", "products.stock", "products.sale", "planograms.draft", "planograms.publish", "products.edit", "people.manage"]),
+      edit(vmm, ["view", "products.stock", "products.sale", "planograms.draft", "planograms.publish", "tasks.manage", "products.edit", "people.manage"]),
     ]);
     expect(out).toEqual({ status: "saved", roles: 2 });
     const [w, m] = [await byBuiltin(s.store, "vm_worker"), await byBuiltin(s.store, "vm_manager")];
@@ -187,7 +187,7 @@ describe("resetRole", () => {
     const lacking = await saveSwitches(s.store, full, [edit(worker, ["view"])]);
     expect(lacking.status).toBe("saved");
     const vmm = await byBuiltin(s.store, "vm_manager");
-    await saveSwitches(s.store, full, [edit(vmm, ["view", "planograms.draft", "planograms.publish", "layout.edit", "products.edit", "people.manage"])]);
+    await saveSwitches(s.store, full, [edit(vmm, ["view", "planograms.draft", "planograms.publish", "tasks.manage", "layout.edit", "products.edit", "people.manage"])]);
     const w2 = await byBuiltin(s.store, "vm_worker");
     // The default Worker holds stock, but the Manager above it now lacks it.
     expect(await resetRole(s.store, full, w2.id, w2.version)).toMatchObject({ status: "nesting", problem: { role: { name: "Visual Merchandising Worker" }, other: { name: "Visual Merchandising Manager" }, switch: "products.stock" } });
