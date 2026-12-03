@@ -12,6 +12,8 @@ export function restoreRows(
   snapshot: readonly SnapshotEntry[],
   faces: readonly PlanogramFace[],
   products: ReadonlyMap<string, ProductFit>,
+  // A new draft keeps an overlap so Publish waits until it is moved (0.7.9.5 Q2); a restore still skips it.
+  keepOverlaps = false,
 ): { rows: RestoredRow[]; skipped: Skipped } {
   const rows: RestoredRow[] = [];
   const placed: Neighbour[] = [];
@@ -29,7 +31,8 @@ export function restoreRows(
     // Piece counts come back as stored: there is no stack limit to clamp to any
     // more (Week 6.5 spec §3.3), and the snapshot schema already caps them at 99.
     const fields: PlacementFields = { faceId: e.faceId, presentation: e.presentation, col: e.col, row: e.row, colSpan: e.colSpan, rowSpan: e.rowSpan, pieceCount: e.pieceCount, depth: e.depth ?? 0 };
-    if (checkPlacement({ ...fields, id: null }, placed, faces)) {
+    const refusal = checkPlacement({ ...fields, id: null }, placed, faces);
+    if (refusal && !(keepOverlaps && refusal.kind === "overlap")) {
       skipped.fit += 1;
       return;
     }

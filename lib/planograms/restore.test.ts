@@ -29,6 +29,17 @@ describe("restoreRows", () => {
     expect(skipped).toEqual({ product: 1, face: 1, fit: 1 });
   });
 
+  // Layered face-out tiles read back from a published table as two folded entries on the same cells (0.7.9.5, Q2).
+  it("keeps an overlap for a new draft so Publish waits, but a restore still skips it", () => {
+    const table: PlanogramFace = { ...front, fixtureType: "table" };
+    const snapshot = [entry({}), entry({ productId: "tee" })];
+    const products = new Map([["pant", fit("pant")], ["tee", fit("tee")]]);
+    expect(restoreRows(snapshot, [table], products, true).rows.map((r) => r.productId)).toEqual(["pant", "tee"]);
+    const restored = restoreRows(snapshot, [table], products);
+    expect(restored.rows.map((r) => r.productId)).toEqual(["pant"]);
+    expect(restored.skipped.fit).toBe(1);
+  });
+
   // Stack limits are gone (Week 6.5 spec §3.3): the old limit of 8 would have cut this to 8.
   it("keeps a folded count as stored, with no stack limit to clamp it", () => {
     const { rows } = restoreRows([entry({ pieceCount: 20 })], [front], new Map([["pant", fit("pant")]]));
