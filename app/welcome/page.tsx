@@ -8,6 +8,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { SignOutQuiet } from "@/components/auth/sign-out-link";
 import { RequestCard } from "@/components/company-request/request-card";
 import { PageShell } from "@/components/invite/page-shell";
 import { AskButton } from "@/components/help/ask-button";
@@ -83,6 +84,7 @@ export default async function WelcomePage() {
         </section>
       )}
       <AskButton kind="account" from="/welcome" />
+      <SignOutQuiet />
     </PageShell>
   );
 }

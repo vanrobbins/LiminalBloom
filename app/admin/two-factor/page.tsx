@@ -5,6 +5,7 @@
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
+import { SignOutQuiet } from "@/components/auth/sign-out-link";
 import { PageShell } from "@/components/invite/page-shell";
 import { NewBackupCodes } from "@/components/two-factor/new-codes";
 import { TwoFactorSetup } from "@/components/two-factor/setup";
@@ -22,6 +23,7 @@ export default async function AdminTwoFactorPage() {
     return (
       <PageShell>
         <TwoFactorSetup intro={account.passkey ? "You sign in with a passkey, which counts. This adds an authenticator app as well." : "Liminal Bloom admins need it."} start={startTwoFactorAction} confirm={confirmTwoFactorAction} doneHref="/admin" />
+        <SignOutQuiet />
       </PageShell>
     );
   }
@@ -36,6 +38,7 @@ export default async function AdminTwoFactorPage() {
       <Button asChild variant="secondary">
         <Link href="/admin">Back to admin</Link>
       </Button>
+      <SignOutQuiet />
     </PageShell>
   );
 }

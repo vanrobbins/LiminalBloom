@@ -63,7 +63,7 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           <p className="text-ink-muted">{method === "backup" ? "Enter one of your backup codes." : "Enter the code from your authenticator app."}</p>
 
           {/* Keyed by method so swapping starts with an empty field. */}
-          <CodeField key={method} method={method} />
+          <CodeField key={method} method={method} error={problem?.message} />
 
           {/* The real checkbox is the 44 px row, see-through and on top; the box beside it is only the picture of it. */}
           <label className="group relative flex min-h-11 items-center gap-3 text-ink">
@@ -78,7 +78,8 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           </label>
 
           {problem ? (
-            <p role="alert" className="text-sm text-danger">
+            // The message shows under the field (red border, aria-invalid); this copy is for screen readers only.
+            <p role="alert" className="sr-only">
               {problem.message}
             </p>
           ) : null}
@@ -94,6 +95,11 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           <Button type="button" variant="ghost" onClick={swapMethod}>
             {method === "backup" ? "Use the app code instead" : "Use a backup code instead"}
           </Button>
+          {problem?.restart ? null : (
+            <Button asChild variant="ghost">
+              <a href={authHref("/sign-in", next)}>Back to sign-in</a>
+            </Button>
+          )}
         </form>
       </Card>
     </main>

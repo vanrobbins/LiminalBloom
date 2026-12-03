@@ -3,6 +3,7 @@
 
 import { redirect } from "next/navigation";
 
+import { SignOutQuiet } from "@/components/auth/sign-out-link";
 import { PageShell } from "@/components/invite/page-shell";
 import { VerifyForm } from "@/components/two-factor/verify-form";
 import { requirePlatformAdminAccount } from "@/lib/admin/guard";
@@ -20,6 +21,7 @@ export default async function AdminVerifyPage() {
   return (
     <PageShell>
       <VerifyForm verify={verifyAdminCodeAction} dropOld={dropReplacedSessionAction} doneHref="/admin" totp={account.twoFactorEnabled} passkey={account.passkey} />
+      <SignOutQuiet />
     </PageShell>
   );
 }
