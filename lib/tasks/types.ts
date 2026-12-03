@@ -57,3 +57,8 @@ export type LinkChoice = {
 
 /** The form's value. */
 export type TaskLink = { planogramId: string; adjustmentId: string | null };
+
+/** Who is acting, from the session (never from the browser): `manages` = holds tasks.manage. */
+export type TaskActor = { id: string; name: string; manages: boolean };
+
+export type TaskOutcome<T extends object = object> = ({ status: "saved" } & T) | { status: "refused"; message: string };

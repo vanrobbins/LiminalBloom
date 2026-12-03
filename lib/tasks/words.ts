@@ -15,6 +15,8 @@ export const TASK_WORDS = {
   gone: "That task isn't here any more.",
   alreadyComplete: "That task is already complete.",
   linkGone: "That planogram isn't here any more.",
+  adjustmentGone: "That Quick Adjust isn't here any more.",
+  completeLocked: "A completed task can't be changed.",
   titleEmpty: "Give the task a title.",
   titleLong: "Keep the title under 120 characters.",
   noteLong: "Keep the note under 500 characters.",
