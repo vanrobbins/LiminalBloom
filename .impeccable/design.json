@@ -1,0 +1,816 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00.000Z",
+  "title": "Design System: Liminal Bloom",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "oklch(96.3% 0.012 79.8)",
+        "token": "--surface",
+        "dark": "oklch(18.6% 0.009 59.1)",
+        "tonalRamp": [
+          "oklch(15% 0.005 79.8)",
+          "oklch(24% 0.010 79.8)",
+          "oklch(33% 0.012 79.8)",
+          "oklch(44% 0.012 79.8)",
+          "oklch(56% 0.012 79.8)",
+          "oklch(68% 0.011 79.8)",
+          "oklch(81% 0.007 79.8)",
+          "oklch(94% 0.003 79.8)"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "canonical": "oklch(97.7% 0.010 81.8)",
+        "token": "--raised",
+        "dark": "oklch(23.6% 0.013 61.9)",
+        "tonalRamp": [
+          "oklch(15% 0.005 81.8)",
+          "oklch(24% 0.008 81.8)",
+          "oklch(33% 0.010 81.8)",
+          "oklch(44% 0.010 81.8)",
+          "oklch(56% 0.010 81.8)",
+          "oklch(68% 0.009 81.8)",
+          "oklch(81% 0.006 81.8)",
+          "oklch(94% 0.003 81.8)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Warm-Black Ink",
+        "canonical": "oklch(23.6% 0.013 61.9)",
+        "token": "--ink",
+        "dark": "oklch(96.3% 0.012 79.8)",
+        "tonalRamp": [
+          "oklch(15% 0.006 61.9)",
+          "oklch(24% 0.010 61.9)",
+          "oklch(33% 0.013 61.9)",
+          "oklch(44% 0.013 61.9)",
+          "oklch(56% 0.013 61.9)",
+          "oklch(68% 0.012 61.9)",
+          "oklch(81% 0.008 61.9)",
+          "oklch(94% 0.003 61.9)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "oklch(23.6% 0.013 61.9 / 0.7)",
+        "token": "--ink-muted",
+        "dark": "oklch(96.3% 0.012 79.8 / 0.7)",
+        "tonalRamp": [
+          "oklch(15% 0.006 61.9)",
+          "oklch(24% 0.010 61.9)",
+          "oklch(33% 0.013 61.9)",
+          "oklch(44% 0.013 61.9)",
+          "oklch(56% 0.013 61.9)",
+          "oklch(68% 0.012 61.9)",
+          "oklch(81% 0.008 61.9)",
+          "oklch(94% 0.003 61.9)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Pencil Line",
+        "canonical": "oklch(23.6% 0.013 61.9 / 0.2)",
+        "token": "--line",
+        "dark": "oklch(96.3% 0.012 79.8 / 0.2)",
+        "tonalRamp": [
+          "oklch(15% 0.006 61.9)",
+          "oklch(24% 0.010 61.9)",
+          "oklch(33% 0.013 61.9)",
+          "oklch(44% 0.013 61.9)",
+          "oklch(56% 0.013 61.9)",
+          "oklch(68% 0.012 61.9)",
+          "oklch(81% 0.008 61.9)",
+          "oklch(94% 0.003 61.9)"
+        ]
+      },
+      "line-subtle": {
+        "role": "neutral",
+        "displayName": "Faint Line",
+        "canonical": "oklch(23.6% 0.013 61.9 / 0.1)",
+        "token": "--line-subtle",
+        "dark": "oklch(96.3% 0.012 79.8 / 0.1)",
+        "tonalRamp": [
+          "oklch(15% 0.006 61.9)",
+          "oklch(24% 0.010 61.9)",
+          "oklch(33% 0.013 61.9)",
+          "oklch(44% 0.013 61.9)",
+          "oklch(56% 0.013 61.9)",
+          "oklch(68% 0.012 61.9)",
+          "oklch(81% 0.008 61.9)",
+          "oklch(94% 0.003 61.9)"
+        ]
+      },
+      "saffron": {
+        "role": "primary",
+        "displayName": "Saffron",
+        "canonical": "oklch(80.7% 0.147 87.4)",
+        "token": "--brand",
+        "dark": "oklch(80.7% 0.147 87.4)",
+        "tonalRamp": [
+          "oklch(15% 0.066 87.4)",
+          "oklch(24% 0.118 87.4)",
+          "oklch(33% 0.147 87.4)",
+          "oklch(44% 0.147 87.4)",
+          "oklch(56% 0.147 87.4)",
+          "oklch(68% 0.132 87.4)",
+          "oklch(81% 0.088 87.4)",
+          "oklch(94% 0.037 87.4)"
+        ]
+      },
+      "saffron-deep": {
+        "role": "primary",
+        "displayName": "Deep Saffron",
+        "canonical": "oklch(45.6% 0.087 83.5)",
+        "token": "--brand-strong",
+        "dark": "oklch(80.7% 0.147 87.4)",
+        "tonalRamp": [
+          "oklch(15% 0.039 83.5)",
+          "oklch(24% 0.070 83.5)",
+          "oklch(33% 0.087 83.5)",
+          "oklch(44% 0.087 83.5)",
+          "oklch(56% 0.087 83.5)",
+          "oklch(68% 0.078 83.5)",
+          "oklch(81% 0.052 83.5)",
+          "oklch(94% 0.022 83.5)"
+        ]
+      },
+      "on-saffron": {
+        "role": "primary",
+        "displayName": "Saffron Label Ink",
+        "canonical": "oklch(23.6% 0.013 61.9)",
+        "token": "--on-brand",
+        "dark": "oklch(23.6% 0.013 61.9)",
+        "tonalRamp": [
+          "oklch(15% 0.006 61.9)",
+          "oklch(24% 0.010 61.9)",
+          "oklch(33% 0.013 61.9)",
+          "oklch(44% 0.013 61.9)",
+          "oklch(56% 0.013 61.9)",
+          "oklch(68% 0.012 61.9)",
+          "oklch(81% 0.008 61.9)",
+          "oklch(94% 0.003 61.9)"
+        ]
+      },
+      "sage": {
+        "role": "status",
+        "displayName": "Sage",
+        "canonical": "oklch(40% 0.08 150)",
+        "token": "--ok",
+        "dark": "oklch(85% 0.08 150)",
+        "tonalRamp": [
+          "oklch(15% 0.036 150)",
+          "oklch(24% 0.064 150)",
+          "oklch(33% 0.080 150)",
+          "oklch(44% 0.080 150)",
+          "oklch(56% 0.080 150)",
+          "oklch(68% 0.072 150)",
+          "oklch(81% 0.048 150)",
+          "oklch(94% 0.020 150)"
+        ]
+      },
+      "sage-tint": {
+        "role": "status",
+        "displayName": "Sage Tint",
+        "canonical": "oklch(93% 0.04 150)",
+        "token": "--ok-tint",
+        "dark": "oklch(30% 0.05 150)",
+        "tonalRamp": [
+          "oklch(15% 0.018 150)",
+          "oklch(24% 0.032 150)",
+          "oklch(33% 0.040 150)",
+          "oklch(44% 0.040 150)",
+          "oklch(56% 0.040 150)",
+          "oklch(68% 0.036 150)",
+          "oklch(81% 0.024 150)",
+          "oklch(94% 0.010 150)"
+        ]
+      },
+      "brick": {
+        "role": "status",
+        "displayName": "Brick",
+        "canonical": "oklch(45% 0.13 30)",
+        "token": "--danger",
+        "dark": "oklch(85% 0.08 30)",
+        "tonalRamp": [
+          "oklch(15% 0.059 30)",
+          "oklch(24% 0.104 30)",
+          "oklch(33% 0.130 30)",
+          "oklch(44% 0.130 30)",
+          "oklch(56% 0.130 30)",
+          "oklch(68% 0.117 30)",
+          "oklch(81% 0.078 30)",
+          "oklch(94% 0.033 30)"
+        ]
+      },
+      "brick-tint": {
+        "role": "status",
+        "displayName": "Brick Tint",
+        "canonical": "oklch(93% 0.04 30)",
+        "token": "--danger-tint",
+        "dark": "oklch(30% 0.07 30)",
+        "tonalRamp": [
+          "oklch(15% 0.018 30)",
+          "oklch(24% 0.032 30)",
+          "oklch(33% 0.040 30)",
+          "oklch(44% 0.040 30)",
+          "oklch(56% 0.040 30)",
+          "oklch(68% 0.036 30)",
+          "oklch(81% 0.024 30)",
+          "oklch(94% 0.010 30)"
+        ]
+      },
+      "brick-fill": {
+        "role": "status",
+        "displayName": "Brick Fill",
+        "canonical": "oklch(45% 0.13 30)",
+        "token": "--danger-fill",
+        "dark": "oklch(55% 0.16 28)",
+        "tonalRamp": [
+          "oklch(15% 0.059 30)",
+          "oklch(24% 0.104 30)",
+          "oklch(33% 0.130 30)",
+          "oklch(44% 0.130 30)",
+          "oklch(56% 0.130 30)",
+          "oklch(68% 0.117 30)",
+          "oklch(81% 0.078 30)",
+          "oklch(94% 0.033 30)"
+        ]
+      },
+      "on-brick": {
+        "role": "status",
+        "displayName": "Brick Label",
+        "canonical": "oklch(97.7% 0.010 81.8)",
+        "token": "--on-danger",
+        "dark": "oklch(98% 0.005 80)",
+        "tonalRamp": [
+          "oklch(15% 0.005 81.8)",
+          "oklch(24% 0.008 81.8)",
+          "oklch(33% 0.010 81.8)",
+          "oklch(44% 0.010 81.8)",
+          "oklch(56% 0.010 81.8)",
+          "oklch(68% 0.009 81.8)",
+          "oklch(81% 0.006 81.8)",
+          "oklch(94% 0.003 81.8)"
+        ]
+      },
+      "dusty-blue": {
+        "role": "status",
+        "displayName": "Dusty Blue",
+        "canonical": "oklch(42% 0.08 250)",
+        "token": "--info",
+        "dark": "oklch(85% 0.06 250)",
+        "tonalRamp": [
+          "oklch(15% 0.036 250)",
+          "oklch(24% 0.064 250)",
+          "oklch(33% 0.080 250)",
+          "oklch(44% 0.080 250)",
+          "oklch(56% 0.080 250)",
+          "oklch(68% 0.072 250)",
+          "oklch(81% 0.048 250)",
+          "oklch(94% 0.020 250)"
+        ]
+      },
+      "dusty-blue-tint": {
+        "role": "status",
+        "displayName": "Dusty Blue Tint",
+        "canonical": "oklch(93% 0.03 250)",
+        "token": "--info-tint",
+        "dark": "oklch(30% 0.05 250)",
+        "tonalRamp": [
+          "oklch(15% 0.013 250)",
+          "oklch(24% 0.024 250)",
+          "oklch(33% 0.030 250)",
+          "oklch(44% 0.030 250)",
+          "oklch(56% 0.030 250)",
+          "oklch(68% 0.027 250)",
+          "oklch(81% 0.018 250)",
+          "oklch(94% 0.007 250)"
+        ]
+      },
+      "away-amber": {
+        "role": "status",
+        "displayName": "Away Amber",
+        "canonical": "oklch(55% 0.13 75)",
+        "token": "--away",
+        "dark": "oklch(80% 0.12 80)",
+        "tonalRamp": [
+          "oklch(15% 0.059 75)",
+          "oklch(24% 0.104 75)",
+          "oklch(33% 0.130 75)",
+          "oklch(44% 0.130 75)",
+          "oklch(56% 0.130 75)",
+          "oklch(68% 0.117 75)",
+          "oklch(81% 0.078 75)",
+          "oklch(94% 0.033 75)"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "oklch(23.6% 0.013 61.9 / 0.4)",
+        "token": "--scrim",
+        "dark": "oklch(10% 0.005 59.1 / 0.6)",
+        "tonalRamp": [
+          "oklch(15% 0.006 61.9)",
+          "oklch(24% 0.010 61.9)",
+          "oklch(33% 0.013 61.9)",
+          "oklch(44% 0.013 61.9)",
+          "oklch(56% 0.013 61.9)",
+          "oklch(68% 0.012 61.9)",
+          "oklch(81% 0.008 61.9)",
+          "oklch(94% 0.003 61.9)"
+        ]
+      },
+      "zone-1": {
+        "role": "zone",
+        "displayName": "Zone Wash 1 (sage)",
+        "canonical": "oklch(90% 0.04 150)",
+        "token": "--zone-1",
+        "dark": "oklch(34% 0.05 150)",
+        "tonalRamp": [
+          "oklch(15% 0.018 150)",
+          "oklch(24% 0.032 150)",
+          "oklch(33% 0.040 150)",
+          "oklch(44% 0.040 150)",
+          "oklch(56% 0.040 150)",
+          "oklch(68% 0.036 150)",
+          "oklch(81% 0.024 150)",
+          "oklch(94% 0.010 150)"
+        ]
+      },
+      "zone-2": {
+        "role": "zone",
+        "displayName": "Zone Wash 2 (blue)",
+        "canonical": "oklch(90% 0.04 250)",
+        "token": "--zone-2",
+        "dark": "oklch(34% 0.05 250)",
+        "tonalRamp": [
+          "oklch(15% 0.018 250)",
+          "oklch(24% 0.032 250)",
+          "oklch(33% 0.040 250)",
+          "oklch(44% 0.040 250)",
+          "oklch(56% 0.040 250)",
+          "oklch(68% 0.036 250)",
+          "oklch(81% 0.024 250)",
+          "oklch(94% 0.010 250)"
+        ]
+      },
+      "zone-3": {
+        "role": "zone",
+        "displayName": "Zone Wash 3 (clay)",
+        "canonical": "oklch(90% 0.04 30)",
+        "token": "--zone-3",
+        "dark": "oklch(34% 0.05 30)",
+        "tonalRamp": [
+          "oklch(15% 0.018 30)",
+          "oklch(24% 0.032 30)",
+          "oklch(33% 0.040 30)",
+          "oklch(44% 0.040 30)",
+          "oklch(56% 0.040 30)",
+          "oklch(68% 0.036 30)",
+          "oklch(81% 0.024 30)",
+          "oklch(94% 0.010 30)"
+        ]
+      },
+      "zone-4": {
+        "role": "zone",
+        "displayName": "Zone Wash 4 (ochre)",
+        "canonical": "oklch(90% 0.05 75)",
+        "token": "--zone-4",
+        "dark": "oklch(34% 0.05 75)",
+        "tonalRamp": [
+          "oklch(15% 0.023 75)",
+          "oklch(24% 0.040 75)",
+          "oklch(33% 0.050 75)",
+          "oklch(44% 0.050 75)",
+          "oklch(56% 0.050 75)",
+          "oklch(68% 0.045 75)",
+          "oklch(81% 0.030 75)",
+          "oklch(94% 0.013 75)"
+        ]
+      },
+      "zone-5": {
+        "role": "zone",
+        "displayName": "Zone Wash 5 (lilac)",
+        "canonical": "oklch(90% 0.04 300)",
+        "token": "--zone-5",
+        "dark": "oklch(34% 0.05 300)",
+        "tonalRamp": [
+          "oklch(15% 0.018 300)",
+          "oklch(24% 0.032 300)",
+          "oklch(33% 0.040 300)",
+          "oklch(44% 0.040 300)",
+          "oklch(56% 0.040 300)",
+          "oklch(68% 0.036 300)",
+          "oklch(81% 0.024 300)",
+          "oklch(94% 0.010 300)"
+        ]
+      },
+      "zone-6": {
+        "role": "zone",
+        "displayName": "Zone Wash 6 (teal)",
+        "canonical": "oklch(90% 0.04 200)",
+        "token": "--zone-6",
+        "dark": "oklch(34% 0.05 200)",
+        "tonalRamp": [
+          "oklch(15% 0.018 200)",
+          "oklch(24% 0.032 200)",
+          "oklch(33% 0.040 200)",
+          "oklch(44% 0.040 200)",
+          "oklch(56% 0.040 200)",
+          "oklch(68% 0.036 200)",
+          "oklch(81% 0.024 200)",
+          "oklch(94% 0.010 200)"
+        ]
+      },
+      "zone-7": {
+        "role": "zone",
+        "displayName": "Zone Wash 7 (moss)",
+        "canonical": "oklch(90% 0.04 120)",
+        "token": "--zone-7",
+        "dark": "oklch(34% 0.05 120)",
+        "tonalRamp": [
+          "oklch(15% 0.018 120)",
+          "oklch(24% 0.032 120)",
+          "oklch(33% 0.040 120)",
+          "oklch(44% 0.040 120)",
+          "oklch(56% 0.040 120)",
+          "oklch(68% 0.036 120)",
+          "oklch(81% 0.024 120)",
+          "oklch(94% 0.010 120)"
+        ]
+      },
+      "zone-8": {
+        "role": "zone",
+        "displayName": "Zone Wash 8 (rose)",
+        "canonical": "oklch(90% 0.04 0)",
+        "token": "--zone-8",
+        "dark": "oklch(34% 0.05 0)",
+        "tonalRamp": [
+          "oklch(15% 0.018 0)",
+          "oklch(24% 0.032 0)",
+          "oklch(33% 0.040 0)",
+          "oklch(44% 0.040 0)",
+          "oklch(56% 0.040 0)",
+          "oklch(68% 0.036 0)",
+          "oklch(81% 0.024 0)",
+          "oklch(94% 0.010 0)"
+        ]
+      },
+      "peer-1": {
+        "role": "peer",
+        "displayName": "Peer Mark 1 (blue)",
+        "canonical": "oklch(48% 0.16 255)",
+        "token": "--peer-1",
+        "dark": "oklch(78% 0.12 255)",
+        "tonalRamp": [
+          "oklch(15% 0.072 255)",
+          "oklch(24% 0.128 255)",
+          "oklch(33% 0.160 255)",
+          "oklch(44% 0.160 255)",
+          "oklch(56% 0.160 255)",
+          "oklch(68% 0.144 255)",
+          "oklch(81% 0.096 255)",
+          "oklch(94% 0.040 255)"
+        ]
+      },
+      "peer-2": {
+        "role": "peer",
+        "displayName": "Peer Mark 2 (violet)",
+        "canonical": "oklch(48% 0.16 305)",
+        "token": "--peer-2",
+        "dark": "oklch(78% 0.12 305)",
+        "tonalRamp": [
+          "oklch(15% 0.072 305)",
+          "oklch(24% 0.128 305)",
+          "oklch(33% 0.160 305)",
+          "oklch(44% 0.160 305)",
+          "oklch(56% 0.160 305)",
+          "oklch(68% 0.144 305)",
+          "oklch(81% 0.096 305)",
+          "oklch(94% 0.040 305)"
+        ]
+      },
+      "peer-3": {
+        "role": "peer",
+        "displayName": "Peer Mark 3 (teal)",
+        "canonical": "oklch(48% 0.10 195)",
+        "token": "--peer-3",
+        "dark": "oklch(78% 0.10 195)",
+        "tonalRamp": [
+          "oklch(15% 0.045 195)",
+          "oklch(24% 0.080 195)",
+          "oklch(33% 0.100 195)",
+          "oklch(44% 0.100 195)",
+          "oklch(56% 0.100 195)",
+          "oklch(68% 0.090 195)",
+          "oklch(81% 0.060 195)",
+          "oklch(94% 0.025 195)"
+        ]
+      },
+      "peer-4": {
+        "role": "peer",
+        "displayName": "Peer Mark 4 (magenta)",
+        "canonical": "oklch(48% 0.16 350)",
+        "token": "--peer-4",
+        "dark": "oklch(78% 0.12 350)",
+        "tonalRamp": [
+          "oklch(15% 0.072 350)",
+          "oklch(24% 0.128 350)",
+          "oklch(33% 0.160 350)",
+          "oklch(44% 0.160 350)",
+          "oklch(56% 0.160 350)",
+          "oklch(68% 0.144 350)",
+          "oklch(81% 0.096 350)",
+          "oklch(94% 0.040 350)"
+        ]
+      },
+      "peer-5": {
+        "role": "peer",
+        "displayName": "Peer Mark 5 (green)",
+        "canonical": "oklch(48% 0.12 150)",
+        "token": "--peer-5",
+        "dark": "oklch(78% 0.11 150)",
+        "tonalRamp": [
+          "oklch(15% 0.054 150)",
+          "oklch(24% 0.096 150)",
+          "oklch(33% 0.120 150)",
+          "oklch(44% 0.120 150)",
+          "oklch(56% 0.120 150)",
+          "oklch(68% 0.108 150)",
+          "oklch(81% 0.072 150)",
+          "oklch(94% 0.030 150)"
+        ]
+      },
+      "peer-6": {
+        "role": "peer",
+        "displayName": "Peer Mark 6 (orange)",
+        "canonical": "oklch(48% 0.14 45)",
+        "token": "--peer-6",
+        "dark": "oklch(78% 0.11 45)",
+        "tonalRamp": [
+          "oklch(15% 0.063 45)",
+          "oklch(24% 0.112 45)",
+          "oklch(33% 0.140 45)",
+          "oklch(44% 0.140 45)",
+          "oklch(56% 0.140 45)",
+          "oklch(68% 0.126 45)",
+          "oklch(81% 0.084 45)",
+          "oklch(94% 0.035 45)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title from tablet up (text-3xl, semibold, tight tracking)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog and sheet titles."
+      },
+      "title-phone": {
+        "displayName": "Phone Title",
+        "purpose": "Page title in the sticky phone top bar."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text and all inputs (16 px so iOS does not zoom)."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Button labels and row titles, medium weight."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Labels, hints, menu items, badges, secondary lines."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Tab and rail labels, tile names."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "DM Mono for monospace figures (counts, prices) only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "legacy-floating-sm to 2xl",
+        "value": "Tailwind stock shadow-sm / shadow-lg / shadow-xl / shadow-2xl",
+        "purpose": "Floating layers only: dialog, bottom sheet, peek panel, menus, popovers, toasts and corner discs (proposal §5.5). Never on cards, rows, tiles or panels in the page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-fast",
+        "value": "120ms",
+        "purpose": "Appearing and state changes: corner discs, palette in, segment colour, chevron turn."
+      },
+      {
+        "name": "duration-base",
+        "value": "200ms",
+        "purpose": "Slide-from-side, fade-in and grow-in panels; tile fade-in."
+      },
+      {
+        "name": "duration-exit",
+        "value": "90ms",
+        "purpose": "Things leaving (disc out, palette out); faster than entrances."
+      },
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Original utility easing; do not retime."
+      },
+      {
+        "name": "ease-enter",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Things appearing."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.55, 0, 1, 0.45)",
+        "purpose": "Things leaving (also tile-out, 150 ms)."
+      },
+      {
+        "name": "ease-move",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Things moving on screen."
+      },
+      {
+        "name": "animate-tile-pulse",
+        "value": "tile-pulse 360ms var(--ease-out-soft) 2",
+        "purpose": "A highlighted tile pulses to scale 1.06, twice."
+      },
+      {
+        "name": "animate-grow-in",
+        "value": "grow-in var(--duration-base) var(--ease-out-soft)",
+        "purpose": "A panel opening out of the button that opened it (scale from 0.6)."
+      },
+      {
+        "name": "animate-palette-in",
+        "value": "palette-in var(--duration-fast) var(--ease-enter) both",
+        "purpose": "Command palette fades in with a 4 px rise."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all motion behind motion-safe:",
+        "purpose": "Reduced motion gets instant state changes; no animation library."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Phone top bar and bottom tabs give way to an 80 px icon rail."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "The rail becomes a 240 px sidebar."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (Saffron)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The page's one main action: saffron fill, warm-black label, 44 px tall.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Publish</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:var(--brand);color:var(--on-brand);font:500 1rem/1.5 var(--font-sans,inherit);cursor:pointer}.ds-btn-primary:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:disabled{opacity:.6}"
+    },
+    {
+      "name": "Ghost / Icon Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "A 44 px square holding only an icon; the name lives in aria-label and a tooltip.",
+      "html": "<button class=\"ds-btn-icon\" type=\"button\" aria-label=\"Edit\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg></button>",
+      "css": ".ds-btn-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}.ds-btn-icon:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-btn-icon:active{transform:scale(.97)}.ds-btn-icon:disabled{opacity:.6}"
+    },
+    {
+      "name": "Close Button",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "The one shared close X: ghost 44 px icon button, top right of a title row.",
+      "html": "<div class=\"ds-close-row\"><h3 class=\"ds-close-title\">Delete rack</h3><button class=\"ds-close\" type=\"button\" aria-label=\"Close\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div>",
+      "css": ".ds-close-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;color:var(--ink)}.ds-close-title{margin:0;font:600 1.25rem/1.4 var(--font-sans,inherit);letter-spacing:-.025em}.ds-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px -8px 0 0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--ink);cursor:pointer}.ds-close:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-close:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Always-visible label, 44 px raised-paper field with a 1 px line, 16 px text, hint below.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-name\">Rack name</label><input class=\"ds-input\" id=\"ds-name\" type=\"text\" value=\"Wall bay 3\"><p class=\"ds-field-hint\">Shown on the map and in lists.</p></div>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;max-width:20rem}.ds-field-label{font:400 .875rem/1.43 var(--font-sans,inherit);color:var(--ink)}.ds-input{box-sizing:border-box;min-height:44px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--raised);color:var(--ink);font:400 1rem/1.5 var(--font-sans,inherit)}.ds-input:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-input[aria-invalid=\"true\"]{border-color:var(--danger)}.ds-field-hint{margin:0;font:400 .875rem/1.43 var(--font-sans,inherit);color:var(--ink-muted)}"
+    },
+    {
+      "name": "Phone Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Fixed bottom bar on phones: five tabs, 56 px tall, current tab marked by a saffron top rule and deep-saffron label.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Main\"><ul class=\"ds-tabs-list\"><li><a class=\"ds-tab ds-tab-current\" href=\"#\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>Hub</a></li><li><a class=\"ds-tab\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z\"/></svg>Products</a></li><li><a class=\"ds-tab\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"9\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/><rect width=\"5\" height=\"7\" x=\"16\" y=\"14\" rx=\"1\"/></svg>Planograms</a></li></ul></nav>",
+      "css": ".ds-tabs{background:var(--raised);border-top:1px solid var(--line-subtle);max-width:32rem}.ds-tabs-list{display:flex;margin:0;padding:0;list-style:none}.ds-tabs-list li{display:flex;flex:1}.ds-tab{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border-top:2px solid transparent;color:var(--ink-muted);font:400 .75rem/1.33 var(--font-sans,inherit);text-decoration:none}.ds-tab-current{border-top-color:var(--brand);color:var(--brand-strong);font-weight:500}.ds-tab:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}.ds-tab:active{background:var(--line-subtle)}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-control",
+      "description": "One choice of a few; the current option is saffron with bold text and a check.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Version\"><button class=\"ds-seg-opt\" type=\"button\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Draft</button><button class=\"ds-seg-opt\" type=\"button\" aria-pressed=\"false\">Published</button></div>",
+      "css": ".ds-seg{display:inline-flex;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.ds-seg-opt{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:transparent;color:var(--ink-muted);font:400 .875rem/1.43 var(--font-sans,inherit);white-space:nowrap;cursor:pointer;transition:background-color 120ms}.ds-seg-opt[aria-pressed=\"true\"]{background:var(--brand);color:var(--on-brand);font-weight:600}.ds-seg-opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-seg-opt:active{transform:scale(.97)}@media (prefers-reduced-motion:reduce){.ds-seg-opt{transition:none}}"
+    },
+    {
+      "name": "Card with Fold Row",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Raised-paper card, 1 px faint border, no shadow; a fold row shows its title and current setting.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Wall bay 3</h3><section class=\"ds-fold\"><button class=\"ds-fold-btn\" type=\"button\" aria-expanded=\"false\"><span class=\"ds-fold-chev\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"/></svg></span><span class=\"ds-fold-title\">Curve</span><span class=\"ds-fold-sum\">Straight</span></button></section></div>",
+      "css": ".ds-card{max-width:22rem;padding:24px;border:1px solid var(--line-subtle);border-radius:8px;background:var(--raised);color:var(--ink)}.ds-card-title{margin:0 0 12px;font:600 1.25rem/1.4 var(--font-sans,inherit);letter-spacing:-.025em}.ds-fold{border-top:1px solid var(--line-subtle);border-bottom:1px solid var(--line-subtle)}.ds-fold-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--ink);font:400 .875rem/1.43 var(--font-sans,inherit);text-align:left;cursor:pointer}.ds-fold-chev{display:inline-flex;color:var(--ink-muted);transition:transform 120ms}.ds-fold-btn[aria-expanded=\"true\"] .ds-fold-chev{transform:rotate(90deg)}.ds-fold-title{flex-shrink:0;font-weight:500}.ds-fold-sum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--ink-muted)}.ds-fold-btn:focus-visible{outline:2px solid var(--ink)}.ds-fold-btn:active{background:var(--line-subtle)}@media (prefers-reduced-motion:reduce){.ds-fold-chev{transition:none}}"
+    },
+    {
+      "name": "Planogram Tile",
+      "kind": "custom",
+      "refersTo": "planogram-tile",
+      "description": "A placement on the measured grid: paper cell, 1 px line, product drawing, count, name strip; selected shows a saffron ring and corner discs.",
+      "html": "<div class=\"ds-tile-stage\"><button class=\"ds-tile\" type=\"button\" aria-pressed=\"true\" aria-label=\"Oxford shirt, 3 ft wide\"><span class=\"ds-tile-art\" aria-hidden=\"true\"></span><span class=\"ds-tile-count\">12</span><span class=\"ds-tile-name\">Oxford shirt</span></button><span class=\"ds-tile-disc ds-tile-trash\" aria-hidden=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"/><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"/></svg></span><span class=\"ds-tile-disc ds-tile-edit\" aria-hidden=\"true\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg></span></div>",
+      "css": ".ds-tile-stage{position:relative;width:132px;height:156px;margin:16px 28px 16px 0}.ds-tile{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:grab;transition:transform 120ms cubic-bezier(.22,1,.36,1)}.ds-tile[aria-pressed=\"true\"]{outline:3px solid var(--brand);outline-offset:0}.ds-tile:hover{outline:1px dashed var(--ink-muted);outline-offset:0}.ds-tile[aria-pressed=\"true\"]:hover{outline:3px solid var(--brand)}.ds-tile:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-tile:active{transform:scale(.97)}.ds-tile-art{flex:1;min-height:0;margin:12px 20px;border:1.25px solid var(--ink);border-radius:2px;background:var(--zone-2)}.ds-tile-count{position:absolute;top:4px;left:6px;font:400 .75rem/1.33 var(--font-mono,monospace);color:var(--ink)}.ds-tile-name{padding:2px 4px;border-top:1px solid var(--line-subtle);background:var(--raised);font:500 .75rem/1.25 var(--font-sans,inherit);text-align:center}.ds-tile-disc{position:absolute;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:9999px;background:var(--raised);right:-14px}.ds-tile-trash{top:-14px;width:28px;height:28px;color:var(--danger)}.ds-tile-edit{bottom:6px;right:6px;width:36px;height:36px;color:var(--ink)}@media (prefers-reduced-motion:reduce){.ds-tile{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Floor Plan",
+    "overview": "Liminal Bloom looks like a working drawing for the shop floor: warm paper, ink lines, measured grids, and one marker colour for what needs attention. The store map and the planogram grid are drawings in the literal sense (ink outlines on paper, muted zone washes, dashed outlines for selection and trouble), and the rest of the app is the margin around them, kept in the same ink-on-paper register. Light and dark themes are both first-class: dark is the same drawing on a warm-black sheet, not a different style.\n\nThe feel of every control is **\"Sturdy and plain\"**: built for a shift on the floor. Targets are big (44 px at every size), states are obvious (a check and weight as well as colour, never colour alone), and nothing is there for flourish. Saffron is the marker pen. It marks the one primary action and the current selection, and nothing else; status colours (sage, brick, dusty blue) are muted and warm, and always travel with a word or an icon.\n\nThe system is flat. Depth comes from two paper tones (`paper` then `paper-raised`), 1 px warm lines, and a scrim behind overlays. Type is Allo for everything readable and DM Mono for monospace figures. Motion is short CSS only, behind `motion-safe:`, so reduced-motion users get instant state changes.",
+    "keyCharacteristics": [
+      "Warm paper and warm-black ink; one saffron marker colour.",
+      "Flat: tone and 1 px lines carry depth, not shadows.",
+      "44 x 44 px minimum targets at every screen size; icon-first actions with name tooltips.",
+      "Status always paired with a word or icon; selection marked by a check and weight as well as saffron.",
+      "Two typefaces: Allo (all text) and DM Mono (monospace figures only).",
+      "Mobile first: the phone layout is the base, tablet and desktop only add.",
+      "Colours come from role-named tokens with a light and a dark value; no literals, no `dark:` twins for colour."
+    ],
+    "rules": [
+      {
+        "name": "The One Marker Rule",
+        "body": "Saffron means \"this is the action\" or \"this is selected\", never anything else. It is not a status, not decoration, and not a text colour (use `saffron-deep` for that).",
+        "section": "colors"
+      },
+      {
+        "name": "The Word And Icon Rule",
+        "body": "A status colour never stands alone: every ok, danger or info mark carries a word or an icon. Selection adds a check or weight to its saffron.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tokens Not Literals Rule",
+        "body": "Colour comes from a role-named token written once with a light and a dark value (`bg-surface text-ink`). No hex in the app, no Tailwind palette colours, no `dark:` class for colour. A new token is added to `:root`, `.dark` and `@theme inline` together.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Faces Rule",
+        "body": "Allo for all text, DM Mono only for monospace figures. No system or third typeface.",
+        "section": "typography"
+      },
+      {
+        "name": "The Steady Figures Rule",
+        "body": "Numbers that change in place use `tabular-nums` so they do not jitter; existing DM Mono uses stay as they are.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Floor Rule",
+        "body": "Nothing on the page casts a shadow. Depth comes from the `paper` to `paper-raised` step, a 1 px warm line and the scrim; a shadow belongs only to a layer that floats above the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use the role tokens (`surface`, `raised`, `ink`, `ink-muted`, `line`, `line-subtle`, `brand`, `brand-strong`, `on-brand`, status and tint tokens) and let a token's light and dark values do the theming.",
+      "**Do** keep every target at least 44 x 44 px at every size; where a drawn element is smaller, extend its hit area outside it.",
+      "**Do** make actions icons first (Lucide, stroke 1.75) with an `aria-label` that doubles as the tooltip; keep words only for a dialog's confirm, a form's submit, an empty state's call to action and navigation labels.",
+      "**Do** use the one CloseButton, top right of the title row, for every close; give non-close actions their own icon (remove or cancel invite Trash, decline or reject Ban, leave zone focus ArrowLeft).",
+      "**Do** pick edit icons by level: tile Pencil, product SquarePen, rename PenLine, store layout PencilRuler, planogram LayoutPanelTop, store outline PenTool, overflow menus Ellipsis.",
+      "**Do** show feedback on the control that was used; reserve toasts for results out of sight or long work (publish, restore, discard, product save, password change) and for connection failures; show a quick action's refusal inline.",
+      "**Do** auto-save small edits (select, stepper and toggle on change; text 600 ms after typing stops or on blur) with one \"Saving / Saved\" indicator; the long product form keeps its Save button.",
+      "**Do** put new motion behind `motion-safe:` and take durations and curves from the motion tokens.",
+      "**Do** pair every status with a word or icon, and test text colours at 4.5:1 or better on their tint, the page and cards in both themes.",
+      "**Do** use Allo for text and DM Mono for monospace figures only; use `tabular-nums` on numbers that change in place.",
+      "**Do** build with 16 px text in fields, a visible label above every field, and a 2 px ink focus outline with 2 px offset."
+    ],
+    "donts": [
+      "**Don't** add shadows. Depth is the `paper` to `paper-raised` step, a 1 px line and the scrim.",
+      "**Don't** use saffron for status, decoration or text; use `brand-strong` for golden text that must read.",
+      "**Don't** write hex or Tailwind palette colours (`text-red-700`) in the app, or a `dark:` class for colour.",
+      "**Don't** convey state by colour alone: status needs a word or icon, selection needs a check or weight.",
+      "**Don't** use the X for anything but closing, and don't build a second icon-button wrapper or a second close button.",
+      "**Don't** use a toast for a quick action whose result is already on screen (move, resize, add, remove, Undo, status change, \"Link copied\").",
+      "**Don't** add an animation library, retime the older `--ease-out-soft` utilities, or animate a high-frequency change such as keyboard selection.",
+      "**Don't** use a system font or a third typeface, or DM Mono outside monospace figures.",
+      "**Don't** merge or override a primitive's classes from a caller (`px-0` does not undo `px-4`); use the primitive's props.",
+      "**Don't** let a layout depend on a hover: this is a touch-first product, and hold-to-name replaces hover tooltips on touch."
+    ]
+  }
+}
