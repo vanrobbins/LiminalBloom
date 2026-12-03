@@ -1,0 +1,15 @@
+{
+	"name": "@liminal-bloom/auth",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./factors": "./src/factors.ts",
+		"./closed-paths": "./src/closed-paths.ts",
+		"./sign-in-only": "./src/sign-in-only.ts"
+	},
+	"dependencies": {
+		"better-auth": "^1.7.6"
+	}
+}
