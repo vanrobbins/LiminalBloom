@@ -27,7 +27,7 @@ export default defineConfig({
         test: {
           name: "node",
           // Unit tests sit beside the code they test, as lib/*.test.ts.
-          include: ["{lib,db,app,scripts,e2e}/**/*.test.ts"],
+          include: ["{lib,db,app,scripts,e2e,components}/**/*.test.ts", "packages/*/src/**/*.test.ts"],
           environment: "node",
         },
       },
@@ -37,7 +37,7 @@ export default defineConfig({
           name: "dom",
           // Components render into jsdom: real DOM and ARIA, but no layout.
           // Sizes, colors and gestures are checked by Playwright instead.
-          include: ["{components,app}/**/*.test.tsx"],
+          include: ["{components,app}/**/*.test.tsx", "packages/*/src/**/*.test.tsx"],
           environment: "jsdom",
           setupFiles: ["./vitest.setup.ts"],
         },

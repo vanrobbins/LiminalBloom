@@ -191,9 +191,9 @@ describe("zone colors", () => {
 });
 
 describe("app/ and components/ use tokens, not literal colors", () => {
-  const files = ["app", "components"].flatMap((dir) =>
+  const files = ["app", "components", "packages"].flatMap((dir) =>
     readdirSync(dir, { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.(tsx|ts|css)$/.test(file))
+      .filter((file) => /\.(tsx|ts|css)$/.test(file) && !file.includes("node_modules"))
       .map((file) => `${dir}/${file.replaceAll("\\", "/")}`),
   );
 
