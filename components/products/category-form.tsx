@@ -68,7 +68,7 @@ export function CategoryForm({ category, onDone }: { category?: CategoryRow; onD
             <InfoPopover term="space" />
           </span>
         </legend>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4">
           {PRESENTATIONS.map((p) => {
             const label = PRESENTATION_LABEL[p];
             const f = categoryFootprint(sizes, p);

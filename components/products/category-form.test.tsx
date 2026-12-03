@@ -62,3 +62,12 @@ describe("CategoryForm", () => {
     expect(screen.getByRole("button", { name: "Add category" })).toBeEnabled();
   });
 });
+
+describe("CategoryForm layout", () => {
+  it("stacks the three space columns in one column so they fit the dialog", () => {
+    const { container } = render(<CategoryForm onDone={() => {}} />);
+    const grid = container.querySelector("fieldset .grid");
+    expect(grid).toHaveClass("grid-cols-1");
+    expect(grid).not.toHaveClass("sm:grid-cols-3");
+  });
+});
