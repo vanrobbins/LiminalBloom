@@ -34,18 +34,18 @@ describe("LayoutScreen", () => {
 
   it("hands the entry zone to the viewer", () => {
     render(<LayoutScreen member={EVERYTHING} {...props} layout={{ ...store(), zones: [zone()], fixtures: [fixture()] }} initialZone="zone-a" />);
-    expect(screen.getByRole("button", { name: "Whole store" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to the whole store" })).toBeInTheDocument();
   });
 
   it("starts over on the entry zone when the same pick arrives again with a new nonce", async () => {
     const layout = { ...store(), zones: [zone()], fixtures: [fixture()] };
     const { rerender } = render(<LayoutScreen member={EVERYTHING} {...props} layout={layout} initialZone="zone-a" nonce="a1" />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Whole store" }));
-    expect(screen.queryByRole("button", { name: "Whole store" })).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Back to the whole store" }));
+    expect(screen.queryByRole("button", { name: "Back to the whole store" })).toBeNull();
     rerender(<LayoutScreen member={EVERYTHING} {...props} layout={layout} initialZone="zone-a" nonce="a1" />);
-    expect(screen.queryByRole("button", { name: "Whole store" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back to the whole store" })).toBeNull();
     rerender(<LayoutScreen member={EVERYTHING} {...props} layout={layout} initialZone="zone-a" nonce="b2" />);
-    expect(screen.getByRole("button", { name: "Whole store" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to the whole store" })).toBeInTheDocument();
   });
 
   it("while editing, a zone pick's ?zone= and ?n= don't stay in the address (the viewer that drops them isn't there)", async () => {
