@@ -17,7 +17,7 @@ type Props = { card: Card_; /** On /request-company itself, the form is right be
 export function RequestCard({ card, onRequestPage = false }: Props) {
   return (
     <Card compact className="flex flex-col gap-3 text-sm">
-      <h2 className="font-medium text-ink">Company request</h2>
+      <h2 className="text-lg font-semibold text-ink">Company request</h2>
       {card.status === "pending" ? (
         <>
           <p className="text-ink">

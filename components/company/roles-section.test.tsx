@@ -14,6 +14,12 @@ describe("RolesSection", () => {
     expect(screen.getByRole("link", { name: "View roles" })).toBeInTheDocument();
   });
 
+  it("says each store keeps its own roles when there are no company-wide ones", () => {
+    render(<RolesSection roles={0} stores={2} canEdit hasStore />);
+    expect(screen.getByText("Each store keeps its own roles")).toBeInTheDocument();
+    expect(screen.queryByText(/company-wide role/)).toBeNull();
+  });
+
   it("shows the counts but no link to a company-only person", () => {
     render(<RolesSection roles={1} stores={0} canEdit hasStore={false} />);
     expect(screen.getByText("1 company-wide role · used in 0 stores")).toBeInTheDocument();

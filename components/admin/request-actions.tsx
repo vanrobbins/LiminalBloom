@@ -87,7 +87,7 @@ export function AskQuestionForm({ id, requesterName, hasThread }: { id: string; 
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-lg border border-line-subtle bg-raised p-4">
-      <Textarea ref={field} label={hasThread ? "Ask another question" : "Ask a question"} hint={`Sent to ${requesterName} as Liminal Bloom, in their request's messages. They never see your name.`} rows={3} value={body} maxLength={MAX_BODY} autoComplete="off" onChange={(e) => setBody(e.target.value)} error={problem ?? undefined} />
+      <Textarea ref={field} label={hasThread ? "Ask another question" : "Ask a question"} hint={`Sent to ${requesterName} as Liminal Bloom, in their request’s messages. They never see your name.`} rows={3} value={body} maxLength={MAX_BODY} autoComplete="off" onChange={(e) => setBody(e.target.value)} error={problem ?? undefined} />
       <p role="status" className="sr-only">
         {sent}
       </p>

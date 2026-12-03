@@ -50,8 +50,8 @@ export function StorePeople({ store }: { store: StoreDetail }) {
             {store.invitations.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
                 <div className="flex flex-col gap-0.5">
-                  <p className="break-all text-ink">
-                    {i.email} <span className="text-ink-muted">as {i.roleName ?? "no role"}</span>
+                  <p className="text-ink">
+                    <span className="break-all">{i.email}</span> <span className="whitespace-normal text-ink-muted">as {i.roleName ?? "no role"}</span>
                   </p>
                   <p className="text-sm text-ink-muted">
                     {i.expired ? "Expired " : "Expires "}

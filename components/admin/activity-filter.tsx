@@ -22,7 +22,7 @@ export function ActivityFilter({ kind }: { kind: string | undefined }) {
           ))}
         </select>
       </div>
-      <Button type="submit" variant="secondary" className="self-start">
+      <Button type="submit" variant="secondary" className="self-start sm:self-end">
         <ListFilter aria-hidden="true" strokeWidth={1.75} className="size-4" />
         Filter
       </Button>

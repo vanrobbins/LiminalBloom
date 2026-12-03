@@ -15,7 +15,7 @@ export function AccountCompanyCard({ standing, card }: { standing: StandingCompa
   return (
     <>
       <Card compact className="flex flex-col gap-3 text-sm">
-        <h2 className="font-medium text-ink">Company</h2>
+        <h2 className="text-lg font-semibold text-ink">Company</h2>
         {standing ? (
           <p className="text-ink">
             <span className="wrap-break-word font-semibold">{standing.name}</span>

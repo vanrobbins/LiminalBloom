@@ -32,6 +32,11 @@ describe("HelpList", () => {
     expect(within(rows[1]).getByText("Closed")).toBeInTheDocument();
   });
 
+  it("ends each row with a chevron so it reads as a link", () => {
+    render(<HelpList items={[item({}), item({ id: "t2" })]} />);
+    for (const row of screen.getAllByRole("link")) expect(row.querySelector("svg.lucide-chevron-right")).not.toBeNull();
+  });
+
   it("marks a reply that has not been opened, in words as well as a dot, and only that one", () => {
     render(<HelpList items={[item({ status: "answered", unread: true }), item({ id: "t2", status: "answered" })]} />);
     expect(screen.getAllByText("Replied")).toHaveLength(2);

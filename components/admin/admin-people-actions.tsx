@@ -38,7 +38,7 @@ export function AddAdmin() {
         className="sm:max-w-sm sm:flex-1"
         onChange={(e) => setEmail(e.target.value)}
       />
-      <Button type="submit" className="self-start">
+      <Button type="submit" className="self-start sm:self-end">
         <UserPlus aria-hidden="true" strokeWidth={1.75} className="size-4" />
         Add admin
       </Button>
