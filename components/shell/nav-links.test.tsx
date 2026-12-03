@@ -113,4 +113,10 @@ describe("NavLinks", () => {
       unmount();
     }
   });
+
+  it("marks the current item by colour alone, with no weight change that would shift the label", () => {
+    mocks.pathname = "/home";
+    render(<NavLinks variant="sidebar" />);
+    expect(screen.getByRole("link", { name: "Hub" }).className).not.toMatch(/font-(medium|semibold|bold)/);
+  });
 });

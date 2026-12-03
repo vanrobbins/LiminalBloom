@@ -70,4 +70,10 @@ describe("ContextMenu", () => {
     fireEvent.contextMenu(screen.getByRole("button", { name: "Tile" }));
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("keeps items 44 px tall", () => {
+    render(<Example />);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Tile" }));
+    expect(screen.getByRole("menuitem", { name: /Duplicate/ }).className).toContain("min-h-11");
+  });
 });

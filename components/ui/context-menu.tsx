@@ -11,7 +11,7 @@ import { ContextMenu as Menu } from "radix-ui";
 import { useRef } from "react";
 
 const ITEM =
-  "flex min-h-9 w-full cursor-default select-none items-center gap-3 rounded px-3 text-left text-sm text-ink outline-none data-[disabled]:opacity-60 data-[highlighted]:bg-line-subtle";
+  "flex min-h-11 w-full cursor-default select-none items-center gap-3 rounded px-3 text-left text-sm text-ink outline-none data-[disabled]:opacity-60 data-[highlighted]:bg-line-subtle active:bg-line-subtle";
 const PANEL = "z-50 flex w-60 max-w-[calc(100vw-16px)] flex-col overflow-y-auto rounded-lg border border-line bg-raised p-1 shadow-lg";
 
 export const ContextMenu = Menu.Root;

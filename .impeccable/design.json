@@ -89,6 +89,23 @@
           "oklch(94% 0.003 61.9)"
         ]
       },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Control Line",
+        "canonical": "oklch(62% 0.013 61.9)",
+        "token": "--line-strong",
+        "dark": "oklch(54% 0.013 79.8)",
+        "tonalRamp": [
+          "oklch(15% 0.006 61.9)",
+          "oklch(24% 0.010 61.9)",
+          "oklch(33% 0.013 61.9)",
+          "oklch(44% 0.013 61.9)",
+          "oklch(56% 0.013 61.9)",
+          "oklch(68% 0.012 61.9)",
+          "oklch(81% 0.008 61.9)",
+          "oklch(94% 0.003 61.9)"
+        ]
+      },
       "line-subtle": {
         "role": "neutral",
         "displayName": "Faint Line",
@@ -708,7 +725,7 @@
       "refersTo": "input",
       "description": "Always-visible label, 44 px raised-paper field with a 1 px line, 16 px text, hint below.",
       "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-name\">Rack name</label><input class=\"ds-input\" id=\"ds-name\" type=\"text\" value=\"Wall bay 3\"><p class=\"ds-field-hint\">Shown on the map and in lists.</p></div>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;max-width:20rem}.ds-field-label{font:400 .875rem/1.43 var(--font-sans,inherit);color:var(--ink)}.ds-input{box-sizing:border-box;min-height:44px;width:100%;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--raised);color:var(--ink);font:400 1rem/1.5 var(--font-sans,inherit)}.ds-input:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-input[aria-invalid=\"true\"]{border-color:var(--danger)}.ds-field-hint{margin:0;font:400 .875rem/1.43 var(--font-sans,inherit);color:var(--ink-muted)}"
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;max-width:20rem}.ds-field-label{font:400 .875rem/1.43 var(--font-sans,inherit);color:var(--ink)}.ds-input{box-sizing:border-box;min-height:44px;width:100%;padding:0 12px;border:1px solid var(--line-strong);border-radius:4px;background:var(--raised);color:var(--ink);font:400 1rem/1.5 var(--font-sans,inherit)}.ds-input:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-input[aria-invalid=\"true\"]{border-color:var(--danger)}.ds-field-hint{margin:0;font:400 .875rem/1.43 var(--font-sans,inherit);color:var(--ink-muted)}"
     },
     {
       "name": "Phone Tab Bar",
@@ -716,15 +733,15 @@
       "refersTo": "tab-bar",
       "description": "Fixed bottom bar on phones: five tabs, 56 px tall, current tab marked by a saffron top rule and deep-saffron label.",
       "html": "<nav class=\"ds-tabs\" aria-label=\"Main\"><ul class=\"ds-tabs-list\"><li><a class=\"ds-tab ds-tab-current\" href=\"#\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>Hub</a></li><li><a class=\"ds-tab\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z\"/></svg>Products</a></li><li><a class=\"ds-tab\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"9\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/><rect width=\"5\" height=\"7\" x=\"16\" y=\"14\" rx=\"1\"/></svg>Planograms</a></li></ul></nav>",
-      "css": ".ds-tabs{background:var(--raised);border-top:1px solid var(--line-subtle);max-width:32rem}.ds-tabs-list{display:flex;margin:0;padding:0;list-style:none}.ds-tabs-list li{display:flex;flex:1}.ds-tab{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border-top:2px solid transparent;color:var(--ink-muted);font:400 .75rem/1.33 var(--font-sans,inherit);text-decoration:none}.ds-tab-current{border-top-color:var(--brand);color:var(--brand-strong);font-weight:500}.ds-tab:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}.ds-tab:active{background:var(--line-subtle)}"
+      "css": ".ds-tabs{background:var(--raised);border-top:1px solid var(--line-subtle);max-width:32rem}.ds-tabs-list{display:flex;margin:0;padding:0;list-style:none}.ds-tabs-list li{display:flex;flex:1}.ds-tab{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;border-top:2px solid transparent;color:var(--ink-muted);font:400 .75rem/1.33 var(--font-sans,inherit);text-decoration:none}.ds-tab-current{border-top-color:var(--brand);color:var(--brand-strong)}.ds-tab:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}.ds-tab:active{background:var(--line-subtle)}"
     },
     {
       "name": "Segmented Control",
       "kind": "chip",
       "refersTo": "segmented-control",
-      "description": "One choice of a few; the current option is saffron with bold text and a check.",
+      "description": "One choice of a few; the current option is saffron with a check.",
       "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Version\"><button class=\"ds-seg-opt\" type=\"button\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Draft</button><button class=\"ds-seg-opt\" type=\"button\" aria-pressed=\"false\">Published</button></div>",
-      "css": ".ds-seg{display:inline-flex;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.ds-seg-opt{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:transparent;color:var(--ink-muted);font:400 .875rem/1.43 var(--font-sans,inherit);white-space:nowrap;cursor:pointer;transition:background-color 120ms}.ds-seg-opt[aria-pressed=\"true\"]{background:var(--brand);color:var(--on-brand);font-weight:600}.ds-seg-opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-seg-opt:active{transform:scale(.97)}@media (prefers-reduced-motion:reduce){.ds-seg-opt{transition:none}}"
+      "css": ".ds-seg{display:inline-flex;padding:2px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface)}.ds-seg-opt{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:transparent;color:var(--ink-muted);font:400 .875rem/1.43 var(--font-sans,inherit);white-space:nowrap;cursor:pointer;transition:background-color 120ms}.ds-seg-opt[aria-pressed=\"true\"]{background:var(--brand);color:var(--on-brand);}.ds-seg-opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}.ds-seg-opt:active{transform:scale(.97)}@media (prefers-reduced-motion:reduce){.ds-seg-opt{transition:none}}"
     },
     {
       "name": "Card with Fold Row",
@@ -745,12 +762,12 @@
   ],
   "narrative": {
     "northStar": "The Floor Plan",
-    "overview": "Liminal Bloom looks like a working drawing for the shop floor: warm paper, ink lines, measured grids, and one marker colour for what needs attention. The store map and the planogram grid are drawings in the literal sense (ink outlines on paper, muted zone washes, dashed outlines for selection and trouble), and the rest of the app is the margin around them, kept in the same ink-on-paper register. Light and dark themes are both first-class: dark is the same drawing on a warm-black sheet, not a different style.\n\nThe feel of every control is **\"Sturdy and plain\"**: built for a shift on the floor. Targets are big (44 px at every size), states are obvious (a check and weight as well as colour, never colour alone), and nothing is there for flourish. Saffron is the marker pen. It marks the one primary action and the current selection, and nothing else; status colours (sage, brick, dusty blue) are muted and warm, and always travel with a word or an icon.\n\nThe system is flat. Depth comes from two paper tones (`paper` then `paper-raised`), 1 px warm lines, and a scrim behind overlays. Type is Allo for everything readable and DM Mono for monospace figures. Motion is short CSS only, behind `motion-safe:`, so reduced-motion users get instant state changes.",
+    "overview": "Liminal Bloom looks like a working drawing for the shop floor: warm paper, ink lines, measured grids, and one marker colour for what needs attention. The store map and the planogram grid are drawings in the literal sense (ink outlines on paper, muted zone washes, dashed outlines for selection and trouble), and the rest of the app is the margin around them, kept in the same ink-on-paper register. Light and dark themes are both first-class: dark is the same drawing on a warm-black sheet, not a different style.\n\nThe feel of every control is **\"Sturdy and plain\"**: built for a shift on the floor. Targets are big (44 px at every size), states are obvious (a check as well as colour, never colour alone), and nothing is there for flourish. Saffron is the marker pen. It marks the one primary action and the current selection, and nothing else; status colours (sage, brick, dusty blue) are muted and warm, and always travel with a word or an icon.\n\nThe system is flat. Depth comes from two paper tones (`paper` then `paper-raised`), 1 px warm lines, and a scrim behind overlays. Type is Allo for everything readable and DM Mono for monospace figures. Motion is short CSS only, behind `motion-safe:`, so reduced-motion users get instant state changes.",
     "keyCharacteristics": [
       "Warm paper and warm-black ink; one saffron marker colour.",
       "Flat: tone and 1 px lines carry depth, not shadows.",
       "44 x 44 px minimum targets at every screen size; icon-first actions with name tooltips.",
-      "Status always paired with a word or icon; selection marked by a check and weight as well as saffron.",
+      "Status always paired with a word or icon; selection marked by a check as well as saffron, never by a change of weight.",
       "Two typefaces: Allo (all text) and DM Mono (monospace figures only).",
       "Mobile first: the phone layout is the base, tablet and desktop only add.",
       "Colours come from role-named tokens with a light and a dark value; no literals, no `dark:` twins for colour."
@@ -763,7 +780,7 @@
       },
       {
         "name": "The Word And Icon Rule",
-        "body": "A status colour never stands alone: every ok, danger or info mark carries a word or an icon. Selection adds a check or weight to its saffron.",
+        "body": "A status colour never stands alone: every ok, danger or info mark carries a word or an icon. Selection adds a check to its saffron.",
         "section": "colors"
       },
       {
@@ -804,7 +821,7 @@
       "**Don't** add shadows. Depth is the `paper` to `paper-raised` step, a 1 px line and the scrim.",
       "**Don't** use saffron for status, decoration or text; use `brand-strong` for golden text that must read.",
       "**Don't** write hex or Tailwind palette colours (`text-red-700`) in the app, or a `dark:` class for colour.",
-      "**Don't** convey state by colour alone: status needs a word or icon, selection needs a check or weight.",
+      "**Don't** convey state by colour alone: status needs a word or icon, selection needs a check.",
       "**Don't** use the X for anything but closing, and don't build a second icon-button wrapper or a second close button.",
       "**Don't** use a toast for a quick action whose result is already on screen (move, resize, add, remove, Undo, status change, \"Link copied\").",
       "**Don't** add an animation library, retime the older `--ease-out-soft` utilities, or animate a high-frequency change such as keyboard selection.",

@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Tooltip } from "./tooltip";
 
 export const FIELD_CLASSES =
-  "min-h-11 w-full rounded border border-line bg-raised px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-invalid:border-danger";
+  "min-h-11 w-full rounded border border-line-strong bg-raised px-3 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-invalid:border-danger";
 
 type PasswordFieldProps = Omit<React.ComponentProps<"input">, "type" | "autoComplete"> & {
   id: string;

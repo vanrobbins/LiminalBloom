@@ -24,7 +24,7 @@ const LIST: Record<NavVariant, string> = {
   sidebar: "flex flex-col gap-1",
 };
 
-const FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink";
+const FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:active:scale-[0.97]";
 
 const LINK: Record<NavVariant, string> = {
   tabs: `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 border-t-2 text-xs ${FOCUS}`,
@@ -36,9 +36,9 @@ const LINK: Record<NavVariant, string> = {
 // §5.5: gold marks the current selection. Current and idle never share a
 // class, so neither can win by stylesheet order.
 const CURRENT: Record<NavVariant, string> = {
-  tabs: "border-brand font-medium text-brand-strong",
-  rail: "bg-brand font-medium text-on-brand",
-  sidebar: "bg-brand font-medium text-on-brand",
+  tabs: "border-brand text-brand-strong",
+  rail: "bg-brand text-on-brand",
+  sidebar: "bg-brand text-on-brand",
 };
 
 const IDLE: Record<NavVariant, string> = {

@@ -27,4 +27,9 @@ describe("Textarea", () => {
     render(<Textarea label="Message" maxLength={2000} rows={5} required />);
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveAttribute("maxlength", "2000");
   });
+
+  it("sets the hint in tabular figures, so a character counter does not jitter", () => {
+    render(<Textarea label="Message" hint="12 of 2000" />);
+    expect(screen.getByText("12 of 2000").className).toContain("tabular-nums");
+  });
 });

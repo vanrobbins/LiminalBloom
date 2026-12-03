@@ -22,6 +22,8 @@
   --ink-muted: oklch(23.6% 0.013 61.9 / 0.7);
   --line: oklch(23.6% 0.013 61.9 / 0.2);
   --line-subtle: oklch(23.6% 0.013 61.9 / 0.1);
+  /* Control borders (inputs, checkboxes, secondary buttons): 3:1 on surface and raised (WCAG 1.4.11). */
+  --line-strong: oklch(62% 0.013 61.9);
   --brand: oklch(80.7% 0.147 87.4);
   --brand-strong: oklch(45.6% 0.087 83.5);
   --on-brand: oklch(23.6% 0.013 61.9);
@@ -71,6 +73,7 @@
   --ink-muted: oklch(96.3% 0.012 79.8 / 0.7);
   --line: oklch(96.3% 0.012 79.8 / 0.2);
   --line-subtle: oklch(96.3% 0.012 79.8 / 0.1);
+  --line-strong: oklch(54% 0.013 79.8);
   --brand: oklch(80.7% 0.147 87.4);
   /* Brand strong is too dark to read on the dark surface; gold is not. */
   --brand-strong: oklch(80.7% 0.147 87.4);
@@ -129,7 +132,7 @@
   --animate-slide-from-left: slide-from-left var(--duration-base) var(--ease-out-soft);
   --animate-fade-in: fade-in var(--duration-base) var(--ease-out-soft);
   /* A panel that opens out of the button that opened it (A3); set its transform-origin. */
-  --animate-grow-in: grow-in var(--duration-base) var(--ease-out-soft);
+  --animate-grow-in: grow-in var(--duration-fast) var(--ease-enter);
 
   /* 0.7.0.5: a tile's corner discs appear and leave (tile-corners.tsx); a trashed tile fades and shrinks out (150 ms, ease-in). */
   --animate-disc-in: disc-in var(--duration-fast) var(--ease-enter) both;
@@ -167,7 +170,7 @@
     to { opacity: 0; }
   }
   @keyframes grow-in {
-    from { transform: scale(0.6); opacity: 0; }
+    from { transform: scale(0.95); opacity: 0; }
   }
 }
 
@@ -178,6 +181,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
   --color-line-subtle: var(--line-subtle);
+  --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-on-brand: var(--on-brand);

@@ -88,4 +88,14 @@ describe("Button tooltips (Week 6.5 spec §5.1)", () => {
     screen.getByRole("button", { name: "Save" }).focus();
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
+
+  it("gives a press feedback, only when motion is allowed", () => {
+    render(<Button>Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("motion-safe:active:scale-[0.97]");
+  });
+
+  it("draws a secondary button's border in the 3:1 control line", () => {
+    render(<Button variant="secondary">Cancel</Button>);
+    expect(screen.getByRole("button", { name: "Cancel" }).className).toContain("border-line-strong");
+  });
 });

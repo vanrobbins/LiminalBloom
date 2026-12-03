@@ -8,6 +8,7 @@ colors:
   ink-muted: "oklch(23.6% 0.013 61.9 / 0.7)"
   line: "oklch(23.6% 0.013 61.9 / 0.2)"
   line-subtle: "oklch(23.6% 0.013 61.9 / 0.1)"
+  line-strong: "oklch(62% 0.013 61.9)"
   saffron: "oklch(80.7% 0.147 87.4)"
   saffron-deep: "oklch(45.6% 0.087 83.5)"
   on-saffron: "oklch(23.6% 0.013 61.9)"
@@ -225,7 +226,7 @@ components:
 
 Liminal Bloom looks like a working drawing for the shop floor: warm paper, ink lines, measured grids, and one marker colour for what needs attention. The store map and the planogram grid are drawings in the literal sense (ink outlines on paper, muted zone washes, dashed outlines for selection and trouble), and the rest of the app is the margin around them, kept in the same ink-on-paper register. Light and dark themes are both first-class: dark is the same drawing on a warm-black sheet, not a different style.
 
-The feel of every control is **"Sturdy and plain"**: built for a shift on the floor. Targets are big (44 px at every size), states are obvious (a check and weight as well as colour, never colour alone), and nothing is there for flourish. Saffron is the marker pen. It marks the one primary action and the current selection, and nothing else; status colours (sage, brick, dusty blue) are muted and warm, and always travel with a word or an icon.
+The feel of every control is **"Sturdy and plain"**: built for a shift on the floor. Targets are big (44 px at every size), states are obvious (a check as well as colour, never colour alone), and nothing is there for flourish. Saffron is the marker pen. It marks the one primary action and the current selection, and nothing else; status colours (sage, brick, dusty blue) are muted and warm, and always travel with a word or an icon.
 
 The system is flat. Depth comes from two paper tones (`paper` then `paper-raised`), 1 px warm lines, and a scrim behind overlays. Type is Allo for everything readable and DM Mono for monospace figures. Motion is short CSS only, behind `motion-safe:`, so reduced-motion users get instant state changes.
 
@@ -233,7 +234,7 @@ The system is flat. Depth comes from two paper tones (`paper` then `paper-raised
 - Warm paper and warm-black ink; one saffron marker colour.
 - Flat on the page: tone and 1 px lines carry depth; only floating layers cast a shadow.
 - 44 x 44 px minimum targets at every screen size; icon-first actions with name tooltips.
-- Status always paired with a word or icon; selection marked by a check and weight as well as saffron.
+- Status always paired with a word or icon; selection marked by a check as well as saffron, never by a change of weight.
 - Two typefaces: Allo (all text) and DM Mono (monospace figures only).
 - Mobile first: the phone layout is the base, tablet and desktop only add.
 - Colours come from role-named tokens with a light and a dark value; no literals, no `dark:` twins for colour.
@@ -262,7 +263,8 @@ A restrained warm-neutral palette (paper, ink, lines) with a single saffron acce
 - **Raised Paper** (`paper-raised`, `--raised`): Anything above the page: cards, inputs, dialogs, sheets, menus, the tab bar, the side nav. A touch lighter than paper in light mode; in dark mode it is the warm-black ink value, lifted from the darker sheet.
 - **Warm-Black Ink** (`ink`, `--ink`): Body text, map outlines, the focus ring. In dark mode it becomes cream paper.
 - **Ink Muted** (`ink-muted`, `--ink-muted`): Ink at 70%: secondary text, idle nav, hints.
-- **Pencil Line** (`line`, `--line`): Ink at 20%: borders on inputs, buttons, menus and tile outlines.
+- **Pencil Line** (`line`, `--line`): Ink at 20%: borders on menus, popovers and tile outlines.
+- **Control Line** (`line-strong`, `--line-strong`): An opaque warm grey that reaches 3:1 on paper and raised paper in both themes: borders on inputs, checkboxes and secondary buttons.
 - **Faint Line** (`line-subtle`, `--line-subtle`): Ink at 10%: dividers, card and dialog borders, hover fill on menu rows.
 - **Scrim** (`scrim`, `--scrim`): Warm-black at 40% behind dialogs and sheets; stays dark in both themes (60% in dark).
 
@@ -302,7 +304,7 @@ Spacing follows Tailwind's 4 px base; the repeated steps are 8, 12, 16 and 24 px
 
 ## Elevation & Depth
 
-Flat on the page, lifted only when floating. Surfaces in the page are flat at rest and depth is conveyed by tonal layering (`paper` page, `paper-raised` for anything above it), 1 px warm lines (`line-subtle` for containers, `line` for controls) and the scrim behind overlays. Cards carry a border and no shadow. Selection is shown with a saffron ring or dashed outline, trouble with a brick dashed outline, never with a lift.
+Flat on the page, lifted only when floating. Surfaces in the page are flat at rest and depth is conveyed by tonal layering (`paper` page, `paper-raised` for anything above it), 1 px warm lines (`line-subtle` for containers, `line-strong` for controls) and the scrim behind overlays. Cards carry a border and no shadow. Selection is shown with a saffron ring or dashed outline, trouble with a brick dashed outline, never with a lift.
 
 Floating layers are the one exception (proposal §5.5, "floating things get a shadow"; cards do not float): dialog, bottom sheet, peek panel, menus, popovers, toasts and the planogram corner discs use Tailwind's shadow scale (`shadow-sm` to `shadow-2xl`) to sit above the page.
 
@@ -311,7 +313,7 @@ Floating layers are the one exception (proposal §5.5, "floating things get a sh
 
 ## Shapes
 
-Small, practical corners, never pill-shaped controls. Buttons, inputs, menu items and nav items use a 4 px radius; planogram tiles and the inner segment of a segmented control use 6 px; cards, dialogs, menus, toasts and the segmented control's frame use 8 px; bottom sheets and the peek panel round only their top corners at 16 px. Fully round (9999 px) is reserved for status badges, the sheet grab handle and the planogram corner discs. Borders are 1 px `line` or `line-subtle`; strong states use 2 px (tile status borders) or a 2 px to 3 px ring. Map fixtures are ink-outlined rectangles (2 px corner), circles and curved bands drawn with non-scaling strokes. Selection is a dashed outline (8 4), a problem is a dashed brick outline (6 4).
+Small, practical corners, never pill-shaped controls. Buttons, inputs, menu items and nav items use a 4 px radius; planogram tiles and the inner segment of a segmented control use 6 px; cards, dialogs, menus, toasts and the segmented control's frame use 8 px; bottom sheets and the peek panel round only their top corners at 16 px. Fully round (9999 px) is reserved for status badges, the sheet grab handle and the planogram corner discs. Borders are 1 px `line-strong`, `line` or `line-subtle`; strong states use 2 px (tile status borders) or a 2 px to 3 px ring. Map fixtures are ink-outlined rectangles (2 px corner), circles and curved bands drawn with non-scaling strokes. Selection is a dashed outline (8 4), a problem is a dashed brick outline (6 4).
 
 ## Components
 
@@ -320,9 +322,9 @@ Sturdy and plain: big targets, obvious states, no flourish. There are no hover c
 ### Buttons
 - **Shape:** 4 px radius, at least 44 px tall (`min-h-11`), 16 px horizontal padding, 8 px gap between icon and label; the icon-only button is a 44 px square.
 - **Primary:** Saffron fill, `on-saffron` text, medium weight. The page's one main action.
-- **Secondary:** Raised paper fill, 1 px `line` border, ink text.
+- **Secondary:** Raised paper fill, 1 px `line-strong` border, ink text.
 - **Ghost:** No fill, ink text, 4 px offset underline.
-- **Danger:** Brick Fill with Brick Label text; disabled it turns to a brick tint with brick text and a border. **Quiet danger:** raised paper, `line` border, brick text, for a destructive action that is not the page's main one.
+- **Danger:** Brick Fill with Brick Label text; disabled it turns to a brick tint with brick text and a border. **Quiet danger:** raised paper, `line-strong` border, brick text, for a destructive action that is not the page's main one.
 - **Focus:** 2 px solid ink outline, 2 px offset, on every control. **Disabled:** 60% opacity (not on filled danger). **Loading:** a spinning loader icon plus a word naming the work, `aria-busy`.
 - **Icon-only:** needs an accessible name, which is also a tooltip; on touch a ~500 ms hold shows the name without firing it. Icons are Lucide, stroke 1.75, 20 px (16 px inside small discs).
 
@@ -330,16 +332,16 @@ Sturdy and plain: big targets, obvious states, no flourish. There are no hover c
 One shared ghost 44 px icon button with an X and the name "Close", top-right of a title row. Dialogs, sheets, panels and toasts all use it; a non-close action (cancel, decline, remove) takes its own icon.
 
 ### Inputs / Fields
-- **Style:** 44 px tall, raised paper fill, 1 px `line` border, 4 px radius, 12 px side padding, 16 px text. The label is always visible above the field (14 px ink); a hint or error sits below at 14 px, linked to the field.
+- **Style:** 44 px tall, raised paper fill, 1 px `line-strong` border, 4 px radius, 12 px side padding, 16 px text. The label is always visible above the field (14 px ink); a hint or error sits below at 14 px, linked to the field.
 - **Focus:** 2 px ink outline, 2 px offset. **Error:** the border turns brick and the message is brick text. The browser's search clear control is redrawn in ink on a 44 px target.
 
 ### Navigation
-- **Phone tab bar:** fixed bottom, raised paper, 1 px faint top border, five equal tabs at least 56 px tall with a 20 px icon over a 12 px label. The current tab has a 2 px saffron top rule and deep-saffron medium-weight label; idle tabs are ink-muted with a transparent rule.
+- **Phone tab bar:** fixed bottom, raised paper, 1 px faint top border, five equal tabs at least 56 px tall with a 20 px icon over a 12 px label. The current tab has a 2 px saffron top rule and deep-saffron label; idle tabs are ink-muted with a transparent rule.
 - **Tablet rail (80 px) and desktop sidebar (240 px):** raised paper with a faint right border. The current item is a saffron fill with `on-saffron` medium text; idle items are ink-muted. Sidebar items are 44 px tall with 12 px padding and a 4 px radius.
 - **Page header:** sticky raised-paper top bar on the phone with a faint bottom border; on larger screens a plain transparent header with a back link and the 30 px headline.
 
 ### Segmented control / chips
-- A bordered 8 px frame on paper with 2 px padding; each option is at least 44 px tall with 16 px padding. The selected option is a saffron fill with bold text and a leading check, so it never relies on colour alone; others are ink-muted. Status badges are pills with a tinted fill, tone text, a 16 px icon and a word.
+- A bordered 8 px frame on paper with 2 px padding; each option is at least 44 px tall with 16 px padding. The selected option is a saffron fill with a leading check, at the same weight as the others, so it never relies on colour alone; others are ink-muted. Status badges are pills with a tinted fill, tone text, a 16 px icon and a word.
 
 ### Cards / Containers
 - **Corner style:** 8 px. **Background:** `paper-raised`. **Border:** 1 px `line-subtle`. **Shadow:** none (see Elevation). **Padding:** 24 px, or 16 px for compact. Classes passed to a primitive are added, never merged: shape comes from props.
@@ -377,7 +379,7 @@ Tokens are `--duration-fast` 120 ms, `--duration-base` 200 ms, `--duration-exit`
 - **Don't** put a shadow on anything in the page (cards, rows, tiles, panels). Only floating layers (dialogs, sheets, menus, popovers, toasts, corner discs) cast one.
 - **Don't** use saffron for status, decoration or text; use `brand-strong` for golden text that must read.
 - **Don't** write hex or Tailwind palette colours (`text-red-700`) in the app, or a `dark:` class for colour.
-- **Don't** convey state by colour alone: status needs a word or icon, selection needs a check or weight.
+- **Don't** convey state by colour alone: status needs a word or icon, selection needs a check.
 - **Don't** use the X for anything but closing, and don't build a second icon-button wrapper or a second close button.
 - **Don't** use a toast for a quick action whose result is already on screen (move, resize, add, remove, Undo, status change, "Link copied").
 - **Don't** add an animation library, retime the older `--ease-out-soft` utilities, or animate a high-frequency change such as keyboard selection.
