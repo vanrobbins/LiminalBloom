@@ -10,6 +10,8 @@ import { TasksScreen } from "@/components/tasks/tasks-screen";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access/can";
 import { requireSwitch } from "@/lib/current-member";
+import { linkChoices } from "@/lib/tasks/link-choices";
+import { storeMembers } from "@/lib/tasks/members";
 import { STORE_FILTERS, storeTasks, taskById, yourTasks } from "@/lib/tasks/queries";
 import { storeTimezone } from "@/lib/store-settings";
 import { storeToday } from "@/lib/time/format";
@@ -36,9 +38,12 @@ export default async function TasksPage({ searchParams }: Params) {
   const canManage = can(member, "tasks.manage");
 
   const everyone = q.view === "everyone";
-  const [list, openTask] = await Promise.all([
+  const [list, openTask, people, choices] = await Promise.all([
     everyone ? storeTasks(activeStoreId, q.status as (typeof STORE_FILTERS)[number], today, q.for ?? null).then((tasks) => ({ open: tasks, completed: [] })) : yourTasks(activeStoreId, user.id, today),
     q.open ? taskById(activeStoreId, q.open) : null,
+    // Only the Edit form needs them, and only for those who may edit.
+    canManage ? storeMembers(activeStoreId) : [],
+    canManage ? linkChoices(activeStoreId) : [],
   ]);
   const forName = everyone && q.for ? (list.open[0]?.fixtureName ?? "this planogram") : null;
 
@@ -68,6 +73,8 @@ export default async function TasksPage({ searchParams }: Params) {
         openId={q.open ?? null}
         viewerId={user.id}
         canManage={canManage}
+        people={people}
+        choices={choices}
       />
     </div>
   );

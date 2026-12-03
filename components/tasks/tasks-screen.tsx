@@ -11,7 +11,7 @@ import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Fold } from "@/components/ui/fold";
 import type { StoreFilter } from "@/lib/tasks/queries";
-import type { TaskRow } from "@/lib/tasks/types";
+import type { LinkChoice, Person, TaskRow } from "@/lib/tasks/types";
 
 import { TaskList } from "./task-list";
 import { TaskSheet } from "./task-sheet";
@@ -41,9 +41,12 @@ type TasksScreenProps = {
   openId: string | null;
   viewerId: string;
   canManage: boolean;
+  /** For Edit in the sheet (tasks.manage only). */
+  people?: readonly Person[];
+  choices?: readonly LinkChoice[];
 };
 
-export function TasksScreen({ view, status, forId, forName, today, tasks, completed, openTask, openId, viewerId, canManage }: TasksScreenProps) {
+export function TasksScreen({ view, status, forId, forName, today, tasks, completed, openTask, openId, viewerId, canManage, people, choices }: TasksScreenProps) {
   const router = useRouter();
   const [opened, setOpened] = useState<string | null>(openId);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -97,7 +100,7 @@ export function TasksScreen({ view, status, forId, forName, today, tasks, comple
           ) : null}
         </>
       )}
-      <TaskSheet task={current} today={today} viewerId={viewerId} canManage={canManage} onClose={() => open(null)} />
+      <TaskSheet task={current} today={today} viewerId={viewerId} canManage={canManage} onClose={() => open(null)} people={people} choices={choices} />
     </div>
   );
 }

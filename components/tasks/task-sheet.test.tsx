@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ startTaskAction: vi.fn(), completeTaskAction: vi.fn(), deleteTaskAction: vi.fn() }));
+const actions = vi.hoisted(() => ({ startTaskAction: vi.fn(), completeTaskAction: vi.fn(), deleteTaskAction: vi.fn(), createTaskAction: vi.fn(), updateTaskAction: vi.fn() }));
 vi.mock("@/app/(app)/tasks/actions", () => actions);
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -138,5 +138,19 @@ describe("Delete task", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete task" }));
     expect(actions.deleteTaskAction).toHaveBeenCalledWith({ id: task().id, expectedVersion: 3 });
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("Edit", () => {
+  it("is for managers only and swaps the details for the form, with Cancel back", async () => {
+    const { unmount } = open(task(), mine);
+    expect(screen.queryByRole("button", { name: "Edit task" })).not.toBeInTheDocument();
+    unmount();
+    render(<TaskSheet task={task({ title: "Fold denim", note: "Front table" })} today={TODAY} viewerId="u1" canManage onClose={vi.fn()} people={[{ userId: "u1", name: "Sam Lee" }]} choices={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Edit task" }));
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Fold denim");
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("Front table");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Edit task" })).toBeInTheDocument();
   });
 });
