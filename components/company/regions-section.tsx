@@ -4,7 +4,7 @@
 
 "use client";
 
-import { Pencil, Plus, Sun, Trash2 } from "lucide-react";
+import { PenLine, Plus, Sun, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ export function RegionsSection({ regions, canEdit, climates = {} }: { regions: R
                 <RowMenu
                   name={region.name}
                   actions={[
-                    { label: "Rename", icon: <Pencil {...ICON} />, run: (opener) => setOpen({ kind: "rename", region, opener }) },
+                    { label: "Rename", icon: <PenLine {...ICON} />, run: (opener) => setOpen({ kind: "rename", region, opener }) },
                     { label: "Set climate", icon: <Sun {...ICON} />, run: (opener) => setOpen({ kind: "climate", region, opener }) },
                     { label: "Delete", icon: <Trash2 {...ICON} />, danger: true, run: (opener) => setOpen({ kind: "delete", region, opener }) },
                   ]}

@@ -4,7 +4,7 @@
 
 "use client";
 
-import { ArrowDown, ArrowUp, Pencil, RotateCcw, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, PenLine, RotateCcw, ShieldCheck, Trash2, type LucideIcon } from "lucide-react";
 
 import { Fold } from "@/components/ui/fold";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { SetByLine } from "./set-by-line";
 import { cellNote, switchesOf, type Staged } from "./staged";
 import type { MoveSaid } from "./use-move-role";
 
-const ACTION_ICON: Record<RoleAction, LucideIcon> = { "two-factor": ShieldCheck, rename: Pencil, up: ArrowUp, down: ArrowDown, reset: RotateCcw, delete: Trash2 };
+const ACTION_ICON: Record<RoleAction, LucideIcon> = { "two-factor": ShieldCheck, rename: PenLine, up: ArrowUp, down: ArrowDown, reset: RotateCcw, delete: Trash2 };
 
 type RoleFoldProps = {
   view: RolesView;

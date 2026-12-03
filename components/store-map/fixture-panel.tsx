@@ -4,7 +4,7 @@
 
 "use client";
 
-import { Pencil } from "lucide-react";
+import { LayoutPanelTop } from "lucide-react";
 import Link from "next/link";
 
 import { PlanogramPreview } from "@/components/planograms/planogram-preview";
@@ -41,7 +41,7 @@ export function FixturePanel({ layout, fixtureId, planograms, looks }: FixturePa
           {floor?.latest ? <PlanogramPreview key={owner.id} scope={scope} entries={floor.latest.placements} looks={looks} /> : <p className="text-ink">No planogram yet</p>}
           <Button asChild icon className="self-start">
             <Link href={`/planograms/${owner.id}`} aria-label="Edit planogram">
-              <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+              <LayoutPanelTop aria-hidden="true" strokeWidth={1.75} className="size-5" />
             </Link>
           </Button>
         </>

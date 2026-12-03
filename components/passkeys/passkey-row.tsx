@@ -4,7 +4,7 @@
 
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { PenLine, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,7 @@ export function PasskeyRow({ item, rename, remove, onChanged }: Props) {
         </span>
         <span className="flex shrink-0 gap-1">
           <Button icon variant="ghost" aria-label={`Rename ${label}`} onClick={() => setMode("rename")}>
-            <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+            <PenLine aria-hidden="true" strokeWidth={1.75} className="size-5" />
           </Button>
           <Button icon variant="ghost" aria-label={`Remove ${label}`} onClick={() => setMode("remove")}>
             <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-5" />

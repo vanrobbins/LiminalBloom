@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { PencilRuler, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
         <p className="text-sm text-ink-muted">Drag a corner to reshape, or tap + on an edge to add one.</p>
       )}
       <Button icon variant="secondary" onClick={() => dispatch({ type: "focus", focus: { kind: "zone", id: zone.id } })} aria-label="Edit fixtures">
-        <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+        <PencilRuler aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Button>
       <Button icon variant="danger" onClick={() => setConfirming(true)} aria-label="Delete zone">
         <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-5" />

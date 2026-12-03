@@ -3,7 +3,7 @@
 
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { PenLine, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ export function VolumeSection({ groups, canEdit }: { groups: VolumeGroupRow[]; c
                 <RowMenu
                   name={group.name}
                   actions={[
-                    { label: "Rename", icon: <Pencil {...ICON} />, run: (opener) => setOpen({ kind: "rename", group, opener }) },
+                    { label: "Rename", icon: <PenLine {...ICON} />, run: (opener) => setOpen({ kind: "rename", group, opener }) },
                     { label: "Delete", icon: <Trash2 {...ICON} />, danger: true, run: (opener) => setOpen({ kind: "delete", group, opener }) },
                   ]}
                 />
