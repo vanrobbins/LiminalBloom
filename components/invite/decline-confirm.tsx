@@ -49,7 +49,7 @@ export function DeclineConfirm({ invitationId, placeName, onClose, onDeclined }:
         <Button variant="danger" onClick={decline} loading={busy} loadingText="Declining…">
           Decline
         </Button>
-        <Button variant="secondary" onClick={onClose} disabled={busy}>
+        <Button variant="secondary" autoFocus onClick={onClose} disabled={busy}>
           Keep
         </Button>
       </div>

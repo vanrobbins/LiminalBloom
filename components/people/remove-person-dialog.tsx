@@ -3,6 +3,7 @@
 
 "use client";
 
+import { Dialog as RadixDialog } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -59,9 +60,16 @@ export function RemovePersonDialog({ person, storeName, onClose, onCloseAutoFocu
           {notice}
         </p>
       ) : null}
-      <Button variant="danger" onClick={confirm} loading={isRemoving} loadingText="Removing…" disabled={isStale}>
-        Remove from store
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="danger" onClick={confirm} loading={isRemoving} loadingText="Removing…" disabled={isStale}>
+          Remove from store
+        </Button>
+        <RadixDialog.Close asChild>
+          <Button variant="secondary" autoFocus>
+            Cancel
+          </Button>
+        </RadixDialog.Close>
+      </div>
     </Dialog>
   );
 }

@@ -4,7 +4,7 @@
 
 "use client";
 
-import { Label } from "radix-ui";
+import { Dialog as RadixDialog, Label } from "radix-ui";
 import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -118,9 +118,16 @@ export function WideDeleteDialog({ row, destinations, onClose, onCloseAutoFocus 
           {notice}
         </p>
       ) : null}
-      <Button variant="danger" onClick={confirm} loading={isSaving} loadingText="Deleting…" disabled={counts === null || isStale || (holds && moveTo === "")}>
-        {holds ? `Move ${plural(held, "person", "people")} and delete` : "Delete role"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="danger" onClick={confirm} loading={isSaving} loadingText="Deleting…" disabled={counts === null || isStale || (holds && moveTo === "")}>
+          {holds ? `Move ${plural(held, "person", "people")} and delete` : "Delete role"}
+        </Button>
+        <RadixDialog.Close asChild>
+          <Button variant="secondary" autoFocus>
+            Cancel
+          </Button>
+        </RadixDialog.Close>
+      </div>
     </Dialog>
   );
 }

@@ -52,6 +52,15 @@ describe("RenameDialog", () => {
 });
 
 describe("ResetDialog", () => {
+  it("offers Cancel beside Reset role and puts the focus on Cancel", async () => {
+    const onClose = vi.fn();
+    render(<ResetDialog row={rowOf(storeManagerView(), "vm_worker")} onClose={onClose} onCloseAutoFocus={noFocus} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    await userEvent.setup().click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalledWith(null);
+  });
+
+
   it("shows what the role can again do, resets, and says when resetting would change a permission the viewer lacks", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

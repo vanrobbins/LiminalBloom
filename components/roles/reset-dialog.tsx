@@ -3,6 +3,7 @@
 
 "use client";
 
+import { Dialog as RadixDialog } from "radix-ui";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -68,9 +69,16 @@ export function ResetDialog({ row, kind, onClose, onCloseAutoFocus }: ResetDialo
           {notice}
         </p>
       ) : null}
-      <Button onClick={reset} loading={isSaving} loadingText="Resetting…" disabled={isStale}>
-        Reset role
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={reset} loading={isSaving} loadingText="Resetting…" disabled={isStale}>
+          Reset role
+        </Button>
+        <RadixDialog.Close asChild>
+          <Button variant="secondary" autoFocus>
+            Cancel
+          </Button>
+        </RadixDialog.Close>
+      </div>
     </Dialog>
   );
 }

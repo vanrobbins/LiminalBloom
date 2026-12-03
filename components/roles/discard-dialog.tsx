@@ -28,7 +28,7 @@ export function DiscardDialog({ count, onClose, onCloseAutoFocus }: DiscardDialo
         <Button variant="danger" onClick={() => onClose(true)}>
           Discard changes
         </Button>
-        <Button variant="secondary" onClick={() => onClose(false)}>
+        <Button variant="secondary" autoFocus onClick={() => onClose(false)}>
           Cancel
         </Button>
       </div>
