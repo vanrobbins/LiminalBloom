@@ -147,7 +147,7 @@ export function TwoFactorSetup({ intro, start, confirm, doneHref, level = 1 }: P
           <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="peer absolute inset-0 h-11 w-full cursor-pointer opacity-0" />
           <span
             aria-hidden="true"
-            className="flex size-6 shrink-0 items-center justify-center rounded border border-line bg-raised group-has-checked:border-brand group-has-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+            className="flex size-6 shrink-0 items-center justify-center rounded border border-line-strong bg-raised group-has-checked:border-brand group-has-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
           >
             <Check strokeWidth={2.5} className="size-4 text-on-brand opacity-0 group-has-checked:opacity-100" />
           </span>

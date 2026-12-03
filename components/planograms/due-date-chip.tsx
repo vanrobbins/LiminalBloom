@@ -20,7 +20,7 @@ type DueDateChipProps = {
 };
 
 const CHIP =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-raised px-4 text-sm whitespace-nowrap text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-overdue:border-danger data-overdue:text-danger";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-raised px-4 text-sm whitespace-nowrap text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-overdue:border-danger data-overdue:text-danger";
 
 export function DueDateChip({ fixtureId, dueDate, today, canEdit }: DueDateChipProps) {
   const [open, setOpen] = useState(false);

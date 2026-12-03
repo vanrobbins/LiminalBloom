@@ -44,7 +44,7 @@ export function InvitationsSwitch({ initiallyOn }: { initiallyOn: boolean }) {
     <div className="flex flex-col gap-1">
       <label className="relative flex min-h-11 items-center gap-3 text-ink">
         <input type="checkbox" role="switch" checked={on} disabled={reloading || saving} aria-describedby={helpId} onChange={(e) => flip(e.target.checked)} className="peer absolute inset-0 h-11 w-full cursor-pointer opacity-0" />
-        <span aria-hidden="true" className={`flex h-6 w-10 shrink-0 items-center rounded-full border border-line px-0.5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${on ? "justify-end bg-brand" : "bg-raised"}`}>
+        <span aria-hidden="true" className={`flex h-6 w-10 shrink-0 items-center rounded-full border border-line-strong px-0.5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${on ? "justify-end bg-brand" : "bg-raised"}`}>
           <span className={`size-5 rounded-full ${on ? "bg-on-brand" : "bg-ink-muted"}`} />
         </span>
         Show invitations in my account

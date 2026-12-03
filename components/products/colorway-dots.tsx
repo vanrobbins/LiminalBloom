@@ -48,7 +48,7 @@ export function ColorwayDots({ dots, selectedId, onSelect, label = "Colorways" }
               <span
                 aria-hidden="true"
                 style={hollow ? { borderColor: fill } : { backgroundColor: fill }}
-                className={`size-6 rounded-full border-2 ${hollow ? "bg-transparent" : "border-line"} group-aria-pressed:ring-2 group-aria-pressed:ring-ink group-aria-pressed:ring-offset-2 group-aria-pressed:ring-offset-raised`}
+                className={`size-6 rounded-full border-2 ${hollow ? "bg-transparent" : "border-line-strong"} group-aria-pressed:ring-2 group-aria-pressed:ring-ink group-aria-pressed:ring-offset-2 group-aria-pressed:ring-offset-raised`}
               />
             </button>
           </Tooltip>

@@ -21,7 +21,7 @@ type InheritChoiceProps = {
 };
 
 const OPTION =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded border border-line px-3 text-ink has-checked:border-ink has-checked:bg-line-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded border border-line-strong px-3 text-ink has-checked:border-ink has-checked:bg-line-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink";
 
 export function InheritChoice({ legend, categoryName, isOwn, onChange, term, children }: InheritChoiceProps) {
   const name = useId();

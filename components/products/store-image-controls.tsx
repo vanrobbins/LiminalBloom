@@ -66,7 +66,7 @@ export function StoreImageControls({ productId, isOwn, onChanged }: StoreImageCo
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded border border-line bg-raised px-4 text-ink focus-within:outline-2 focus-within:outline-ink has-disabled:cursor-default has-disabled:opacity-60">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded border border-line-strong bg-raised px-4 text-ink focus-within:outline-2 focus-within:outline-ink has-disabled:cursor-default has-disabled:opacity-60">
           <ImageUp aria-hidden="true" strokeWidth={1.75} className="size-5" />
           <span>{isWorking ? "Saving…" : "Use our own image"}</span>
           <input ref={inputRef} type="file" accept={ACCEPTED.join(",")} disabled={isWorking} className="sr-only" aria-label="Use our own image" onChange={(event) => void use(event.target.files?.[0])} />

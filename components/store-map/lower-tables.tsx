@@ -36,7 +36,7 @@ export function LowerTables({ table, lowers, dispatch }: LowerTablesProps) {
                     : { type: "attachLowerTable", upperId: table.id, side },
                 })
               }
-              className="min-h-11 rounded border border-line bg-raised text-sm text-ink capitalize aria-pressed:bg-brand aria-pressed:text-on-brand"
+              className="min-h-11 rounded border border-line-strong bg-raised text-sm text-ink capitalize aria-pressed:bg-brand aria-pressed:text-on-brand"
             >
               {side}
             </button>

@@ -57,7 +57,7 @@ export function FaceSettings({ fixture, faces, dispatch }: FaceSettingsProps) {
                   aria-pressed={on}
                   disabled={on && faces.length === 1}
                   onClick={() => run({ type: "setFace", fixtureId: fixture.id, side, on: !on })}
-                  className="min-h-11 rounded border border-line bg-raised text-sm text-ink disabled:opacity-60 aria-pressed:bg-brand aria-pressed:text-on-brand"
+                  className="min-h-11 rounded border border-line-strong bg-raised text-sm text-ink disabled:opacity-60 aria-pressed:bg-brand aria-pressed:text-on-brand"
                 >
                   {SIDE_LABEL[side]}
                 </button>

@@ -25,7 +25,7 @@ export function SizeRangeInput({ value, onChange, error, info }: SizeRangeInputP
             type="button"
             aria-pressed={value === pick}
             onClick={() => onChange(pick)}
-            className="inline-flex min-h-11 items-center rounded-full border border-line bg-raised px-4 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
+            className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-raised px-4 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-surface"
           >
             {pick}
           </button>

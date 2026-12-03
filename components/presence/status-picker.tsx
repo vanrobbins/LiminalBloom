@@ -56,7 +56,7 @@ export function StatusPicker({ initial }: { initial: OwnStatus }) {
               timer.current = null;
               void save({ status: choice, statusText: draft.trim() === "" ? null : draft.trim() });
             }}
-            className="group inline-flex min-h-11 items-center gap-2 rounded border border-line bg-raised px-3 text-sm text-ink aria-pressed:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="group inline-flex min-h-11 items-center gap-2 rounded border border-line-strong bg-raised px-3 text-sm text-ink aria-pressed:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             <PresenceDot status={choice} />
             {/* The dot's words are for a screen reader; the button shows them too. */}
@@ -87,7 +87,7 @@ export function StatusPicker({ initial }: { initial: OwnStatus }) {
               saveText();
             }
           }}
-          className="min-h-11 min-w-0 flex-1 rounded border border-line bg-raised px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="min-h-11 min-w-0 flex-1 rounded border border-line-strong bg-raised px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         />
         <span aria-hidden="true" className="shrink-0 text-sm text-ink-muted">
           {draft.length}/{STATUS_TEXT_MAX}

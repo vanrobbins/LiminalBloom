@@ -153,13 +153,13 @@ export function SizesEditor({ productId, sizes: initial, rangeText = "", actions
               type="button"
               disabled={isBusy}
               onClick={() => void add([{ label: c, sku: null }])}
-              className="inline-flex min-h-11 min-w-11 items-center rounded-full border border-line bg-raised px-4 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60"
+              className="inline-flex min-h-11 min-w-11 items-center rounded-full border border-line-strong bg-raised px-4 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60"
             >
               {c}
             </button>
           ))}
           {chips.length > 1 ? (
-            <button type="button" disabled={isBusy} onClick={() => void add(chips.map((c) => ({ label: c, sku: null })))} className="inline-flex min-h-11 min-w-11 items-center rounded-full border border-line px-4 text-sm text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60">
+            <button type="button" disabled={isBusy} onClick={() => void add(chips.map((c) => ({ label: c, sku: null })))} className="inline-flex min-h-11 min-w-11 items-center rounded-full border border-line-strong px-4 text-sm text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60">
               Add all
             </button>
           ) : null}
