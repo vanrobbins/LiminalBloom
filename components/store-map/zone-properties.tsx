@@ -6,7 +6,7 @@ import { PencilRuler, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { ZONE_TYPE_LABEL, formatArea } from "@/lib/layout/format";
 import { area } from "@/lib/layout/geometry";
@@ -75,8 +75,8 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
             : `Its ${fixtureCount} ${fixtureCount === 1 ? "fixture stays" : "fixtures stay"} on the map.`
         }
       >
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setConfirming(false)}>
+        <DialogFooter>
+          <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>
             Cancel
           </Button>
           <Button
@@ -88,7 +88,7 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
           >
             Delete
           </Button>
-        </div>
+        </DialogFooter>
       </Dialog>
     </div>
   );
