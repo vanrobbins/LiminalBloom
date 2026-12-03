@@ -9,6 +9,9 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
+
+// The shared field is full width; a size input takes its own width (w-24 / w-36) so the row fits on one line.
+const SIZE_FIELD = FIELD_CLASSES.replace(" w-full", "");
 import type { SizeRow } from "@/lib/products/colorways";
 import { sizeChips } from "@/lib/products/size-chips";
 import type { EditReply } from "@/lib/products/style-reply";
@@ -110,8 +113,8 @@ export function SizesEditor({ productId, sizes: initial, rangeText = "", actions
         {sizes.map((s, i) => (
           <li key={s.id} className="flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <input aria-label={`Size ${s.label}`} defaultValue={s.label} onBlur={(e) => void save(s, "label", e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())} className={`${FIELD_CLASSES} w-24`} />
-              <input aria-label={`SKU for ${s.label}`} placeholder="SKU" defaultValue={s.sku ?? ""} onBlur={(e) => void save(s, "sku", e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())} className={`${FIELD_CLASSES} w-36`} />
+              <input aria-label={`Size ${s.label}`} defaultValue={s.label} onBlur={(e) => void save(s, "label", e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())} className={`${SIZE_FIELD} w-24`} />
+              <input aria-label={`SKU for ${s.label}`} placeholder="SKU" defaultValue={s.sku ?? ""} onBlur={(e) => void save(s, "sku", e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())} className={`${SIZE_FIELD} w-36`} />
               <Button type="button" icon variant="ghost" aria-label={`Move ${s.label} up`} disabled={i === 0 || isBusy} onClick={() => void move(i, -1)}>
                 <ArrowUp aria-hidden="true" strokeWidth={1.75} className="size-5" />
               </Button>
@@ -131,8 +134,8 @@ export function SizesEditor({ productId, sizes: initial, rangeText = "", actions
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label="New size" placeholder="Size" value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), submitNew())} className={`${FIELD_CLASSES} w-24`} />
-        <input aria-label="New size SKU" placeholder="SKU" value={sku} onChange={(e) => setSku(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), submitNew())} className={`${FIELD_CLASSES} w-36`} />
+        <input aria-label="New size" placeholder="Size" value={label} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), submitNew())} className={`${SIZE_FIELD} w-24`} />
+        <input aria-label="New size SKU" placeholder="SKU" value={sku} onChange={(e) => setSku(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), submitNew())} className={`${SIZE_FIELD} w-36`} />
         <Button type="button" icon variant="secondary" aria-label="Add size" disabled={isBusy} onClick={submitNew}>
           <Plus aria-hidden="true" strokeWidth={1.75} className="size-5" />
         </Button>
@@ -150,13 +153,13 @@ export function SizesEditor({ productId, sizes: initial, rangeText = "", actions
               type="button"
               disabled={isBusy}
               onClick={() => void add([{ label: c, sku: null }])}
-              className="inline-flex min-h-11 items-center rounded-full border border-line bg-raised px-4 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60"
+              className="inline-flex min-h-11 min-w-11 items-center rounded-full border border-line bg-raised px-4 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60"
             >
               {c}
             </button>
           ))}
           {chips.length > 1 ? (
-            <button type="button" disabled={isBusy} onClick={() => void add(chips.map((c) => ({ label: c, sku: null })))} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60">
+            <button type="button" disabled={isBusy} onClick={() => void add(chips.map((c) => ({ label: c, sku: null })))} className="inline-flex min-h-11 min-w-11 items-center rounded-full border border-line px-4 text-sm text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-60">
               Add all
             </button>
           ) : null}

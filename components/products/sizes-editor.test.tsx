@@ -96,3 +96,12 @@ describe("SizesEditor", () => {
     expect(screen.getByLabelText("Size 30")).toBeInTheDocument();
   });
 });
+
+describe("SizesEditor widths", () => {
+  it("gives the size and SKU inputs their own width, not full width, so the add row fits one line", () => {
+    render(<SizesEditor productId="p" sizes={sizes} rangeText="" actions={actions()} />);
+    expect(screen.getByLabelText("New size")).toHaveClass("w-24");
+    expect(screen.getByLabelText("New size")).not.toHaveClass("w-full");
+    expect(screen.getByLabelText("New size SKU")).not.toHaveClass("w-full");
+  });
+});
