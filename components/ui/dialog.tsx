@@ -61,5 +61,5 @@ export function Dialog({ open, onOpenChange, title, description, wide = false, c
  * field that already has focus alone. Pinned to the bottom edge so a long body scrolls under it.
  */
 export function DialogFooter({ children }: { children: React.ReactNode }) {
-  return <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 bg-raised px-6 pt-2 pb-6">{children}</div>;
+  return <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 bg-raised px-6 pt-2 pb-6">{children}</div>;
 }
