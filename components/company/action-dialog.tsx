@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { CONNECTION_ERROR } from "@/lib/connection-error";
 
 export type ActionDialogProps = {
@@ -72,9 +72,21 @@ export function ActionDialog({ title, description, confirm, loadingText, danger 
             {notice}
           </p>
         ) : null}
-        <Button type="submit" variant={danger ? "danger" : "primary"} loading={busy} loadingText={loadingText} disabled={!ready}>
-          {confirm}
-        </Button>
+        {danger ? (
+          // Cancel beside the named danger action, and it takes the focus, so a stray Enter backs out (DECISIONS 12-03).
+          <DialogFooter>
+            <Button type="button" variant="secondary" autoFocus disabled={busy} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" loading={busy} loadingText={loadingText} disabled={!ready}>
+              {confirm}
+            </Button>
+          </DialogFooter>
+        ) : (
+          <Button type="submit" variant="primary" loading={busy} loadingText={loadingText} disabled={!ready}>
+            {confirm}
+          </Button>
+        )}
       </form>
     </Dialog>
   );

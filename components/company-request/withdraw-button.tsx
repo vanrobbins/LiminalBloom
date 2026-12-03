@@ -9,7 +9,7 @@ import { useState } from "react";
 import { withdrawCompanyRequestAction } from "@/app/(app)/request-company/actions";
 import { useHelpCall } from "@/components/help/use-help-call";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 
 export function WithdrawButton({ id, name }: { id: string; name: string }) {
   const router = useRouter();
@@ -30,9 +30,14 @@ export function WithdrawButton({ id, name }: { id: string; name: string }) {
       </Button>
       {isOpen ? (
         <Dialog open onOpenChange={(open) => !open && setIsOpen(false)} title="Withdraw this request?" description={`Liminal Bloom will no longer look at your request for ${name}. You can ask again later.`}>
-          <Button variant="danger" loading={isBusy} loadingText="Withdrawing…" onClick={withdraw}>
-            Withdraw request
-          </Button>
+          <DialogFooter>
+            <Button variant="secondary" autoFocus disabled={isBusy} onClick={() => setIsOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={isBusy} loadingText="Withdrawing…" onClick={withdraw}>
+              Withdraw request
+            </Button>
+          </DialogFooter>
         </Dialog>
       ) : null}
     </>
