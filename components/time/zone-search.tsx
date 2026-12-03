@@ -82,7 +82,7 @@ export function ZoneSearch({ current, onPick }: ZoneSearchProps) {
       // Keeps focus in the search box through the click.
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onPick(item.zone)}
-      className="flex min-h-11 cursor-default items-center justify-between gap-3 rounded px-3 text-sm text-ink wrap-break-word hover:bg-line-subtle data-active:bg-line-subtle aria-selected:font-medium"
+      className="flex min-h-11 cursor-default items-center justify-between gap-3 rounded px-3 text-sm text-ink wrap-break-word hover:bg-line-subtle data-active:bg-line-subtle"
     >
       {item.label}
       {item.zone === current ? <Check aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0" /> : null}
