@@ -10,7 +10,7 @@ import {
   LifeBuoy,
   Moon,
   PackageX,
-  Pencil,
+  PencilRuler,
   ShieldCheck,
   Sun,
   Tags,
@@ -139,7 +139,7 @@ export function commandsFor(
   action(
     "/layout/edit",
     "Edit the store map",
-    Pencil,
+    PencilRuler,
     "layout draw fixtures",
     "layout.edit",
   );
