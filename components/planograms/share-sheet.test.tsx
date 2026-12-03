@@ -34,6 +34,11 @@ describe("ShareSheet", () => {
     expect(actions.shareLinksAction).not.toHaveBeenCalled();
   });
 
+  it("the address field is 16 px or more so a phone does not zoom on focus", async () => {
+    await open(false);
+    expect(screen.getByLabelText("Denim wall address")).toHaveClass("text-base");
+  });
+
   it("copies the member link and says so", async () => {
     const write = vi.fn().mockResolvedValue(undefined);
     const user = await open(false);
