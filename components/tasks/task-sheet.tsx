@@ -51,7 +51,10 @@ export function TaskSheet({ task, today, viewerId, canManage, onClose, people = 
     ) : (
       <div className="flex flex-col gap-4">
         <TaskDetail task={task} today={today} />
-        <TaskActions task={task} viewerId={viewerId} canManage={canManage} onGone={onClose} onEdit={() => setEditingId(task.id)} />
+        <TaskActions task={task} viewerId={viewerId} canManage={canManage} onGone={() => {
+          onClose();
+          router.refresh();
+        }} onEdit={() => setEditingId(task.id)} />
       </div>
     )
   ) : null;

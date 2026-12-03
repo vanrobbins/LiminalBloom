@@ -138,6 +138,7 @@ describe("Delete task", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete task" }));
     expect(actions.deleteTaskAction).toHaveBeenCalledWith({ id: task().id, expectedVersion: 3 });
     expect(onClose).toHaveBeenCalled();
+    expect(router.refresh).toHaveBeenCalled();
   });
 });
 

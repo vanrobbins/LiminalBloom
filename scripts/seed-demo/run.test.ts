@@ -33,6 +33,7 @@ vi.mock("./stock", () => ({
   },
   seedDemoStock: async () => 2,
 }));
+vi.mock("./tasks", () => ({ seedDemoTasks: async () => 6 }));
 vi.mock("./people", () => ({
   seedDemoPeople: fake.seedDemoPeople,
   checkDemoPeople: fake.checkDemoPeople,
