@@ -15,8 +15,8 @@ import { CHAR, type ZoneLabel, zoneLabel } from "./zone-label";
 export const FIXTURE_FONT = 12;
 const MIN_DEPTH = 18;
 const GAP = 2;
-/** Room left at each end of the name, on screen. */
-const PAD = 4;
+/** Room left at each end of the name, on screen: clear of a selected fixture's end handles (10 px squares centred on the edge). */
+const PAD = 8;
 
 type Box = { left: number; right: number; top: number; bottom: number };
 

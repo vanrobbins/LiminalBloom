@@ -51,6 +51,13 @@ describe("shownLabels", () => {
     expect(shownLabels({ ...store(), fixtures: [fixture({ ...long, width: 60 })] }, SCALE)).toEqual(new Set());
   });
 
+  it("leaves 8 px at each end of the name, so a selected fixture's end handles never cover it", () => {
+    // 128 px of name: 71 in is 142 px, which would leave 7 px at each end. Hidden; 72 in (8 px) shows.
+    const long = { name: "Denim feature table", depth: 36 };
+    expect(shownLabels({ ...store(), fixtures: [fixture({ ...long, width: 71 })] }, SCALE)).toEqual(new Set());
+    expect(shownLabels({ ...store(), fixtures: [fixture({ ...long, width: 72 })] }, SCALE)).toEqual(new Set(["fixture-a"]));
+  });
+
   it("names a fixture standing on end along its depth", () => {
     const deep = fixture({ name: "Denim feature table", width: 36, depth: 72 });
     expect(shownLabels({ ...store(), fixtures: [deep] }, SCALE)).toEqual(new Set(["fixture-a"]));
