@@ -19,7 +19,7 @@ const selectRack = async (page: Page, name: string) => {
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   if (sizeOf(test.info()) === "desktop") await page.mouse.click(at.x, at.y);
   else await page.touchscreen.tap(at.x, at.y);
-  if (sizeOf(test.info()) === "phone") await page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" }).click();
+  if (sizeOf(test.info()) === "phone") await page.locator("[data-peek-panel]").getByRole("button", { name: "Expand" }).click();
 };
 
 test("a run has its own name: renaming it renames its planogram, and a rack can go by the run", async ({ page }) => {

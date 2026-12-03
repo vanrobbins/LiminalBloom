@@ -15,7 +15,7 @@ export const fold = (page: Page) => reveal(page, "Educator");
 export const rack = async (page: Page) => {
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("dialog", { name: "Add to the map" }).getByRole("button", { name: "Frame rack", exact: true }).click();
-  if (sizeOf(test.info()) === "phone") await page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" }).click();
+  if (sizeOf(test.info()) === "phone") await page.locator("[data-peek-panel]").getByRole("button", { name: "Expand" }).click();
 };
 export const run = async (page: Page) => {
   await rack(page);

@@ -24,7 +24,7 @@ test("adds a frame rack and builds a run from it", async ({ page }) => {
   await page.goto("/layout/edit");
   await hydrated(page);
   await add(page, "Frame rack");
-  if (sizeOf(test.info()) === "phone") await page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" }).click();
+  if (sizeOf(test.info()) === "phone") await page.locator("[data-peek-panel]").getByRole("button", { name: "Expand" }).click();
   // One rail, said on the folded grid's line (DECISIONS 11-11).
   await expect(page.getByRole("button", { name: "Planogram grid 4 ft rail" }).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Add rack to the right" }).filter({ visible: true }).click();
@@ -37,7 +37,7 @@ test("Add rack behind builds a back-to-back run that saves (run joins spec §1)"
   await page.goto("/layout/edit");
   await hydrated(page);
   await add(page, "Frame rack");
-  if (sizeOf(test.info()) === "phone") await page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" }).click();
+  if (sizeOf(test.info()) === "phone") await page.locator("[data-peek-panel]").getByRole("button", { name: "Expand" }).click();
   await page.getByRole("button", { name: "Add rack behind" }).filter({ visible: true }).click();
   await expect(page.getByText("Run of 2 racks").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Saved", { exact: true }).filter({ visible: true }).first()).toBeVisible();
@@ -179,7 +179,7 @@ test("a long-press starts Select more, and two racks link from a phone", async (
 
   await page.touchscreen.tap(second.x + second.width / 2, second.y + second.height / 2);
   await expect(page.getByText("Select more · 2 selected")).toBeVisible();
-  await page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" }).click();
+  await page.locator("[data-peek-panel]").getByRole("button", { name: "Expand" }).click();
   await page.getByRole("button", { name: "Link into run" }).filter({ visible: true }).click();
   await expect(page.getByText(/^Select more/)).toHaveCount(0);
   await expect(page.locator("[data-run-outline]")).toHaveCount(2);
