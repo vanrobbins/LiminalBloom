@@ -50,7 +50,7 @@ export function LocationDetails({ result, layout, member, onChanged, catalog = n
   const off = result.adjustedOff ?? [];
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-4">
         <ProductImage productId={result.id} name={result.name} categoryName={result.categoryName} imageKey={result.imageKey} swatch={result.swatch} texture={result.texture} colorWord={result.color} size="lg" />
         <ProductFacts product={result} />
       </div>

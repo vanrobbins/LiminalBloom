@@ -7,11 +7,14 @@ import type { RolesView } from "@/lib/access/roles-view";
 export function RolesIntro({ wide }: { wide: RolesView["wide"] }) {
   if (wide) {
     return (
-      <p className="mb-4 text-ink-muted">
-        {wide.canEdit
-          ? "A company-wide role is the same in every store of the company, in the same order. Each store's own roles stay its own."
-          : "These roles are the same in every store of the company. Owners and corporate admins change them."}
-      </p>
+      <>
+        {wide.canEdit ? null : <p className="mb-1 font-medium text-ink">View only</p>}
+        <p className="mb-4 text-ink-muted">
+          {wide.canEdit
+            ? "A company-wide role is the same in every store of the company, in the same order. Each store's own roles stay its own."
+            : "These roles are the same in every store of the company. Owners and corporate admins change them."}
+        </p>
+      </>
     );
   }
   return (

@@ -23,19 +23,26 @@ type RoleTableProps = {
   onAction: (row: RoleRow, action: RoleAction, opener: HTMLElement) => void;
 };
 
+// A soft edge where more columns wait: the line colour fades in at a side only while something is scrolled off
+// there ("local" cover gradients hide it once the end is reached). No script, no shadow.
+const SCROLL_CUE = {
+  background:
+    "linear-gradient(to right, var(--raised) 30%, transparent) 0 0 / 2rem 100% local no-repeat, linear-gradient(to left, var(--raised) 30%, transparent) 100% 0 / 2rem 100% local no-repeat, linear-gradient(to left, var(--line), transparent) 100% 0 / 1rem 100% scroll no-repeat, var(--raised)",
+};
+
 export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTableProps) {
   const anyStaged = Object.keys(staged).length > 0;
   return (
-    <div role="region" aria-label="Permissions by role" tabIndex={0} className="relative overflow-x-auto rounded-lg border border-line-subtle bg-raised">
+    <div role="region" aria-label="Permissions by role" tabIndex={0} style={SCROLL_CUE} className="relative overflow-x-auto rounded-lg border border-line-subtle">
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">Permissions by role</caption>
         <thead>
           <tr className="border-b border-line-subtle text-left">
-            <th scope="col" className="sticky left-0 z-10 min-w-40 border-r border-line-subtle bg-raised px-3 py-2 font-medium text-ink">
+            <th scope="col" className="sticky left-0 z-10 min-w-36 border-r border-line-subtle bg-raised px-3 py-2 font-medium text-ink">
               Role
             </th>
             {EDITABLE_SWITCHES.map((s) => (
-              <th key={s} scope="col" className="min-w-20 px-2 py-2 text-center font-medium text-ink">
+              <th key={s} scope="col" className="min-w-16 px-1 py-2 text-center text-xs leading-tight font-medium text-ink">
                 {labelOf(s)}
               </th>
             ))}

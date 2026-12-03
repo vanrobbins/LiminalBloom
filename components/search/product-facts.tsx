@@ -6,11 +6,11 @@ import type { ProductRow } from "@/lib/products/queries";
 
 export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | "styleNumber" | "categoryName" | "color" | "sizeRange" | "priceCents"> }) {
   return (
-    <dl className="grid content-start gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_minmax(0,1fr)]">
+    <dl className="grid min-w-52 flex-1 content-start gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_minmax(0,1fr)]">
       {product.brand ? (
         <>
           <dt className="text-ink-muted">Brand</dt>
-          <dd className="text-ink">{product.brand}</dd>
+          <dd className="min-w-0 wrap-break-word text-ink">{product.brand}</dd>
         </>
       ) : null}
       {product.styleNumber ? (
@@ -20,9 +20,9 @@ export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | 
         </>
       ) : null}
       <dt className="text-ink-muted">Category</dt>
-      <dd className="min-w-0 text-ink">{product.categoryName}</dd>
+      <dd className="min-w-0 wrap-break-word text-ink">{product.categoryName}</dd>
       <dt className="text-ink-muted">Color</dt>
-      <dd className="text-ink">{product.color}</dd>
+      <dd className="min-w-0 wrap-break-word text-ink">{product.color}</dd>
       {product.priceCents != null ? (
         <>
           <dt className="text-ink-muted">Price</dt>
@@ -32,7 +32,7 @@ export function ProductFacts({ product }: { product: Pick<ProductRow, "brand" | 
       {product.sizeRange ? (
         <>
           <dt className="text-ink-muted">Sizes</dt>
-          <dd className="text-ink">{product.sizeRange}</dd>
+          <dd className="min-w-0 wrap-break-word text-ink">{product.sizeRange}</dd>
         </>
       ) : null}
     </dl>
