@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { Dialog } from "./dialog";
+import { Button } from "./button";
+import { Dialog, DialogFooter } from "./dialog";
 
 describe("Dialog", () => {
   it("is named by its title and described by its description", () => {
@@ -35,5 +36,25 @@ describe("Dialog", () => {
     );
     await userEvent.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps the title row and × pinned while a long body scrolls", () => {
+    render(<Dialog open onOpenChange={() => {}} title="Share"><p>Body</p></Dialog>);
+    const row = screen.getByRole("heading", { name: "Share" }).parentElement!;
+    expect(row.className).toContain("sticky");
+    expect(row.className).toContain("top-0");
+  });
+
+  it("puts focus on a Cancel marked autoFocus inside the footer, beside the danger action", () => {
+    render(
+      <Dialog open onOpenChange={() => {}} title="Delete role?">
+        <DialogFooter>
+          <Button variant="secondary" autoFocus>Cancel</Button>
+          <Button variant="danger">Delete role</Button>
+        </DialogFooter>
+      </Dialog>,
+    );
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Cancel" }).nextElementSibling).toHaveTextContent("Delete role");
   });
 });

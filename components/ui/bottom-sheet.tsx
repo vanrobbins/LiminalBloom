@@ -131,7 +131,7 @@ export function BottomSheet({
             event.preventDefault();
             returnFocusTo.current?.focus();
           }}
-          className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full flex-col border border-line-subtle bg-raised shadow-2xl outline-none ${full ? "h-dvh" : `max-w-lg rounded-t-2xl ${tall ? "h-[75dvh]" : "max-h-[85vh]"}`}`}
+          className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full flex-col border border-line-subtle bg-raised shadow-2xl outline-none ${full ? "h-dvh" : `max-w-lg rounded-t-2xl ${tall ? "h-[75dvh]" : "max-h-[85dvh]"}`}`}
         >
           <div aria-hidden="true" className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-line" />
           <div className="flex items-center justify-between gap-4 px-6 pt-4">

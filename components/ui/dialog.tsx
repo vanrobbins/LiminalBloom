@@ -38,18 +38,28 @@ export function Dialog({ open, onOpenChange, title, description, wide = false, c
           {...(description ? {} : { "aria-describedby": undefined })}
           className={`fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[calc(100vw-32px)] ${wide ? "max-w-5xl" : "max-w-md"} -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-line-subtle bg-raised p-6 shadow-2xl outline-none`}
         >
-          <div className="flex items-start justify-between gap-4">
-            <Primitive.Title className="text-xl font-semibold tracking-tight text-ink">{title}</Primitive.Title>
+          {/* Sticky, so a long body scrolls under the title and the × stays in reach. */}
+          <div className="sticky top-0 z-10 -mx-6 -mt-6 flex items-start justify-between gap-4 bg-raised px-6 pt-6 pb-2">
+            <Primitive.Title className="text-xl font-semibold tracking-tight text-balance text-ink">{title}</Primitive.Title>
             <Primitive.Close asChild>
               <CloseButton corner="start-top" />
             </Primitive.Close>
           </div>
           {description ? (
-            <Primitive.Description className="text-sm text-ink-muted">{description}</Primitive.Description>
+            <Primitive.Description className="text-sm text-pretty text-ink-muted">{description}</Primitive.Description>
           ) : null}
           {children}
         </Primitive.Content>
       </Primitive.Portal>
     </Primitive.Root>
   );
+}
+
+/**
+ * The row of actions at the bottom of a dialog (DECISIONS 12-03): Cancel beside the named action, Cancel first.
+ * Give a confirm's Cancel `autoFocus` so a stray Enter backs out instead of destroying; the dialog leaves a
+ * field that already has focus alone. Pinned to the bottom edge so a long body scrolls under it.
+ */
+export function DialogFooter({ children }: { children: React.ReactNode }) {
+  return <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 bg-raised px-6 pt-2 pb-6">{children}</div>;
 }

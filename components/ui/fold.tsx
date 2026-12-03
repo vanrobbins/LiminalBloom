@@ -26,12 +26,12 @@ export function Fold({ title, summary, open, onToggle, children }: FoldProps) {
           aria-expanded={open}
           aria-controls={`${id}-body`}
           onClick={onToggle}
-          className="flex min-h-11 w-full items-center gap-2 rounded text-left text-sm focus-visible:outline-2 focus-visible:outline-ink"
+          className="flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded text-left text-sm focus-visible:outline-2 focus-visible:outline-ink"
         >
-          <ChevronRight aria-hidden="true" strokeWidth={1.75} className={`size-4 shrink-0 text-ink-muted motion-safe:transition-transform ${open ? "rotate-90" : ""}`} />
+          <ChevronRight aria-hidden="true" strokeWidth={1.75} className={`size-4 shrink-0 text-ink-muted motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-move) ${open ? "rotate-90" : ""}`} />
           {/* The space keeps the two apart in the button's name: "Curve Straight". */}
           <span className="shrink-0 font-medium text-ink">{title}</span>{" "}
-          {summary ? <span className="min-w-0 flex-1 truncate text-right text-ink-muted">{summary}</span> : null}
+          {summary ? <span className="min-w-0 text-ink-muted max-sm:basis-full max-sm:text-left sm:flex-1 sm:truncate sm:text-right">{summary}</span> : null}
         </button>
       </h3>
       {open ? (

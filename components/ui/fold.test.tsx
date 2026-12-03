@@ -28,4 +28,11 @@ describe("Fold", () => {
     await userEvent.click(line);
     expect(onToggle).toHaveBeenCalledOnce();
   });
+
+  it("lets the summary wrap under the title on a phone instead of clipping it", () => {
+    render(<Fold title="Permissions" summary="7 of 10 permissions" open={false} onToggle={vi.fn()}><p>Inside</p></Fold>);
+    const summary = screen.getByText("7 of 10 permissions");
+    expect(summary.className).toContain("max-sm:basis-full");
+    expect(summary.className).not.toMatch(/(^|\s)truncate/);
+  });
 });
