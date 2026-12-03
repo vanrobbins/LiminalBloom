@@ -1,7 +1,7 @@
 // Better Auth server configuration.
 //
 // This file is the source of truth for authentication. The CLI reads it to
-// generate the database tables (`npx auth generate`), and the API route at
+// generate the database tables (`npx auth generate --output packages/db/src/auth-schema.ts`), and the API route at
 // app/api/auth/[...all]/route.ts hands every auth request to it.
 //
 // Server only. Never import this into a client component -- it holds the

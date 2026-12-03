@@ -3,8 +3,7 @@
 // This module must never be imported into a client component: the connection
 // string is a secret and stays on the server. See proposal section 8.4.
 
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { createDb } from "@liminal-bloom/db";
 
 import { optionalEnv, requiredEnv } from "@/lib/env";
 
@@ -18,7 +17,7 @@ const connectionString =
   optionalEnv("DATABASE_URL_POOLED") ?? requiredEnv("DATABASE_URL");
 
 // Both schemas are handed to Drizzle together: the tables we wrote
-// (db/schema/) and the ones Better Auth generated (db/auth-schema.ts).
+// (db/schema/) and the ones Better Auth generated (packages/db/src/auth-schema.ts).
 export const schema = { ...appSchema, ...authSchema };
 
-export const db = drizzle(neon(connectionString), { schema });
+export const db = createDb(connectionString, schema);
