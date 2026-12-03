@@ -4,7 +4,7 @@
 
 "use client";
 
-import { ArrowLeft, Redo2, Undo2, X } from "lucide-react";
+import { ArrowLeft, Redo2, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -43,7 +43,7 @@ export function EditorTopBar({ title, inZone, status, refusal, leaving, canUndo,
         <h1 className="min-w-0 truncate pl-1 text-base font-semibold text-ink">{title}</h1>
         {inZone ? (
           <Button variant="secondary" icon aria-label="Back to the whole store" onClick={onLeaveZone}>
-            <X {...ICON} />
+            <ArrowLeft {...ICON} />
           </Button>
         ) : null}
       </div>

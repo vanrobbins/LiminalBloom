@@ -5,7 +5,7 @@
 
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Ban, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -40,7 +40,7 @@ export function RejectRequest({ id, version, name, requesterName }: Target) {
   return (
     <AdminAction
       label="Reject"
-      icon={X}
+      icon={Ban}
       title={`Reject ${name}?`}
       description={`${requesterName} sees your reason and can ask Liminal Bloom about it or request again.`}
       hint="Shown to the person who asked. 5 to 500 characters."

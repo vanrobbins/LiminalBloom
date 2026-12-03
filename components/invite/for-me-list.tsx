@@ -5,7 +5,7 @@
 
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Ban, Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -87,7 +87,7 @@ export function ForMeList({ invitations, limit, moreHref }: ForMeListProps) {
                 Accept
               </Button>
               <Button variant="secondary" onClick={() => setDeciding(i)} disabled={joining !== null} aria-label={`Decline ${i.placeName}`}>
-                <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                <Ban aria-hidden="true" strokeWidth={1.75} className="size-5" />
                 Decline
               </Button>
             </div>
