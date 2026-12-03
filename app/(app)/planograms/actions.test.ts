@@ -43,7 +43,7 @@ describe("planogram actions", () => {
   });
 
   const add = (productId: string, col: number) =>
-    saveChangeAction(f.fixtureId, { kind: "add", productId, fields: { faceId: f.faceId, presentation: "side_hung", col, row: 0, colSpan: 1, rowSpan: 3, pieceCount: 1 } });
+    saveChangeAction(f.fixtureId, { kind: "add", productId, fields: { faceId: f.faceId, presentation: "folded", col, row: 0, colSpan: 2, rowSpan: 2, pieceCount: 1 } });
 
   it("refuses malformed input without touching the draft", async () => {
     expect(await saveChangeAction(f.fixtureId, { kind: "add", productId: "nope" })).toMatchObject({ status: "refused" });
@@ -81,8 +81,8 @@ describe("planogram actions", () => {
   });
 
   it("returns the whole draft, so each device sees the other's edits", async () => {
-    await add(tee, 3); // device A
-    const reply = await add(f.productId, 5); // device B
+    await add(tee, 2); // device A
+    const reply = await add(f.productId, 4); // device B
     expect(reply.status).toBe("saved");
     if (reply.status === "saved") expect(reply.draft.placements.map((p) => p.productName).sort()).toEqual(["High-Rise Pant", "High-Rise Pant", "Pocket Tee"]);
   });
@@ -116,7 +116,7 @@ describe("planogram actions", () => {
     const version = (await loadPlanogram(store, f.fixtureId)).row?.version ?? 0;
     expect(await sendForReview(store, f.fixtureId, null, version, { id: VAN.id, name: "Jo" }, null)).toMatchObject({ status: "sent" });
 
-    const saved = await add(tee, 4);
+    const saved = await add(tee, 2);
     expect(saved).toMatchObject({ status: "in-review", by: "Jo", message: "Sent for review by Jo. It can't change until it's reviewed or withdrawn." });
     if (saved.status === "in-review") {
       expect(new Date(saved.at).toISOString()).toBe(saved.at);
