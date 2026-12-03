@@ -66,3 +66,17 @@ describe("CreateStoreForm", () => {
     expect(form.get("timezone")).toBe("America/Denver");
   });
 });
+
+describe("CreateStoreForm validation", () => {
+  it("a short name shows a message under the field, keeps it, and does not send", async () => {
+    const user = userEvent.setup();
+    mocks.createStore.mockClear();
+    render(<CreateStoreForm />);
+    await user.type(screen.getByLabelText("Store name"), "P");
+    await user.click(screen.getByRole("button", { name: "Create store" }));
+    expect(screen.getByText("Enter a store name (at least 2 characters).")).toBeInTheDocument();
+    expect(screen.getByLabelText("Store name")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Store name")).toHaveValue("P");
+    expect(mocks.createStore).not.toHaveBeenCalled();
+  });
+});
