@@ -6,10 +6,26 @@
 import type { Dispatch } from "react";
 
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { entranceLabel } from "@/lib/layout/format";
+import { shownName } from "@/lib/layout/run-names";
 import type { SessionAction } from "@/lib/layout/session";
-import type { Issue, Layout } from "@/lib/layout/types";
+import { OUTLINE_ID, type Issue, type Layout } from "@/lib/layout/types";
 
 import { LayoutList } from "./layout-list";
+
+// The peek sheet's title row carries the name of what is selected (X beside it), so the
+// properties body does not repeat it on a phone.
+function selectionTitle(layout: Layout, selection: readonly string[]): string {
+  if (selection.length > 1) return `${selection.length} items selected`;
+  const [id] = selection;
+  if (id === OUTLINE_ID) return "Store outline";
+  const zone = layout.zones.find((z) => z.id === id);
+  if (zone) return zone.name;
+  const fixture = layout.fixtures.find((f) => f.id === id);
+  if (fixture) return shownName(layout.frameRuns, fixture);
+  if (id && layout.entrances.some((e) => e.id === id)) return entranceLabel(layout, id);
+  return "Selected";
+}
 
 type EditorSheetsProps = {
   layout: Layout;
@@ -31,8 +47,7 @@ export function EditorSheets({ layout, selection, issues, storeId, dispatch, lis
         onOpenChange={(open) => {
           if (!open) dispatch({ type: "select", ids: [] });
         }}
-        title="Selected"
-        hideTitle
+        title={selectionTitle(layout, selection)}
       >
         {properties}
       </BottomSheet>

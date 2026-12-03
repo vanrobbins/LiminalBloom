@@ -22,7 +22,7 @@ export function SelectionProperties({ layout, ids, dispatch }: SelectionProperti
     picked.every((f) => isRunType(f.type) && f.type === picked[0].type && f.runId === null);
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-ink">{ids.length} items selected</h2>
+      <h2 className="text-lg font-semibold text-ink max-md:hidden">{ids.length} items selected</h2>
       <p className="text-sm text-ink-muted">Drag any of them to move them together.</p>
       <div className="flex flex-wrap gap-2">
         {canLink ? (

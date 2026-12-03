@@ -26,7 +26,7 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="inline-flex items-center gap-1 text-lg font-semibold text-ink">
+      <h2 className="inline-flex items-center gap-1 text-lg font-semibold text-ink max-md:sr-only">
         {zone.name}
         <InfoPopover term="zone" />
       </h2>
