@@ -120,3 +120,14 @@ describe("DeleteProductButton", () => {
 
   });
 });
+
+describe("DeleteProductButton confirm", () => {
+  it("puts Cancel beside the danger action and gives Cancel the focus", async () => {
+    const user = userEvent.setup();
+    render(<DeleteProductButton productId="p1" version={1} name="Shorts" />);
+    await user.click(screen.getByRole("button", { name: "Delete product" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(within(dialog).getByRole("button", { name: "Delete product" })).toBeInTheDocument();
+  });
+});

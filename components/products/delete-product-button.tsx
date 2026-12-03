@@ -11,7 +11,7 @@ import { useState } from "react";
 
 import { removeProduct } from "@/app/(app)/products/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 
 import { useCatalogScope } from "./catalog-scope";
@@ -76,9 +76,14 @@ export function DeleteProductDialog({ productId, version, name, open, onOpenChan
           {refusal}
         </p>
       ) : null}
-      <Button variant="danger" onClick={confirm} loading={isDeleting} loadingText="Deleting…">
-        Delete product
-      </Button>
+      <DialogFooter>
+        <Button variant="secondary" autoFocus disabled={isDeleting} onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button variant="danger" onClick={confirm} loading={isDeleting} loadingText="Deleting…">
+          Delete product
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }
