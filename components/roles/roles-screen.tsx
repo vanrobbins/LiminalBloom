@@ -98,10 +98,13 @@ export function RolesScreen({ view }: { view: RolesView }) {
       <p role="status" aria-live="polite" className="sr-only">
         {said?.text ?? ""}
       </p>
-      <div className="hidden md:block">
-        <RoleTable view={view} staged={staged} refusal={refusal} onToggle={toggle} onAction={onAction} />
-      </div>
-      <div className="flex flex-col md:hidden">
+      {/* The company-wide screen has no matrix: its built-in rows are empty cells, so it shows the folds at every width. */}
+      {view.wide ? null : (
+        <div className="hidden md:block">
+          <RoleTable view={view} staged={staged} refusal={refusal} onToggle={toggle} onAction={onAction} />
+        </div>
+      )}
+      <div className={`flex flex-col ${view.wide ? "" : "md:hidden"}`}>
         {view.roles.map((row) => (
           <RoleFold
             key={row.id}

@@ -16,8 +16,9 @@ export async function openRoles(page: Page) {
 
 /** On a phone a role's permissions are behind its fold; the table has them all showing. */
 export async function reveal(page: Page, role: string) {
-  if (!narrow(page)) return;
   const header = page.locator(`[data-role-fold="${role}"] h3 button`);
+  // /company/roles shows folds at every width, so what is visible decides, not the width.
+  if (!(await header.isVisible())) return;
   if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
 }
 
