@@ -15,15 +15,15 @@ const BY_SPACE_TIP = "Weighted by the space each product takes on the fixture";
 
 function Figures({ average }: { average: PriceAverage }) {
   return (
-    <dl className="grid gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_1fr]">
+    <dl className="grid items-baseline gap-x-3 gap-y-1 text-sm [grid-template-columns:auto_1fr]">
       <dt className="text-ink-muted">Average</dt>
-      <dd className="font-mono text-ink">{average.averageCents == null ? "" : formatPrice(average.averageCents)}</dd>
+      <dd className="font-mono tabular-nums text-ink">{average.averageCents == null ? "" : formatPrice(average.averageCents)}</dd>
       <dt className="text-ink-muted">
         <NameTip label={BY_SPACE_TIP}>
           <button type="button" className="inline-flex min-h-11 items-center">By space</button>
         </NameTip>
       </dt>
-      <dd className="font-mono text-ink">{average.bySpaceCents == null ? "" : formatPrice(average.bySpaceCents)}</dd>
+      <dd className="font-mono tabular-nums text-ink">{average.bySpaceCents == null ? "" : formatPrice(average.bySpaceCents)}</dd>
     </dl>
   );
 }

@@ -63,14 +63,14 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           <p className="text-ink-muted">{method === "backup" ? "Enter one of your backup codes." : "Enter the code from your authenticator app."}</p>
 
           {/* Keyed by method so swapping starts with an empty field. */}
-          <CodeField key={method} method={method} />
+          <CodeField key={method} method={method} error={problem?.message} />
 
           {/* The real checkbox is the 44 px row, see-through and on top; the box beside it is only the picture of it. */}
           <label className="group relative flex min-h-11 items-center gap-3 text-ink">
             <input type="checkbox" name="trustDevice" className="peer absolute inset-0 h-11 w-full cursor-pointer opacity-0" />
             <span
               aria-hidden="true"
-              className="flex size-6 shrink-0 items-center justify-center rounded border border-line bg-raised group-has-checked:border-brand group-has-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+              className="flex size-6 shrink-0 items-center justify-center rounded border border-line-strong bg-raised group-has-checked:border-brand group-has-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
             >
               <Check strokeWidth={2.5} className="size-4 text-on-brand opacity-0 group-has-checked:opacity-100" />
             </span>
@@ -78,7 +78,8 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           </label>
 
           {problem ? (
-            <p role="alert" className="text-sm text-danger">
+            // The message shows under the field (red border, aria-invalid); this copy is for screen readers only.
+            <p role="alert" className="sr-only">
               {problem.message}
             </p>
           ) : null}
@@ -94,6 +95,11 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           <Button type="button" variant="ghost" onClick={swapMethod}>
             {method === "backup" ? "Use the app code instead" : "Use a backup code instead"}
           </Button>
+          {problem?.restart ? null : (
+            <Button asChild variant="ghost">
+              <a href={authHref("/sign-in", next)}>Back to sign-in</a>
+            </Button>
+          )}
         </form>
       </Card>
     </main>

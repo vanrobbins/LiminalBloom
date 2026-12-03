@@ -39,7 +39,7 @@ export function ZoneFold({ title, count, summary, open, canFold = true, onToggle
       <div data-selected={split ? selected : undefined} className={split ? "group flex items-center gap-1 rounded data-[selected=true]:bg-brand data-[selected=true]:text-on-brand" : "flex items-center gap-1"}>
         {split && canFold ? (
           <Button variant="ghost" icon aria-expanded={open} aria-controls={`${id}-body`} aria-label={`Show ${title}`} onClick={onToggle}>
-            <ChevronRight aria-hidden="true" strokeWidth={1.75} className={`size-4 text-ink-muted group-data-[selected=true]:text-on-brand motion-safe:transition-transform ${open ? "rotate-90" : ""}`} />
+            <ChevronRight aria-hidden="true" strokeWidth={1.75} className={`size-4 text-ink-muted group-data-[selected=true]:text-on-brand motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-move) ${open ? "rotate-90" : ""}`} />
           </Button>
         ) : null}
         <Heading className="min-w-0 flex-1">
@@ -64,7 +64,7 @@ export function ZoneFold({ title, count, summary, open, canFold = true, onToggle
               onClick={onToggle}
               className="flex min-h-11 w-full items-center gap-2 rounded px-2 text-left focus-visible:outline-2 focus-visible:outline-ink"
             >
-              <ChevronRight aria-hidden="true" strokeWidth={1.75} className={`size-4 shrink-0 text-ink-muted motion-safe:transition-transform ${open ? "rotate-90" : ""}`} />
+              <ChevronRight aria-hidden="true" strokeWidth={1.75} className={`size-4 shrink-0 text-ink-muted motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-move) ${open ? "rotate-90" : ""}`} />
               <span id={`${id}-title`} className="min-w-0 font-medium text-ink wrap-break-word">
                 {title}
               </span>

@@ -5,7 +5,7 @@
 
 "use client";
 
-import { Pencil } from "lucide-react";
+import { PencilRuler } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -81,7 +81,7 @@ export function LayoutScreen({ storeId, layout, planograms, looks, save, fetchLa
         actions={
           can(member, "layout.edit") ? (
             <Button icon variant="secondary" onClick={() => setEditing(true)} aria-label="Edit">
-              <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+              <PencilRuler aria-hidden="true" strokeWidth={1.75} className="size-5" />
             </Button>
           ) : null
         }

@@ -67,7 +67,7 @@ export function startDraft(storeId: string, fixtureId: string, expectedVersion: 
     const { row, latest } = await loadPlanogram(storeId, fixtureId);
     if ((row?.version ?? null) !== expectedVersion || row?.hasDraft) return CONFLICT;
     const rows = latest
-      ? restoreRows(latest.placements, scope.faces, await productFits(storeId, latest.placements.map((p) => p.productId))).rows
+      ? restoreRows(latest.placements, scope.faces, await productFits(storeId, latest.placements.map((p) => p.productId)), true).rows
       : await floorLocations(storeId, scope.faces.map((f) => f.faceId));
     const id = row?.id ?? randomUUID();
     // No row yet: two first starts both insert and the unique fixture index refuses one.

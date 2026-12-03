@@ -4,9 +4,10 @@
 
 "use client";
 
-import { AlertTriangle, Trash2, X } from "lucide-react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import type { Neighbour } from "@/lib/planograms/rules";
 import type { PlacementFields, PlacementView, PlanogramFace } from "@/lib/planograms/types";
 
@@ -36,11 +37,9 @@ export function PlacementEditor({ placement, isGone, faces, others, busy, onClos
   // Its face left the set (spec §3.3): it can only be removed, never saved there.
   const isOrphan = placement !== null && !faces.some((f) => f.faceId === placement.faceId);
   return isGone ? (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex items-start justify-between gap-3">
       <p className="text-ink">Removed on another device</p>
-      <Button icon variant="secondary" onClick={onClose} aria-label="Close">
-        <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-      </Button>
+      <CloseButton corner="start-top" onClick={onClose} />
     </div>
   ) : placement && isOrphan ? (
     <div className="flex items-center gap-3">

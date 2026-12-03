@@ -4,7 +4,7 @@
 
 "use client";
 
-import { CalendarDays, ClipboardCheck, History, Keyboard, MoreHorizontal } from "lucide-react";
+import { CalendarDays, ClipboardCheck, Ellipsis, History, Keyboard } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -41,7 +41,7 @@ export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasR
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button ref={more} variant="secondary" icon aria-label="More actions">
-            <MoreHorizontal aria-hidden="true" strokeWidth={1.75} className="size-5" />
+            <Ellipsis aria-hidden="true" strokeWidth={1.75} className="size-5" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="bottom" align="end">

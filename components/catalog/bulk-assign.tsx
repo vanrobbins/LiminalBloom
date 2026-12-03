@@ -56,7 +56,7 @@ export function BulkAssign({ input, total, options, onAssigned }: BulkAssignProp
             {notice}
           </p>
         ) : null}
-        <Button onClick={() => void assign()} loading={isAssigning} loadingText="Assigning…">
+        <Button className="tabular-nums" onClick={() => void assign()} loading={isAssigning} loadingText="Assigning…">
           {`Assign ${products} to ${groupLabel(value, options)}`}
         </Button>
       </Dialog>

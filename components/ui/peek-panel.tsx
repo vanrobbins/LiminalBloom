@@ -4,10 +4,9 @@
 
 "use client";
 
-import { X } from "lucide-react";
 import { useRef } from "react";
 
-import { Button } from "./button";
+import { CloseButton } from "./close-button";
 import { Tooltip } from "./tooltip";
 
 const PEEK_HEIGHT = "40dvh";
@@ -69,9 +68,7 @@ export function PeekPanel({ title, heading, expanded, onExpandedChange, onClose,
       </Tooltip>
       <div className="flex items-center justify-between gap-4 px-6">
         {heading}
-        <Button variant="ghost" icon aria-label="Close" className="-mr-2 ml-auto" onClick={onClose}>
-          <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-        </Button>
+        <CloseButton corner="end" onClick={onClose} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-8">{children}</div>
     </section>

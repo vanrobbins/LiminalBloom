@@ -15,7 +15,7 @@ type EntrancePropertiesProps = { entrance: Entrance; label: string; dispatch: (a
 export function EntranceProperties({ entrance, label, dispatch }: EntrancePropertiesProps) {
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-ink">{label}</h2>
+      <h2 className="text-lg font-semibold text-ink max-md:hidden">{label}</h2>
       <FeetInchesInput
         key={`${entrance.id}:${entrance.width}`}
         label="Width"

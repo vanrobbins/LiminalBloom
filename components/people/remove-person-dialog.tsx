@@ -3,12 +3,13 @@
 
 "use client";
 
+import { Dialog as RadixDialog } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { removePersonAction } from "@/app/(app)/store/people-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import type { PersonRow } from "@/lib/access/people-view";
 
 import { NETWORK_TEXT, refusalText } from "./refusal-text";
@@ -59,9 +60,16 @@ export function RemovePersonDialog({ person, storeName, onClose, onCloseAutoFocu
           {notice}
         </p>
       ) : null}
-      <Button variant="danger" onClick={confirm} loading={isRemoving} loadingText="Removing…" disabled={isStale}>
-        Remove from store
-      </Button>
+      <DialogFooter>
+        <RadixDialog.Close asChild>
+          <Button variant="secondary" autoFocus>
+            Cancel
+          </Button>
+        </RadixDialog.Close>
+        <Button variant="danger" onClick={confirm} loading={isRemoving} loadingText="Removing…" disabled={isStale}>
+          Remove from store
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

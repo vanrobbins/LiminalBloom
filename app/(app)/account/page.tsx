@@ -118,7 +118,7 @@ export default async function AccountPage() {
       <AccountInvitations rows={invites} on={invitesOn} />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-ink">
+        <h2 className="text-lg font-semibold text-ink">
           {stores.length === 1 ? "Your store" : "Your stores"}
         </h2>
         <ul className="flex flex-col gap-2">

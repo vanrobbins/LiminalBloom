@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { revertAdjustmentAction } from "@/app/(app)/planograms/adjust-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 
 type RevertAdjustmentProps = {
@@ -57,9 +57,14 @@ export function RevertAdjustment({ fixtureId, adjustmentId, number, words, draft
         <RotateCcw aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title={`Put Version ${number} back on the floor?`} description={[words.join(" ") || "The Quick Adjust ends.", draftHolds ? STILL_HELD : null].filter(Boolean).join(" ")} onCloseAutoFocus={(e) => reverted.current && e.preventDefault()}>
-        <Button onClick={revert} loading={busy} loadingText="Reverting…">
-          Revert
-        </Button>
+        <DialogFooter>
+          <Button variant="secondary" autoFocus disabled={busy} onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button onClick={revert} loading={busy} loadingText="Reverting…">
+            Revert
+          </Button>
+        </DialogFooter>
       </Dialog>
     </>
   );

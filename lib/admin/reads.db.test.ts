@@ -119,10 +119,10 @@ describe("listStores and storeDetail", () => {
     const manager = await makePerson(store, roles.store_manager);
     await db.update(user).set({ name: "Mona Manager" }).where(eq(user.id, manager.userId));
     await makePerson(store, roles.sales_associate);
-    const row = (await listStores()).stores.find((s) => s.id === store);
+    const row = (await listStores("Test store list")).stores.find((s) => s.id === store);
     expect(row).toMatchObject({ name: "Test store list", people: 2, managers: ["Mona Manager"], paused: false });
     await db.insert(storeSuspensions).values({ storeId: store, reason: REASON, suspendedByName: "Reads test" });
-    expect((await listStores()).stores.find((s) => s.id === store)?.paused).toBe(true);
+    expect((await listStores("Test store list")).stores.find((s) => s.id === store)?.paused).toBe(true);
   });
 
   it("searches names without treating % or _ as wildcards", async () => {
@@ -130,7 +130,7 @@ describe("listStores and storeDetail", () => {
     expect((await listStores("TEST STORE srch")).stores.map((s) => s.id)).toContain(store);
     expect((await listStores("Test store %")).stores).toEqual([]);
     expect((await listStores("Test_store srch")).stores).toEqual([]);
-    expect((await listStores("zzz no such store")).truncated).toBe(false);
+    expect(await listStores("zzz no such store", 4)).toMatchObject({ stores: [], total: 0, page: 1, pages: 1 });
   });
 
   it("finds no account for an email longer than 254 characters", async () => {

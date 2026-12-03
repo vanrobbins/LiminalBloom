@@ -107,12 +107,8 @@ test("deleting Educator moves the person who holds it, counted per store", async
   expect(await roleHeld(emails.staff, SOUTH)).toBe("Educator");
   await openWide(page);
   await reveal(page, "Educator");
-  const open = narrow(page) ? page.getByRole("button", { name: "Delete Educator" }) : null;
-  if (open) await open.click();
-  else {
-    await page.getByRole("button", { name: "More for Educator" }).click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
-  }
+  // The company screen shows folds at every width: Delete is a button in the fold.
+  await page.getByRole("button", { name: "Delete Educator" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete Educator?" });
   await expect(dialog.getByText(`${SOUTH} · 1`)).toBeVisible();
   await dialog.getByLabel("Move them to").selectOption({ label: "Sales Associate (each store's own)" });

@@ -36,7 +36,7 @@ describe("Toaster", () => {
       toast({ tone: "success", title: "Now working in Pioneer Place." });
     });
 
-    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
 
     expect(getToasts()).toEqual([]);
   });

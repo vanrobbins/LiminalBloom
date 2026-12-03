@@ -30,6 +30,16 @@ describe("status marks on the Published view", () => {
     expect(badges(container)).toHaveLength(2);
   });
 
+  it("a marked tile's name clears the status badge, and its piece count sits top-left, off the trash disc's corner", () => {
+    const wide = entries.map((e) => ({ ...e, colSpan: 4 }));
+    const { container } = grid(itemsFromSnapshot([wide[0], { ...wide[2], col: 8 }], looks, true));
+    const strips = container.querySelectorAll("[data-name-strip]");
+    expect(strips[0]).toHaveClass("pl-7");
+    expect(strips[1]).not.toHaveClass("pl-7");
+    expect(container.querySelector("[data-count-badge]")).toHaveClass("left-1");
+    expect(container.querySelector("[data-count-badge]")).not.toHaveClass("right-1");
+  });
+
   it("marks nothing when the caller did not ask (a past version, the map)", () => {
     const { container } = grid(itemsFromSnapshot(entries, looks));
     expect(badges(container)).toHaveLength(0);

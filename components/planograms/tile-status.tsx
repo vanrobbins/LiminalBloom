@@ -31,7 +31,7 @@ const BADGE: Record<Mark, { Icon: typeof X; tone: string }> = {
   changed: { Icon: ArrowLeftRight, tone: "bg-raised text-ink" },
 };
 
-/** Bottom-left: the count badge is top-right and an issue's triangle top-left. */
+/** Bottom-left: the count badge is top-left (after an issue's triangle) so the selected tile's trash disc has the top-right. */
 export function TileStatusBadge({ mark }: { mark: Mark }) {
   const { Icon, tone } = BADGE[mark];
   return (
@@ -42,14 +42,14 @@ export function TileStatusBadge({ mark }: { mark: Mark }) {
 }
 
 /** An icon for hanging or folded and the piece count, not "F 1" (UX audit U21); the words are in the label and on hover. A tile left empty has no pieces. */
-export function TileCount({ item }: { item: Pick<GridItem, "presentation" | "pieceCount" | "adjust"> }) {
+export function TileCount({ item, afterIssue = false }: { item: Pick<GridItem, "presentation" | "pieceCount" | "adjust">; afterIssue?: boolean }) {
   if (item.adjust?.kind === "empty") return null;
   return (
     <span
       aria-hidden="true"
       data-count-badge
       title={`${PRESENTATION_LABEL[item.presentation]} · ${item.pieceCount} ${item.pieceCount === 1 ? "piece" : "pieces"}`}
-      className="pointer-events-auto absolute top-1 right-1 inline-flex items-center gap-0.5 rounded bg-raised/90 px-1 text-xs text-ink"
+      className={`pointer-events-auto absolute top-1 ${afterIssue ? "left-6" : "left-1"} inline-flex items-center gap-0.5 rounded bg-raised/90 px-1 text-xs text-ink`}
     >
       {isHanging(item.presentation) ? <Shirt strokeWidth={1.75} className="size-3" /> : <Layers strokeWidth={1.75} className="size-3" />}
       {item.pieceCount}

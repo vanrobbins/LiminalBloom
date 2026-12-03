@@ -77,10 +77,10 @@ export function CancelInvitationDialog({ invitation, ...shared }: Shared & { inv
   return (
     <ActionDialog
       {...shared}
-      title="Cancel this invitation?"
+      title="Delete this invitation?"
       description={`The link sent to ${invitation.email} stops working.`}
-      confirm="Cancel invitation"
-      loadingText="Cancelling…"
+      confirm="Delete invitation"
+      loadingText="Deleting…"
       danger
       run={async () => problem(await cancelCompanyInvitationAction(invitation.id))}
     />

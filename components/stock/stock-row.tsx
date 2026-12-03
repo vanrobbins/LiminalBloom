@@ -45,7 +45,7 @@ export function StockRow({ product, member, onChanged, sizes }: StockRowProps) {
   return (
     <div data-stock-row className="flex flex-col gap-1">
       <p className="text-ink">
-        <span className="font-semibold">Stock</span> <span className="text-ink-muted">{stockLine(product.stock, sizes)}</span>
+        <span className="font-semibold">Stock</span> <span className="text-ink-muted tabular-nums">{stockLine(product.stock, sizes)}</span>
       </p>
       <div aria-live="polite">
         {problem ? (

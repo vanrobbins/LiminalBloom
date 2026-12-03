@@ -8,6 +8,7 @@ import { kindWord, reviewHref } from "@/components/planograms/review-queue";
 import type { DraftRow } from "@/lib/home/types";
 
 import { HomeCard } from "./home-card";
+import { RowChevron } from "./row-chevron";
 
 export function YourDraftsCard({ rows }: { rows: DraftRow[] }) {
   return (
@@ -15,12 +16,15 @@ export function YourDraftsCard({ rows }: { rows: DraftRow[] }) {
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.map((row) => (
           <li key={row.id}>
-            <Link href={reviewHref(row)} className="flex min-h-11 flex-col justify-center py-2">
+            <Link href={reviewHref(row)} className="flex min-h-11 items-center gap-2 py-2 motion-safe:active:bg-line-subtle">
+              <span className="flex min-w-0 flex-1 flex-col justify-center">
               <span className="font-medium text-ink wrap-break-word">{row.fixtureName}</span>
               <span className="text-sm text-ink-muted">
                 {row.kind === "adjustment" ? `${kindWord(row.kind)} · ` : ""}
                 {row.status}
               </span>
+              </span>
+              <RowChevron />
             </Link>
           </li>
         ))}

@@ -31,6 +31,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("shared page's ended view", () => {
   it("says the link has ended, with no hint why", () => {
     render(<SharedNotFound />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("This link has ended");
     expect(screen.getByText("This link has ended or was turned off. Ask the person who shared it for a new one.")).toBeInTheDocument();
   });
 });

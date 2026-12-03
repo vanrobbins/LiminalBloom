@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CloseButton } from "@/components/ui/close-button";
 import { OVERVIEW, hitTest } from "@/lib/layout/hit-test";
 import { shownName } from "@/lib/layout/run-names";
 import { createReducer } from "@/lib/layout/session";
@@ -102,7 +103,7 @@ export function MapViewer({ layout, planograms, looks, storeKey, initialZone }: 
       {focusedZone ? (
         <div className="flex min-h-11 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <Button icon variant="secondary" className="shrink-0" onClick={() => dispatch({ type: "focus", focus: OVERVIEW })} aria-label="Whole store">
+            <Button icon variant="secondary" className="shrink-0" onClick={() => dispatch({ type: "focus", focus: OVERVIEW })} aria-label="Back to the whole store">
               <ArrowLeft aria-hidden="true" strokeWidth={1.75} className="size-5" />
             </Button>
             <h2 className="min-w-0 truncate text-lg font-semibold text-ink">{focusedZone.name}</h2>
@@ -136,7 +137,10 @@ export function MapViewer({ layout, planograms, looks, storeKey, initialZone }: 
           <ZoomControls onZoom={(factor) => dispatch({ type: "zoom", factor })} onFit={() => dispatch({ type: "fit" })} />
           {selectedFixture && !isPhone ? (
             <Card compact className="absolute top-3 right-3 flex max-h-[calc(100%-1.5rem)] w-96 flex-col overflow-y-auto md:right-16 lg:right-3">
-              <h3 className="mb-2 font-semibold text-ink">{shownName(session.layout.frameRuns, selectedFixture)}</h3>
+              <div className="mb-2 flex items-center gap-2">
+                <h3 className="min-w-0 flex-1 font-semibold text-ink">{shownName(session.layout.frameRuns, selectedFixture)}</h3>
+                <CloseButton corner="end" onClick={() => dispatch({ type: "select", ids: [] })} />
+              </div>
               <FixturePanel layout={session.layout} fixtureId={selectedFixture.id} planograms={planograms} looks={looks} />
             </Card>
           ) : null}

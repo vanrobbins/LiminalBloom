@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { forceDeletePreview, forceRemoveProduct } from "@/app/(app)/products/catalog-delete-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { forceDeleteText } from "@/lib/catalog/reach-text";
 import { toast } from "@/lib/toast";
@@ -72,9 +72,14 @@ export function ForceDeleteProductButton({ productId, version, name }: ForceDele
             {notice}
           </p>
         ) : null}
-        <Button variant="danger" onClick={confirm} loading={isDeleting} loadingText="Deleting…" disabled={reach === null || typed.trim() === ""}>
-          Force delete product
-        </Button>
+        <DialogFooter>
+          <Button variant="secondary" autoFocus disabled={isDeleting} onClick={() => setIsOpen(false)}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={confirm} loading={isDeleting} loadingText="Deleting…" disabled={reach === null || typed.trim() === ""}>
+            Force delete product
+          </Button>
+        </DialogFooter>
       </Dialog>
     </>
   );

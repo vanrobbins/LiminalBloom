@@ -71,7 +71,7 @@ export function ImagePicker({ productId, name, categoryName, imageKey, onChange 
           <ProductImage productId={productId} name={name} categoryName={categoryName} imageKey={imageKey} size="lg" />
         ) : null}
         <div className="flex flex-col gap-2">
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line bg-raised px-4 text-ink focus-within:outline-2 focus-within:outline-ink">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-raised px-4 text-ink focus-within:outline-2 focus-within:outline-ink">
             <ImageUp aria-hidden="true" strokeWidth={1.75} className="size-5" />
             <span>{isWorking ? "Preparing…" : "Choose image"}</span>
             <input ref={inputRef} type="file" accept={ACCEPTED.join(",")} className="sr-only" aria-label="Choose image" onChange={(event) => void take(event.target.files?.[0])} />

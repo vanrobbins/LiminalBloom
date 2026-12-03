@@ -27,7 +27,7 @@ export function LogList({ logs, zone }: { logs: StockLogEntry[]; zone: string })
         <span className="text-sm text-ink-muted">
           Sent by {log.submittedByName} {day(log.createdAt, zone)}
         </span>
-        <span className="text-sm text-ink-muted">{summary(log)}</span>
+        <span className="text-sm text-ink-muted tabular-nums">{summary(log)}</span>
       </button>
     </li>
   );

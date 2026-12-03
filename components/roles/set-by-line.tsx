@@ -5,5 +5,5 @@ import Link from "next/link";
 
 export function SetByLine({ company, linked }: { company: string; linked: boolean }) {
   const text = `Set by ${company}`;
-  return linked ? <Link href="/company/roles" className="underline decoration-line-subtle underline-offset-2">{text}</Link> : <>{text}</>;
+  return linked ? <Link href="/company/roles" className="inline-flex min-h-11 items-center whitespace-nowrap underline decoration-line-subtle underline-offset-2">{text}</Link> : <>{text}</>;
 }

@@ -4,6 +4,7 @@
 
 "use client";
 
+import { Dialog as RadixDialog } from "radix-ui";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -80,9 +81,16 @@ export function ReviewDialog({ rows, staged, stores, kind, onClose, onCloseAutoF
           {notice}
         </p>
       ) : null}
-      <Button onClick={save} loading={isSaving} loadingText="Saving…" disabled={isStale}>
-        Save changes
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={save} loading={isSaving} loadingText="Saving…" disabled={isStale}>
+          Save changes
+        </Button>
+        <RadixDialog.Close asChild>
+          <Button variant="secondary" autoFocus>
+            Cancel
+          </Button>
+        </RadixDialog.Close>
+      </div>
     </Dialog>
   );
 }

@@ -38,7 +38,7 @@ function toggle<T>(list: readonly T[], value: T): T[] {
 
 function Chip({ label, checked, disabled = false, type = "checkbox", name, onChange }: { label: string; checked: boolean; disabled?: boolean; type?: "checkbox" | "radio"; name?: string; onChange: () => void }) {
   return (
-    <label className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm has-focus-visible:outline-2 has-focus-visible:outline-ink has-disabled:opacity-60 ${disabled ? "" : "cursor-pointer"} ${checked ? "border-ink bg-ink text-surface" : "border-line bg-raised text-ink"}`}>
+    <label className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm has-focus-visible:outline-2 has-focus-visible:outline-ink has-disabled:opacity-60 ${disabled ? "" : "cursor-pointer"} ${checked ? "border-ink bg-ink text-surface" : "border-line-strong bg-raised text-ink"}`}>
       <input type={type} name={name} className="sr-only" checked={checked} disabled={disabled} onChange={onChange} />
       {label}
     </label>
@@ -123,7 +123,7 @@ export function SearchFilters({ children, ...props }: SearchFiltersProps) {
           <SlidersHorizontal aria-hidden="true" strokeWidth={1.75} className="size-5" />
           {count > 0 ? (
             <>
-              <span aria-hidden="true" className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-ink text-xs font-medium text-surface">
+              <span aria-hidden="true" className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-ink text-xs font-medium tabular-nums text-surface">
                 {count}
               </span>
               <span id={`${id}-count`} className="sr-only">

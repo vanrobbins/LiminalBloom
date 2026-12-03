@@ -54,8 +54,18 @@ export function mapLegacyHung(raw: unknown): unknown {
   return rows.map((r) => (hung.includes(r) ? { ...r, presentation: hung.some((o) => overlaps(r, o)) ? "face_out" : "side_hung" } : r));
 }
 
-export function parseSnapshot(raw: unknown): SnapshotEntry[] {
-  return snapshotSchema.parse(mapLegacyHung(raw));
+/**
+ * A table is folded only (0.7.9.5 D1), but published versions are never rewritten: an entry on a table face that says
+ * otherwise reads as folded. `tableFaceIds` is the store's table faces, from the caller's own query.
+ */
+function foldOnTables(raw: unknown, tableFaceIds: ReadonlySet<string>): unknown {
+  if (!Array.isArray(raw) || tableFaceIds.size === 0) return raw;
+  return (raw as Old[]).map((r) => (r && typeof r === "object" && typeof r.faceId === "string" && tableFaceIds.has(r.faceId) && r.presentation !== "folded" ? { ...r, presentation: "folded" } : r));
+}
+
+export function parseSnapshot(raw: unknown, tableFaceIds?: ReadonlySet<string>): SnapshotEntry[] {
+  const legacy = mapLegacyHung(raw);
+  return snapshotSchema.parse(tableFaceIds ? foldOnTables(legacy, tableFaceIds) : legacy);
 }
 
 export function buildSnapshot(placements: readonly PlacementView[], faces: readonly PlanogramFace[]): SnapshotEntry[] {

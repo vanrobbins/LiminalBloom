@@ -21,6 +21,7 @@ const TOKENS = [
   "ink-muted",
   "line",
   "line-subtle",
+  "line-strong",
   "brand",
   "brand-strong",
   "on-brand",
@@ -148,6 +149,19 @@ describe("status colors", () => {
           `${tone} on ${background}`,
         ).toBeGreaterThanOrEqual(4.5);
       }
+    });
+  });
+});
+
+describe("control borders", () => {
+  // Input, checkbox and secondary-button borders are the only mark of the control: WCAG 1.4.11 asks 3:1
+  // against what is behind them (DECISIONS 12-03).
+  describe.each([
+    ["light", light],
+    ["dark", dark],
+  ])("%s theme", (_name, theme) => {
+    it.each(["surface", "raised"])("line-strong meets 3:1 on %s", (background) => {
+      expect(contrast(theme.get("line-strong")!, theme.get(background)!)).toBeGreaterThanOrEqual(3);
     });
   });
 });

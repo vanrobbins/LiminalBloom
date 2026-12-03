@@ -11,7 +11,7 @@ import { InfoPopover } from "@/components/ui/info-popover";
 import { Input } from "@/components/ui/input";
 import { PRESENTATION_LABEL, PRESENTATIONS } from "@/lib/products/footprint";
 
-import { isRailFace, type NumberKey } from "./placement-values";
+import { isRailFace, isTableFace, type NumberKey } from "./placement-values";
 import { PanelSaveLine } from "./panel-save-line";
 import { usePlacementEditor, type PlacementEditorOptions } from "./use-placement-editor";
 
@@ -20,6 +20,7 @@ export function PlacementForm(props: PlacementEditorOptions) {
   const face = props.faces.find((f) => f.faceId === props.initial.faceId);
   const isTop = face?.side === "top";
   const isRail = isRailFace(face);
+  const isTable = isTableFace(face);
   // The message is one paragraph for the form: the fields it is about point to it.
   const alertId = useId();
   const about = (key: NumberKey) => (error?.fields.includes(key) ? { "aria-invalid": true as const, "aria-describedby": alertId } : {});
@@ -48,11 +49,12 @@ export function PlacementForm(props: PlacementEditorOptions) {
         </legend>
         {PRESENTATIONS.map((p) => (
           <label key={p} className="flex min-h-11 items-center gap-2 text-ink has-disabled:opacity-60">
-            <input type="radio" name="presentation" value={p} checked={(isRail && values.presentation === "folded" ? "side_hung" : values.presentation) === p} disabled={isRail && p === "folded"} onChange={() => choosePresentation(p)} className="size-5" />
+            <input type="radio" name="presentation" value={p} checked={(isRail && values.presentation === "folded" ? "side_hung" : isTable ? "folded" : values.presentation) === p} disabled={(isRail && p === "folded") || (isTable && p !== "folded")} onChange={() => choosePresentation(p)} className="size-5" />
             {PRESENTATION_LABEL[p]}
           </label>
         ))}
       </fieldset>
+      {isTable ? <p className="-mt-2 text-sm text-ink-muted">Tables hold folded product only.</p> : null}
       {isRail ? <p className="-mt-2 text-sm text-ink-muted">Frame racks hold hanging product only, on their one rail.</p> : null}
       <div className="grid grid-cols-2 gap-3">
         <Input label="From left (ft)" data-first-field inputMode="decimal" value={values.fromLeft} onChange={(e) => edit("fromLeft", e.target.value)} {...about("fromLeft")} hint="Half steps: 4 or 4½." />

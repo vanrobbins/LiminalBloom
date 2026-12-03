@@ -8,7 +8,7 @@
 
 "use client";
 
-import { X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
@@ -115,7 +115,7 @@ export function InvitationsCard({ invitations }: { invitations: InvitationRow[] 
               ) : null}
               {id !== null ? (
                 <Button icon variant="quiet-danger" onClick={(event: MouseEvent<HTMLElement>) => cancel(id, i.email, event.currentTarget, i.declined)} loading={busy === id} loadingText="" aria-label={`${i.declined ? "Remove" : "Cancel"} invitation for ${i.email}`}>
-                  <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                  <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-5" />
                 </Button>
               ) : null}
               {id !== null && problem?.id === id ? (

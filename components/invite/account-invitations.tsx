@@ -10,7 +10,7 @@ export function AccountInvitations({ rows, on }: { rows: InvitationForMe[]; on: 
   return (
     <section id="invitations" aria-labelledby="invitations-heading" className="scroll-mt-20">
       <Card compact className="flex flex-col gap-3 text-sm">
-        <h2 id="invitations-heading" className="font-medium text-ink">
+        <h2 id="invitations-heading" className="text-lg font-semibold text-ink">
           Invitations
         </h2>
         {rows.length > 0 ? <ForMeList invitations={rows} /> : <p className="text-ink-muted">No invitations right now.</p>}

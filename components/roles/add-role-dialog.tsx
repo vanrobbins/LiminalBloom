@@ -10,7 +10,7 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { nestingProblem, nestingText } from "@/lib/access/nesting";
@@ -75,7 +75,7 @@ export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialog
       onCloseAutoFocus={onCloseAutoFocus}
     >
       <form onSubmit={add} className="flex flex-col gap-4">
-        <Input label="Name" value={name} onChange={(event) => setName(event.target.value)} autoFocus disabled={isStale} />
+        <Input label="Name" hint={name.trim() === "" ? "Enter a name" : undefined} value={name} onChange={(event) => setName(event.target.value)} autoFocus disabled={isStale} />
         <div className="flex flex-col gap-1">
           <Label.Root htmlFor={placeId} className="text-sm text-ink">
             Place it
@@ -112,9 +112,11 @@ export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialog
             {notice}
           </p>
         ) : null}
-        <Button type="submit" loading={isSaving} loadingText="Adding…" disabled={isStale || name.trim() === "" || problem !== null}>
-          Add role
-        </Button>
+        <DialogFooter>
+          <Button type="submit" loading={isSaving} loadingText="Adding…" disabled={isStale || name.trim() === "" || problem !== null}>
+            Add role
+          </Button>
+        </DialogFooter>
       </form>
     </Dialog>
   );

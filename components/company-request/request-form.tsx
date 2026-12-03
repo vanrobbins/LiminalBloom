@@ -10,7 +10,7 @@ import { useState } from "react";
 import { sendCompanyRequestAction } from "@/app/(app)/request-company/actions";
 import { useHelpCall } from "@/components/help/use-help-call";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cleanCompanyName, MAX_COMPANY_NAME, SEND_REFUSAL_TEXT } from "@/lib/companies/request-rules";
 
@@ -44,7 +44,7 @@ export function RequestForm({ currentCompany }: { currentCompany: string | null 
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <Input label="Company name" hint="For a chain with several stores. Liminal Bloom approves each company." value={name} maxLength={MAX_COMPANY_NAME} autoComplete="organization" required error={problem ?? undefined} onChange={(e) => setName(e.target.value)} />
+      <Input label="Company name" hint="Name it (2 to 60 characters) to send." value={name} maxLength={MAX_COMPANY_NAME} autoComplete="organization" required error={problem ?? undefined} onChange={(e) => setName(e.target.value)} />
       <Button type="submit" loading={isBusy && !isAsking} loadingText="Sending…" disabled={!cleaned}>
         Send request
       </Button>
@@ -55,14 +55,14 @@ export function RequestForm({ currentCompany }: { currentCompany: string | null 
           title="Request a new company?"
           description={`Requesting ${cleaned} will move you out of ${currentCompany} once Liminal Bloom approves it. You will become the owner of ${cleaned} and will lose access to ${currentCompany}'s stores and people. Other corporate admins can add you back later.`}
         >
-          <div className="flex flex-col gap-2">
+          <DialogFooter>
+            <Button variant="secondary" autoFocus disabled={isBusy} onClick={() => setIsAsking(false)}>
+              Cancel
+            </Button>
             <Button loading={isBusy} loadingText="Sending…" onClick={send}>
               Send request
             </Button>
-            <Button variant="secondary" disabled={isBusy} onClick={() => setIsAsking(false)}>
-              Cancel
-            </Button>
-          </div>
+          </DialogFooter>
         </Dialog>
       ) : null}
     </form>

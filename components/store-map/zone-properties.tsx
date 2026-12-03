@@ -2,11 +2,11 @@
 
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { PencilRuler, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import { ZONE_TYPE_LABEL, formatArea } from "@/lib/layout/format";
 import { area } from "@/lib/layout/geometry";
@@ -26,7 +26,7 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="inline-flex items-center gap-1 text-lg font-semibold text-ink">
+      <h2 className="inline-flex items-center gap-1 text-lg font-semibold text-ink max-md:sr-only">
         {zone.name}
         <InfoPopover term="zone" />
       </h2>
@@ -60,7 +60,7 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
         <p className="text-sm text-ink-muted">Drag a corner to reshape, or tap + on an edge to add one.</p>
       )}
       <Button icon variant="secondary" onClick={() => dispatch({ type: "focus", focus: { kind: "zone", id: zone.id } })} aria-label="Edit fixtures">
-        <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+        <PencilRuler aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Button>
       <Button icon variant="danger" onClick={() => setConfirming(true)} aria-label="Delete zone">
         <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-5" />
@@ -75,8 +75,8 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
             : `Its ${fixtureCount} ${fixtureCount === 1 ? "fixture stays" : "fixtures stay"} on the map.`
         }
       >
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setConfirming(false)}>
+        <DialogFooter>
+          <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>
             Cancel
           </Button>
           <Button
@@ -88,7 +88,7 @@ export function ZoneProperties({ zone, fixtureCount, cornerSelected, dispatch }:
           >
             Delete
           </Button>
-        </div>
+        </DialogFooter>
       </Dialog>
     </div>
   );

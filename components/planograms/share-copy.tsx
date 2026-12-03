@@ -37,7 +37,7 @@ export function ShareCopy({ url, title }: { url: string; title: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <input readOnly value={url} aria-label={`${title} address`} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full rounded border border-line bg-surface px-3 text-sm text-ink" />
+      <input readOnly value={url} aria-label={`${title} address`} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full rounded border border-line-strong bg-surface px-3 text-base text-ink" />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" onClick={copy}>
           <Copy aria-hidden="true" strokeWidth={1.75} className="size-5" />

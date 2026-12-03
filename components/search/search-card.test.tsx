@@ -37,3 +37,10 @@ describe("SearchCard", () => {
     expect(screen.getByRole("button", { name: /High-Rise Pant/ })).toHaveAttribute("aria-current", "true");
   });
 });
+
+describe("SearchCard press", () => {
+  it("shows a pressed state on the whole card, a background change (the card is wide)", () => {
+    render(<SearchCard result={result} isOpen={false} onOpen={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /High-Rise Pant/ })).toHaveClass("active:bg-line-subtle");
+  });
+});

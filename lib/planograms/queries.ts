@@ -14,6 +14,7 @@ import type { Adjustments } from "./adjust";
 import { adjustmentQueries, NO_ADJUSTMENTS, toAdjustments } from "./adjust-queries";
 import type { PlanogramSummary } from "./list";
 import { parseSnapshot } from "./snapshot";
+import { tableFaceIds, tableFaceQuery } from "./table-faces";
 import type { DraftState, PlacementView, SnapshotEntry } from "./types";
 
 export type PlanogramRow = {
@@ -47,9 +48,9 @@ const versionColumns = {
   placements: planogramVersions.placements,
 };
 
-const toVersion = (r: Omit<PublishedVersion, "placements"> & { placements: unknown }): PublishedVersion => ({
+const toVersion = (r: Omit<PublishedVersion, "placements"> & { placements: unknown }, tables: ReadonlySet<string>): PublishedVersion => ({
   ...r,
-  placements: parseSnapshot(r.placements),
+  placements: parseSnapshot(r.placements, tables),
 });
 
 function draftQuery(storeId: string, planogramId: string) {
@@ -136,7 +137,7 @@ export async function loadPlanogram(storeId: string, fixtureId: string, withAdju
   ] as const);
   const row = rows[0] ?? null;
   if (!row) return { row: null, draft: null, latest: null, adjustments: NO_ADJUSTMENTS };
-  const [draftRows, versionRows, adjustmentRows, changeRows] = await withStore(storeId, [
+  const [draftRows, versionRows, tableRows, adjustmentRows, changeRows] = await withStore(storeId, [
     draftQuery(storeId, row.id),
     db
       .select(versionColumns)
@@ -148,13 +149,14 @@ export async function loadPlanogram(storeId: string, fixtureId: string, withAdju
           eq(planogramVersions.number, row.publishedVersion ?? 0),
         ),
       ),
+    tableFaceQuery(storeId),
     ...(withAdjustments ? adjustmentQueries(storeId, row.id) : ([] as const)),
   ] as const);
   const placements: PlacementView[] = draftRows.map(({ imagePath, ...p }) => ({ ...p, imageKey: imageKeyOf(imagePath) }));
   return {
     row,
     draft: row.hasDraft ? { planogramVersion: row.version, placements } : null,
-    latest: versionRows[0] ? toVersion(versionRows[0]) : null,
+    latest: versionRows[0] ? toVersion(versionRows[0], tableFaceIds(tableRows)) : null,
     adjustments: adjustmentRows && changeRows ? toAdjustments(adjustmentRows, changeRows) : NO_ADJUSTMENTS,
   };
 }
@@ -164,22 +166,25 @@ export async function draftState(storeId: string, fixtureId: string): Promise<Dr
 }
 
 export async function loadVersion(storeId: string, planogramId: string, number: number): Promise<PublishedVersion | null> {
-  const [rows] = await withStore(storeId, [
+  const [rows, tableRows] = await withStore(storeId, [
     db
       .select(versionColumns)
       .from(planogramVersions)
       .where(and(eq(planogramVersions.storeId, storeId), eq(planogramVersions.planogramId, planogramId), eq(planogramVersions.number, number))),
+    tableFaceQuery(storeId),
   ] as const);
-  return rows[0] ? toVersion(rows[0]) : null;
+  return rows[0] ? toVersion(rows[0], tableFaceIds(tableRows)) : null;
 }
 
 export async function listVersions(storeId: string, planogramId: string): Promise<PublishedVersion[]> {
-  const [rows] = await withStore(storeId, [
+  const [rows, tableRows] = await withStore(storeId, [
     db
       .select(versionColumns)
       .from(planogramVersions)
       .where(and(eq(planogramVersions.storeId, storeId), eq(planogramVersions.planogramId, planogramId)))
       .orderBy(desc(planogramVersions.number)),
+    tableFaceQuery(storeId),
   ] as const);
-  return rows.map(toVersion);
+  const tables = tableFaceIds(tableRows);
+  return rows.map((r) => toVersion(r, tables));
 }

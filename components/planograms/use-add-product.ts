@@ -33,6 +33,13 @@ type Options = {
 export function useAddProduct({ scope, face, placements, items, isEditing, builder, select, showFace, note }: Options) {
   // The tile an Add just placed: focus goes to it when the dialog closes.
   const added = useRef<string | null>(null);
+  // Whatever had focus when the dialog opened (the Add button, the grid, a key): where focus goes back to when nothing was placed.
+  const opener = useRef<HTMLElement | null>(null);
+
+  /** Call as the Add dialog opens. */
+  function remember() {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
 
   /** `cell`: where the person tapped; none for + and Enter, which mean the first open spot. */
   async function addProduct(product: ProductFit, cell?: Cell | null): Promise<string | null> {
@@ -61,16 +68,25 @@ export function useAddProduct({ scope, face, placements, items, isEditing, build
     return null;
   }
 
-  /** The Add dialog's close: focus the placed tile, not the opener (hidden on a phone while a tile is selected). */
+  /** The Add dialog's close: focus the placed tile, not the opener (hidden on a phone while a tile is selected); with none placed, the opener. */
   function focusAdded(event: Event) {
     const id = added.current;
     added.current = null;
+    const from = opener.current;
+    opener.current = null;
     const tile = id ? document.querySelector<HTMLElement>(`[data-placement="${CSS.escape(id)}"]`) : null;
-    if (!tile) return;
+    if (!tile) {
+      // The corner bar re-renders its groups while the dialog is open, so the remembered element may be gone: find the button again.
+      const back = from?.isConnected && from !== document.body ? from : from ? document.querySelector<HTMLElement>('[aria-label="Add product"]') : null;
+      if (!back) return;
+      event.preventDefault();
+      back.focus();
+      return;
+    }
     event.preventDefault();
     tile.focus();
     tile.scrollIntoView?.({ block: "nearest", inline: "center" });
   }
 
-  return { addProduct, focusAdded };
+  return { addProduct, focusAdded, remember };
 }

@@ -14,7 +14,7 @@ import { Tooltip } from "./tooltip";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "quiet-danger";
 
 const BASE =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:active:scale-[0.97]";
 
 // Dimming a disabled button; the filled danger button skips it, because dimmed rose under its light label falls below
 // 4.5:1, and shows a tint with danger text instead (A11 audit).
@@ -27,12 +27,12 @@ const ICON_ONLY = "size-11 shrink-0";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: "bg-brand font-medium text-on-brand",
-  secondary: "border border-line bg-raised text-ink",
+  secondary: "border border-line-strong bg-raised text-ink",
   // Ink, not gold: gold underline read as decoration (UX audit U2).
   ghost: "text-ink underline underline-offset-4",
   danger: "bg-danger-fill font-medium text-on-danger disabled:bg-danger-tint disabled:text-danger disabled:border disabled:border-line",
   // A destructive action that isn't the page's main one, e.g. Delete beside Edit.
-  "quiet-danger": "border border-line bg-raised text-danger",
+  "quiet-danger": "border border-line-strong bg-raised text-danger",
 };
 
 type ButtonProps = React.ComponentProps<"button"> & {

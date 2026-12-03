@@ -49,7 +49,7 @@ export function FixtureProperties({ layout, fixture, dispatch }: FixtureProperti
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold text-ink">{shownName(layout.frameRuns, fixture)}</h2>
+        <h2 className="text-lg font-semibold text-ink max-md:hidden">{shownName(layout.frameRuns, fixture)}</h2>
         <p className="text-sm text-ink-muted">
           {rule.label}
           {upper ? ` · part of ${upper.name ?? ""}` : ""}

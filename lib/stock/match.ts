@@ -85,8 +85,8 @@ function buildLookup(catalog: CatalogProduct[]) {
 export function matchRows(table: StockTable, mapping: ColumnMapping, catalog: CatalogProduct[]): MatchResult {
   const lookup = buildLookup(catalog);
 
-  function forProduct(product: CatalogProduct): Target {
-    if (!product.carried) return { skip: skipNotCarried };
+  function forProduct(product: CatalogProduct, value: string): Target {
+    if (!product.carried) return { skip: skipNotCarried(value) };
     if (product.sizes.length > 0) return { skip: skipHasSizes(product.name) };
     return { productId: product.id, sizeId: null };
   }
@@ -94,11 +94,11 @@ export function matchRows(table: StockTable, mapping: ColumnMapping, catalog: Ca
   function find(value: string): Target {
     const k = key(value);
     const sized = lookup.bySku.get(k);
-    if (sized) return sized.product.carried ? { productId: sized.product.id, sizeId: sized.size.id } : { skip: skipNotCarried };
+    if (sized) return sized.product.carried ? { productId: sized.product.id, sizeId: sized.size.id } : { skip: skipNotCarried(value) };
     const styled = lookup.byStyle.get(k);
-    if (styled) return styled.length > 1 ? { skip: skipTwoStyles(value) } : forProduct(styled[0]);
+    if (styled) return styled.length > 1 ? { skip: skipTwoStyles(value) } : forProduct(styled[0], value);
     const named = lookup.byName.get(k);
-    if (named) return named.length > 1 ? { skip: skipTwoNamed(named[0].name) } : forProduct(named[0]);
+    if (named) return named.length > 1 ? { skip: skipTwoNamed(named[0].name) } : forProduct(named[0], value);
     return { skip: skipNoStyle(value) };
   }
 

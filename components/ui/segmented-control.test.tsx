@@ -13,4 +13,11 @@ describe("SegmentedControl", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Published" }));
     expect(onChange).toHaveBeenCalledWith("published");
   });
+
+  it("marks the selection with colour and a check, never a weight change", () => {
+    render(<SegmentedControl label="Version" options={[{ value: "a", label: "Draft" }, { value: "b", label: "Published" }]} value="a" onChange={vi.fn()} />);
+    const selected = screen.getByRole("button", { name: "Draft" });
+    expect(selected.querySelector("svg")).not.toBeNull();
+    expect(selected.className).not.toMatch(/font-(medium|semibold|bold)/);
+  });
 });

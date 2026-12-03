@@ -58,7 +58,7 @@ export function AdminDropdownMenu({ email }: { email: string }) {
         <DropdownMenuSeparator />
         {ADMIN_NAV_ITEMS.map(({ href, label, icon: Icon }) => (
           <DropdownMenuItem key={href} asChild>
-            <Link href={href} aria-current={isAdminCurrent(href, pathname) ? "page" : undefined} className={isAdminCurrent(href, pathname) ? "bg-brand font-medium text-on-brand" : undefined}>
+            <Link href={href} aria-current={isAdminCurrent(href, pathname) ? "page" : undefined} className={isAdminCurrent(href, pathname) ? "bg-brand text-on-brand" : undefined}>
               <Icon {...ICON} />
               {label}
             </Link>

@@ -16,7 +16,7 @@ async function addWallBay(page: Page) {
   const panel = page.getByRole("dialog", { name: "Add to the map" });
   await panel.getByRole("button", { name: "Wall bay", exact: true }).click();
   await expect(panel).toBeHidden();
-  if (sizeOf(test.info()) === "phone") await page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" }).click();
+  if (sizeOf(test.info()) === "phone") await page.locator("[data-peek-panel]").getByRole("button", { name: "Expand" }).click();
 }
 
 /** A straight bay's Curve is folded behind its line (DECISIONS 11-11); a curved bay's opens itself. */

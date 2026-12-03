@@ -72,7 +72,7 @@ test("a zone's name and Enter open the map on that zone, with no ?zone left", as
   await paletteField(page).fill("Front tables");
   await expect(hasGroup(page, "Zones").getByRole("option", { name: /Front tables/ })).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Whole store" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back to the whole store" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Front tables" })).toBeVisible();
   await expect(page).toHaveURL(/\/layout$/);
 });

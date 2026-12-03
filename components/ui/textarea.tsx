@@ -29,10 +29,10 @@ export function Textarea({ label, hint, error, className = "", rows = 5, ...prop
         id={id}
         aria-invalid={error ? true : props["aria-invalid"]}
         aria-describedby={[hintId, errorId, props["aria-describedby"]].filter(Boolean).join(" ") || undefined}
-        className="min-h-11 w-full resize-y rounded border border-line bg-raised px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-invalid:border-danger"
+        className="min-h-11 w-full resize-y rounded border border-line-strong bg-raised px-3 py-2 text-base text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-invalid:border-danger"
       />
       {hint ? (
-        <p id={hintId} className="text-sm text-ink-muted">
+        <p id={hintId} className="text-sm text-ink-muted tabular-nums">
           {hint}
         </p>
       ) : null}

@@ -40,7 +40,7 @@ export function replacesText(sentBy: string | null, sentAt: Date, zone: string):
 
 // Skip reasons (spec §4.1 step 4, §12.4).
 export const skipNoStyle = (value: string) => `No product with style ${value}`;
-export const skipNotCarried = "Not carried here";
+export const skipNotCarried = (value: string) => `Not carried here: ${value}`;
 export const skipTwoNamed = (name: string) => `Two products named ${name}`;
 export const skipHasSizes = (name: string) => `${name} has sizes; use the size SKU`;
 export const skipBadOnHand = "On hand isn't a whole number 0–99999";

@@ -50,14 +50,14 @@ export function StoreList({ stores }: { stores: StoreRow[] }) {
           {stores.map((s) => (
             <tr key={s.id}>
               <td className="py-2 pr-4 wrap-break-word">
-                <Link href={`/admin/stores/${s.id}`} className={`inline-flex min-h-11 items-center ${LINK}`}>
+                <Link href={`/admin/stores/${s.id}`} className={`inline-flex min-h-11 min-w-11 items-center ${LINK}`}>
                   {s.name}
                 </Link>
               </td>
-              <td className="py-2 pr-4 text-ink-muted">{s.people}</td>
+              <td className="py-2 pr-4 text-ink-muted tabular-nums">{s.people}</td>
               <td className="py-2 pr-4 wrap-break-word text-ink-muted">{managers(s)}</td>
               <td className="py-2 pr-4 wrap-break-word text-ink-muted">{placeOf(s)}</td>
-              <td className="py-2 pr-4 whitespace-nowrap text-ink-muted">
+              <td className="py-2 pr-4 whitespace-nowrap text-ink-muted tabular-nums">
                 <LocalTime at={s.createdAt} />
               </td>
               <td className="py-2">{s.paused ? <PausedBadge /> : null}</td>

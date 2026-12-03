@@ -30,6 +30,11 @@ describe("RequestForm with no company", () => {
     expect(screen.getByLabelText("Company name")).toHaveAttribute("maxlength", "60");
   });
 
+  it("says why Send is off: the hint names the 2 to 60 character rule", () => {
+    render(<RequestForm currentCompany={null} />);
+    expect(screen.getByLabelText("Company name")).toHaveAccessibleDescription("Name it (2 to 60 characters) to send.");
+  });
+
   it("sends the name as typed (the server cleans it) with no confirmation, then refreshes", async () => {
     render(<RequestForm currentCompany={null} />);
     const user = userEvent.setup();

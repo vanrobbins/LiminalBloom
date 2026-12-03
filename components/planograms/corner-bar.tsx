@@ -17,7 +17,7 @@ import { useRef, useState } from "react";
 
 import { discardDraftAction } from "@/app/(app)/planograms/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 
 import { CornerMenu } from "./corner-menu";
@@ -190,9 +190,14 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
           (discarded.current ? document.getElementById("content") : trash.current)?.focus();
         }}
       >
-        <Button variant="danger" onClick={discard} loading={busy} loadingText="Discarding…">
-          Discard draft
-        </Button>
+        <DialogFooter>
+          <Button variant="secondary" autoFocus disabled={busy} onClick={() => setDiscarding(false)}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={discard} loading={busy} loadingText="Discarding…">
+            Discard draft
+          </Button>
+        </DialogFooter>
       </Dialog>
     </>
   );

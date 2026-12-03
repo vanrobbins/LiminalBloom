@@ -16,7 +16,7 @@ export function OutlineProperties({ outline, cornerSelected, dispatch }: Outline
   const box = bounds(outline.points);
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-ink">Store outline</h2>
+      <h2 className="text-lg font-semibold text-ink max-md:hidden">Store outline</h2>
       <p className="text-sm text-ink-muted">
         {formatLength(box.maxX - box.minX)} × {formatLength(box.maxY - box.minY)} · {outline.points.length} corners
       </p>

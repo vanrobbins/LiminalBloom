@@ -126,6 +126,16 @@ describe("frame racks", () => {
   });
 });
 
+describe("tables", () => {
+  const table = { ...front, faceId: "table", fixtureType: "table" as const };
+  it("hold folded product only", () => {
+    for (const presentation of ["side_hung", "face_out"] as const) {
+      expect(checkPlacement(sock({ faceId: "table", presentation }), [], [table])).toEqual({ kind: "presentation", message: "Tables hold folded product only" });
+    }
+    expect(checkPlacement(sock({ faceId: "table", presentation: "folded" }), [], [table])).toBeNull();
+  });
+});
+
 describe("onRail", () => {
   it("hangs folded product moved onto a frame rack, at its side-hung width, one row", async () => {
     const { onRail } = await import("./write");

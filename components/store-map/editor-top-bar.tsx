@@ -4,7 +4,7 @@
 
 "use client";
 
-import { ArrowLeft, Redo2, Undo2, X } from "lucide-react";
+import { ArrowLeft, Check, Redo2, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -34,18 +34,22 @@ const GROUP = "flex items-center gap-1";
 const SPACED = `${GROUP} border-l border-line-subtle pl-3`;
 
 export function EditorTopBar({ title, inZone, status, refusal, leaving, canUndo, canRedo, onDone, onLeaveZone, onUndo, onRedo, add }: EditorTopBarProps) {
+  // In zone focus on a phone the zone Back and the zone name take a row of their own, so the
+  // name wraps instead of being cut by two 44 px buttons. From sm up they sit in one row again.
   return (
-    <header className="flex items-center gap-3 border-b border-line-subtle bg-raised px-2 py-1">
-      <div className={`${GROUP} min-w-0 flex-1`}>
+    <header className="flex items-start gap-3 border-b border-line-subtle bg-raised px-2 py-1">
+      <div className={`${GROUP} min-w-0 flex-1 flex-wrap`}>
         <Button icon variant="secondary" loading={leaving} loadingText="" aria-label={leaving ? "Saving…" : "Save and leave"} onClick={onDone}>
-          <ArrowLeft {...ICON} />
+          <Check {...ICON} />
         </Button>
-        <h1 className="min-w-0 truncate pl-1 text-base font-semibold text-ink">{title}</h1>
-        {inZone ? (
-          <Button variant="secondary" icon aria-label="Back to the whole store" onClick={onLeaveZone}>
-            <X {...ICON} />
-          </Button>
-        ) : null}
+        <div className={inZone ? "flex min-w-0 basis-full items-center gap-1 sm:contents" : "contents"}>
+          <h1 className={`min-w-0 pl-1 text-base font-semibold text-ink ${inZone ? "flex-1 break-words sm:truncate" : "flex-1 truncate"}`}>{title}</h1>
+          {inZone ? (
+            <Button variant="secondary" icon className="shrink-0 sm:order-last" aria-label="Back to the whole store" onClick={onLeaveZone}>
+              <ArrowLeft {...ICON} />
+            </Button>
+          ) : null}
+        </div>
       </div>
       <div className={GROUP}>
         <div className="hidden sm:block">

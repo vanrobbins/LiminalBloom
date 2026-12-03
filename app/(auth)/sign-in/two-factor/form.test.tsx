@@ -61,6 +61,19 @@ describe("TwoFactorForm", () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
+  it("a wrong code marks the field invalid and shows the message under it", async () => {
+    mocks.verifyTotp.mockResolvedValue({ data: null, error: { status: 401, code: "INVALID_CODE" } });
+    await enter("000000");
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Code from your authenticator app")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Code from your authenticator app")).toHaveAccessibleDescription("That code didn't work. Try the newest one.");
+  });
+
+  it("offers Back to sign-in, keeping the return path", () => {
+    render(<TwoFactorForm next="/invite/abc123" />);
+    expect(screen.getByRole("link", { name: "Back to sign-in" })).toHaveAttribute("href", "/sign-in?next=%2Finvite%2Fabc123");
+  });
+
   it("the rate limit (429) says to wait a few seconds", async () => {
     mocks.verifyTotp.mockResolvedValue({ data: null, error: { status: 429 } });
     await enter("000000");

@@ -24,6 +24,9 @@ const faceOf = (faces: readonly PlanogramFace[], id: string) => faces.find((f) =
 // A frame rack's rail holds hanging product only, one row high (frame racks spec §3).
 export const isRailFace = (face: PlanogramFace | undefined) => face?.fixtureType === "frame_rack";
 
+// A table holds folded product only (0.7.9.5 D1).
+export const isTableFace = (face: PlanogramFace | undefined) => face?.fixtureType === "table";
+
 /** Stored cells as read, or as stored: `readCells` is its own inverse. */
 const asRead = (cells: Cells, face: PlanogramFace | undefined) => (face ? readCells(cells, face) : cells);
 
@@ -59,7 +62,7 @@ export function readValues(values: FormValues, faceId: string, faces: readonly P
   if (!(Number.isInteger(pieceCount) && pieceCount >= 1)) bad.push("pieces");
   if (bad.length) return { error: isTop ? "Use whole feet for from back and depth, and whole numbers for pieces." : "Use whole numbers from 1 for levels and pieces.", fields: bad };
   const onRail = isRail ? { row: 0, rowSpan: 1 } : {};
-  const fields: PlacementFields = { faceId, presentation: isRail && values.presentation === "folded" ? "side_hung" : values.presentation, pieceCount, ...asRead({ ...read, ...onRail }, face) };
+  const fields: PlacementFields = { faceId, presentation: isRail && values.presentation === "folded" ? "side_hung" : isTableFace(face) ? "folded" : values.presentation, pieceCount, ...asRead({ ...read, ...onRail }, face) };
   const refusal = checkPlacement({ ...fields, id: excludeId }, others, faces);
   if (!refusal) return { fields };
   // The reason names a kind: pieces, where it sits, or something about the whole placement.

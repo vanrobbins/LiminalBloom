@@ -10,7 +10,7 @@ import { useRef, useState } from "react";
 
 import { NETWORK_TEXT } from "@/components/people/refusal-text";
 import { Button, type ButtonVariant } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cleanReason, MAX_REASON, MIN_REASON } from "@/lib/admin/reason";
 import { type AdminReply, replyText, type ReplyStatus } from "@/lib/admin/replies";
@@ -91,9 +91,15 @@ export function ReasonDialog({ title, description, confirm, loadingText, variant
         <p role="status" className="text-sm text-danger empty:hidden">
           {notice}
         </p>
-        <Button type="submit" variant={variant} loading={isBusy} loadingText={loadingText} disabled={!valid || isFinal}>
-          {confirm}
-        </Button>
+        {/* Cancel beside the action; focus stays on the Reason field, as this is a form (DECISIONS 12-03). */}
+        <DialogFooter>
+          <Button type="button" variant="secondary" disabled={isBusy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant={variant} loading={isBusy} loadingText={loadingText} disabled={!valid || isFinal}>
+            {confirm}
+          </Button>
+        </DialogFooter>
       </form>
     </Dialog>
   );

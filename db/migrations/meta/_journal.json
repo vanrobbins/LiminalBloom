@@ -246,6 +246,20 @@
       "when": 1796246900000,
       "tag": "0034_key_events_delete_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796265229843,
+      "tag": "0035_table_folded_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0036_table_locations_folded",
+      "breakpoints": true
     }
   ]
 }

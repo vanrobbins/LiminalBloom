@@ -64,6 +64,7 @@ describe("Withdraw", () => {
     const dialog = screen.getByRole("dialog", { name: "Withdraw this request?" });
     expect(dialog).toHaveTextContent("Liminal Bloom will no longer look at your request for Acme.");
     expect(mocks.withdraw).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
     await user.click(within(dialog).getByRole("button", { name: "Withdraw request" }));
     expect(mocks.withdraw).toHaveBeenCalledWith("r1");
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
@@ -128,5 +129,14 @@ describe("AccountCompanyCard", () => {
     expect(screen.getByText(/didn't approve/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Request a company" })).toBeNull();
     expect(screen.getByRole("link", { name: "Request again" })).toBeInTheDocument();
+  });
+});
+
+describe("card headings", () => {
+  it("use the same large heading as the other Account cards", () => {
+    render(<AccountCompanyCard standing={null} card={null} />);
+    expect(screen.getByRole("heading", { name: "Company" })).toHaveClass("text-lg", "font-semibold");
+    render(<RequestCard card={pending()} />);
+    expect(screen.getByRole("heading", { name: "Company request" })).toHaveClass("text-lg", "font-semibold");
   });
 });

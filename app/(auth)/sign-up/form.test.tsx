@@ -75,3 +75,29 @@ describe("SignUpForm", () => {
     expect(screen.getByRole("link", { name: "Already have an account? Sign in" })).toHaveAttribute("href", "/sign-in?next=%2Finvite%2Fabc123");
   });
 });
+
+describe("SignUpForm validation", () => {
+  it("an empty submit puts a message under each bad field, focuses the first, and sends nothing", async () => {
+    const user = userEvent.setup();
+    render(<SignUpForm next={null} />);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByText("Enter your name.")).toBeInTheDocument();
+    expect(screen.getByText("Enter an email like name@store.com")).toBeInTheDocument();
+    expect(screen.getByText("Use at least 8 characters.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Name")).toHaveFocus();
+    expect(mocks.email).not.toHaveBeenCalled();
+  });
+
+  it("keeps what was typed when a field is refused", async () => {
+    const user = userEvent.setup();
+    render(<SignUpForm next={null} />);
+    await user.type(screen.getByLabelText("Name"), "Van");
+    await user.type(screen.getByLabelText("Work email"), "not-an-email");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Van");
+    expect(screen.getByLabelText("Work email")).toHaveValue("not-an-email");
+    expect(screen.getByLabelText("Work email")).toHaveFocus();
+    expect(screen.queryByText("Enter your name.")).not.toBeInTheDocument();
+  });
+});

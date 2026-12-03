@@ -17,7 +17,7 @@ export function RolesSection({ roles, stores, canEdit, hasStore }: { roles: numb
             Roles
           </h2>
           <p className="text-ink-muted">
-            {plural(roles, "company-wide role")} · used in {plural(stores, "store")}
+            {roles === 0 ? "Each store keeps its own roles" : `${plural(roles, "company-wide role")} · used in ${plural(stores, "store")}`}
           </p>
         </div>
         {hasStore ? (

@@ -11,7 +11,7 @@
 
 "use client";
 
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { ToggleGroup } from "radix-ui";
 
@@ -100,7 +100,7 @@ export function StoreSwitcher({
         onValueChange={(storeId) => void choose(storeId)}
         aria-label="Stores"
         aria-orientation="vertical"
-        className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto p-1"
+        className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto p-1"
       >
         {groups.map((group) => (
           <LabelledGroup
@@ -120,9 +120,10 @@ export function StoreSwitcher({
                     key={store.id}
                     value={store.id}
                     data-store-name={store.name}
-                    className="inline-flex min-h-11 w-full items-center rounded border border-line bg-raised px-3 py-2 text-left text-sm text-ink wrap-break-word focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-[state=on]:border-brand data-[state=on]:bg-brand data-[state=on]:font-medium data-[state=on]:text-on-brand"
+                    className="inline-flex min-h-11 w-full items-center justify-between gap-2 rounded border border-line-strong bg-raised px-3 py-2 text-left text-sm text-ink wrap-break-word focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-[state=on]:border-brand data-[state=on]:bg-brand data-[state=on]:text-on-brand"
                   >
                     {switchingTo === store.id ? "Switching…" : store.name}
+                    {store.id === activeStoreId ? <Check aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" /> : null}
                   </ToggleGroup.Item>
                 ))}
               </LabelledGroup>

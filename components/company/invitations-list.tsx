@@ -4,7 +4,7 @@
 
 "use client";
 
-import { X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { CopyCheckIcon } from "@/components/people/copy-check-icon";
@@ -64,7 +64,7 @@ export function InvitationsList({ invitations }: { invitations: CompanyInvitatio
                   </Button>
                 )}
                 <Button icon variant="secondary" aria-label={`${row.declined ? "Remove" : "Cancel"} invitation for ${row.email}`} onClick={(event) => setCancel({ invitation: { ...row, id: row.id as string }, opener: event.currentTarget })}>
-                  <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                  <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-5" />
                 </Button>
               </>
             ) : null}

@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { restoreAction } from "@/app/(app)/planograms/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 
 export function RestoreButton({ fixtureId, expectedVersion, number }: { fixtureId: string; expectedVersion: number; number: number }) {
@@ -37,9 +37,14 @@ export function RestoreButton({ fixtureId, expectedVersion, number }: { fixtureI
         <RotateCcw aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title={`Restore version ${number}?`} description="It becomes the draft, replacing any draft in progress. Nothing changes on the floor until you publish.">
-        <Button onClick={restore} loading={busy} loadingText="Restoring…">
-          Restore as draft
-        </Button>
+        <DialogFooter>
+          <Button variant="secondary" autoFocus disabled={busy} onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button onClick={restore} loading={busy} loadingText="Restoring…">
+            Restore as draft
+          </Button>
+        </DialogFooter>
       </Dialog>
     </>
   );

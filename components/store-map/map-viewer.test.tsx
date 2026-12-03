@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,6 +36,16 @@ describe("MapViewer", () => {
     media.wide = false;
   });
 
+  it("a selected fixture's peek card has a Close that clears the selection", async () => {
+    media.wide = true;
+    render(<MapViewer layout={layout} planograms={{}} looks={{}} storeKey="s" />);
+    const user = userEvent.setup();
+    await user.click(within(screen.getByRole("navigation", { name: "Everything on the map" })).getByRole("button", { name: /Table 1/ }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    media.wide = false;
+  });
+
   it("opens the list in a sheet below desktop", async () => {
     render(<MapViewer layout={layout} planograms={{}} looks={{}} storeKey="s" />);
     expect(screen.queryByRole("navigation", { name: "Everything on the map" })).toBeNull();
@@ -50,17 +60,17 @@ describe("MapViewer entry zone (/layout?zone=, 0.7.0.8)", () => {
   it("starts focused on a known zone: its name and Whole store show", () => {
     render(<MapViewer layout={layout} planograms={{}} looks={{}} storeKey="s" initialZone="zone-a" />);
     expect(screen.getByRole("heading", { name: "Front tables" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Whole store" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back to the whole store" })).toBeInTheDocument();
   });
 
   it("shows the whole store for a zone that is not on this map", () => {
     render(<MapViewer layout={layout} planograms={{}} looks={{}} storeKey="s" initialZone="zone-elsewhere" />);
-    expect(screen.queryByRole("button", { name: "Whole store" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back to the whole store" })).toBeNull();
   });
 
   it("shows the whole store with no entry zone", () => {
     render(<MapViewer layout={layout} planograms={{}} looks={{}} storeKey="s" />);
-    expect(screen.queryByRole("button", { name: "Whole store" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back to the whole store" })).toBeNull();
   });
 
   it("drops zone from the address on mount and keeps the other params", () => {
@@ -88,7 +98,7 @@ describe("MapViewer entry zone (/layout?zone=, 0.7.0.8)", () => {
 
   it("Whole store from the entry zone goes back to the overview", async () => {
     render(<MapViewer layout={layout} planograms={{}} looks={{}} storeKey="s" initialZone="zone-a" />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Whole store" }));
-    expect(screen.queryByRole("button", { name: "Whole store" })).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Back to the whole store" }));
+    expect(screen.queryByRole("button", { name: "Back to the whole store" })).toBeNull();
   });
 });

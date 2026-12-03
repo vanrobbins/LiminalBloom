@@ -4,7 +4,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 
 type DiscardDialogProps = {
   count: number;
@@ -24,14 +24,14 @@ export function DiscardDialog({ count, onClose, onCloseAutoFocus }: DiscardDialo
       description={`${count === 1 ? "1 role goes" : `${count} roles go`} back to what is saved. This can't be undone.`}
       onCloseAutoFocus={onCloseAutoFocus}
     >
-      <div className="flex flex-wrap gap-2">
+      <DialogFooter>
+        <Button variant="secondary" autoFocus onClick={() => onClose(false)}>
+          Cancel
+        </Button>
         <Button variant="danger" onClick={() => onClose(true)}>
           Discard changes
         </Button>
-        <Button variant="secondary" onClick={() => onClose(false)}>
-          Cancel
-        </Button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

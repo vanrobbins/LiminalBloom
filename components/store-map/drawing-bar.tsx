@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Undo2, X } from "lucide-react";
+import { Ban, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -14,7 +14,7 @@ export function DrawingBar({ corners, onUndo, onCancel }: { corners: number; onU
         <Undo2 aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Button>
       <Button icon variant="ghost" onClick={onCancel} aria-label="Cancel drawing">
-        <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
+        <Ban aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Button>
     </div>
   );

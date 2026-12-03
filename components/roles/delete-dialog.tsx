@@ -6,13 +6,13 @@
 
 "use client";
 
-import { Label } from "radix-ui";
+import { Dialog as RadixDialog, Label } from "radix-ui";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { deleteRoleAction } from "@/app/(app)/store/roles/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import type { RolePeople, RoleRow } from "@/lib/access/roles-view";
 
@@ -109,9 +109,16 @@ export function DeleteDialog({ row, destinations, canMovePeople, onClose, onClos
           {notice}
         </p>
       ) : null}
-      <Button variant="danger" onClick={confirm} loading={isSaving} loadingText="Deleting…" disabled={isStale || (holds && (!canMovePeople || moveTo === ""))}>
-        {holds ? `Move ${plural(members + people.invitations, "person", "people")} and delete` : "Delete role"}
-      </Button>
+      <DialogFooter>
+        <RadixDialog.Close asChild>
+          <Button variant="secondary" autoFocus>
+            Cancel
+          </Button>
+        </RadixDialog.Close>
+        <Button variant="danger" onClick={confirm} loading={isSaving} loadingText="Deleting…" disabled={isStale || (holds && (!canMovePeople || moveTo === ""))}>
+          {holds ? `Move ${plural(members + people.invitations, "person", "people")} and delete` : "Delete role"}
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

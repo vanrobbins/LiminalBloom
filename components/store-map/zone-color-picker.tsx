@@ -18,7 +18,7 @@ export function ZoneColorPicker({ value, onChange }: { value: ZoneColor; onChang
               aria-pressed={color === value}
               onClick={() => onChange(color)}
               style={{ background: `var(--${color})` }}
-              className="size-11 rounded border border-line aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-brand"
+              className="size-11 rounded border border-line-strong aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-brand"
             />
           </Tooltip>
         ))}

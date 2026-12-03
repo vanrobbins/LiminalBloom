@@ -58,7 +58,7 @@ describe("matchRows", () => {
     expect(run([["4471x", "1", ""]]).skipped).toEqual([{ row: 2, value: "4471x", reason: "No product with style 4471x" }]);
   });
   it("skips a product the store doesn't carry", () => {
-    expect(run([["9001", "1", ""]]).skipped[0].reason).toBe("Not carried here");
+    expect(run([["9001", "1", ""]]).skipped[0].reason).toBe("Not carried here: 9001");
   });
   it("skips two products with the same name", () => {
     expect(run([["Denim jacket", "1", ""]]).skipped[0].reason).toBe("Two products named Denim jacket");
@@ -114,6 +114,6 @@ describe("e2e fixture", () => {
     const r = matchRows(parsed.table, mapping, demo);
     expect(r.lines).toHaveLength(8);
     expect(r.lines.filter((l) => l.productId === "pull").map((l) => l.sizeId)).toEqual(["z30", "z32"]);
-    expect(r.skipped.map((s) => s.reason)).toEqual(["No product with style LB-X999", "Not carried here"]);
+    expect(r.skipped.map((s) => s.reason)).toEqual(["No product with style LB-X999", "Not carried here: LB-K250"]);
   });
 });

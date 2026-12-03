@@ -124,8 +124,18 @@ describe("PeopleSection", () => {
     render(<PeopleSection people={[OWNER]} invitations={[INVITATION]} roles={[]} regions={REGIONS} />);
     await user.click(screen.getByRole("button", { name: "Cancel invitation for new@example.com" }));
     expect(mocks.cancel).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Cancel invitation" }));
+    await user.click(screen.getByRole("button", { name: "Delete invitation" }));
     expect(mocks.cancel).toHaveBeenCalledWith("inv1");
+  });
+
+  it("the danger confirm has Cancel beside it with the focus, and Cancel sends nothing", async () => {
+    const user = userEvent.setup();
+    render(<PeopleSection people={[OWNER]} invitations={[INVITATION]} roles={[]} regions={REGIONS} />);
+    await user.click(screen.getByRole("button", { name: "Cancel invitation for new@example.com" }));
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(mocks.cancel).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

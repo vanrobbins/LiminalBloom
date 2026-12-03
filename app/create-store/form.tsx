@@ -5,7 +5,7 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { TimezonePicker } from "@/components/time/timezone-picker";
 import { useDeviceTimezone } from "@/components/time/use-device-timezone";
@@ -26,14 +26,33 @@ async function createStoreOrExplain(previous: { error: string } | null, formData
   }
 }
 
+/** The store name needs 2 characters; the message sits under the field instead of the browser's bubble. */
+export function storeNameProblem(name: string): string | undefined {
+  return name.trim().length < 2 ? "Enter a store name (at least 2 characters)." : undefined;
+}
+
 export function CreateStoreForm() {
   const [state, formAction, pending] = useActionState(createStoreOrExplain, null);
+  const [nameError, setNameError] = useState<string | undefined>();
   // Prefilled from the device once it is known; keyed so the picker restarts on it.
   const zone = startingZone(useDeviceTimezone());
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <Input label="Store name" name="name" required minLength={2} placeholder="Pioneer Place" />
+    <form
+      action={formAction}
+      noValidate
+      onSubmit={(event) => {
+        const field = event.currentTarget.elements.namedItem("name") as HTMLInputElement | null;
+        const problem = storeNameProblem(field?.value ?? "");
+        setNameError(problem);
+        if (problem) {
+          event.preventDefault();
+          field?.focus();
+        }
+      }}
+      className="flex flex-col gap-4"
+    >
+      <Input label="Store name" name="name" required minLength={2} placeholder="Pioneer Place" error={nameError} />
       <TimezonePicker key={zone} name="timezone" defaultZone={zone} />
 
       {state?.error ? (

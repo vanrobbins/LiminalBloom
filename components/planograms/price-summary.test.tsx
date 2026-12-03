@@ -21,6 +21,11 @@ describe("PriceSummary", () => {
     expect(screen.queryByText("At today's prices")).not.toBeInTheDocument();
   });
 
+  it("keeps the figures from shifting as they change, in DM Mono with tabular numbers", () => {
+    render(<PriceSummary items={[item("1", "a", "p", 1, 1000)]} faces={[face("a", "Top")]} />);
+    for (const figure of screen.getAllByText("$10.00")) expect(figure).toHaveClass("font-mono", "tabular-nums");
+  });
+
   it("is hidden when nothing is priced", () => {
     const { container } = render(<PriceSummary items={[item("1", "a", "p", 1)]} faces={[face("a", "Top")]} />);
     expect(container).toBeEmptyDOMElement();

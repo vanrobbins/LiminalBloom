@@ -135,7 +135,7 @@ export function UploadSteps({ showTable, onSaved }: UploadStepsProps) {
       ) : null}
       {step === "file" ? (
         <div className="flex flex-col gap-2">
-          <label className="inline-flex min-h-11 cursor-pointer items-center justify-center self-start rounded border border-line bg-raised px-4 text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+          <label className="inline-flex min-h-11 cursor-pointer items-center justify-center self-start rounded border border-line-strong bg-raised px-4 text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
             <span>{isBusy ? "Reading…" : "Choose a .csv or .xlsx file"}</span>
             <input type="file" accept=".csv,.xlsx" className="sr-only" aria-label="Weekly stock log file" onChange={(event) => void chooseFile(event.target.files?.[0])} />
           </label>

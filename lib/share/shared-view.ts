@@ -18,6 +18,7 @@ import { adjustmentQueries, toAdjustments } from "@/lib/planograms/adjust-querie
 import { planogramScope } from "@/lib/planograms/faces";
 import { productLooks } from "@/lib/planograms/product-looks";
 import { parseSnapshot } from "@/lib/planograms/snapshot";
+import { tableFaceIds, tableFaceQuery } from "@/lib/planograms/table-faces";
 import type { PlanogramFace, PlanogramScope, ProductLook, SnapshotEntry } from "@/lib/planograms/types";
 import type { Presentation } from "@/lib/products/footprint";
 import type { Texture } from "@/lib/products/schemas";
@@ -150,17 +151,18 @@ export function assemble(i: {
 
 /** The published version row and its published Quick Adjust: the one batch both reads below start from. */
 async function readPublished(storeId: string, planogramId: string) {
-  const [rows, adjustmentRows, changeRows] = await withStore(storeId, [
+  const [rows, tableRows, adjustmentRows, changeRows] = await withStore(storeId, [
     db
       .select({ fixtureId: planograms.fixtureId, number: planogramVersions.number, publishedAt: planogramVersions.publishedAt, placements: planogramVersions.placements })
       .from(planograms)
       .innerJoin(planogramVersions, and(eq(planogramVersions.storeId, planograms.storeId), eq(planogramVersions.planogramId, planograms.id), eq(planogramVersions.number, planograms.publishedVersion)))
       .where(and(eq(planograms.storeId, storeId), eq(planograms.id, planogramId))),
+    tableFaceQuery(storeId),
     ...adjustmentQueries(storeId, planogramId),
   ] as const);
   const row = rows[0];
   if (!row) return null;
-  const latest = { number: row.number, placements: parseSnapshot(row.placements) };
+  const latest = { number: row.number, placements: parseSnapshot(row.placements, tableFaceIds(tableRows)) };
   const published = toAdjustments(adjustmentRows, changeRows).published;
   return { row, published, floor: adjustedFloor(latest, published?.changes ?? null) };
 }

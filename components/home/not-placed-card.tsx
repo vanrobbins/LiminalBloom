@@ -7,8 +7,9 @@ import Link from "next/link";
 import type { NotPlaced } from "@/lib/home/types";
 
 import { HomeCard } from "./home-card";
+import { RowChevron } from "./row-chevron";
 
-const LINK = "flex min-h-11 items-center py-2 text-ink wrap-break-word";
+const LINK = "flex min-h-11 items-center justify-between gap-2 py-2 text-ink wrap-break-word motion-safe:active:bg-line-subtle";
 
 export function NotPlacedCard({ notPlaced }: { notPlaced: NotPlaced }) {
   const { products, fixtures } = notPlaced;
@@ -19,6 +20,7 @@ export function NotPlacedCard({ notPlaced }: { notPlaced: NotPlaced }) {
           <li>
             <Link href="/products?place=unplaced" className={LINK}>
               {products} {products === 1 ? "product" : "products"} not placed
+              <RowChevron />
             </Link>
           </li>
         ) : null}
@@ -26,6 +28,7 @@ export function NotPlacedCard({ notPlaced }: { notPlaced: NotPlaced }) {
           <li>
             <Link href="/planograms" className={LINK}>
               {fixtures} {fixtures === 1 ? "fixture" : "fixtures"} without a planogram
+              <RowChevron />
             </Link>
           </li>
         ) : null}

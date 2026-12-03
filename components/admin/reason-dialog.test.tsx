@@ -29,6 +29,15 @@ describe("ReasonDialog", () => {
     expect(confirm()).toBeEnabled();
   });
 
+  it("has a Cancel beside the action that closes without running, and focus stays on the Reason field", async () => {
+    const run = vi.fn();
+    const { user, onClose } = open(run);
+    expect(screen.getByLabelText("Reason")).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("does not run with a blank or spaces-only reason, even from the keyboard", async () => {
     const run = vi.fn();
     const { user } = open(run);

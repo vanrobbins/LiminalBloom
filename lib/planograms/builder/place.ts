@@ -22,9 +22,10 @@ export function firstOpenSpot(
   return null;
 }
 
-/** Racks hang product first (side-hung, then face-out), everything else folds first (Van 11-22); a frame rack's rail is hanging only. */
+/** Racks hang product first (side-hung, then face-out), a table folds only, a frame rack's rail is hanging only (Van 11-22; 0.7.9.5 D1). */
 export function presentationsFor(face: PlanogramFace): readonly Presentation[] {
   if (face.fixtureType === "frame_rack") return ["side_hung", "face_out"];
+  if (face.fixtureType === "table") return ["folded"];
   return face.fixtureType === "rack" ? ["side_hung", "face_out", "folded"] : ["folded", "side_hung", "face_out"];
 }
 

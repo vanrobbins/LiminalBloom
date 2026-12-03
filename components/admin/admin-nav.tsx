@@ -32,7 +32,7 @@ export function AdminNavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 href={href}
                 onClick={onNavigate}
                 aria-current={current ? "page" : undefined}
-                className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm ${FOCUS} ${current ? "bg-brand font-medium text-on-brand" : "text-ink-muted"}`}
+                className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm ${FOCUS} ${current ? "bg-brand text-on-brand" : "text-ink-muted"}`}
               >
                 <Icon {...ICON} />
                 {label}

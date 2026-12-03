@@ -54,7 +54,7 @@ export function StockHistory({ productId }: { productId: string }) {
       ) : (
         <ul className="flex flex-col gap-1.5 text-sm text-ink">
           {data.rows.map((row) => (
-            <li key={row.id}>{movementText(row, data.zone)}</li>
+            <li key={row.id} className="tabular-nums">{movementText(row, data.zone)}</li>
           ))}
         </ul>
       )}

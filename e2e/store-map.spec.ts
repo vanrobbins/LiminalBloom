@@ -39,7 +39,7 @@ async function hydrated(page: Page) {
 /** On a phone the properties panel rests over the lower map and the bottom bar: close it to reach them. */
 async function closePeek(page: Page) {
 	if (sizeOf(test.info()) !== "phone") return;
-	const panel = page.getByRole("region", { name: "Selected" });
+	const panel = page.locator("[data-peek-panel]");
 	if (await panel.isVisible()) await panel.getByRole("button", { name: "Close" }).click();
 	await expect(panel).toBeHidden();
 }
@@ -47,10 +47,10 @@ async function closePeek(page: Page) {
 /** The phone's properties panel rests low; its handle raises it to reach the lower controls. */
 async function expandPeek(page: Page) {
 	if (sizeOf(test.info()) !== "phone") return;
-	const handle = page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Expand" });
+	const handle = page.locator("[data-peek-panel]").getByRole("button", { name: "Expand" });
 	await handle.click();
 	await expect(
-		page.getByRole("region", { name: "Selected" }).getByRole("button", { name: "Collapse" }),
+		page.locator("[data-peek-panel]").getByRole("button", { name: "Collapse" }),
 	).toHaveAttribute("aria-expanded", "true");
 }
 

@@ -12,7 +12,7 @@ import { Check, ChevronRight } from "lucide-react";
 import { DropdownMenu as Menu } from "radix-ui";
 
 const ITEM =
-  "flex min-h-11 w-full cursor-default select-none items-center gap-3 rounded px-3 text-left text-sm text-ink outline-none data-[disabled]:opacity-60 data-[highlighted]:bg-line-subtle";
+  "flex min-h-11 w-full cursor-default select-none items-center gap-3 rounded px-3 text-left text-sm text-ink outline-none data-[disabled]:opacity-60 data-[highlighted]:bg-line-subtle active:bg-line-subtle";
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
@@ -61,7 +61,7 @@ export function DropdownMenuRadioItem({
 }: React.ComponentProps<typeof Menu.RadioItem>) {
   return (
     <Menu.RadioItem
-      className={`${ITEM} wrap-break-word data-[state=checked]:bg-brand data-[state=checked]:data-[highlighted]:bg-brand data-[state=checked]:font-medium data-[state=checked]:text-on-brand ${className}`.trim()}
+      className={`${ITEM} wrap-break-word data-[state=checked]:bg-brand data-[state=checked]:data-[highlighted]:bg-brand data-[state=checked]:text-on-brand ${className}`.trim()}
       {...props}
     >
       <span className="min-w-0 flex-1">{children}</span>

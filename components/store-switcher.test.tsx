@@ -127,4 +127,11 @@ describe("StoreSwitcher", () => {
 
     expect(mocks.switchStore).toHaveBeenCalledTimes(1);
   });
+
+  it("marks the chosen store with a check as well as the fill", () => {
+    render(<StoreSwitcher stores={STORES} activeStoreId="store-a" />);
+    expect(store("Pioneer Place").querySelector("svg")).not.toBeNull();
+    expect(store("Washington Square").querySelector("svg")).toBeNull();
+    expect(store("Pioneer Place").className).not.toMatch(/font-(medium|semibold|bold)/);
+  });
 });

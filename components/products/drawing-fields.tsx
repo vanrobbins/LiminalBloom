@@ -27,7 +27,7 @@ type DrawingFieldsProps = {
 };
 
 const OPTION =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded border border-line px-3 text-ink has-checked:border-ink has-checked:bg-line-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded border border-line-strong px-3 text-ink has-checked:border-ink has-checked:bg-line-subtle has-focus-visible:outline-2 has-focus-visible:outline-ink";
 
 export function DrawingFields({ shape, colorWord, swatch, texture, onSwatch, onTexture }: DrawingFieldsProps) {
   const name = useId();
@@ -64,7 +64,7 @@ export function DrawingFields({ shape, colorWord, swatch, texture, onSwatch, onT
             type="button"
             aria-pressed={texture === t}
             onClick={() => onTexture(t)}
-            className="flex min-h-11 flex-col items-center gap-1 rounded-md border border-line bg-raised px-2 py-1 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:border-ink aria-pressed:ring-2 aria-pressed:ring-brand"
+            className="flex min-h-11 flex-col items-center gap-1 rounded-md border border-line-strong bg-raised px-2 py-1 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:border-ink aria-pressed:ring-2 aria-pressed:ring-brand"
           >
             <ProductDrawing shape={shape} view="flat" swatch={swatch} colorWord={colorWord} texture={t} className="h-10 w-8" />
             {TEXTURE_LABEL[t]}

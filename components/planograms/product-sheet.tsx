@@ -9,7 +9,7 @@
 
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
@@ -17,6 +17,7 @@ import { ProductImage } from "@/components/products/product-image";
 import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { PRESENTATION_LABEL } from "@/lib/products/footprint";
 import { spotOf } from "@/lib/planograms/set-grid";
 import type { PlanogramFace } from "@/lib/planograms/types";
@@ -107,9 +108,7 @@ export function ProductSheet({ open, item, face, onClose, children }: ProductShe
       className="flex flex-col gap-4 rounded-lg border border-line-subtle bg-raised p-5 motion-safe:animate-fade-in">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight text-ink wrap-break-word">{title}</h2>
-        <Button variant="secondary" icon onClick={onClose} aria-label="Close">
-          <X aria-hidden="true" strokeWidth={1.75} className="size-5" />
-        </Button>
+        <CloseButton corner="start-top" onClick={onClose} />
       </div>
       {body}
     </aside>

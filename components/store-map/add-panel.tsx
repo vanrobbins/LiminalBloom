@@ -69,7 +69,7 @@ export function AddPanel({ focus, onAdd, open, onOpenChange }: AddPanelProps) {
                       onAdd(kind);
                       onOpenChange(false);
                     }}
-                    className="flex min-h-11 items-center gap-2 rounded border border-line bg-raised px-2 text-left text-sm text-ink hover:bg-line-subtle focus-visible:outline-2 focus-visible:outline-ink"
+                    className="flex min-h-11 items-center gap-2 rounded border border-line-strong bg-raised px-2 text-left text-sm text-ink hover:bg-line-subtle focus-visible:outline-2 focus-visible:outline-ink"
                   >
                     <KindIcon kind={kind} />
                     {label}

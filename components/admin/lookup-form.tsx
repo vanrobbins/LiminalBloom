@@ -11,7 +11,7 @@ export function LookupForm({ email }: { email: string }) {
     <form action="/admin/people" method="get" className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <Input
         label="Email"
-        hint="The whole address. Capitals don't matter."
+        hint="The whole address. Capitals don’t matter."
         type="email"
         name="email"
         defaultValue={email}
@@ -22,7 +22,7 @@ export function LookupForm({ email }: { email: string }) {
         required
         className="sm:max-w-sm sm:flex-1"
       />
-      <Button type="submit" className="self-start">
+      <Button type="submit" className="self-start sm:self-end">
         <Search aria-hidden="true" strokeWidth={1.75} className="size-4" />
         Look up
       </Button>

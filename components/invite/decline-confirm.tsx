@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { declineInvitationAction } from "@/app/invite/[id]/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 
 import { unusableText } from "./invite-text";
@@ -45,14 +45,14 @@ export function DeclineConfirm({ invitationId, placeName, onClose, onDeclined }:
           {notice}
         </p>
       ) : null}
-      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+      <DialogFooter>
+        <Button variant="secondary" autoFocus onClick={onClose} disabled={busy}>
+          Keep
+        </Button>
         <Button variant="danger" onClick={decline} loading={busy} loadingText="Declining…">
           Decline
         </Button>
-        <Button variant="secondary" onClick={onClose} disabled={busy}>
-          Keep
-        </Button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

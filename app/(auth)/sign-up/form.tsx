@@ -14,18 +14,39 @@ import { signUp } from "@/lib/auth-client";
 import { CONNECTION_ERROR } from "@/lib/connection-error";
 import { authHref, safeReturnPath } from "@/lib/return-path";
 
+type Fields = { name?: string; email?: string; password?: string };
+
+/** What is wrong with the three fields, one short message each (keys are the field names, in page order). */
+export function signUpProblems(v: { name: string; email: string; password: string }): Fields {
+  const out: Fields = {};
+  if (v.name.trim().length === 0) out.name = "Enter your name.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) out.email = "Enter an email like name@store.com";
+  if (v.password.length < 8) out.password = "Use at least 8 characters.";
+  return out;
+}
+
 /** `next` is where to go afterwards: a path on this site, or nothing for the usual first page. */
 export function SignUpForm({ next }: { next: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<Fields>({});
   const [pending, setPending] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setPending(true);
 
     const form = new FormData(event.currentTarget);
+    // The browser's own bubble names one field and covers the next label, so the form checks for itself (noValidate)
+    // and puts each message under its field. The typed values stay: the fields are not controlled or reset.
+    const problems = signUpProblems({ name: String(form.get("name")), email: String(form.get("email")), password: String(form.get("password")) });
+    setFields(problems);
+    const firstBad = (["name", "email", "password"] as const).find((k) => problems[k]);
+    if (firstBad) {
+      (event.currentTarget.elements.namedItem(firstBad) as HTMLInputElement | null)?.focus();
+      return;
+    }
+    setPending(true);
 
     // Offline, the request rejects instead of returning { error }.
     let failure: string | null = null;
@@ -61,13 +82,13 @@ export function SignUpForm({ next }: { next: string | null }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-16">
       <Card className="w-full max-w-sm">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <h1 className="text-3xl font-semibold tracking-tight text-ink">
             Create account
           </h1>
 
-          <Input label="Name" name="name" required autoComplete="name" />
-          <Input label="Work email" name="email" type="email" required autoComplete="email" />
+          <Input label="Name" name="name" required autoComplete="name" error={fields.name} />
+          <Input label="Work email" name="email" type="email" required autoComplete="email" error={fields.email} />
           <Input
             label="Password"
             name="password"
@@ -76,6 +97,7 @@ export function SignUpForm({ next }: { next: string | null }) {
             minLength={8}
             autoComplete="new-password"
             hint="At least 8 characters."
+            error={fields.password}
           />
 
           {error ? (

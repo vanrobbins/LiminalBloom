@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus, SquarePen, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -56,7 +56,7 @@ export function CategoryList({ categories }: { categories: CategoryRow[] }) {
                 </span>
               </span>
               <Button icon variant="secondary" onClick={() => setOpen({ kind: "edit", category: c })} aria-label={`Edit ${c.name}`}>
-                <Pencil aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                <SquarePen aria-hidden="true" strokeWidth={1.75} className="size-5" />
               </Button>
               <Button
                 icon

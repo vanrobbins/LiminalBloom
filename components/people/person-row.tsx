@@ -30,7 +30,7 @@ export function PersonListItem({ person, onChangeRole, onRemove, leaving = false
   const note = presence?.status ? presence.statusText : presence?.lastSeen ? lastSeenText(new Date(presence.lastSeen), new Date(presence.now)) : null;
   return (
     <CollapseItem leaving={leaving} className="flex flex-wrap items-center gap-3 bg-raised px-4 py-3">
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span data-person-main className="flex min-w-[12ch] flex-1 basis-40 flex-col">
         <span className="flex items-baseline gap-2">
           {/* The dot, or a gap the same size for someone not here, so names line up down the list. */}
           <span className="inline-flex size-3 shrink-0 items-center self-center">{presence?.status ? <PresenceDot status={presence.status} /> : null}</span>
@@ -46,7 +46,7 @@ export function PersonListItem({ person, onChangeRole, onRemove, leaving = false
         ) : null}
         {person.email ? <EmailText email={person.email} className="text-sm text-ink-muted" /> : null}
       </span>
-      <span data-person-role className="shrink-0 text-sm text-ink-muted">
+      <span data-person-role className="text-sm text-ink-muted max-md:order-last max-md:basis-full max-md:pl-5 md:shrink-0">
         {person.roleName}
       </span>
       {person.canAct ? (

@@ -72,6 +72,16 @@ describe("CornerBar", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Discard draft" })).toHaveFocus());
   });
 
+  it("the Discard dialog has Cancel beside the danger action, Cancel focused, and Cancel closes without discarding", async () => {
+    const user = userEvent.setup();
+    show();
+    const dialog = await openDiscard(user);
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(actions.discardDraftAction).not.toHaveBeenCalled();
+  });
+
   async function openDiscard(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole("button", { name: "Discard draft" }));
     return screen.findByRole("dialog", { name: "Discard this draft?" });

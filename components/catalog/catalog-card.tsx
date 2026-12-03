@@ -32,14 +32,14 @@ export function CatalogCard({ result, cardId = result.id, onPick, storeCount, re
         data-result-id={cardId}
         aria-current={isOpen ? "true" : undefined}
         onClick={() => onOpen(cardId)}
-        className={`flex w-full flex-1 flex-col gap-3 rounded-lg ${hasMenu ? "pr-16" : ""} p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
+        className={`flex w-full flex-1 flex-col gap-3 rounded-lg ${hasMenu ? "pr-16" : ""} p-3 text-left active:bg-line-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
       >
         <span className="flex items-center gap-3">
           <ProductImage productId={result.id} name={result.name} categoryName={result.categoryName} imageKey={result.imageKey} swatch={result.swatch} texture={result.texture} colorWord={result.color} decorative />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-medium wrap-break-word text-ink">{result.name}</span>
             <span className="text-sm text-ink-muted">{productDetails(result)}</span>
-            {result.colorways ? <span className="text-sm text-ink-muted">{result.colorways.length} colorways</span> : null}
+            {result.colorways ? <span className="text-sm text-ink-muted tabular-nums">{result.colorways.length} colorways</span> : null}
           </span>
         </span>
         <span className="text-ink">{carriedText(result.carriedIn, storeCount, regionName)}</span>

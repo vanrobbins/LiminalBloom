@@ -24,21 +24,25 @@ const LIST: Record<NavVariant, string> = {
   sidebar: "flex flex-col gap-1",
 };
 
-const FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink";
+const RING = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink";
+const FOCUS = `${RING} motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:active:scale-[0.97]`;
+// A wide surface changes background when pressed instead of scaling: the edges would move several pixels.
+const WIDE_FOCUS = `${RING} active:bg-line-subtle`;
 
 const LINK: Record<NavVariant, string> = {
   tabs: `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 border-t-2 text-xs ${FOCUS}`,
   // 72 px in the 80 px rail: "Planograms" at text-xs is about 68 px, so the label stays inside its pill.
   rail: `flex min-h-14 w-18 flex-col items-center justify-center gap-1 rounded text-xs ${FOCUS}`,
-  sidebar: `flex min-h-11 items-center gap-3 rounded px-3 text-sm ${FOCUS}`,
+  sidebar: `flex min-h-11 items-center gap-3 rounded px-3 text-sm ${WIDE_FOCUS}`,
 };
 
 // §5.5: gold marks the current selection. Current and idle never share a
 // class, so neither can win by stylesheet order.
 const CURRENT: Record<NavVariant, string> = {
-  tabs: "border-brand font-medium text-brand-strong",
-  rail: "bg-brand font-medium text-on-brand",
-  sidebar: "bg-brand font-medium text-on-brand",
+  // A filled tab is a shape cue as well as a colour one, like the rail and sidebar.
+  tabs: "border-brand bg-brand text-on-brand",
+  rail: "bg-brand text-on-brand",
+  sidebar: "bg-brand text-on-brand",
 };
 
 const IDLE: Record<NavVariant, string> = {
