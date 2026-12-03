@@ -14,7 +14,7 @@ import { db } from "@/db";
 import { invitation, member, organization, user } from "@/db/auth-schema";
 import { companies, companyRequests, helpRequests, platformEvents, regions, roleDefinitions, storeProfiles, storeSuspensions } from "@/db/schema";
 
-import { escapeLike } from "./store-search";
+import { escapeLike, pageBounds, STORES_PER_PAGE } from "./store-search";
 
 export type AdminEvent = { id: string; actorName: string; action: string; targetKind: string; targetLabel: string; reason: string; createdAt: Date };
 
@@ -43,24 +43,24 @@ export async function recentEvents({ limit, kind }: { limit: number; kind?: stri
 
 export type StoreRow = { id: string; name: string; createdAt: Date; people: number; managers: string[]; paused: boolean; company: string | null; region: string | null };
 
-export const MAX_STORES = 500;
-
-/** Stores (those whose name contains `q`, when given): name, created, people, Store Managers' names, paused, and the company and region of a company store. The
- * first 500 by name; `truncated` says there are more. */
-export async function listStores(q = ""): Promise<{ stores: StoreRow[]; truncated: boolean }> {
-  const rows = await db
+/** Stores (those whose name contains `q`, when given): name, created, people, Store Managers' names, paused, and the company and region of a company store.
+ * One page of 50 by name; `page` is clamped into 1..pages, so a page past the end shows the last one. */
+export async function listStores(q = "", requestedPage = 1): Promise<{ stores: StoreRow[]; total: number; page: number; pages: number }> {
+  const where = q ? ilike(organization.name, `%${escapeLike(q)}%`) : undefined;
+  const [{ n: total }] = await db.select({ n: count() }).from(organization).where(where);
+  const { page, pages, offset } = pageBounds(total, requestedPage);
+  if (total === 0) return { stores: [], total: 0, page, pages };
+  const stores = await db
     .select({ id: organization.id, name: organization.name, createdAt: organization.createdAt, paused: storeSuspensions.storeId, company: companies.name, region: regions.name })
     .from(organization)
     .leftJoin(storeSuspensions, eq(storeSuspensions.storeId, organization.id))
     .leftJoin(storeProfiles, eq(storeProfiles.storeId, organization.id))
     .leftJoin(companies, eq(companies.id, storeProfiles.companyId))
     .leftJoin(regions, eq(regions.id, storeProfiles.regionId))
-    .where(q ? ilike(organization.name, `%${escapeLike(q)}%`) : undefined)
+    .where(where)
     .orderBy(asc(organization.name), asc(organization.id))
-    .limit(MAX_STORES + 1);
-  const truncated = rows.length > MAX_STORES;
-  const stores = rows.slice(0, MAX_STORES);
-  if (stores.length === 0) return { stores: [], truncated: false };
+    .limit(STORES_PER_PAGE)
+    .offset(offset);
   const ids = stores.map((s) => s.id);
   const [counts, managers] = await Promise.all([
     db.select({ storeId: member.organizationId, n: count() }).from(member).where(inArray(member.organizationId, ids)).groupBy(member.organizationId),
@@ -85,7 +85,7 @@ export async function listStores(q = ""): Promise<{ stores: StoreRow[]; truncate
     company: s.company,
     region: s.region,
   }));
-  return { stores: list, truncated };
+  return { stores: list, total, page, pages };
 }
 
 export type StorePerson = { userId: string; name: string; email: string; roleName: string | null; isManager: boolean };

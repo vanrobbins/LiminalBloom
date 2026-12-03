@@ -12,3 +12,19 @@ export function storeQuery(raw: Raw): string {
 
 /** `%`, `_` and `\` mean themselves, not "anything". */
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+export const STORES_PER_PAGE = 50;
+
+/** The page number from the URL (`?page=`): the first value, a whole number of 1 or more; 1 when missing or not a number. */
+export function storePage(raw: Raw): number {
+  const v = Array.isArray(raw.page) ? raw.page[0] : raw.page;
+  const n = /^\d{1,6}$/.test(v ?? "") ? Number(v) : 1;
+  return Math.max(1, n);
+}
+
+/** Where a page starts: `page` is held between 1 and the last page, so a page past the end shows the last one. */
+export function pageBounds(total: number, requested: number, size = STORES_PER_PAGE) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(Math.max(1, Math.trunc(requested) || 1), pages);
+  return { page, pages, offset: (page - 1) * size };
+}

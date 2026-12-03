@@ -130,7 +130,7 @@ describe("listStores and storeDetail", () => {
     expect((await listStores("TEST STORE srch")).stores.map((s) => s.id)).toContain(store);
     expect((await listStores("Test store %")).stores).toEqual([]);
     expect((await listStores("Test_store srch")).stores).toEqual([]);
-    expect((await listStores("zzz no such store")).truncated).toBe(false);
+    expect(await listStores("zzz no such store", 4)).toMatchObject({ stores: [], total: 0, page: 1, pages: 1 });
   });
 
   it("finds no account for an email longer than 254 characters", async () => {

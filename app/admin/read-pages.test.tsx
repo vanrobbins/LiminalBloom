@@ -22,7 +22,7 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTh
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/auth-client", () => ({ authClient: { signOut: vi.fn() } }));
 vi.mock("@/lib/admin/guard", () => ({ requirePlatformAdmin: mocks.guard, adminShellAccount: mocks.shell }));
-vi.mock("@/lib/admin/reads", () => ({ adminOverview: mocks.overview, recentEvents: mocks.events, listStores: mocks.stores, MAX_STORES: 500, storeDetail: mocks.store }));
+vi.mock("@/lib/admin/reads", () => ({ adminOverview: mocks.overview, recentEvents: mocks.events, listStores: mocks.stores, storeDetail: mocks.store }));
 vi.mock("@/lib/admin/reads-people", () => ({ lookupPerson: mocks.person }));
 
 import AdminLayout from "./layout";
@@ -65,7 +65,7 @@ beforeEach(() => {
   mocks.guard.mockResolvedValue({});
   mocks.overview.mockResolvedValue({ helpWaiting: 3, requestsPending: 2, events: [event()] });
   mocks.events.mockResolvedValue({ events: [event()], hasMore: false });
-  mocks.stores.mockResolvedValue({ stores: [store()], truncated: false });
+  mocks.stores.mockResolvedValue({ stores: [store()], total: 1, page: 1, pages: 1 });
   mocks.store.mockResolvedValue(detail());
   mocks.person.mockResolvedValue(person());
 });
@@ -141,7 +141,7 @@ describe("/admin/people", () => {
 
 describe("/admin/stores", () => {
   it("lists each store as a link with its people, Store Managers and pause", async () => {
-    mocks.stores.mockResolvedValue({ stores: [store(), store({ id: "s2", name: "Washington Square", managers: [], paused: true, people: 1 })], truncated: false });
+    mocks.stores.mockResolvedValue({ stores: [store(), store({ id: "s2", name: "Washington Square", managers: [], paused: true, people: 1 })], total: 1, page: 1, pages: 1 });
     render(await StoresPage({ searchParams: search({}) }));
     const rows = screen.getAllByRole("list")[0];
     expect(within(rows).getByRole("link", { name: "Pioneer Place" })).toHaveAttribute("href", "/admin/stores/s1");
@@ -150,12 +150,14 @@ describe("/admin/stores", () => {
     expect(within(rows).getAllByText("Paused")).toHaveLength(1);
     expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(3);
   });
-  it("passes the search on, says when the list was cut off, and when nothing matches", async () => {
-    mocks.stores.mockResolvedValue({ stores: [store()], truncated: true });
-    render(await StoresPage({ searchParams: search({ q: " Pio " }) }));
-    expect(mocks.stores).toHaveBeenCalledWith("Pio");
-    expect(screen.getByText("Showing the first 500 stores. Search to find others.")).toBeInTheDocument();
-    mocks.stores.mockResolvedValue({ stores: [], truncated: false });
+  it("passes the search and page on, pages with Previous and Next that keep the search, and says when nothing matches", async () => {
+    mocks.stores.mockResolvedValue({ stores: [store()], total: 120, page: 2, pages: 3 });
+    render(await StoresPage({ searchParams: search({ q: " Pio ", page: "2" }) }));
+    expect(mocks.stores).toHaveBeenCalledWith("Pio", 2);
+    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute("href", "/admin/stores?q=Pio");
+    expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute("href", "/admin/stores?q=Pio&page=3");
+    mocks.stores.mockResolvedValue({ stores: [], total: 0, page: 1, pages: 1 });
     render(await StoresPage({ searchParams: search({ q: "zzz" }) }));
     expect(screen.getByText("No store has that name.")).toBeInTheDocument();
   });
