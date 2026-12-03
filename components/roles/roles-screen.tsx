@@ -87,6 +87,7 @@ export function RolesScreen({ view }: { view: RolesView }) {
     <div className="mx-auto w-full max-w-5xl">
       <PageHeader
         title={view.wide ? "Company-wide roles" : "Roles and permissions"}
+        actionsBelow
         back={view.wide ? { href: "/company", label: "Company" } : { href: "/store", label: "Store" }}
         actions={view.wide?.canEdit === false ? null : <AddRoleButton holdBack={hold} onOpen={(trigger) => openFrom(trigger, { kind: "add" })} />}
       />

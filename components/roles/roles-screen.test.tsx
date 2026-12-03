@@ -57,6 +57,13 @@ describe("RolesScreen, what each viewer may change", () => {
   });
 });
 
+describe("RolesScreen, the title row", () => {
+  it("puts the Add role action under the title on a phone so the title is never cut", () => {
+    const { container } = render_(storeManagerView());
+    expect(container.querySelector("[data-header-actions]")).toHaveClass("max-md:basis-full");
+  });
+});
+
 describe("RolesScreen, staging and saving", () => {
   it("marks a changed role Unsaved, counts it, turns the menus and Add role off, and Discard puts it back", async () => {
     const user = userEvent.setup();

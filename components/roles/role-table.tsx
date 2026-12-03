@@ -31,11 +31,11 @@ export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTab
         <caption className="sr-only">Permissions by role</caption>
         <thead>
           <tr className="border-b border-line-subtle text-left">
-            <th scope="col" className="sticky left-0 z-10 min-w-40 bg-raised px-3 py-2 font-medium text-ink">
+            <th scope="col" className="sticky left-0 z-10 min-w-40 border-r border-line-subtle bg-raised px-3 py-2 font-medium text-ink">
               Role
             </th>
             {EDITABLE_SWITCHES.map((s) => (
-              <th key={s} scope="col" className="min-w-24 px-2 py-2 text-center font-medium text-ink">
+              <th key={s} scope="col" className="min-w-20 px-2 py-2 text-center font-medium text-ink">
                 {labelOf(s)}
               </th>
             ))}
@@ -51,7 +51,7 @@ export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTab
             if (row.inert) {
               return (
                 <tr key={row.id} className="border-b border-line-subtle">
-                  <th scope="row" data-role-name={row.name} className="sticky left-0 z-10 bg-raised px-3 py-2 text-left font-medium text-ink">
+                  <th scope="row" data-role-name={row.name} className="sticky left-0 z-10 border-r border-line-subtle bg-raised px-3 py-2 text-left font-medium text-ink">
                     <span className="wrap-break-word">{row.name}</span>
                     <span className="block text-xs font-normal text-ink-muted">Each store&apos;s own</span>
                   </th>
@@ -62,7 +62,7 @@ export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTab
             return (
               <Fragment key={row.id}>
                 <tr className="border-b border-line-subtle last:border-0">
-                  <th scope="row" tabIndex={-1} data-role-name={row.name} className="sticky left-0 z-10 bg-raised px-3 py-2 text-left font-medium text-ink outline-none">
+                  <th scope="row" tabIndex={-1} data-role-name={row.name} className="sticky left-0 z-10 border-r border-line-subtle bg-raised px-3 py-2 text-left font-medium text-ink outline-none">
                     <span className="wrap-break-word">{row.name}</span>
                     {staged[row.id] ? <span className="block text-xs font-normal text-ink">Unsaved</span> : null}
                     {row.requiresTwoFactor ? <span className="block text-xs font-normal text-ink-muted">Requires two-factor</span> : null}

@@ -75,7 +75,7 @@ export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialog
       onCloseAutoFocus={onCloseAutoFocus}
     >
       <form onSubmit={add} className="flex flex-col gap-4">
-        <Input label="Name" value={name} onChange={(event) => setName(event.target.value)} autoFocus disabled={isStale} />
+        <Input label="Name" hint={name.trim() === "" ? "Enter a name" : undefined} value={name} onChange={(event) => setName(event.target.value)} autoFocus disabled={isStale} />
         <div className="flex flex-col gap-1">
           <Label.Root htmlFor={placeId} className="text-sm text-ink">
             Place it
@@ -112,9 +112,11 @@ export function AddRoleDialog({ view, onClose, onCloseAutoFocus }: AddRoleDialog
             {notice}
           </p>
         ) : null}
-        <Button type="submit" loading={isSaving} loadingText="Adding…" disabled={isStale || name.trim() === "" || problem !== null}>
-          Add role
-        </Button>
+        <div className="sticky bottom-0 -mx-6 -mb-6 bg-raised px-6 pb-6">
+          <Button type="submit" loading={isSaving} loadingText="Adding…" disabled={isStale || name.trim() === "" || problem !== null}>
+            Add role
+          </Button>
+        </div>
       </form>
     </Dialog>
   );

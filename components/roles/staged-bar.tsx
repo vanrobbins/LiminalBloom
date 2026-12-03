@@ -19,8 +19,9 @@ type StagedBarProps = {
 
 export function StagedBar({ count, problem, onDiscard, onReview }: StagedBarProps) {
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-4 border-t border-line bg-raised px-4 py-3 md:mx-0 md:rounded-lg md:border">
-      <p className="text-ink">
+    <div className="sticky bottom-0 z-20 max-md:bottom-[calc(3.5rem+1px)] -mx-4 mt-4 border-t border-line bg-raised px-4 py-3 md:mx-0 md:rounded-lg md:border">
+      {/* On a phone it sits just above the fixed bottom tabs (57 px, z-30) so both buttons stay reachable. */}
+      <p className="text-ink tabular-nums">
         {count === 0 ? "" : count === 1 ? "1 role changed" : `${count} roles changed`}
       </p>
       <p className="text-sm text-ink-muted">To rename, move, add or delete a role, save or discard your changes first.</p>
