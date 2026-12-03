@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { deleteWideRoleAction, wideDeleteCountsAction } from "@/app/(app)/company/roles/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { FIELD_CLASSES } from "@/components/ui/password-field";
 import type { RoleRow } from "@/lib/access/roles-view";
 import type { WideDeleteCounts } from "@/lib/companies/wide-roles-delete";
@@ -118,16 +118,16 @@ export function WideDeleteDialog({ row, destinations, onClose, onCloseAutoFocus 
           {notice}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button variant="danger" onClick={confirm} loading={isSaving} loadingText="Deleting…" disabled={counts === null || isStale || (holds && moveTo === "")}>
-          {holds ? `Move ${plural(held, "person", "people")} and delete` : "Delete role"}
-        </Button>
+      <DialogFooter>
         <RadixDialog.Close asChild>
           <Button variant="secondary" autoFocus>
             Cancel
           </Button>
         </RadixDialog.Close>
-      </div>
+        <Button variant="danger" onClick={confirm} loading={isSaving} loadingText="Deleting…" disabled={counts === null || isStale || (holds && moveTo === "")}>
+          {holds ? `Move ${plural(held, "person", "people")} and delete` : "Delete role"}
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }

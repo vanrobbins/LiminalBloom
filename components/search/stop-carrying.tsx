@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { stopCarryingPreview, stopCarryingProduct } from "@/app/(app)/products/carry-actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { assignedByText, stopCarryingText } from "@/lib/catalog/reach-text";
 
 type StopCarryingProps = {
@@ -74,9 +74,14 @@ export function StopCarrying({ productId, name, onStopped }: StopCarryingProps) 
             {notice}
           </p>
         ) : null}
-        <Button variant="danger" onClick={confirm} loading={isStopping} loadingText="Stopping…" disabled={text === null}>
-          Stop carrying
-        </Button>
+        <DialogFooter>
+          <Button variant="secondary" autoFocus disabled={isStopping} onClick={() => setIsOpen(false)}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={confirm} loading={isStopping} loadingText="Stopping…" disabled={text === null}>
+            Stop carrying
+          </Button>
+        </DialogFooter>
       </Dialog>
     </>
   );

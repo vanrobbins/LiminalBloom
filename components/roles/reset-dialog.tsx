@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 
 import { resetRoleAction } from "@/app/(app)/store/roles/actions";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { builtinRole, withLockedSwitches } from "@/lib/access/roles";
 import type { RoleRow } from "@/lib/access/roles-view";
 import { summaryLines, type StoreKind } from "@/lib/access/switches";
@@ -69,16 +69,16 @@ export function ResetDialog({ row, kind, onClose, onCloseAutoFocus }: ResetDialo
           {notice}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={reset} loading={isSaving} loadingText="Resetting…" disabled={isStale}>
-          Reset role
-        </Button>
+      <DialogFooter>
         <RadixDialog.Close asChild>
           <Button variant="secondary" autoFocus>
             Cancel
           </Button>
         </RadixDialog.Close>
-      </div>
+        <Button onClick={reset} loading={isSaving} loadingText="Resetting…" disabled={isStale}>
+          Reset role
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }
