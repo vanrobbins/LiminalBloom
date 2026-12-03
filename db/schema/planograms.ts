@@ -30,6 +30,10 @@ export const planograms = pgTable(
     publishedVersion: integer("published_version"),
     hasDraft: boolean("has_draft").notNull().default(false),
     dueDate: date("due_date"),
+    // "Set on the floor" (0.8.1): the published number last set on the fixture, when, and by whom. Written by completing a linked task, never bumps version.
+    floorSetVersion: integer("floor_set_version"),
+    floorSetAt: timestamp("floor_set_at", { withTimezone: true }),
+    floorSetByName: text("floor_set_by_name"),
     version: mapVersion(),
     createdAt: mapCreatedAt(),
     updatedAt: mapUpdatedAt(),
@@ -44,6 +48,10 @@ export const planograms = pgTable(
       columns: [t.storeId, t.fixtureId],
       foreignColumns: [fixtures.storeId, fixtures.id],
     }).onDelete("cascade"),
+    check(
+      "planograms_floor_set",
+      sql`(${t.floorSetVersion} is null) = (${t.floorSetAt} is null) and (${t.floorSetAt} is null) = (${t.floorSetByName} is null) and (${t.floorSetVersion} is null or ${t.floorSetVersion} >= 1)`,
+    ),
   ],
 );
 

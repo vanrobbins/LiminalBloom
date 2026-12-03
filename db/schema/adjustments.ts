@@ -38,6 +38,9 @@ export const planogramAdjustments = pgTable(
     publishedBy: text("published_by").references(() => user.id, { onDelete: "set null" }),
     publishedByName: text("published_by_name"),
     endedAt: timestamp("ended_at", { withTimezone: true }),
+    // "Set on the floor" (0.8.1): written by completing a linked task; never on a draft; never bumps version.
+    floorSetAt: timestamp("floor_set_at", { withTimezone: true }),
+    floorSetByName: text("floor_set_by_name"),
     version: mapVersion(),
     createdAt: mapCreatedAt(),
     updatedAt: mapUpdatedAt(),
@@ -57,6 +60,7 @@ export const planogramAdjustments = pgTable(
     }).onDelete("cascade"),
     check("planogram_adjustments_based_on", sql`${t.basedOnVersion} >= 1`),
     check("planogram_adjustments_ended_reason", sql`(${t.endedReason} is not null) = (${t.state} = 'ended')`),
+    check("planogram_adjustments_floor_set", sql`(${t.floorSetAt} is null) = (${t.floorSetByName} is null) and (${t.floorSetAt} is null or ${t.state} <> 'draft')`),
     check("planogram_adjustments_ended_reason_known", sql`${t.endedReason} in ('reverted', 'superseded', 'new_version')`),
   ],
 );
