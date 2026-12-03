@@ -31,7 +31,7 @@ export function Fold({ title, summary, open, onToggle, children }: FoldProps) {
           <ChevronRight aria-hidden="true" strokeWidth={1.75} className={`size-4 shrink-0 text-ink-muted motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-move) ${open ? "rotate-90" : ""}`} />
           {/* The space keeps the two apart in the button's name: "Curve Straight". */}
           <span className="shrink-0 font-medium text-ink">{title}</span>{" "}
-          {summary ? <span className="min-w-0 text-ink-muted max-sm:basis-full max-sm:text-left sm:flex-1 sm:truncate sm:text-right">{summary}</span> : null}
+          {summary ? <span className="min-w-0 tabular-nums text-ink-muted max-sm:basis-full max-sm:text-left sm:flex-1 sm:truncate sm:text-right">{summary}</span> : null}
         </button>
       </h3>
       {open ? (
