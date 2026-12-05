@@ -1,6 +1,8 @@
 // Guessing which column of a stock log file is which (spec §4.1 step 3). The person
 // can re-point or skip any; reused by the 0.8.6 import.
 
+import { looksNumeric, norm, setColumn as setSheetColumn } from "@/lib/sheet/mapping";
+
 import type { StockTable } from "./csv";
 import { STOCK_TEXT } from "./text";
 
@@ -30,20 +32,6 @@ const HEADER_PATTERNS: Record<StockField, RegExp[]> = {
     /on[\s-]?hand/,
   ],
 };
-
-function norm(s: string): string {
-  return s.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function isCount(value: string): boolean {
-  return /^\d+(\.0+)?$/.test(value.replace(/,/g, ""));
-}
-
-/** True when every non-blank sample in the column is a whole number (and there is at least one). */
-function looksNumeric(samples: string[][], col: number): boolean {
-  const values = samples.map((r) => r[col] ?? "").filter((v) => v !== "");
-  return values.length > 0 && values.every(isCount);
-}
 
 /** Last week's mapping applied by header name; null unless every column it named is still in the file. */
 function fromSaved(header: string[], saved: SavedMapping): ColumnMapping | null {
@@ -102,9 +90,7 @@ export function mappingToSaved(table: StockTable, mapping: ColumnMapping): Saved
 
 /** Re-points one field; a column used by another field moves to this one (the other becomes skipped). */
 export function setColumn(mapping: ColumnMapping, field: StockField, column: number | null): ColumnMapping {
-  const next = { ...mapping, [field]: column };
-  if (column !== null) for (const other of FIELDS) if (other !== field && next[other] === column) next[other] = null;
-  return next;
+  return setSheetColumn(mapping, field, column);
 }
 
 /** The message to show when the mapping can't be used, or null. */
