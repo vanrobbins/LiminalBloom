@@ -16,7 +16,7 @@ test("invite, sign up from the link, accept: lands in the store with that role a
   await openPeople(page);
   const link = await invite(page, email, "Visual Merchandising Worker");
   expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{32,}$/);
-  await expect(page.getByText(/Send this link to .*\. It works until/)).toBeVisible();
+  await expect(page.getByText(/(Send this link to|You can also send them this link).* It works until/)).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("button", { name: `Copy link for ${email}` })).toBeVisible();
 

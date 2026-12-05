@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import { createInvitation, type InviteOutcome } from "@/lib/access/invite";
+import type { Emailed } from "@/lib/invitations/mail";
 import { actorOf } from "@/lib/access/people";
 import { storeActorName } from "@/lib/access/actor-name";
 import { cancelInvitation, changeRole, removePerson, type CancelOutcome, type ChangeOutcome, type PeopleActor, type RemoveOutcome } from "@/lib/access/people-write";
@@ -20,7 +21,7 @@ const roleOrNone = id.nullable();
 const INVALID = { status: "invalid" } as const;
 
 /** What the invite dialog is given: the expiry as ISO text, so it crosses into a client component. */
-export type InviteResult = Exclude<InviteOutcome, { status: "created" }> | { status: "created"; id: string; email: string; roleName: string; expiresAt: string } | typeof INVALID;
+export type InviteResult = Exclude<InviteOutcome, { status: "created" }> | { status: "created"; id: string; email: string; roleName: string; expiresAt: string; emailed: Emailed } | typeof INVALID;
 
 function actorFor(member: Member): PeopleActor {
   return { ...actorOf(member), userId: member.user.id, name: storeActorName(member) };

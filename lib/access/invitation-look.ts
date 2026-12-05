@@ -13,9 +13,10 @@ import "server-only";
 import { and, desc, eq, notExists, notInArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { invitation, member, organization } from "@/db/auth-schema";
+import { invitation, member, organization, user } from "@/db/auth-schema";
 import { roleDefinitions } from "@/db/schema";
 import { lookCompanyInvitation } from "@/lib/companies/invite-look";
+import { confirmedEmailRequired } from "@/lib/invitations/invitee";
 import { companyOfStore, otherCompanyName } from "@/lib/companies/one-company";
 
 import { inviterMayGrant } from "./invitation-lapse";
@@ -90,7 +91,12 @@ export async function lookInvitation(id: string, viewer: Viewer | null, now: Dat
 export type WaitingInvitation = { storeName: string; roleName: string; /** ISO text, so it crosses into client components. */ expiresAt: string };
 
 /** The invitations waiting for this person's email, newest first, for stores they are not already in. `excludeIds` leaves out exactly the invitations the in-app list already shows with Accept, so /welcome says each once (a row addressed to them that the list did not show still appears). The id is read here only to filter; it is never in the result. */
-export async function pendingInvitationsFor(person: Viewer, opts: { excludeIds?: string[] } = {}, now: Date = new Date()): Promise<WaitingInvitation[]> {
+export async function pendingInvitationsFor(person: Viewer, opts: { excludeIds?: string[]; verifiedOnly?: boolean } = {}, now: Date = new Date()): Promise<WaitingInvitation[]> {
+  // Once mail is on, only a confirmed address is told what is waiting for it (same rule as inviteeIdSql).
+  if (opts.verifiedOnly ?? confirmedEmailRequired()) {
+    const [self] = await db.select({ ok: user.emailVerified }).from(user).where(eq(user.id, person.id));
+    if (!self?.ok) return [];
+  }
   const rows = await db
     .select({ storeName: organization.name, roleName: roleDefinitions.name, expiresAt: invitation.expiresAt })
     .from(invitation)

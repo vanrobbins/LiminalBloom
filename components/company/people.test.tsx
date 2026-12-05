@@ -141,7 +141,7 @@ describe("PeopleSection", () => {
 
 describe("the invite dialog", () => {
   it("lists only the viewer's roles, asks for a region for a regional manager, and shows the link once made", async () => {
-    mocks.invite.mockResolvedValue({ status: "created", id: "abc", email: "new@example.com", expiresAt: "2026-11-25T20:00:00Z" });
+    mocks.invite.mockResolvedValue({ status: "created", id: "abc", email: "new@example.com", expiresAt: "2026-11-25T20:00:00Z", emailed: true });
     const user = userEvent.setup();
     render(<PeopleSection people={[OWNER]} invitations={[]} roles={assignableRoles("corporate_admin")} regions={REGIONS} />);
     await user.click(screen.getByRole("button", { name: "Invite" }));
@@ -152,6 +152,7 @@ describe("the invite dialog", () => {
     await user.click(within(dialog).getByRole("button", { name: "Create invite link" }));
     expect(mocks.invite).toHaveBeenCalledWith("new@example.com", "regional_manager", "r2");
     expect(await within(dialog).findByLabelText("Invite link")).toHaveValue(`${window.location.origin}/invite/abc`);
+    expect(within(dialog).getByText(/We emailed new@example.com. You can also send them this link./)).toBeInTheDocument();
   });
 
   it("an owner sees both roles, and a corporate admin invite sends no region", async () => {

@@ -1,5 +1,5 @@
 // Invite someone into a company role (spec 0.7.1 6.5). The form makes the invitation; the same dialog then shows its
-// link to copy and hand over, as the store invite does (nothing is emailed: the link is the invitation). Roles are
+// link to copy and hand over, as the store invite does (and says whether it was emailed: the link is the invitation). Roles are
 // only those below the viewer's own, given by the server; a regional manager needs a region. The server checks the
 // rank rule again, and refuses in words inside the dialog.
 
@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { inviteCompanyPersonAction } from "@/app/(app)/company/people-actions";
 import { CopyCheckIcon } from "@/components/people/copy-check-icon";
+import { emailedLine } from "@/components/people/emailed-line";
 import { LocalTime } from "@/components/time/local-time";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -22,7 +23,7 @@ import { CONNECTION_ERROR } from "@/lib/connection-error";
 export type RoleChoice = { key: "corporate_admin" | "regional_manager"; name: string };
 export type RegionChoice = { id: string; name: string };
 
-type Made = { email: string; link: string; expiresAt: string };
+type Made = { email: string; link: string; expiresAt: string; emailed: boolean | "limited" };
 
 export function InviteCompanyDialog({ roles, regions, initialRole, opener, onClose }: { roles: RoleChoice[]; regions: RegionChoice[]; initialRole?: RoleChoice["key"]; opener: HTMLElement | null; onClose: () => void }) {
   const router = useRouter();
@@ -49,7 +50,7 @@ export function InviteCompanyDialog({ roles, regions, initialRole, opener, onClo
     try {
       const reply = await inviteCompanyPersonAction(email, role, needsRegion ? region : null);
       if (reply.status === "created") {
-        setMade({ email: reply.email, link: `${window.location.origin}/invite/${reply.id}`, expiresAt: reply.expiresAt });
+        setMade({ email: reply.email, link: `${window.location.origin}/invite/${reply.id}`, expiresAt: reply.expiresAt, emailed: reply.emailed });
         router.refresh();
       } else setNotice(reply.message);
     } catch {
@@ -85,7 +86,7 @@ export function InviteCompanyDialog({ roles, regions, initialRole, opener, onClo
       {made ? (
         <>
           <p className="text-ink">
-            Send this link to {made.email}. It works until <LocalTime at={made.expiresAt} /> ({INVITATION_HOURS} hours).
+            {emailedLine(made.email, made.emailed)} It works until <LocalTime at={made.expiresAt} /> ({INVITATION_HOURS} hours).
           </p>
           <Input ref={linkField} label="Invite link" readOnly value={made.link} onFocus={(event) => event.currentTarget.select()} />
           <div className="flex flex-wrap items-center gap-3">

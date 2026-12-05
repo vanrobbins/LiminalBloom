@@ -44,7 +44,7 @@ export const limiter: Limiter = {
 };
 
 let mailerPromise: Promise<Mailer> | undefined;
-const mailer: Mailer = {
+export const mailer: Mailer = {
   mode: services.mail,
   async send(mail) {
     mailerPromise ??= import("@liminal-bloom/services/mail").then((m) =>
