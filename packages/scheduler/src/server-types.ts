@@ -40,6 +40,8 @@ export type ScheduleDeps = {
 export type SaveResult =
   | { ok: true; version: number }
   | { ok: false; reason: "forbidden" | "gone" }
+  /** Too many saves for this person (the app's limit, before the package runs): the editor retries later. */
+  | { ok: false; reason: "limited" }
   | { ok: false; reason: "conflict"; day: Day }
   | { ok: false; reason: "invalid"; issues: string[] }
   | { ok: false; reason: "refused"; message: string };
