@@ -56,6 +56,7 @@ export const notImportedText = (n: number) => `Not imported (${n.toLocaleString(
 export const readingText = (fileName: string) => `Reading ${fileName}…`;
 
 // Skip reasons (spec §2).
+export const alreadyInCatalog = "Already in the catalog";
 export const alreadyStyle = (style: string) => `Already in the catalog (style ${style})`;
 export const alreadyNamed = (name: string, color: string) => `Already in the catalog (${name} · ${color})`;
 export const sameStyleAsRow = (row: number) => `Same style number as row ${row}`;
