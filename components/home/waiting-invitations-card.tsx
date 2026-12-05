@@ -9,6 +9,8 @@ import { LocalTime } from "@/components/time/local-time";
 import { NO_ROLE_NAME } from "@/lib/access/people-view";
 import type { InvitationRow } from "@/lib/home/types";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 
 const SHOWN = 5;
@@ -25,7 +27,7 @@ function When({ row }: { row: InvitationRow }) {
 
 export function WaitingInvitationsCard({ rows }: { rows: InvitationRow[] }) {
   return (
-    <HomeCard title="Invitations waiting" icon={MailPlus} seeAll={{ href: "/store", page: "invitations", more: Math.max(0, rows.length - SHOWN) }}>
+    <HomeCard title={CARD_TITLE.invitations} icon={MailPlus} seeAll={{ href: "/store", page: "invitations", more: Math.max(0, rows.length - SHOWN) }}>
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.slice(0, SHOWN).map((row, n) => (
           <li key={row.id ?? `read-only-${n}`} className="flex min-h-11 flex-col justify-center py-2">

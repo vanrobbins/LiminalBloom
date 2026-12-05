@@ -5,7 +5,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { expect, hydrated } from "./fixtures";
-import { totp } from "./totp";
+import { freshCode } from "./totp";
 
 export type TwoFactorKeys = { secret: string; backupCodes: string[] };
 
@@ -26,7 +26,7 @@ export async function turnOnOnScreen(page: Page, password: string): Promise<TwoF
   expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
   expect(backupCodes).toHaveLength(10);
   await page.getByLabel("I saved these codes somewhere safe.").check();
-  await page.getByLabel("Code from your authenticator app").fill(totp(secret));
+  await page.getByLabel("Code from your authenticator app").fill(await freshCode(secret));
   await page.getByRole("button", { name: "Turn on two-step sign-in", exact: true }).click();
   return { secret, backupCodes };
 }
@@ -54,5 +54,5 @@ export async function submitCode(page: Page, code: string, options: { backup?: b
 /** Password, then the current app code. Ends wherever the sign-in goes next. */
 export async function signInWithCode(page: Page, email: string, password: string, secret: string, next?: string): Promise<void> {
   await signInToCodePage(page, email, password, next);
-  await submitCode(page, totp(secret));
+  await submitCode(page, await freshCode(secret));
 }

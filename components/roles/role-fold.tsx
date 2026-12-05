@@ -8,7 +8,7 @@ import { ArrowDown, ArrowUp, PenLine, RotateCcw, ShieldCheck, Trash2, type Lucid
 
 import { Fold } from "@/components/ui/fold";
 import { Button } from "@/components/ui/button";
-import { cellEnabled, EDITABLE_SWITCHES, lockReason, permissionCount, roleActions, type RoleAction, type RoleRow, type RolesView } from "@/lib/access/roles-view";
+import { cellEnabled, EDITABLE_SWITCHES, hubLine, lockReason, permissionCount, roleActions, type RoleAction, type RoleRow, type RolesView } from "@/lib/access/roles-view";
 import { summaryLines } from "@/lib/access/switches";
 
 import { PermissionRow } from "./permission-row";
@@ -76,6 +76,10 @@ export function RoleFold({ view, row, staged, refusal, open, onOpen, onToggle, o
               <li key={line}>{line}</li>
             ))}
           </ul>
+          <p data-hub-line className="mt-2 text-sm">
+            <span className="text-ink">On the Hub:</span> <span className="text-ink-muted">{hubLine(mine)}</span>
+          </p>
+          <p className="text-sm text-ink-muted">Cards show only when they have something.</p>
         </div>
         {roleActions(row).length > 0 ? (
           <div className="flex flex-wrap gap-2 px-2">

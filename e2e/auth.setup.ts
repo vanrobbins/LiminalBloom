@@ -7,9 +7,11 @@ import type { Page } from "@playwright/test";
 
 import { expect, test as setup, currentStore, switchStore } from "./fixtures";
 import { prepareAdmin } from "./admin-account";
+import { hubStoreId, placeHubAssociate } from "./hub-store";
+import { seedHubStock } from "./home-store";
 import { placeRoleAccount, roleStoreId, seedRoleStore } from "./role-store";
 import { relaxTwoFactor } from "./relax-two-factor";
-import { accountFor, authFileFor, E2E_WORKERS, HOME_STORE, ipFor, ROLE_KEYS, ROLE_STORE, roleAccount, roleAuthFile, roleIp, SECOND_STORE } from "./test-account";
+import { accountFor, authFileFor, E2E_WORKERS, HOME_STORE, HUB_KEYS, HUB_STORE, hubAccount, hubAuthFile, hubIp, ipFor, ROLE_KEYS, ROLE_STORE, roleAccount, roleAuthFile, roleIp, SECOND_STORE } from "./test-account";
 
 config({ path: ".env.local", quiet: true });
 
@@ -90,12 +92,38 @@ setup("sign in one account per built-in role, all in one shared store, each save
       store = await roleStoreId();
     }
     if (!store) throw new Error(`The Store Manager account has not made ${ROLE_STORE}.`);
-    if (key === "store_manager") await seedRoleStore(store);
-    else await placeRoleAccount(store, key);
+    if (key === "store_manager") {
+      await seedRoleStore(store);
+      // The Hub cards' sold-out and on-sale products, seeded once here for every spec that reads them (home-roles.spec.ts).
+      await seedHubStock(store);
+    } else await placeRoleAccount(store, key);
     await page.goto("/products");
     await expect(page.getByRole("searchbox", { name: "Search products" })).toBeVisible();
     await expect(currentStore(page)).toHaveAttribute("data-store-current", ROLE_STORE);
     await context.storageState({ path: roleAuthFile(key) });
+    await context.close();
+  }
+});
+
+setup("sign in the Hub spec's manager and Sales Associate in their own store, each saved to its own file", async ({ browser }) => {
+  setup.setTimeout(90_000);
+  for (const key of HUB_KEYS) {
+    const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": hubIp(key) } });
+    const page = await context.newPage();
+    const account = hubAccount(key);
+    await signInOrUp(page, account, account.name);
+    let store = await hubStoreId();
+    if (key === "store_manager" && !store) {
+      await createStore(page, HUB_STORE, account.email);
+      store = await hubStoreId();
+    }
+    if (!store) throw new Error(`The Hub manager account has not made ${HUB_STORE}.`);
+    if (key === "store_manager") await seedHubStock(store);
+    else await placeHubAssociate(store);
+    await page.goto("/products");
+    await expect(page.getByRole("searchbox", { name: "Search products" })).toBeVisible();
+    await expect(currentStore(page)).toHaveAttribute("data-store-current", HUB_STORE);
+    await context.storageState({ path: hubAuthFile(key) });
     await context.close();
   }
 });

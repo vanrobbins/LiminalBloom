@@ -94,6 +94,17 @@ describe("RolesScreen, staging and saving", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("says what each role sees on the Hub, live with a staged toggle, and what the save gains or loses", async () => {
+    const user = userEvent.setup();
+    render_(storeManagerView());
+    const line = () => table().getByRole("rowheader", { name: /Sales Associate/ }).querySelector("[data-hub-line]")?.textContent;
+    expect(line()).toBe("On the Hub: My Day, Your tasks, Sold out, Recently published");
+    await user.click(cell("Mark sold out", "Sales Associate"));
+    expect(line()).toBe("On the Hub: what everyone sees");
+    await user.click(screen.getByRole("button", { name: "Review and save" }));
+    expect(within(screen.getByRole("dialog")).getByText("Hub loses: Sold out")).toBeInTheDocument();
+  });
+
   it("asks before Discard, and Cancel keeps the changes and gives focus back to Discard", async () => {
     const user = userEvent.setup();
     render_(storeManagerView());

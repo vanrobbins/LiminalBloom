@@ -6,7 +6,7 @@
 
 import { Fragment } from "react";
 
-import { cellEnabled, EDITABLE_SWITCHES, labelOf, lockReason, roleActions, type RoleAction, type RolesView, type RoleRow } from "@/lib/access/roles-view";
+import { cellEnabled, EDITABLE_SWITCHES, hubLine, labelOf, lockReason, roleActions, type RoleAction, type RolesView, type RoleRow } from "@/lib/access/roles-view";
 
 import { PermissionCell } from "./permission-cell";
 import { RoleMenu } from "./role-menu";
@@ -74,6 +74,9 @@ export function RoleTable({ view, staged, refusal, onToggle, onAction }: RoleTab
                     {staged[row.id] ? <span className="block text-xs font-normal text-ink">Unsaved</span> : null}
                     {row.requiresTwoFactor ? <span className="block text-xs font-normal text-ink-muted">Requires two-factor</span> : null}
                     {row.relation ? <span className="block text-xs font-normal text-ink-muted">{row.relation === "you" ? "Your role" : "Above you"}</span> : null}
+                    <span data-hub-line className="block text-xs font-normal text-ink-muted">
+                      On the Hub: {hubLine(mine)}
+                    </span>
                     {row.company ? (
                       <span className="block text-xs font-normal text-ink-muted">
                         <SetByLine company={row.company} linked={view.viewerIsCompany} />

@@ -28,9 +28,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     company === null ? null : Promise.all([listColors(activeStoreId, true), listBrands(activeStoreId, true)]),
     loadLayout(activeStoreId),
   ]);
-  // ?open= (the command palette's Product result) opens a card only if it is in these first results.
+  // ?open= (the command palette's Product result, the Hub's product rows) opens a card only if it, or one of its colorways, is in these first results.
   const requested = uuidParam(params, "open");
-  const openId = requested && page.results.some((r) => r.id === requested) ? requested : undefined;
+  const openId = requested && page.results.some((r) => r.id === requested || r.colorways?.some((c) => c.id === requested)) ? requested : undefined;
   return (
     // Next keeps client state when only the search params change, so a link to
     // /products?q=… would keep the old query. Keying on the URL remounts on real

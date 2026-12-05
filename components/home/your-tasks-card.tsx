@@ -5,12 +5,14 @@ import { ClipboardList } from "lucide-react";
 
 import type { YourTasks } from "@/lib/tasks/hub";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { TaskLinkRow } from "./task-link-row";
 
 export function YourTasksCard({ work }: { work: YourTasks }) {
   return (
-    <HomeCard title="Your tasks" icon={ClipboardList} seeAll={{ href: "/tasks", page: "your tasks", more: work.total - work.rows.length }}>
+    <HomeCard title={CARD_TITLE.yourTasks} icon={ClipboardList} seeAll={{ href: "/tasks", page: "your tasks", more: work.total - work.rows.length }}>
       <ul className="flex flex-col divide-y divide-line-subtle">
         {work.rows.map((task) => (
           <TaskLinkRow key={task.id} task={task} today={work.today} />

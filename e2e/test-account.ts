@@ -44,3 +44,11 @@ export const roleAccount = (key: BuiltinRoleKey) => ({ email: `e2e.role.${key.re
 export const roleAuthFile = (key: BuiltinRoleKey) => `playwright/.auth/role-${key}.json`;
 /** Setup signs the five in one after another, each from its own address, for the sign-in limit. */
 export const roleIp = (key: BuiltinRoleKey) => `10.8.0.${ROLE_KEYS.indexOf(key) + 1}`;
+
+// The Hub spec's own store (0.8.5): it edits the Sales Associate's switches, so it cannot share the role store. One manager
+// and one Sales Associate account; the spec runs in one project only, so nothing else touches this store.
+export const HUB_STORE = "E2E Hub Store";
+export const HUB_KEYS = ["store_manager", "sales_associate"] as const satisfies readonly BuiltinRoleKey[];
+export const hubAccount = (key: (typeof HUB_KEYS)[number]) => ({ email: `e2e.hub.${key.replace(/_/g, "-")}@example.com`, password: "correct-horse-battery", name: key === "store_manager" ? "Hub Manager" : "Hub Associate" });
+export const hubAuthFile = (key: (typeof HUB_KEYS)[number]) => `playwright/.auth/hub-${key}.json`;
+export const hubIp = (key: (typeof HUB_KEYS)[number]) => `10.8.1.${HUB_KEYS.indexOf(key) + 1}`;

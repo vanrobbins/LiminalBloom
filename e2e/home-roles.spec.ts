@@ -12,21 +12,20 @@ import { INVITED, roleStoreId } from "./role-store";
 import { ROLE_PEOPLE } from "./test-account";
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
+// In card order (0.8.5 H0 findings): the role store has no layout, tasks or drafts, plus the Hub stock seeded in setup.
 const CARDS: Record<BuiltinRoleKey, string[]> = {
-  store_manager: ["Set up the store", "VM time", "Invitations waiting", "Not placed yet", "Recent changes"],
-  assistant_manager: ["Set up the store", "VM time", "Invitations waiting", "Not placed yet", "Recent changes"],
-  vm_manager: ["Set up the store", "VM time", "Invitations waiting", "Not placed yet"],
-  vm_worker: ["Not placed yet"],
-  sales_associate: [],
+  store_manager: ["Set up the store", "VM time", "Sold out", "Weekly stock log", "Invitations waiting", "Not placed yet", "On sale", "Recent changes"],
+  assistant_manager: ["Set up the store", "VM time", "Sold out", "Weekly stock log", "Invitations waiting", "Not placed yet", "On sale", "Recent changes"],
+  vm_manager: ["Set up the store", "VM time", "Sold out", "Invitations waiting", "Not placed yet", "On sale"],
+  vm_worker: ["Sold out", "Not placed yet", "On sale"],
+  sales_associate: ["Sold out"],
 };
-
-const CALM = "Nothing needs you right now.";
 
 async function openHome(page: Page, key: BuiltinRoleKey) {
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1, name: "Hub" })).toBeVisible();
-  // The cards stream in behind a loader: wait for the first card, or the calm line.
-  await expect(CARDS[key].length > 0 ? page.getByRole("heading", { level: 2 }).first() : page.getByText(CALM)).toBeVisible();
+  // The cards stream in behind a loader: wait for the first card.
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
   await hydrated(page);
   expect(await navLabels(page)).toEqual(NAV);
   await expect(page.getByRole("search").getByRole("searchbox", { name: "Search products" })).toBeVisible();
@@ -66,7 +65,7 @@ async function expectNoEmails(page: Page) {
 
 test.describe("Store Manager", () => {
   test.use({ asRole: "store_manager" });
-  test("sees setup, invitations with the address, not placed and recent changes", async ({ page }) => {
+  test("sees the manager cards in order, with the address on invitations", async ({ page }) => {
     await openHome(page, "store_manager");
     await expectManagersCards(page);
     await expectNotPlaced(page);
@@ -76,7 +75,7 @@ test.describe("Store Manager", () => {
 
 test.describe("Assistant Manager", () => {
   test.use({ asRole: "assistant_manager" });
-  test("sees the same four cards as the Store Manager", async ({ page }) => {
+  test("sees the same cards as the Store Manager", async ({ page }) => {
     await openHome(page, "assistant_manager");
     await expectManagersCards(page);
     await expectNotPlaced(page);
@@ -97,9 +96,10 @@ test.describe("Visual Merchandising Manager", () => {
 
 test.describe("Visual Merchandising Worker", () => {
   test.use({ asRole: "vm_worker" });
-  test("sees only Not placed yet, and no address anywhere", async ({ page }) => {
+  test("sees sold out, not placed and on sale, and no address anywhere", async ({ page }) => {
     await openHome(page, "vm_worker");
     await expectNotPlaced(page);
+    await expect(card(page, "On sale").getByRole("link", { name: /^\d+ products? on sale$/ })).toHaveAttribute("href", "/products?status=on_sale");
     await expect(card(page, "Set up the store")).toHaveCount(0);
     await expectNoEmails(page);
   });
@@ -107,10 +107,11 @@ test.describe("Visual Merchandising Worker", () => {
 
 test.describe("Sales Associate", () => {
   test.use({ asRole: "sales_associate" });
-  test("sees the calm line under the search, no card, and no address", async ({ page }) => {
+  test("sees only Sold out, with the list and no on-display count, and no address", async ({ page }) => {
     await openHome(page, "sales_associate");
-    await expect(page.getByText(CALM)).toBeVisible();
-    await expect(page.getByRole("main").getByRole("region")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("region")).toHaveCount(1);
+    await expect(card(page, "Sold out").getByRole("link", { name: /^\d+ products? sold out$/ })).toHaveAttribute("href", "/products?status=sold_out");
+    await expect(card(page, "Sold out").getByText("still on display")).toHaveCount(0);
     await expectNoEmails(page);
   });
 });

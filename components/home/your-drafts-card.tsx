@@ -7,12 +7,14 @@ import Link from "next/link";
 import { kindWord, reviewHref } from "@/components/planograms/review-queue";
 import type { DraftRow } from "@/lib/home/types";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { RowChevron } from "./row-chevron";
 
 export function YourDraftsCard({ rows }: { rows: DraftRow[] }) {
   return (
-    <HomeCard title="Your drafts" icon={Send}>
+    <HomeCard title={CARD_TITLE.drafts} icon={Send}>
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.map((row) => (
           <li key={row.id}>

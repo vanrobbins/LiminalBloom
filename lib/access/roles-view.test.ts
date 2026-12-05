@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BUILTIN_ROLES } from "./roles";
-import { buildRoleRows, cellEnabled, changeSummary, differsFromDefault, EDITABLE_SWITCHES, lockReason, permissionCount, roleActions, type RoleInput, type RoleRow } from "./roles-view";
+import { buildRoleRows, cellEnabled, changeSummary, differsFromDefault, hubChange, hubLine, EDITABLE_SWITCHES, lockReason, permissionCount, roleActions, type RoleInput, type RoleRow } from "./roles-view";
 import { SWITCHES, SWITCH_TEXT, type Switch } from "./switches";
 
 const input = (): RoleInput[] =>
@@ -134,5 +134,22 @@ describe("company-wide copies", () => {
     expect(by(rows, "mine")).toMatchObject({ upId: "educator", downId: "sales_associate" });
     expect(roleActions(by(rows, "mine")).map((a) => a.key)).toEqual(["rename", "two-factor", "up", "down", "delete"]);
     expect(by(rows, "educator")).toMatchObject({ upId: null, downId: null });
+  });
+});
+
+describe("hubChange and hubLine", () => {
+  it("names the cards gained and lost, by title", () => {
+    expect(hubChange(["view"], ["view", "products.sale"])).toEqual({ gains: ["On sale"], loses: [] });
+    expect(hubChange(["view", "stock.report"], ["view"])).toEqual({ gains: [], loses: ["Weekly stock log"] });
+  });
+  it("says nothing for a part-only change", () => {
+    expect(hubChange(["view", "products.stock"], ["view", "products.stock", "planograms.draft"]).loses).toEqual([]);
+    expect(hubChange(["view", "planograms.draft"], ["view", "planograms.draft", "products.stock"])).toEqual({ gains: [], loses: [] });
+    expect(hubChange(["view"], ["view", "store.settings"])).toEqual({ gains: [], loses: [] });
+  });
+  it("lists a role's cards in Hub order, or says what everyone sees", () => {
+    expect(hubLine(["view", "products.sale"])).toBe("My Day, Your tasks, On sale, Recently published");
+    expect(hubLine(["view"])).toBe("what everyone sees");
+    expect(hubLine(["view", "store.settings"])).toBe("what everyone sees");
   });
 });

@@ -8,7 +8,7 @@ import type { TeamTasks, YourTasks } from "@/lib/tasks/hub";
 import type { MyDayHub } from "@/lib/my-day/queries";
 import type { VmTimeHub } from "@/lib/schedule/coverage";
 
-export type CardKey = "setup" | "myDay" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts";
+export type CardKey = "setup" | "myDay" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts" | "onSale" | "stockLog";
 
 /** One missing step on card 1. */
 export type SetupRow = { key: "layout" | "product" | "team"; label: string; href: string };
@@ -21,14 +21,26 @@ export type PlanogramWork = { rows: PlanogramWorkRow[]; total: number; today: st
 /** "VM time" (0.8.2, `schedule.edit`): open tasks and planograms with no VM time yet, and whether this week has a schedule day. */
 export type VmTimeWork = VmTimeHub;
 
-/** "Sold out on display" (0.7.0.9): how many sold-out products still have a floor location. The card shows the count and links to them. */
-export type SoldOut = { products: number };
+/** A product line on Sold out / On sale (0.8.5): name and color, linked by id. */
+export type ProductLine = { id: string; name: string; color: string | null };
+
+/** "Sold out" (0.8.5): each part is present only for a viewer who holds its switch. `list` (products.stock) is the count of sold-out carried products and the latest few; `onDisplay` (planograms.draft, 0.7.0.9) is how many still have a floor location. */
+export type SoldOut = { list?: { count: number; rows: ProductLine[] }; onDisplay?: number };
+
+/** "On sale" (0.8.5, products.sale): the count of carried products on sale and the latest few. */
+export type OnSale = { count: number; rows: ProductLine[] };
+
+/** "Weekly stock log" (0.8.5, stock.report): present only when the last full week has no current log. `week` is its Monday, `YYYY-MM-DD`. */
+export type StockLogDue = { week: string };
+
+/** The parts of a card that have their own switches (0.8.5). */
+export type PartKey = "soldOut.list" | "soldOut.onDisplay" | "notPlaced.products" | "notPlaced.fixtures";
 
 /** A pending invitation on card 3 (`id` is the invite link, so null unless the viewer may act on it, as on People). `state` carries the People card's words: Expires / Expired / Lapsed. */
 export type InvitationRow = { id: string | null; email: string; roleName: string; state: "pending" | "expired" | "lapsed" | "declined"; expiresAt: Date };
 
 /** Card 4: counts of what has no place or no planogram yet. */
-export type NotPlaced = { products: number; fixtures: number };
+export type NotPlaced = { products?: number; fixtures?: number };
 
 /** A publish on card 5. */
 export type PublishRow = { fixtureId: string; fixtureName: string; version: number; publisherName: string; publishedAt: Date };
@@ -52,6 +64,8 @@ export type HomeData = {
   vmTime?: VmTimeWork;
   planograms?: PlanogramWork;
   soldOut?: SoldOut;
+  onSale?: OnSale;
+  stockLog?: StockLogDue;
   invitations?: InvitationRow[];
   notPlaced?: NotPlaced;
   published?: PublishRow[];

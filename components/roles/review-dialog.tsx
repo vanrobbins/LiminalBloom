@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { changeSummary, type RoleRow } from "@/lib/access/roles-view";
+import { changeSummary, hubChange, type RoleRow } from "@/lib/access/roles-view";
 import type { StoreKind } from "@/lib/access/switches";
 import { reviewStoresLine } from "@/lib/companies/wide-roles-text";
 
@@ -66,12 +66,16 @@ export function ReviewDialog({ rows, staged, stores, kind, onClose, onCloseAutoF
     >
       {stores && stores.length > 0 ? <p className="text-sm text-ink-muted">{reviewStoresLine(stores)}</p> : null}
       {changed.map((r) => {
-        const { added, removed, now } = changeSummary(r.switches, switchesOf(r, staged), kind);
+        const after = switchesOf(r, staged);
+        const { added, removed, now } = changeSummary(r.switches, after, kind);
+        const hub = hubChange(r.switches, after);
         return (
           <section key={r.id} className="flex flex-col gap-1">
             <h3 className="font-semibold text-ink">{r.name}</h3>
             {added.length > 0 ? <Lines heading="Now can:" lines={added} /> : null}
             {removed.length > 0 ? <Lines heading="No longer can:" lines={removed} /> : null}
+            {hub.gains.length > 0 ? <p className="text-sm text-ink-muted">Hub gains: {hub.gains.join(", ")}</p> : null}
+            {hub.loses.length > 0 ? <p className="text-sm text-ink-muted">Hub loses: {hub.loses.join(", ")}</p> : null}
             <Lines heading={`After saving, ${r.name} can:`} lines={now} muted />
           </section>
         );

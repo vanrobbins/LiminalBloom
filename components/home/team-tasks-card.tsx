@@ -5,13 +5,15 @@ import { Users } from "lucide-react";
 
 import type { TeamTasks } from "@/lib/tasks/hub";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { TaskLinkRow } from "./task-link-row";
 
 export function TeamTasksCard({ work }: { work: TeamTasks }) {
   const counts = [work.overdue > 0 ? `${work.overdue} overdue` : null, work.unassigned > 0 ? `${work.unassigned} unassigned` : null].filter(Boolean).join(" · ");
   return (
-    <HomeCard title="Team tasks" icon={Users} seeAll={{ href: "/tasks?view=everyone", page: "tasks", more: work.total - work.rows.length }}>
+    <HomeCard title={CARD_TITLE.teamTasks} icon={Users} seeAll={{ href: "/tasks?view=everyone", page: "tasks", more: work.total - work.rows.length }}>
       {counts ? <p className="text-sm text-ink-muted">{counts}</p> : null}
       <ul className="flex flex-col divide-y divide-line-subtle">
         {work.rows.map((task) => (

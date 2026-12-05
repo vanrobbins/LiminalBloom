@@ -10,6 +10,8 @@ import { invitationRowsFor, memberCount } from "@/lib/access/people";
 import { readActivity } from "@/lib/access/roles-read";
 import type { Member } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
+import { addDays } from "@/lib/stock/week";
+import { storeStartedOn, thisWeeksLog } from "@/lib/stock/stock-logs";
 import { planogramList } from "@/lib/planograms/list";
 import { planogramSummaries } from "@/lib/planograms/queries";
 import { storeTimezone } from "@/lib/store-settings";
@@ -19,12 +21,12 @@ import { storeToday } from "@/lib/time/format";
 
 import { isCompanyStore } from "@/lib/catalog/definitions-locked";
 
-import { cardAllowed, readsFor } from "./cards";
+import { cardAllowed, partAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
 import { homeReads } from "./queries";
 import { yourDrafts } from "./your-drafts";
 import { setupSteps } from "./setup-steps";
-import type { ChangeRow, HomeData, InvitationRow } from "./types";
+import type { ChangeRow, HomeData, InvitationRow, NotPlaced, SoldOut } from "./types";
 
 const CHANGES_SHOWN = 5;
 
@@ -33,17 +35,19 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   const reads = readsFor(member);
   // The store's today judges every date on Home (overdue planograms, overdue tasks): one read of the zone serves both.
   const zoneRead = storeTimezone(storeId);
-  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead] = await Promise.all([
+  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead, stockRead] = await Promise.all([
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.summaries ? zoneRead : null,
-    reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
+    reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, unplaced: partAllowed(member, "notPlaced.products"), soldOutList: reads.soldOutList, onSale: reads.onSale, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
     reads.invitations ? invitationRowsFor(member, now) : null,
     reads.invitations ? memberCount(storeId) : null,
     reads.activity ? readActivity(member, CHANGES_SHOWN) : null,
     zoneRead.then((zone) => homeTasks(storeId, member.user.id, storeToday(zone, now), { yours: reads.tasks, team: reads.teamTasks })),
     // "VM time" (0.8.2) is its own gated entry, as the task reads are: the batch has no room for it.
     reads.vmTime ? zoneRead.then((zone) => vmTimeHub(storeId, storeToday(zone, now))) : null,
+    // "Weekly stock log" (0.8.5, stock.report): is last week's log in? Same zone read as the tasks.
+    reads.stockLog ? zoneRead.then(async (zone) => ({ log: await thisWeeksLog(storeId, zone, now), started: await storeStartedOn(storeId, zone) })) : null,
   ]);
 
   const data: HomeData = {};
@@ -69,8 +73,22 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   if (vmTimeRead && cardAllowed(member, "vmTime")) data.vmTime = vmTimeRead;
   if (groups && zone && cardAllowed(member, "planograms")) data.planograms = planogramWork(groups, storeToday(zone, now));
   if (invitationRows && cardAllowed(member, "invitations")) data.invitations = invitationRows;
-  if (groups && batch && cardAllowed(member, "notPlaced")) data.notPlaced = { products: batch.unplacedCount, fixtures: fixturesWithoutPlanogram(groups) };
-  if (batch?.soldOutCount != null && cardAllowed(member, "soldOut")) data.soldOut = { products: batch.soldOutCount };
+  if (batch && cardAllowed(member, "notPlaced")) {
+    const parts: NotPlaced = {};
+    if (partAllowed(member, "notPlaced.products")) parts.products = batch.unplacedCount ?? 0;
+    if (groups && partAllowed(member, "notPlaced.fixtures")) parts.fixtures = fixturesWithoutPlanogram(groups);
+    data.notPlaced = parts;
+  }
+  // Sold out's parts: each only for a viewer who holds its switch (a part not read is null and so left out).
+  if (cardAllowed(member, "soldOut")) {
+    const parts: SoldOut = {};
+    if (batch?.soldOutList && batch.soldOutList.count > 0 && partAllowed(member, "soldOut.list")) parts.list = batch.soldOutList;
+    if (batch?.soldOutCount != null && partAllowed(member, "soldOut.onDisplay")) parts.onDisplay = batch.soldOutCount;
+    if (parts.list || parts.onDisplay !== undefined) data.soldOut = parts;
+  }
+  if (batch?.onSale && batch.onSale.count > 0 && cardAllowed(member, "onSale")) data.onSale = batch.onSale;
+  // A store made after that week ended has no log to be late with.
+  if (stockRead && stockRead.log.sent === null && (stockRead.started === null || stockRead.started < addDays(stockRead.log.week, 7)) && cardAllowed(member, "stockLog")) data.stockLog = { week: stockRead.log.week };
   if (batch?.waiting && cardAllowed(member, "review")) data.review = { ...batch.waiting, now };
   if (batch?.ownRounds && cardAllowed(member, "drafts")) data.drafts = yourDrafts(batch.ownRounds, now);
   if (batch && cardAllowed(member, "published")) data.published = batch.recentPublishes;

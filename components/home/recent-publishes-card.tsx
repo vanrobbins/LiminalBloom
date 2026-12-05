@@ -8,6 +8,8 @@ import Link from "next/link";
 import { LocalTime } from "@/components/time/local-time";
 import type { PublishRow } from "@/lib/home/types";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { RowChevron } from "./row-chevron";
 
@@ -15,7 +17,7 @@ const SHOWN = 5;
 
 export function RecentPublishesCard({ rows }: { rows: PublishRow[] }) {
   return (
-    <HomeCard title="Recently published" icon={Send}>
+    <HomeCard title={CARD_TITLE.published} icon={Send}>
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.slice(0, SHOWN).map((row) => (
           <li key={`${row.fixtureId}-${row.version}`}>

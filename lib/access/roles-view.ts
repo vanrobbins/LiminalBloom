@@ -3,6 +3,9 @@
 // screen's components can import them. Built on the server by lib/access/roles-read.ts;
 // the server decides which rows and cells are editable, and checks again on every write.
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+import { hubCardsFor } from "@/lib/home/cards";
+
 import { canActOn, type Actor } from "./rank";
 import { builtinRole, LOCKED_SWITCHES, withLockedSwitches, type BuiltinRoleKey } from "./roles";
 import { cleanSwitches, SWITCHES, SWITCH_TEXT, summaryLines, type StoreKind, type Switch } from "./switches";
@@ -129,6 +132,20 @@ export function changeSummary(before: readonly Switch[], after: readonly Switch[
     removed: summaryLines(SWITCHES.filter((s) => was.has(s) && !is.has(s)), kind),
     now: summaryLines(after, kind),
   };
+}
+
+/** Cards the Hub gains and loses when a role goes from one switch set to another, by title; a part-only change leaves both empty. */
+export function hubChange(before: readonly Switch[], after: readonly Switch[]): { gains: string[]; loses: string[] } {
+  const was = hubCardsFor(before);
+  const is = hubCardsFor(after);
+  return { gains: is.filter((k) => !was.includes(k)).map((k) => CARD_TITLE[k]), loses: was.filter((k) => !is.includes(k)).map((k) => CARD_TITLE[k]) };
+}
+
+/** The "On the Hub:" line for a role's switches: its cards by title, or the line for a role with nothing beyond what everyone sees. */
+export function hubLine(switches: readonly Switch[]): string {
+  const base = hubCardsFor(["view"]);
+  const cards = hubCardsFor(switches);
+  return cards.length === base.length ? "what everyone sees" : cards.map((k) => CARD_TITLE[k]).join(", ");
 }
 
 /** "5 of 9 permissions", counting the nine that have a column. */

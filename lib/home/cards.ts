@@ -6,27 +6,59 @@
 import { can, type Holder } from "@/lib/access/can";
 import type { Switch } from "@/lib/access/switches";
 
-import type { CardKey, HomeData } from "./types";
+import type { CardKey, HomeData, PartKey } from "./types";
 
-/** One order for every role. My Day (0.8.3) follows "Set up the store" in Floor view; VM view lifts it above the search. "Sold out on display" follows "Planograms to finish": both are floor work for those who draft (0.7.0.9). Tasks (0.8.1): "Your tasks" and "Team tasks" follow "Set up the store". VM time (0.8.2) follows "Team tasks". Review (0.7.5): the publishers' queue follows "Planograms to finish", the sender's own rounds follow "Sold out". */
-export const CARD_ORDER: readonly CardKey[] = ["setup", "myDay", "yourTasks", "teamTasks", "vmTime", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"];
+/** One order for every role, in four bands (0.8.5 spec §4.3). A card keeps its place whatever it holds; 0.8.7 inserts "ai" after "onSale".
+ */
+export const CARD_ORDER: readonly CardKey[] = [
+  // Start here
+  "setup", "myDay",
+  // Yours
+  "yourTasks", "drafts",
+  // The team's work that needs someone
+  "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog",
+  // Keep an eye on
+  "invitations", "notPlaced", "onSale", "published", "changes",
+];
 
-/** Each card is allowed when the viewer holds any of these. */
-const CARD_SWITCHES: Record<CardKey, readonly Switch[]> = {
-  setup: ["layout.edit", "products.edit", "people.manage"],
-  myDay: ["view"],
-  yourTasks: ["view"],
-  teamTasks: ["tasks.manage"],
-  vmTime: ["schedule.edit"],
-  planograms: ["planograms.draft", "planograms.publish"],
-  review: ["planograms.publish"],
-  soldOut: ["planograms.draft"],
-  drafts: ["planograms.draft"],
-  invitations: ["people.manage"],
-  notPlaced: ["planograms.draft"],
-  published: ["view"],
-  changes: ["roles.manage"],
+/** Every switch names the Hub cards it brings; a new switch fails to compile until it is listed here. 0.8.7 adds "ai.connect": ["ai"]. */
+export const HUB_BY_SWITCH: Record<Switch, readonly CardKey[]> = {
+  view: ["myDay", "yourTasks", "published"],
+  "products.stock": ["soldOut"],
+  "products.sale": ["onSale"],
+  "planograms.draft": ["planograms", "soldOut", "drafts", "notPlaced"],
+  "planograms.publish": ["planograms", "review"],
+  "layout.edit": ["setup"],
+  "products.edit": ["setup", "notPlaced"],
+  "people.manage": ["setup", "invitations"],
+  "roles.manage": ["changes"],
+  // No card: name and time zone change once; the Store page holds them.
+  "store.settings": [],
+  "stock.report": ["stockLog"],
+  "tasks.manage": ["teamTasks"],
+  "schedule.edit": ["vmTime"],
 };
+
+/** Each card is allowed when the viewer holds any of these: derived from HUB_BY_SWITCH, never kept by hand. */
+const CARD_SWITCHES: Record<CardKey, readonly Switch[]> = (() => {
+  const map = Object.fromEntries(CARD_ORDER.map((k) => [k, [] as Switch[]])) as Record<CardKey, Switch[]>;
+  for (const [s, keys] of Object.entries(HUB_BY_SWITCH) as [Switch, readonly CardKey[]][]) for (const k of keys) map[k].push(s);
+  return map;
+})();
+
+/** A card part is read and sent only to a viewer who holds one of its switches. */
+const PART_SWITCHES: Record<PartKey, readonly Switch[]> = {
+  "soldOut.list": ["products.stock"],
+  "soldOut.onDisplay": ["planograms.draft"],
+  "notPlaced.products": ["products.edit", "planograms.draft"],
+  "notPlaced.fixtures": ["planograms.draft"],
+};
+
+/** The cards a role holding these switches can see, in order (for the roles editor); data-driven cards are included. */
+export function hubCardsFor(switches: Iterable<Switch>): CardKey[] {
+  const held = new Set(switches);
+  return CARD_ORDER.filter((k) => CARD_SWITCHES[k].some((s) => held.has(s)));
+}
 
 const holdsAny = (holder: Holder, switches: readonly Switch[]) => switches.some((s) => can(holder, s));
 
@@ -34,7 +66,11 @@ export function cardAllowed(holder: Holder, key: CardKey): boolean {
   return holdsAny(holder, CARD_SWITCHES[key]);
 }
 
-export type Reads = { tasks: boolean; teamTasks: boolean; vmTime: boolean; planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; review: boolean; drafts: boolean; batch: boolean };
+export function partAllowed(holder: Holder, part: PartKey): boolean {
+  return holdsAny(holder, PART_SWITCHES[part]);
+}
+
+export type Reads = { tasks: boolean; teamTasks: boolean; vmTime: boolean; planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; soldOutList: boolean; onSale: boolean; stockLog: boolean; review: boolean; drafts: boolean; batch: boolean };
 
 /** Which reads `loadHome` starts for this viewer. */
 export function readsFor(holder: Holder): Reads {
@@ -51,7 +87,11 @@ export function readsFor(holder: Holder): Reads {
     invitations: can(holder, "people.manage"),
     activity: can(holder, "roles.manage"),
     // One count inside the home batch, run only for those who may open the adjust page.
-    soldOut: can(holder, "planograms.draft"),
+    soldOut: partAllowed(holder, "soldOut.onDisplay"),
+    // Sold out's list part (products.stock), On sale (products.sale) and the missing stock log (stock.report): each read only with its own switch (0.8.5).
+    soldOutList: partAllowed(holder, "soldOut.list"),
+    onSale: can(holder, "products.sale"),
+    stockLog: can(holder, "stock.report"),
     // The review queue for publishers; the viewer's own sent drafts for drafters.
     review: can(holder, "planograms.publish"),
     drafts: can(holder, "planograms.draft"),
@@ -80,7 +120,11 @@ function hasContent(key: CardKey, data: HomeData): boolean {
     case "drafts":
       return (data.drafts?.length ?? 0) > 0;
     case "soldOut":
-      return (data.soldOut?.products ?? 0) > 0;
+      return (data.soldOut?.list?.count ?? 0) > 0 || (data.soldOut?.onDisplay ?? 0) > 0;
+    case "onSale":
+      return (data.onSale?.count ?? 0) > 0;
+    case "stockLog":
+      return data.stockLog !== undefined;
     case "invitations":
       return (data.invitations?.length ?? 0) > 0;
     case "notPlaced":

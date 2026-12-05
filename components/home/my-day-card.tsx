@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import type { MyDayHub } from "@/lib/my-day/queries";
 import { withWords } from "@/lib/my-day/words";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 
 const SHOWN = 5;
@@ -16,7 +18,7 @@ const SHOWN = 5;
 export function MyDayCard({ hub }: { hub: MyDayHub }) {
   const rows = hub.blocks.slice(0, SHOWN);
   return (
-    <HomeCard title="My Day" icon={Sun}>
+    <HomeCard title={CARD_TITLE.myDay} icon={Sun}>
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.map((b) => (
           <li key={b.id} className="flex min-h-11 flex-col justify-center py-2">
