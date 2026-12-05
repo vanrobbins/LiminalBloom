@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { companyInvite, esc, resetPassword, signInCode, storeInvite, verifyEmail } from "./templates";
+import { companyInvite, esc, resetPassword, scheduleShare, signInCode, storeInvite, verifyEmail } from "./templates";
 
 const URL = "https://liminalbloom.app/api/auth/verify-email?token=a&callbackURL=/x";
 
@@ -36,5 +36,15 @@ describe("templates", () => {
     expect(mail.subject).not.toMatch(/[\r\n]/);
     const company = companyInvite({ to: "a@b.c", inviter: "M", company: "<i>C</i>", url: URL });
     expect(company.html).not.toContain("<i>C</i>");
+  });
+
+  it("schedule share: subject, link in both bodies, names escaped", () => {
+    const mail = scheduleShare({ to: "a@b.c", sharer: "Mara", schedule: "<b>Week</b>\r\nBcc: x", role: "can edit", url: URL });
+    expect(mail).toMatchObject({ kind: "share-schedule", url: URL });
+    expect(mail.subject).not.toMatch(/[\r\n]/);
+    expect(mail.subject).toContain("Mara shared");
+    expect(mail.text).toContain(URL);
+    expect(mail.html).toContain(esc(URL));
+    expect(mail.html).not.toContain("<b>Week</b>");
   });
 });

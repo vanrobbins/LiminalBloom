@@ -1,9 +1,22 @@
-// Placeholder until the schedule list lands (E26).
+// The schedule list: schedules you own and schedules shared with you.
 
-export default function Home() {
+import { listPlans } from "@liminal-bloom/scheduler/plans";
+
+import { NewPlanSheet } from "@/components/new-plan-sheet";
+import { PlanList } from "@/components/plan-list";
+import { getDb } from "@/lib/db";
+import { requireUser } from "@/lib/session";
+
+export default async function Home() {
+  const { user } = await requireUser("/");
+  const plans = await listPlans(getDb(), user.id);
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <h1 className="text-2xl text-ink">Schedules</h1>
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">Schedules</h1>
+        <NewPlanSheet />
+      </div>
+      <PlanList plans={plans.map((p) => ({ ...p, updatedAt: p.updatedAt.toISOString() }))} />
     </main>
   );
 }

@@ -28,7 +28,7 @@ export function getServices(): ServicesConfig {
 
 // Built on first use: limits/ and mail/ import `server-only`, which the Better Auth CLI cannot load.
 let limiterPromise: Promise<Limiter> | undefined;
-const limiter: Limiter = {
+export const limiter: Limiter = {
   async limit(key, rule) {
     limiterPromise ??= import("@liminal-bloom/services/limits").then((m) => m.makeLimiter(getServices()));
     return (await limiterPromise).limit(key, rule);

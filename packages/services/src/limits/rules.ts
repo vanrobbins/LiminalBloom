@@ -41,4 +41,6 @@ export const appRules = {
   inviteEmailsDay: { name: "invite-mail-day", max: 50, windowSec: DAY },
   /** Schedule saves (store and, in 0.8.4b, personal): 60 a minute per user. */
   scheduleSaveMinute: { name: "schedule-save", max: 60, windowSec: 60 },
+  /** Creating, renaming or deleting a personal schedule: 10 an hour per user. */
+  planEditHour: { name: "plan-edit", max: 10, windowSec: HOUR },
 } satisfies Record<string, Rule>;

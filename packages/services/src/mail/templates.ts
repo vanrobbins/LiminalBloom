@@ -1,4 +1,4 @@
-// The five mails: plain text plus a small inline-styled HTML body (no React Email). Names and links reach
+// The six mails: plain text plus a small inline-styled HTML body (no React Email). Names and links reach
 // HTML only through `esc`, and subjects lose line breaks so a name can't inject a header.
 
 import type { Mail } from "./types";
@@ -75,5 +75,18 @@ export function signInCode(input: { to: string; code: string }): Mail {
     subject: "Your Liminal Bloom sign-in code",
     text: `Your sign-in code is ${input.code}. It works for 5 minutes.\n\nIf you didn't ask for it, ignore this email.`,
     html: page([`Your sign-in code is <strong style="font-size:20px;letter-spacing:2px">${esc(input.code)}</strong>. It works for 5 minutes.`, "If you didn't ask for it, ignore this email."]),
+  };
+}
+
+export function scheduleShare(input: { to: string; sharer: string; schedule: string; role: string; url: string }): Mail {
+  const line = `${input.sharer} shared the schedule ${input.schedule} with you (${input.role}).`;
+  return {
+    kind: "share-schedule",
+    to: input.to,
+    url: input.url,
+    subject: oneLine(`${input.sharer} shared ${input.schedule} with you`),
+    text: `${line} Open it: ${input.url}
+Sign in with this email address to see it.`,
+    html: page([esc(line), "Sign in with this email address to see it."], { label: "Open the schedule", url: input.url }),
   };
 }
