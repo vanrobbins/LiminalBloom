@@ -132,6 +132,10 @@ test.describe("old addresses", () => {
 test.describe("Encryption key", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test.setTimeout(90_000);
+  // Leave the page before the account goes: its live store room reconnects, and a refused token (403) would reach the console-errors check.
+  test.afterEach(async ({ page }) => {
+    await page.goto("about:blank");
+  });
   test.afterEach(clearAccounts);
 
   test("a Store Manager rotates the key: the card follows the store details and the version goes 1 to 2", async ({ page }) => {
