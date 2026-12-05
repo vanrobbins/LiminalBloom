@@ -26,9 +26,14 @@ describe("TaskCheck", () => {
   });
 
   it("is disabled for another's task, with the reason in words", () => {
-    show(task({ assigneeId: "u2" }));
+    show(task({ assigneeId: "u2", assigneeName: "Jo Lee" }));
     expect(box()).toBeDisabled();
-    expect(box()).toHaveAccessibleDescription(/assigned to, or a manager/);
+    expect(box()).toHaveAccessibleDescription("Jo's task");
+  });
+
+  it("reads an assignee who left the store as Unassigned", () => {
+    show(task({ assigneeId: "u2", assigneeName: "Jo Lee", leftStore: true }));
+    expect(box()).toHaveAccessibleDescription("Unassigned");
   });
 
   it("is enabled for another's task with tasks.manage", () => {
@@ -39,7 +44,7 @@ describe("TaskCheck", () => {
   it("an unassigned task is tickable only with tasks.manage", () => {
     const { unmount } = show(task());
     expect(box()).toBeDisabled();
-    expect(screen.getByText("Only a manager can finish an unassigned task.")).toBeInTheDocument();
+    expect(screen.getByText("Unassigned")).toBeInTheDocument();
     unmount();
     show(task(), "u1", true);
     expect(box()).toBeEnabled();

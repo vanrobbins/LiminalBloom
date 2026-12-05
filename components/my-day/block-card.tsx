@@ -9,8 +9,10 @@ import { formatRange } from "@liminal-bloom/scheduler/time";
 
 import { TaskCheck } from "./task-check";
 
-export const withWords = (b: Pick<MyDayBlock, "wholeTeam" | "others">): string | null =>
-  b.wholeTeam ? "With the whole team" : b.others.length > 0 ? `With ${b.others.join(", ")}` : null;
+export const andList = (names: string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+export const withWords = (b: Pick<MyDayBlock, "wholeTeam" | "others">): string =>
+  b.wholeTeam ? "With the whole team" : b.others.length > 0 ? `With ${andList(b.others)}` : "On your own";
 
 export function BlockCard({ block, today, viewerId, canManage }: { block: MyDayBlock; today: string; viewerId: string; canManage: boolean }) {
   const who = withWords(block);
@@ -26,7 +28,7 @@ export function BlockCard({ block, today, viewerId, canManage }: { block: MyDayB
         {block.category ? <span className="text-sm text-ink-muted">{block.category.name}</span> : null}
       </div>
       <p className="font-medium wrap-break-word">{block.label}</p>
-      {who ? <p className="text-sm text-ink-muted wrap-break-word">{who}</p> : null}
+      <p className="text-sm text-ink-muted wrap-break-word">{who}</p>
       {block.note ? <p className="text-sm wrap-break-word">{block.note}</p> : null}
       {block.tasks.length > 0 ? (
         <ul className="mt-2 divide-y divide-line-subtle" aria-label="Tasks">

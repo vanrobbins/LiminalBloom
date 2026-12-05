@@ -6,6 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { assigneeText } from "@/lib/tasks/words";
 import { CompleteDialog } from "@/components/tasks/complete-dialog";
 
 import { TaskLine, type TaskLineProps } from "./task-line";
@@ -19,7 +20,8 @@ export function TaskCheck({ item, today, viewerId, canManage }: TaskCheckProps) 
   const { task } = item;
   const done = task.state === "complete";
   const allowed = canManage || task.assigneeId === viewerId;
-  const reason = done ? null : allowed ? null : task.assigneeId === null ? "Only a manager can finish an unassigned task." : "Only the person it is assigned to, or a manager, can finish this.";
+  const who = assigneeText(task);
+  const reason = done || allowed ? null : who === "Unassigned" ? who : `${who.split(" ")[0]}'s task`;
 
   return (
     <div className="flex items-start">

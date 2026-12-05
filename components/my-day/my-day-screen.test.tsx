@@ -20,8 +20,30 @@ describe("MyDayScreen", () => {
 
   it("says who the block is with, in words", () => {
     render(<MyDayScreen viewerId="u1" canManage={false} view={view({ blocks: [block({ others: ["Sam", "Lee"] }), block({ id: "b2", wholeTeam: true })] })} />);
-    expect(screen.getByText("With Sam, Lee")).toBeInTheDocument();
+    expect(screen.getByText("With Sam and Lee")).toBeInTheDocument();
     expect(screen.getByText("With the whole team")).toBeInTheDocument();
+  });
+
+  it("says On your own, Working with, and the Back at gap", () => {
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ coworkers: ["Jo", "Sam"], blocks: [block(), block({ id: "b2", label: "Set", startsAt: 660, endsAt: 720 })] })} />);
+    expect(screen.getAllByText("On your own")).toHaveLength(2);
+    expect(screen.getByText("Working with Jo and Sam")).toBeInTheDocument();
+    expect(screen.getByText("Back at 11:00 AM")).toBeInTheDocument();
+  });
+
+  it("shows no gap divider under 30 minutes", () => {
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ blocks: [block(), block({ id: "b2", label: "Set", startsAt: 620, endsAt: 700 })] })} />);
+    expect(screen.queryByText(/Back at/)).toBeNull();
+  });
+
+  it("task rows link to Tasks, show due, and badge only overdue or in progress", () => {
+    const mk = (id: string, over = {}) => ({ task: task({ id, title: `T${id[0]}`, ...over }), location: null });
+    const a = mk("1".repeat(8) + "-1111-4111-8111-111111111111", { state: "not_started", dueDate: "2026-12-20" });
+    const b = mk("2".repeat(8) + "-2222-4222-8222-222222222222", { state: "in_progress", dueDate: null });
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ blocks: [block({ tasks: [a, b] })] })} />);
+    expect(screen.getByRole("link", { name: "T1" })).toHaveAttribute("href", `/tasks?open=${a.task.id}`);
+    expect(screen.getByText(/Due Dec 20/)).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-task-status]")).toHaveLength(1);
   });
 
   it("tints by the package colors and keeps the category word", () => {
@@ -40,7 +62,7 @@ describe("MyDayScreen", () => {
 
   it("off the day: says so and points at the next day", () => {
     render(<MyDayScreen viewerId="u1" canManage={false} view={view({ onDay: false, blocks: [], next: { day: "2026-12-11", startsAt: 420 } })} />);
-    expect(screen.getByText("You are not on the schedule today.")).toBeInTheDocument();
+    expect(screen.getByText("You're not on the VM schedule today.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Fri, Dec 11" })).toHaveAttribute("href", "/my-day?day=2026-12-11");
     expect(screen.getByText(/starting at 7:00/)).toBeInTheDocument();
   });

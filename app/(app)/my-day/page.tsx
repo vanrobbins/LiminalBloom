@@ -9,21 +9,23 @@ import { requireSwitch } from "@/lib/current-member";
 import { loadMyDay } from "@/lib/my-day/queries";
 import { storeTimezone } from "@/lib/store-settings";
 import { storeToday } from "@/lib/time/format";
-import { isDate, nowMinutes } from "@liminal-bloom/scheduler/time";
+import { isUrlDate } from "@/lib/time/url-date";
+import { nowMinutes } from "@liminal-bloom/scheduler/time";
 
 export const dynamic = "force-dynamic";
 
 type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const dayParam = z.string().refine(isDate).optional().catch(undefined);
+const dayParam = z.string().refine(isUrlDate).optional().catch(undefined);
 
 export default async function MyDayPage({ searchParams }: Params) {
   const member = await requireSwitch("view");
   const raw = await searchParams;
   const asked = dayParam.parse(Array.isArray(raw.day) ? raw.day[0] : raw.day);
   const zone = await storeTimezone(member.activeStoreId);
-  const today = storeToday(zone);
-  const view = await loadMyDay(member.activeStoreId, { id: member.user.id, name: member.user.name }, asked ?? today, today, nowMinutes(zone));
+  const now = new Date();
+  const today = storeToday(zone, now);
+  const view = await loadMyDay(member.activeStoreId, { id: member.user.id, name: member.user.name }, asked ?? today, today, nowMinutes(zone, now));
 
   return (
     <div className="mx-auto w-full max-w-3xl">

@@ -18,12 +18,17 @@ const open = async (search = {}) => render(await MyDayPage({ searchParams: Promi
 describe("/my-day", () => {
   it("renders for a viewer who is not on the day", async () => {
     await open();
-    expect(screen.getByText("You are not on the schedule today.")).toBeInTheDocument();
+    expect(screen.getByText("You're not on the VM schedule today.")).toBeInTheDocument();
   });
 
   it("reads only the session user, today by default, with store now", async () => {
     await open();
     expect(load).toHaveBeenCalledWith("s1", { id: "u1", name: "Vee" }, "2026-12-09", "2026-12-09", 600);
+  });
+
+  it("ignores extreme years in ?day=", async () => {
+    await open({ day: "9999-12-25" });
+    expect(load).toHaveBeenLastCalledWith("s1", { id: "u1", name: "Vee" }, "2026-12-09", "2026-12-09", 600);
   });
 
   it("takes ?day= and ignores junk, and no param picks a person", async () => {

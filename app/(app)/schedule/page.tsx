@@ -11,13 +11,14 @@ import { loadSchedule } from "@/lib/schedule/load";
 import { storeTimezone } from "@/lib/store-settings";
 import { storeMembers } from "@/lib/tasks/members";
 import { storeToday } from "@/lib/time/format";
-import { isDate, weekDates, weekStartOf } from "@liminal-bloom/scheduler/time";
+import { isUrlDate } from "@/lib/time/url-date";
+import { weekDates, weekStartOf } from "@liminal-bloom/scheduler/time";
 
 export const dynamic = "force-dynamic";
 
 type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-const date = z.string().refine(isDate).optional().catch(undefined);
+const date = z.string().refine(isUrlDate).optional().catch(undefined);
 const query = z.object({ week: date, day: date, view: z.enum(["week", "day"]).catch("week") });
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
