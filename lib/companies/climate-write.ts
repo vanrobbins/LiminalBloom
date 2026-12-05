@@ -9,7 +9,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
 import { logCompanyEvent, type CompanyActor } from "./events";
-import { fanOutCovering, fanOutCoveringIn, type Climate } from "./groups-sql";
+import { fanOutCoveringIn, type Climate } from "./groups-sql";
 
 export type ClimateOutcome = { status: "set" | "unchanged" | "gone" };
 
@@ -51,7 +51,8 @@ export async function setStoreClimate(companyId: string, actor: CompanyActor, st
         sql`jsonb_build_object('store', (select name from organization where id = r.store_id), 'from', r.old_climate, 'to', r.new_climate)`,
       )})
       select id from logged`),
-    db.execute(fanOutCovering([storeId])),
+    // Only this company's own store: another company's storeId matched nothing above and must not be touched here (0.8.4c A3).
+    db.execute(fanOutCoveringIn(sql`select store_id from store_profiles where store_id = ${storeId} and company_id = ${companyId}`)),
   ]);
   if (done.rows.length === 1) return { status: "set" };
   const here = await db.execute(sql`select climate_override::text as climate from store_profiles where store_id = ${storeId} and company_id = ${companyId}`);

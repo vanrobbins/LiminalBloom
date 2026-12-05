@@ -9,7 +9,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
 import { inviterMayGrantCompany } from "./authority";
-import { fanOutCovering } from "./groups-sql";
+import { fanOutCoveringIn } from "./groups-sql";
 import { logCompanyEvent, type CompanyActor } from "./events";
 import { cleanRegionName } from "./limits";
 
@@ -111,7 +111,8 @@ export async function moveStore(companyId: string, actor: CompanyActor, storeId:
       sql`jsonb_build_object('store', (select name from organization where id = r.store_id), 'from', (select name from regions where id = r.old_region), 'to', (select name from regions where id = r.new_region))`,
     )})
     select id from logged`),
-      db.execute(fanOutCovering([storeId])),
+      // Only this company's own store: another company's storeId matched nothing above and must not be touched here (0.8.4c A3).
+    db.execute(fanOutCoveringIn(sql`select store_id from store_profiles where store_id = ${storeId} and company_id = ${companyId}`)),
     ]);
   } catch (error) {
     // The region was deleted between the existence check and the update (store_profiles.region_id's foreign key).
