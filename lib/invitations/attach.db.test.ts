@@ -66,12 +66,15 @@ describe("attachInvitations", { timeout: 60_000 }, () => {
     const s = await makeStoreWithRoles("at-skip");
     const c = await makeCompany("at-skip", other);
     const roles = s.roles.vm_worker;
+    // One pending row per address per store (0041): the expired one (still pending) and the taken one live in other stores.
+    const sExpired = await makeStoreWithRoles("at-skip-exp");
+    const sTaken = await makeStoreWithRoles("at-skip-taken");
     const stores = {
-      expired: await storeRow(s.store, other, roles, me.email, { expires: -hour }),
+      expired: await storeRow(sExpired.store, other, sExpired.roles.vm_worker, me.email, { expires: -hour }),
       accepted: await storeRow(s.store, other, roles, me.email, { status: "accepted" }),
       declined: await storeRow(s.store, other, roles, me.email, { status: "rejected" }),
     };
-    const taken = await storeRow(s.store, other, roles, me.email, { inviteeId: other });
+    const taken = await storeRow(sTaken.store, other, sTaken.roles.vm_worker, me.email, { inviteeId: other });
     const cos = {
       expired: await companyRow(c.id, other, me.email, { expires: -hour }),
       accepted: await companyRow(c.id, other, me.email, { status: "accepted" }),

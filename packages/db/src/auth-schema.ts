@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   pgTable,
   text,
@@ -6,6 +6,7 @@ import {
   boolean,
   integer,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
@@ -179,6 +180,8 @@ export const invitation = pgTable(
     index("invitation_organizationId_idx").on(table.organizationId),
     index("invitation_email_idx").on(table.email),
     index("invitation_inviteeId_idx").on(table.inviteeId),
+    // One pending invitation per address per store (0.8.4c): two parallel invites can't both land.
+    uniqueIndex("invitation_pending_unique").on(table.organizationId, sql`lower(${table.email})`).where(sql`${table.status} = 'pending'`),
   ],
 );
 
