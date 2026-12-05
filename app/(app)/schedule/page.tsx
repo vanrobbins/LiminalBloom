@@ -8,6 +8,7 @@ import { ScheduleWithSheets } from "@/components/schedule/schedule-sheets";
 import { can, requireSwitch } from "@/lib/current-member";
 import { loadSchedule } from "@/lib/schedule/load";
 import { storeTimezone } from "@/lib/store-settings";
+import { storeMembers } from "@/lib/tasks/members";
 import { storeToday } from "@/lib/time/format";
 import { isDate, weekDates, weekStartOf } from "@liminal-bloom/scheduler/time";
 
@@ -25,7 +26,7 @@ export default async function SchedulePage({ searchParams }: Params) {
   const q = query.parse({ week: first(raw.week), day: first(raw.day), view: first(raw.view) });
   const today = storeToday(await storeTimezone(member.activeStoreId));
   const canEdit = can(member, "schedule.edit");
-  const data = await loadSchedule(member, q.day ?? q.week ?? today, today, canEdit);
+  const [data, members] = await Promise.all([loadSchedule(member, q.day ?? q.week ?? today, today, canEdit), canEdit ? storeMembers(member.activeStoreId) : []]);
   const dates = weekDates(weekStartOf(q.day ?? q.week ?? today));
   // The day the Day view shows: the one asked for, else today when it is in this week, else Monday.
   const selected = q.day && dates.includes(q.day) ? q.day : dates.includes(today) ? today : dates[0];
@@ -41,6 +42,7 @@ export default async function SchedulePage({ searchParams }: Params) {
         canEdit={canEdit}
         canManageTasks={can(member, "tasks.manage")}
         userId={member.user.id}
+        members={members}
       />
     </div>
   );
