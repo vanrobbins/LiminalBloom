@@ -22,11 +22,12 @@ import { ReviewCard } from "./review-card";
 import { SetupCard } from "./setup-card";
 import { SoldOutCard } from "./sold-out-card";
 import { TeamTasksCard } from "./team-tasks-card";
+import { VmTimeCard } from "./vm-time-card";
 import { WaitingInvitationsCard } from "./waiting-invitations-card";
 import { YourDraftsCard } from "./your-drafts-card";
 import { YourTasksCard } from "./your-tasks-card";
 
-function Card({ cardKey, data, canDraft }: { cardKey: CardKey; data: HomeData; canDraft: boolean }) {
+function Card({ cardKey, data, canDraft, canTask }: { cardKey: CardKey; data: HomeData; canDraft: boolean; canTask: boolean }) {
   switch (cardKey) {
     case "setup":
       return data.setup ? <SetupCard rows={data.setup} /> : null;
@@ -34,6 +35,8 @@ function Card({ cardKey, data, canDraft }: { cardKey: CardKey; data: HomeData; c
       return data.yourTasks ? <YourTasksCard work={data.yourTasks} /> : null;
     case "teamTasks":
       return data.teamTasks ? <TeamTasksCard work={data.teamTasks} /> : null;
+    case "vmTime":
+      return data.vmTime ? <VmTimeCard work={data.vmTime} canTask={canTask} /> : null;
     case "invitations":
       return data.invitations ? <WaitingInvitationsCard rows={data.invitations} /> : null;
     case "changes":
@@ -65,7 +68,7 @@ export async function HomeCards() {
     <div className="grid gap-4 md:grid-cols-2">
       {forMe.length > 0 ? <ForMeCard rows={forMe} /> : null}
       {shown.map((key) => (
-        <Card key={key} cardKey={key} data={data} canDraft={can(member, "planograms.draft")} />
+        <Card key={key} cardKey={key} data={data} canDraft={can(member, "planograms.draft")} canTask={can(member, "tasks.manage")} />
       ))}
     </div>
   );

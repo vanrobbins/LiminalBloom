@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, asc, eq, exists, isNotNull, lte, ne, not, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gte, isNotNull, lte, ne, not, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { fixtures, frameRuns, planograms, scheduleBlockTasks, tasks } from "@/db/schema";
@@ -13,7 +13,7 @@ import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 import { storeMembers } from "@/lib/tasks/members";
 import { assigneeText } from "@/lib/tasks/words";
 import { scheduleBlocks, schedules } from "@liminal-bloom/scheduler/schema";
-import { addDays } from "@liminal-bloom/scheduler/time";
+import { addDays, weekStartOf } from "@liminal-bloom/scheduler/time";
 
 export const COVERAGE_DAYS = 14;
 
@@ -49,7 +49,7 @@ export async function coverage(storeId: string, today: string): Promise<Coverage
         .where(and(
           eq(planograms.storeId, storeId), isNotNull(planograms.dueDate), lte(planograms.dueDate, until),
           // Set on the floor means the published number is the one marked set; a draft-only planogram is never set.
-          sql`${planograms.floorSetVersion} is distinct from ${planograms.publishedVersion} or ${planograms.publishedVersion} is null`,
+          sql`(${planograms.floorSetVersion} is distinct from ${planograms.publishedVersion} or ${planograms.publishedVersion} is null)`,
           not(exists(hasOpenTask)),
         ))
         .orderBy(asc(planograms.dueDate)),
@@ -62,6 +62,20 @@ export async function coverage(storeId: string, today: string): Promise<Coverage
       id: t.id, title: t.title, dueDate: t.dueDate as string,
       assignee: assigneeText({ assigneeId: t.assigneeId, assigneeName: t.assigneeName, leftStore: t.assigneeId === null ? t.assigneeName !== null : !memberIds.has(t.assigneeId) }),
     })),
-    planograms: planogramRows.map((p) => ({ planogramId: p.planogramId, fixtureId: p.fixtureId, name: p.name, dueDate: p.dueDate as string })).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name)),
+    planograms: planogramRows.map((p) => ({ planogramId: p.planogramId, fixtureId: p.fixtureId, name: p.name ?? "Unnamed fixture", dueDate: p.dueDate as string })).sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name)),
   };
+}
+
+/** The Hub card's read (0.8.2 spec §6.6): the lists, their count, and whether this Monday-to-Sunday week has any schedule day. */
+export type VmTimeHub = Coverage & { today: string; total: number; weekHasDays: boolean };
+
+export async function vmTimeHub(storeId: string, today: string): Promise<VmTimeHub> {
+  const start = weekStartOf(today);
+  const [cover, [dayRows]] = await Promise.all([
+    coverage(storeId, today),
+    withStore(storeId, [
+      db.select({ day: schedules.day }).from(schedules).where(and(eq(schedules.storeId, storeId), gte(schedules.day, start), lte(schedules.day, addDays(start, 6)))).limit(1),
+    ]),
+  ]);
+  return { ...cover, today, total: cover.tasks.length + cover.planograms.length, weekHasDays: dayRows.length > 0 };
 }

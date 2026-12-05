@@ -13,9 +13,9 @@ import { ROLE_PEOPLE } from "./test-account";
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
 const CARDS: Record<BuiltinRoleKey, string[]> = {
-  store_manager: ["Set up the store", "Invitations waiting", "Not placed yet", "Recent changes"],
-  assistant_manager: ["Set up the store", "Invitations waiting", "Not placed yet", "Recent changes"],
-  vm_manager: ["Set up the store", "Invitations waiting", "Not placed yet"],
+  store_manager: ["Set up the store", "VM time", "Invitations waiting", "Not placed yet", "Recent changes"],
+  assistant_manager: ["Set up the store", "VM time", "Invitations waiting", "Not placed yet", "Recent changes"],
+  vm_manager: ["Set up the store", "VM time", "Invitations waiting", "Not placed yet"],
   vm_worker: ["Not placed yet"],
   sales_associate: [],
 };

@@ -10,7 +10,7 @@ const labels = (switches: readonly string[], opts: { stores?: typeof stores; the
   commandsFor({ switches: switches as never }, opts.stores ?? stores, "s1", opts.theme ?? "light").map((c) => c.label);
 const forRole = (key: BuiltinRoleKey) => labels(BUILTIN_ROLES.find((r) => r.key === key)!.switches);
 
-const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks"];
+const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule"];
 const EVERYONE = [...GO_TO, "Switch to dark theme", "Create a store"];
 const EDITOR = ["Add product", "Categories", "Edit the store map"];
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
@@ -54,6 +54,8 @@ describe("commandsFor, per built-in role (spec §3.3)", () => {
     const targets = Object.fromEntries(commandsFor({ switches: ["view"] as never }, stores, "s1", "light").map((c) => [c.label, "target" in c && "href" in c.target ? c.target.href : null]));
     expect(targets["Tasks"]).toBe("/tasks");
     expect(targets["Overdue tasks"]).toBe("/tasks?view=everyone&status=overdue");
+    expect(targets["Schedule"]).toBe("/schedule");
+    expect(targets["Today's VM schedule"]).toBe("/schedule?view=day");
   });
 
   it("gives a VM Worker and a Sales Associate pages and the common actions only", () => {
