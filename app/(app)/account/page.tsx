@@ -62,7 +62,7 @@ function AccountCards({ user, two, emailStatus, scheduleAppUrl }: { user: { name
 
       {scheduleAppUrl ? (
         <Card compact>
-          <a href={scheduleAppUrl} className="flex justify-between gap-4 text-sm text-ink underline-offset-4 hover:underline">
+          <a href={scheduleAppUrl} className="flex min-h-11 items-center justify-between gap-4 text-sm text-ink underline-offset-4 hover:underline">
             Personal schedules
             <span aria-hidden="true" className="text-ink-muted">&rarr;</span>
           </a>
