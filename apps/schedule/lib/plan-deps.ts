@@ -4,21 +4,25 @@
 
 import "server-only";
 
-import type { PlanRole } from "@liminal-bloom/scheduler/plans";
+import { planAccess, type PlanRole } from "@liminal-bloom/scheduler/plans";
 import type { PlanDeps } from "@liminal-bloom/scheduler/server";
 import { withPlan } from "@liminal-bloom/scheduler/with-plan";
 
 import { getDb } from "./db";
 
-/** `role` was read for this request; `canEdit` is true for the owner and for an editor, never a viewer. */
-export function planDeps(planId: string, role: PlanRole, person: { name: string }): PlanDeps {
+/** `role` was read for this request; `canEdit` reads it again and is true for the owner and an editor, never a viewer. */
+export function planDeps(planId: string, role: PlanRole, person: { id: string; name: string }): PlanDeps {
   const db = getDb();
   return {
     db,
     planId,
     actorName: person.name,
     run: (queries) => withPlan(db, planId, queries),
-    canEdit: async () => role === "owner" || role === "editor",
+    canEdit: async () => {
+      // Read again on each call: a role taken away part-way through a long import stops it.
+      const now = await planAccess(db, planId, person.id);
+      return now === "owner" || now === "editor";
+    },
     members: { check: async () => new Map() },
   };
 }
