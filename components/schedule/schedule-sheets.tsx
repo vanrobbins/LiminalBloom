@@ -12,7 +12,7 @@ import { TimeSheet } from "./time-sheet";
 
 type Member = { userId: string; name: string };
 
-function Sheets({ opening, close, week, day, editor, taskSource, canEdit, members }: SheetContext & { members: Member[] }) {
+function Sheets({ opening, close, week, day, editor, taskSource, canEdit, coverage, members }: SheetContext & { members: Member[] }) {
   if (!opening) return null;
   // Colours belong to the store, not a day: they open from the week board too.
   if (opening.kind === "colours") return canEdit ? <CategoriesDialog categories={week.categories} close={close} /> : null;
@@ -20,8 +20,9 @@ function Sheets({ opening, close, week, day, editor, taskSource, canEdit, member
   switch (opening.kind) {
     case "block":
     case "new-block": {
-      // Tasks already linked to a block this week: the other days as loaded, this day as edited.
-      const scheduled = new Set([...week.days.filter((d) => d.id !== day.id).flatMap((d) => d.links), ...day.links].map((l) => l.taskId));
+      // "Not scheduled yet" is the panel's own answer (coverage); every other open task counts as scheduled.
+      const waiting = new Set((coverage?.tasks ?? []).map((t) => t.id));
+      const scheduled = new Set(taskSource.tasks.filter((t) => !waiting.has(t.id)).map((t) => t.id));
       return <BlockSheet target={opening.kind === "block" ? { blockId: opening.blockId } : { personId: opening.personId, slotId: opening.slotId }} day={day} categories={week.categories} editor={editor} taskSource={taskSource} scheduled={scheduled} canEdit={canEdit} onClose={close} />;
     }
     case "person":

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,7 +8,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/store-map/use-media-query", () => ({ PHONE_QUERY: "phone", useMediaQuery: () => phone.value }));
 vi.mock("@/app/(app)/schedule/actions", () => ({ saveDay: vi.fn(), createDay: vi.fn(), deleteDay: vi.fn(), saveCategories: vi.fn() }));
 
-import { ScheduleScreen } from "./schedule-screen";
+import { deleteBlock } from "@liminal-bloom/scheduler/ops";
+
+import { ScheduleScreen, type SheetContext } from "./schedule-screen";
 import { day, TODAY, week } from "./test-schedule";
 
 beforeEach(() => {
@@ -87,6 +89,22 @@ describe("ScheduleScreen", () => {
     await userEvent.click(buttons[1]);
     expect(deleteDay).toHaveBeenCalledWith({ dayId: day().id, expectedVersion: 3 });
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("deletes the day at the version and block count the editor holds, not the page's", async () => {
+    const actions = await import("@/app/(app)/schedule/actions");
+    vi.mocked(actions.saveDay).mockResolvedValue({ ok: true, version: 4 });
+    vi.mocked(actions.deleteDay).mockResolvedValue({ ok: true });
+    let editor: SheetContext["editor"] = null;
+    render(<ScheduleScreen {...base} view="day" week={week([day(TODAY, 1)])} renderSheet={(c) => { editor = c.editor; return null; }} />);
+    act(() => void editor!.edit((d) => deleteBlock(d, day().blocks[0].id)));
+    await waitFor(() => expect(actions.saveDay).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "More for the schedule" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete day" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Wed, Dec 9?" });
+    expect(within(dialog).getByText(/Its times and people go/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete day" }));
+    expect(actions.deleteDay).toHaveBeenCalledWith({ dayId: day().id, expectedVersion: 4 });
   });
 
   it("hands the sheet seam what is open", async () => {

@@ -1,4 +1,4 @@
-// Deleting a day after a confirmation (spec §6.4): Cancel first and focused. Pinned to the version the page read, so a
+// Deleting a day after a confirmation (spec §6.4): Cancel first and focused. Pinned to the version the editor holds, so a
 // day someone else changed since is not deleted blind.
 
 "use client";

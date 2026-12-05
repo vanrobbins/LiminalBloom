@@ -77,7 +77,8 @@ export function PersonSheet({ editor, day, close, personId, members }: PersonShe
         ) : null}
         <label className="flex flex-col gap-1 text-sm font-medium">
           Name
-          <input className={FIELD_CLASSES} value={name} maxLength={MAX_NAME} onChange={(e) => setName(e.target.value)} />
+          {person?.userId != null ? <span className="text-xs font-normal text-ink-muted">Taken from their account.</span> : null}
+          <input className={FIELD_CLASSES} value={name} maxLength={MAX_NAME} readOnly={person?.userId != null} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
           Role label

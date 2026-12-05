@@ -6,7 +6,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { saveCategories } from "@/app/(app)/schedule/actions";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export function CategoriesDialog({ categories, close }: CategoriesDialogProps) {
           {rows.map((r) => (
             <li key={r.id} className="flex flex-col gap-2 rounded border border-line-subtle p-3">
               <div className="flex items-center gap-2">
-                <span aria-hidden="true" className="size-6 shrink-0 rounded border-2" style={{ background: blockColors(r.hue)["--block-bg"], borderColor: blockColors(r.hue)["--block-border"] }} />
+                <span aria-hidden="true" className="size-6 shrink-0 rounded border-2 bg-(color:--block-bg) border-(color:--block-border) dark:bg-(color:--block-bg-dark) dark:border-(color:--block-border-dark)" style={blockColors(r.hue) as unknown as CSSProperties} />
                 <input aria-label="Colour name" className={FIELD_CLASSES} value={r.name} maxLength={MAX_CATEGORY_NAME} onChange={(e) => change(r.id, { name: e.target.value })} />
                 <Button icon variant="secondary" aria-label={`Delete ${r.name || "colour"}`} onClick={() => setRows((all) => all.filter((x) => x.id !== r.id))}>
                   <Trash2 aria-hidden="true" strokeWidth={1.75} className="size-4" />

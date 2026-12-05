@@ -14,7 +14,7 @@ import type { Result } from "@liminal-bloom/scheduler/ops";
 import { CategoriesDialog } from "./categories-dialog";
 import { DayHeader } from "./day-header";
 import { PersonSheet } from "./person-sheet";
-import { category, day } from "./test-schedule";
+import { category, day, TODAY, week } from "./test-schedule";
 import { deleteEffects, TimeSheet } from "./time-sheet";
 
 beforeEach(() => vi.clearAllMocks());
@@ -53,6 +53,14 @@ describe("PersonSheet", () => {
     render(<PersonSheet editor={editor} day={d} close={vi.fn()} personId={d.people[0].id} members={[]} />);
     await userEvent.click(screen.getByRole("button", { name: "Delete person" }));
     expect(editor.edit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("PersonSheet for a member", () => {
+  it("keeps the name read-only, since the server keeps the member's own", () => {
+    const d = withMember();
+    render(<PersonSheet editor={editorFor(d)} day={d} close={vi.fn()} personId={d.people[0].id} members={[]} />);
+    expect(screen.getByLabelText(/^Name/)).toHaveAttribute("readonly");
   });
 });
 
@@ -99,6 +107,15 @@ describe("CategoriesDialog", () => {
   });
 });
 
+describe("Colours swatch", () => {
+  it("follows the theme through the colour variables", () => {
+    render(<CategoriesDialog categories={[category]} close={vi.fn()} />);
+    const swatch = document.querySelector("span.size-6") as HTMLElement;
+    expect(swatch.className).toContain("dark:bg-(color:--block-bg-dark)");
+    expect(swatch.style.getPropertyValue("--block-bg-dark")).not.toBe("");
+  });
+});
+
 describe("DayHeader", () => {
   it("sets priorities once on blur and wires Undo and Redo", async () => {
     const editor = { day: day(), setPriorities: vi.fn(), undo: vi.fn(), redo: vi.fn(), canUndo: true, canRedo: false };
@@ -110,5 +127,21 @@ describe("DayHeader", () => {
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(editor.undo).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+  });
+});
+
+describe("ScheduleWithSheets", () => {
+  it("says Not scheduled yet by the panel's coverage, not by what is linked this week", async () => {
+    const { ScheduleWithSheets } = await import("./schedule-sheets");
+    const src = { canLink: true, tasks: [
+      { id: "t-a", title: "Fold tables", assigneeName: null, dueDate: "2026-12-10", status: "not started", forText: null },
+      { id: "t-b", title: "Reset wall", assigneeName: null, dueDate: "2026-12-30", status: "not started", forText: null },
+    ] };
+    const coverage = { tasks: [{ id: "t-a", title: "Fold tables", dueDate: "2026-12-10", assignee: "Unassigned" }], planograms: [] };
+    render(<ScheduleWithSheets week={week()} today={TODAY} view="day" date={TODAY} canEdit taskSource={src} coverage={coverage} recent={[]} canManageTasks userId="u1" members={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Block 1/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Link a task" }));
+    expect(screen.getByRole("group", { name: "Not scheduled yet" })).toHaveTextContent("Fold tables");
+    expect(screen.getByRole("group", { name: "Not scheduled yet" })).not.toHaveTextContent("Reset wall");
   });
 });

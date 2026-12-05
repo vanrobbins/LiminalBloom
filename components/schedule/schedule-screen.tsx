@@ -10,7 +10,7 @@
 
 import { ChevronLeft, ChevronRight, Ellipsis, Palette, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { saveDay } from "@/app/(app)/schedule/actions";
 import { useMediaQuery, PHONE_QUERY } from "@/components/store-map/use-media-query";
@@ -39,7 +39,7 @@ export type Opening =
   | { kind: "colours" };
 
 export type DayEditor = ReturnType<typeof useDayEditor>;
-export type SheetContext = { opening: Opening | null; close: () => void; week: Week; day: Day | null; editor: DayEditor | null; taskSource: ScheduleTaskSource; canEdit: boolean };
+export type SheetContext = { opening: Opening | null; close: () => void; week: Week; day: Day | null; editor: DayEditor | null; taskSource: ScheduleTaskSource; canEdit: boolean; coverage: Coverage | null };
 
 export type ScheduleScreenProps = {
   week: Week;
@@ -56,10 +56,16 @@ export type ScheduleScreenProps = {
   renderSheet?: (context: SheetContext) => ReactNode;
 };
 
-type DayViewProps = { day: Day; week: Week; canEdit: boolean; taskSource: ScheduleTaskSource; opening: Opening | null; open: (opening: Opening | null) => void; renderSheet?: ScheduleScreenProps["renderSheet"] };
+type DayViewProps = {
+  day: Day; week: Week; canEdit: boolean; taskSource: ScheduleTaskSource; coverage: Coverage | null; opening: Opening | null; open: (opening: Opening | null) => void;
+  deleting: boolean; onDeleting: (deleting: boolean) => void; onChanged: () => void; renderSheet?: ScheduleScreenProps["renderSheet"];
+};
 
-function DayView({ day, week, canEdit, taskSource, opening, open, renderSheet }: DayViewProps) {
-  const editor = useDayEditor(day, { save: (changes, expectedVersion) => saveDay({ dayId: day.id, expectedVersion, ...changes }), taskSource });
+function DayView({ day, week, canEdit, taskSource, coverage, opening, open, deleting, onDeleting, onChanged, renderSheet }: DayViewProps) {
+  const editor = useDayEditor(day, { save: (changes, expectedVersion) => saveDay({ dayId: day.id, expectedVersion, ...changes }), taskSource, onRefused: onChanged });
+  // A colour deleted in the Colours dialog: blocks open in this editor stop naming it.
+  const { dropCategories } = editor;
+  useEffect(() => dropCategories(new Set(week.categories.map((c) => c.id))), [dropCategories, week.categories]);
   return (
     <div className="flex flex-col gap-3">
       <DayHeader editor={editor} canEdit={canEdit} />
@@ -75,7 +81,8 @@ function DayView({ day, week, canEdit, taskSource, opening, open, renderSheet }:
         onAddPerson={canEdit ? () => open({ kind: "person", personId: null }) : undefined}
         onAddTime={canEdit ? () => open({ kind: "time", slotId: null }) : undefined}
       />
-      {renderSheet?.({ opening, close: () => open(null), week, day: editor.day, editor, taskSource, canEdit })}
+      {renderSheet?.({ opening, close: () => open(null), week, day: editor.day, editor, taskSource, canEdit, coverage })}
+      {deleting ? <DeleteDayDialog day={editor.day} open onOpenChange={onDeleting} onDeleted={onChanged} /> : null}
     </div>
   );
 }
@@ -91,7 +98,7 @@ export function ScheduleScreen({ week, today, view, date, canEdit, taskSource, c
   const thisWeek = week.start <= today && today <= addDays(week.start, 6);
   const weekTitle = `${dayLabel(week.start).split(", ")[1]}–${dayLabel(addDays(week.start, 6)).split(", ")[1]}`;
   // The sheet seam where no day grid is shown (the board, an empty day): no editor, so only the colours can open.
-  const sheets = shown === "week" || !day ? renderSheet?.({ opening, close: () => open(null), week, day: null, editor: null, taskSource, canEdit }) : null;
+  const sheets = shown === "week" || !day ? renderSheet?.({ opening, close: () => open(null), week, day: null, editor: null, taskSource, canEdit, coverage }) : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -142,7 +149,7 @@ export function ScheduleScreen({ week, today, view, date, canEdit, taskSource, c
         <>
           <DayPicker weekStart={week.start} today={today} selected={date} scheduled={new Set(week.days.map((d) => d.day))} onSelect={(next) => go({ view: "day", day: next })} />
           {day ? (
-            <DayView key={`${day.id}:${day.version}`} day={day} week={week} canEdit={canEdit} taskSource={taskSource} opening={opening} open={open} renderSheet={renderSheet} />
+            <DayView key={`${day.id}:${day.version}`} day={day} week={week} canEdit={canEdit} taskSource={taskSource} coverage={coverage} opening={opening} open={open} deleting={deleting} onDeleting={setDeleting} onChanged={() => router.refresh()} renderSheet={renderSheet} />
           ) : canEdit ? (
             <NewDayPanel date={date} recent={recent} onCreated={() => router.refresh()} />
           ) : (
@@ -153,7 +160,6 @@ export function ScheduleScreen({ week, today, view, date, canEdit, taskSource, c
         <WeekBoard week={week} canEdit={canEdit} onOpenDay={(next) => go({ view: "day", day: next })} onNewDay={(next) => go({ view: "day", day: next })} />
       )}
       {sheets}
-      {day && deleting ? <DeleteDayDialog day={day} open onOpenChange={setDeleting} onDeleted={() => router.refresh()} /> : null}
     </div>
   );
 }
