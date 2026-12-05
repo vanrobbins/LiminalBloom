@@ -11,6 +11,12 @@ const open = (deleteDay: (input: unknown) => Promise<unknown>) =>
   });
 
 describe("DeleteDayDialog", () => {
+  it("drops the task wording where the host has no tasks", () => {
+    render(<DeleteDayDialog day={day()} open onOpenChange={vi.fn()} onDeleted={vi.fn()} />, { wrapper: withHost({}, false) });
+    expect(screen.queryByText(/task/i)).not.toBeInTheDocument();
+  });
+
+
   it("a limited delete says to wait, not that the role can't change the schedule", async () => {
     open(vi.fn().mockResolvedValue({ ok: false, reason: "limited" }));
     await userEvent.click(screen.getByRole("button", { name: /^Delete/ }));

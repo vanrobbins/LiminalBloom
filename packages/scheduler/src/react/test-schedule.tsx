@@ -27,10 +27,10 @@ export function day(date = TODAY, blocks = 1): Day {
 
 export const week = (days: Day[] = [day()]): Week => ({ start: MONDAY, days, categories: [category] });
 
-/** A render wrapper that hosts the sheets with the given actions (the rest are mocks that do nothing). */
-export function withHost(actions: Partial<ScheduleActions> = {}) {
+/** A render wrapper that hosts the sheets with the given actions (the rest are mocks that do nothing). `taskLinks` false hosts it like the schedule app, which has no tasks. */
+export function withHost(actions: Partial<ScheduleActions> = {}, taskLinks = true) {
   const all = { saveDay: vi.fn(), createDay: vi.fn(), deleteDay: vi.fn(), saveCategories: vi.fn(), ...actions } as ScheduleActions;
   return function Host({ children }: { children: ReactNode }) {
-    return <ScheduleHostProvider actions={all}>{children}</ScheduleHostProvider>;
+    return <ScheduleHostProvider actions={all} renderTaskLinks={taskLinks ? () => null : undefined}>{children}</ScheduleHostProvider>;
   };
 }

@@ -15,10 +15,12 @@ import { useScheduleHost } from "./host";
 
 type DeleteDayDialogProps = { day: Day; open: boolean; onOpenChange: (open: boolean) => void; onDeleted: () => void };
 
-const count = (n: number) => (n === 1 ? "Its 1 block and its task links go." : `Its ${n} blocks and their task links go.`);
+// Task links exist only where the host renders them (Liminal Bloom); a personal schedule has no tasks to mention.
+const count = (n: number, tasks: boolean) => (n === 1 ? `Its 1 block${tasks ? " and its task links" : ""} go${tasks ? "" : "es"}.` : `Its ${n} blocks${tasks ? " and their task links" : ""} go.`);
 
 export function DeleteDayDialog({ day, open, onOpenChange, onDeleted }: DeleteDayDialogProps) {
-  const { deleteDay } = useScheduleHost().actions;
+  const { actions, renderTaskLinks } = useScheduleHost();
+  const { deleteDay } = actions;
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const label = dayLabel(day.day);
@@ -46,7 +48,7 @@ export function DeleteDayDialog({ day, open, onOpenChange, onDeleted }: DeleteDa
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (busy ? null : onOpenChange(next))} title={`Delete ${label}?`} description={`${day.blocks.length > 0 ? count(day.blocks.length) : "Its times and people go."} Tasks stay.`}>
+    <Dialog open={open} onOpenChange={(next) => (busy ? null : onOpenChange(next))} title={`Delete ${label}?`} description={`${day.blocks.length > 0 ? count(day.blocks.length, !!renderTaskLinks) : "Its times and people go."}${renderTaskLinks ? " Tasks stay." : ""}`}>
       {refusal ? (
         <p role="alert" className="text-sm text-danger">
           {refusal}

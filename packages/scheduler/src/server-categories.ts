@@ -32,7 +32,7 @@ export async function saveCategories(deps: ScopedDeps, input: unknown): Promise<
   const updates = upserts.filter((u) => u.expectedVersion !== null);
   const known = new Map(current.map((c) => [c.id, c]));
   if (inserts.some((u) => known.has(u.id))) return { ok: false, reason: "conflict", categories: current };
-  if (current.filter((c) => !gone.has(c.id)).length + inserts.length > MAX_CATEGORIES) return { ok: false, reason: "refused", message: `A ${scope.plan ? "plan" : "store"} keeps up to ${MAX_CATEGORIES} colours.` };
+  if (current.filter((c) => !gone.has(c.id)).length + inserts.length > MAX_CATEGORIES) return { ok: false, reason: "refused", message: `A ${scope.plan ? "schedule" : "store"} keeps up to ${MAX_CATEGORIES} colours.` };
   const after = [...current.filter((c) => !gone.has(c.id) && !updates.some((u) => u.id === c.id)), ...upserts];
   if (new Set(after.map((c) => c.name.trim().toLowerCase())).size !== after.length) return { ok: false, reason: "refused", message: "Two colours can't share a name." };
 

@@ -24,8 +24,8 @@ export type { CategoriesResult, CreateResult, DeleteResult, PlanDeps, Queries, S
 
 const NOT_MEMBER = "That person isn't in this store.";
 const NOT_TASK = "That task isn't in this store.";
-const PLAN_PEOPLE = "People on a personal plan can't be linked to accounts.";
-const PLAN_FULL = `A plan keeps up to ${MAX_PLAN_BLOCKS} blocks.`;
+const PLAN_PEOPLE = "People on a personal schedule can't be linked to accounts.";
+const PLAN_FULL = `A schedule holds up to ${MAX_PLAN_BLOCKS} blocks.`;
 const BAD_LINK = "A task link points at a block that isn't on this day.";
 
 export async function saveDay(deps: ScopedDeps, input: unknown): Promise<SaveResult> {

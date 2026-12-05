@@ -42,10 +42,10 @@ export async function createDay(deps: ScopedDeps, input: unknown): Promise<Creat
   const [planBlockCount, planDays] = scope.plan ? [rows.pop(), rows.pop()].map((r) => (r as { n: number }[])[0]?.n ?? 0) : [0, 0];
   const [taken, categories, ...source] = rows;
   if (taken.length > 0) return { ok: false, reason: "exists", dayId: (taken[0] as { id: string }).id };
-  if (scope.plan && planDays >= MAX_PLAN_DAYS) return { ok: false, reason: "refused", message: `A plan keeps up to ${MAX_PLAN_DAYS} days.` };
+  if (scope.plan && planDays >= MAX_PLAN_DAYS) return { ok: false, reason: "refused", message: `A schedule holds up to ${MAX_PLAN_DAYS} days.` };
   const from = copyFrom ? assembleDays(source)[0] : undefined;
   if (copyFrom && !from) return { ok: false, reason: "gone" };
-  if (scope.plan && blocksToo && from && planBlockCount + from.blocks.length > MAX_PLAN_BLOCKS) return { ok: false, reason: "refused", message: `A plan keeps up to ${MAX_PLAN_BLOCKS} blocks.` };
+  if (scope.plan && blocksToo && from && planBlockCount + from.blocks.length > MAX_PLAN_BLOCKS) return { ok: false, reason: "refused", message: `A schedule holds up to ${MAX_PLAN_BLOCKS} blocks.` };
 
   const id = newId();
   const statements: BatchItem<"pg">[] = [deps.db.insert(schedules).values({ id, ...scope.owner(), day, createdByName: deps.actorName })];
