@@ -9,6 +9,8 @@
 	"scripts": {
 		"dev": "next dev",
 		"build": "next build",
+		"dev:schedule": "npm run dev -w @liminal-bloom/schedule-app",
+		"build:schedule": "npm run build -w @liminal-bloom/schedule-app",
 		"start": "next start",
 		"lint": "eslint",
 		"typecheck": "tsc --noEmit",

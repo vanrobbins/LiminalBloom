@@ -34,6 +34,8 @@ export default defineConfig({
       SCHEDULE_APP_URL: "",
     },
     projects: [
+      // The schedule app has its own `@` alias, so it runs from its own config.
+      "apps/schedule/vitest.config.mts",
       {
         extends: true,
         test: {

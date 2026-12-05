@@ -24,6 +24,7 @@ docs/*
 
 # next.js
 /.next/
+/apps/*/.next/
 /out/
 
 # production

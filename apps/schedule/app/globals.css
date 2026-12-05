@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@import "@liminal-bloom/ui/styles.css";
+
+/* Tailwind scans from this folder, so the shared packages' classes need their own sources. */
+@source "../../../packages/ui/src";
+@source "../../../packages/scheduler/src";

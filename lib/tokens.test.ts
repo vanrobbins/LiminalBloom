@@ -1,4 +1,4 @@
-// Tests for the color tokens in app/globals.css.
+// Tests for the color tokens in packages/ui/src/styles.css.
 //
 // The tokens are plain CSS, so nothing type-checks them. A token added to the
 // light theme and forgotten in the dark one, or defined but never exposed to
@@ -10,7 +10,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("app/globals.css", "utf8");
+const css = readFileSync("packages/ui/src/styles.css", "utf8");
 
 const ZONES = ["zone-1", "zone-2", "zone-3", "zone-4", "zone-5", "zone-6", "zone-7", "zone-8"];
 
