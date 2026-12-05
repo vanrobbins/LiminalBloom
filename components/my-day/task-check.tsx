@@ -39,7 +39,7 @@ export function TaskCheck({ item, today, viewerId, canManage }: TaskCheckProps) 
         />
         <span
           aria-hidden="true"
-          className="flex size-5 items-center justify-center rounded border border-line-strong bg-raised group-has-checked:border-brand group-has-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+          className="pointer-events-none flex size-5 items-center justify-center rounded border border-line-strong bg-raised group-has-checked:border-brand group-has-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
         >
           <Check strokeWidth={2.5} className="size-3.5 text-on-brand opacity-0 group-has-checked:opacity-100" />
         </span>
