@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, hydrated, sizeOf, test } from "./fixtures";
 import { invite } from "./invite-page";
+import { confirmByMail } from "./mail-outbox";
 import { seedLayout, sql } from "./map-store";
 import { clearPeople, inviteeEmail, seedInvitation, seedTeam } from "./people-store";
 import { seedCatalog } from "./product-store";
@@ -159,6 +160,9 @@ test("/welcome and /invite/[id]: every icon-only button has an aria-label", asyn
     await guest.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
     await guest.getByRole("button", { name: "Create account" }).click();
     await guest.waitForURL("**/welcome");
+    // An invitation shows only for a confirmed address (0.8.4): confirm through the emailed link first.
+    await confirmByMail(guest, email);
+    await guest.goto("/welcome");
     await expect(guest.getByRole("heading", { name: "Invitations for you" })).toBeVisible();
     await expect(guest.getByText(HOME_STORE, { exact: true })).toBeVisible();
     await expectIconsNamed(guest);
