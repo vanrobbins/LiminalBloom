@@ -44,7 +44,7 @@ const priceField = z
     return z.NEVER;
   });
 
-const productFields = z.object({
+export const productFields = z.object({
   name: text("a name", 120),
   /** Optional since 0.7.1c: null when blank. */
   styleNumber: optionalText("a style number", 40),
@@ -70,6 +70,16 @@ const productFields = z.object({
 });
 export const productInput = productFields.transform(({ price, ...rest }) => ({ ...rest, priceCents: price }));
 export type ProductInput = z.infer<typeof productInput>;
+
+/**
+ * One row of a spreadsheet import (0.8.6): the form's own rules for name, style number, brand, color and price,
+ * plus a category by name. Used by the preview and again by the server, so both give the form's messages.
+ */
+export const importRowInput = productFields
+  .pick({ name: true, styleNumber: true, brand: true, color: true, price: true })
+  .extend({ category: text("a category", 60) })
+  .transform(({ price, ...rest }) => ({ ...rest, priceCents: price }));
+export type ImportRowInput = z.infer<typeof importRowInput>;
 
 export const categoryInput = z.object({
   name: text("a name", 60),
