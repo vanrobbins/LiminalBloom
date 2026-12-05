@@ -27,6 +27,10 @@
 		"keys:rewrap:prod": "npm run keys:rewrap -- --prod",
 		"keys:rewrap:check": "npm run keys:rewrap -- --check",
 		"keys:rewrap:check:prod": "npm run keys:rewrap -- --prod --check",
+		"keys:rekey": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --conditions=react-server --import ./scripts/ts-paths.mjs scripts/rekey-store-keys.ts",
+		"keys:rekey:prod": "npm run keys:rekey -- --prod",
+		"keys:rekey:check": "npm run keys:rekey -- --check",
+		"keys:rekey:check:prod": "npm run keys:rekey -- --prod --check",
 		"key:generate": "node scripts/generate-key.mjs"
 	},
 	"dependencies": {
