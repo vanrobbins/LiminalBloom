@@ -8,12 +8,13 @@ import type { Switch } from "@/lib/access/switches";
 
 import type { CardKey, HomeData } from "./types";
 
-/** One order for every role. "Sold out on display" follows "Planograms to finish": both are floor work for those who draft (0.7.0.9). Tasks (0.8.1): "Your tasks" and "Team tasks" follow "Set up the store". VM time (0.8.2) follows "Team tasks". Review (0.7.5): the publishers' queue follows "Planograms to finish", the sender's own rounds follow "Sold out". */
-export const CARD_ORDER: readonly CardKey[] = ["setup", "yourTasks", "teamTasks", "vmTime", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"];
+/** One order for every role. My Day (0.8.3) follows "Set up the store" in Floor view; VM view lifts it above the search. "Sold out on display" follows "Planograms to finish": both are floor work for those who draft (0.7.0.9). Tasks (0.8.1): "Your tasks" and "Team tasks" follow "Set up the store". VM time (0.8.2) follows "Team tasks". Review (0.7.5): the publishers' queue follows "Planograms to finish", the sender's own rounds follow "Sold out". */
+export const CARD_ORDER: readonly CardKey[] = ["setup", "myDay", "yourTasks", "teamTasks", "vmTime", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"];
 
 /** Each card is allowed when the viewer holds any of these. */
 const CARD_SWITCHES: Record<CardKey, readonly Switch[]> = {
   setup: ["layout.edit", "products.edit", "people.manage"],
+  myDay: ["view"],
   yourTasks: ["view"],
   teamTasks: ["tasks.manage"],
   vmTime: ["schedule.edit"],
@@ -62,6 +63,9 @@ function hasContent(key: CardKey, data: HomeData): boolean {
   switch (key) {
     case "setup":
       return (data.setup?.length ?? 0) > 0;
+    case "myDay":
+      // Only a viewer with a block today (window "none" hides it).
+      return data.myDay !== undefined && data.myDay.window !== "none";
     case "yourTasks":
       return (data.yourTasks?.rows.length ?? 0) > 0;
     case "teamTasks":
