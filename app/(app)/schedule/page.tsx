@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { PageHeader } from "@/components/shell/page-header";
 import { ScheduleWithSheets } from "@/components/schedule/schedule-sheets";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { can, requireSwitch } from "@/lib/current-member";
 import { loadSchedule } from "@/lib/schedule/load";
 import { storeTimezone } from "@/lib/store-settings";
@@ -33,7 +34,7 @@ export default async function SchedulePage({ searchParams }: Params) {
 
   return (
     <div className="mx-auto w-full max-w-7xl">
-      <PageHeader title="Schedule" />
+      <PageHeader title="Schedule" actions={<InfoPopover term="vmSchedule" />} />
       <ScheduleWithSheets
         {...data}
         today={today}

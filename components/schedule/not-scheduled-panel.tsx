@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Fold } from "@/components/ui/fold";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { useOpenGroups } from "@/components/ui/use-open-groups";
 import type { Coverage } from "@/lib/schedule/coverage";
 import { dueLabel } from "@/lib/planograms/dates";
@@ -37,6 +38,9 @@ export function NotScheduledPanel({ coverage, today, canManageTasks, userId }: N
 
   return (
     <Fold title="Not scheduled yet" summary={String(rows.length)} open={!groups.isOpen("folded")} onToggle={() => groups.toggle("folded")}>
+      <p className="flex items-center gap-1 text-sm text-ink-muted">
+        Due in the next two weeks, with no VM time booked <InfoPopover term="notScheduled" />
+      </p>
       <ul className="flex flex-col text-sm">
         {shown.map((row) => (
           <li key={row.key} className="border-t border-line-subtle first:border-t-0">
