@@ -4,6 +4,10 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./schema": "./src/schema.ts"
+	},
+	"dependencies": {
+		"drizzle-orm": "^0.45.3"
 	}
 }
