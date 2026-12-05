@@ -52,6 +52,8 @@ export function commandsFor(
   hasCompany = false,
   // A company store's definitions are the company's: without company.catalog there is nothing to add or edit here.
   definitionsLocked = false,
+  // SCHEDULE_APP_URL (0.8.4b): the standalone schedule app, opened in its own origin. Absent when unset.
+  scheduleAppUrl: string | null = null,
 ): PaletteItem[] {
   const out: Command[] = [];
   const add = (
@@ -119,6 +121,7 @@ export function commandsFor(
   page("/schedule", "Schedule", CalendarDays, "vm time week day block shift plan");
   page("/schedule?view=day", "Today's VM schedule", CalendarDays, "today day");
   page("/my-day", "My Day", Sun, "today my vm blocks tasks shift");
+  if (scheduleAppUrl) add("page", "schedule-app", "Personal schedules", CalendarDays, { external: scheduleAppUrl }, "personal plan my own schedule", "view");
 
   // 0.7.5: the publishers review queue, on the Planograms page.
   add("page", "/planograms#review", "Waiting for review", ClipboardCheck, { href: "/planograms#review" }, "review queue drafts sent publish", "planograms.publish");

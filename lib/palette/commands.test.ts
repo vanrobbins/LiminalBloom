@@ -171,3 +171,21 @@ describe("adjustCommands", () => {
     expect(commandsFor(drafter, stores, "s1", "light").some((c) => c.label.includes("Adjust"))).toBe(false);
   });
 });
+
+describe("commandsFor, Personal schedules (SCHEDULE_APP_URL, 0.8.4b)", () => {
+  const SCHEDULE_URL = "https://schedule.example.test";
+  const scheduleLine = (url: string | null) =>
+    commandsFor({ switches: ["view"] as never }, stores, "s1", "light", false, false, false, url).find((c) => c.label === "Personal schedules");
+
+  it("is absent without the env", () => {
+    expect(labels(["view"])).not.toContain("Personal schedules");
+    expect(scheduleLine(null)).toBeUndefined();
+  });
+
+  it("is present with the env, opens the external URL, and needs view", () => {
+    const line = scheduleLine(SCHEDULE_URL);
+    expect(line).toBeDefined();
+    expect(line && "target" in line ? line.target : null).toEqual({ external: SCHEDULE_URL });
+    expect(commandsFor({ switches: [] as never }, stores, "s1", "light", false, false, false, SCHEDULE_URL).map((c) => c.label)).not.toContain("Personal schedules");
+  });
+});

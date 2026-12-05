@@ -20,7 +20,7 @@ export type PaletteProduct = { id: string; name: string; styleNumber: string | n
 export type PaletteProducts = { products: PaletteProduct[]; total: number };
 
 /** What choosing a page or action does: go somewhere, or change something in place. */
-export type Target = { href: string } | { theme: true } | { storeId: string };
+export type Target = { href: string } | { theme: true } | { storeId: string } | { external: string };
 
 /** What a recent pick can be: only things with an address (theme and store switches are not kept). */
 export type RecentKind = "planogram" | "zone" | "product" | "page" | "action";

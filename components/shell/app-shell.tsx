@@ -23,7 +23,7 @@ export function AppShell({ member, children }: { member: Member; children: React
   const companyName = member.company?.name ?? null;
 
   return (
-    <ShellProvider value={{ stores, activeStoreId, user: { id: user.id, name: user.name, email: user.email }, switches, isPlatformAdmin, helpReplies, companyName, definitionsLocked: definitionsLocked(member) }}>
+    <ShellProvider value={{ stores, activeStoreId, user: { id: user.id, name: user.name, email: user.email }, switches, isPlatformAdmin, helpReplies, companyName, definitionsLocked: definitionsLocked(member), scheduleAppUrl: process.env.SCHEDULE_APP_URL ?? null }}>
       <OwnStatusProvider initial={member.ownStatus ?? { status: "online", statusText: null }}>
       <div className="flex flex-1 flex-col bg-surface md:flex-row">
         <a

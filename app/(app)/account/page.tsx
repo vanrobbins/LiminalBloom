@@ -47,7 +47,7 @@ function AccountStatus({ initial }: { initial: Awaited<ReturnType<typeof readOwn
   );
 }
 
-function AccountCards({ user, two, emailStatus }: { user: { name: string; email: string }; two: Awaited<ReturnType<typeof twoFactorStatus>>; emailStatus: EmailStatus }) {
+function AccountCards({ user, two, emailStatus, scheduleAppUrl }: { user: { name: string; email: string }; two: Awaited<ReturnType<typeof twoFactorStatus>>; emailStatus: EmailStatus; scheduleAppUrl: string | null }) {
   return (
     <>
       <Card compact>
@@ -59,6 +59,15 @@ function AccountCards({ user, two, emailStatus }: { user: { name: string; email:
           <EmailRow email={user.email} status={emailStatus} />
         </dl>
       </Card>
+
+      {scheduleAppUrl ? (
+        <Card compact>
+          <a href={scheduleAppUrl} className="flex justify-between gap-4 text-sm text-ink underline-offset-4 hover:underline">
+            Personal schedules
+            <span aria-hidden="true" className="text-ink-muted">&rarr;</span>
+          </a>
+        </Card>
+      ) : null}
 
       <ChangePasswordForm />
 
@@ -79,6 +88,7 @@ export default async function AccountPage() {
     return <RequiredTwoFactor roleName={person.roleName} start={startTwoFactorAction} confirm={confirmTwoFactorAction} allow={allowPasskeyAddAction} rename={renamePasskeyAction} />;
   }
   const { user } = person;
+  const scheduleAppUrl = process.env.SCHEDULE_APP_URL ?? null;
   const [two, standing, requestCard, invites, invitesOn, ownStatus, emailStatus] = await Promise.all([
     twoFactorStatus(user.id),
     standingCompanyOf(user.id),
@@ -98,7 +108,7 @@ export default async function AccountPage() {
           <Link href={person.kind === "paused" ? "/paused" : "/company"} className="self-start text-sm text-ink-muted underline-offset-4 hover:underline">
             ← Back
           </Link>
-          <AccountCards user={user} two={two} emailStatus={emailStatus} />
+          <AccountCards user={user} two={two} emailStatus={emailStatus} scheduleAppUrl={scheduleAppUrl} />
           <AccountStatus initial={ownStatus} />
           <AccountCompanyCard standing={standing} card={requestCard} />
           <AccountInvitations rows={invites} on={invitesOn} />
@@ -112,7 +122,7 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <PageHeader title="Account" />
-      <AccountCards user={user} two={two} emailStatus={emailStatus} />
+      <AccountCards user={user} two={two} emailStatus={emailStatus} scheduleAppUrl={scheduleAppUrl} />
       <AccountStatus initial={ownStatus} />
       <AccountCompanyCard standing={standing} card={requestCard} />
       <AccountInvitations rows={invites} on={invitesOn} />
