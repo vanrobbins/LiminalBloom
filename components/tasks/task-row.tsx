@@ -14,7 +14,7 @@ import { TaskStatusBadge } from "./task-status-badge";
 type TaskRowProps = { task: Task; today: string; onOpen: (id: string) => void };
 
 /** The dot stays with the part before it, so a line never starts with "·"; short parts ("Due Dec 3") keep their words together, long names still wrap. */
-const metaLine = (parts: string[]) => parts.map((p) => p.replace(/ /g, "\u00a0")).join("\u00a0· ");
+const metaLine = (parts: string[]) => parts.map((p) => (p.length <= 16 ? p.replace(/ /g, "\u00a0") : p)).join("\u00a0· ");
 
 export function TaskRow({ task, today, onOpen }: TaskRowProps) {
   const status = taskStatus(task, today);
