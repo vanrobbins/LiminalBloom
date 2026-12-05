@@ -26,7 +26,7 @@ function localFunction(source: ts.SourceFile, name: string) {
 
 describe("the schedule app's server actions are guarded", () => {
   it("finds the action files, so the scan cannot pass by looking at nothing", () => {
-    expect(files.map((f) => f.file).sort()).toEqual(["app/actions.ts", "app/s/[id]/actions.ts", "app/s/[id]/share-actions.ts"]);
+    expect(files.map((f) => f.file).sort()).toEqual(["app/actions.ts", "app/import/actions.ts", "app/s/[id]/actions.ts", "app/s/[id]/share-actions.ts"]);
   });
 
   it("every exported action awaits requireUser first, or the file's gate()", () => {
