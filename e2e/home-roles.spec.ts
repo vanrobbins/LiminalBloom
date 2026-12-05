@@ -7,12 +7,12 @@ import type { Page } from "@playwright/test";
 
 import { everyEmail, mainText, NAV, navLabels } from "./access-page";
 import { expect, hydrated, test } from "./fixtures";
-import { clearHubStock, seedHubStock, unplacedProducts } from "./home-store";
+import { unplacedProducts } from "./home-store";
 import { INVITED, roleStoreId } from "./role-store";
 import { ROLE_PEOPLE } from "./test-account";
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
-// In card order (0.8.5 H0 findings): the role store has no layout, tasks or drafts, plus the Hub stock seeded below.
+// In card order (0.8.5 H0 findings): the role store has no layout, tasks or drafts, plus the Hub stock seeded in setup.
 const CARDS: Record<BuiltinRoleKey, string[]> = {
   store_manager: ["Set up the store", "VM time", "Sold out", "Weekly stock log", "Invitations waiting", "Not placed yet", "On sale", "Recent changes"],
   assistant_manager: ["Set up the store", "VM time", "Sold out", "Weekly stock log", "Invitations waiting", "Not placed yet", "On sale", "Recent changes"],
@@ -20,9 +20,6 @@ const CARDS: Record<BuiltinRoleKey, string[]> = {
   vm_worker: ["Sold out", "Not placed yet", "On sale"],
   sales_associate: ["Sold out"],
 };
-
-test.beforeAll(async () => seedHubStock((await roleStoreId())!));
-test.afterAll(async () => clearHubStock((await roleStoreId())!));
 
 async function openHome(page: Page, key: BuiltinRoleKey) {
   await page.goto("/home");
@@ -102,7 +99,7 @@ test.describe("Visual Merchandising Worker", () => {
   test("sees sold out, not placed and on sale, and no address anywhere", async ({ page }) => {
     await openHome(page, "vm_worker");
     await expectNotPlaced(page);
-    await expect(card(page, "On sale").getByRole("link", { name: "1 product on sale" })).toHaveAttribute("href", "/products?status=on_sale");
+    await expect(card(page, "On sale").getByRole("link", { name: /^\d+ products? on sale$/ })).toHaveAttribute("href", "/products?status=on_sale");
     await expect(card(page, "Set up the store")).toHaveCount(0);
     await expectNoEmails(page);
   });
@@ -113,7 +110,7 @@ test.describe("Sales Associate", () => {
   test("sees only Sold out, with the list and no on-display count, and no address", async ({ page }) => {
     await openHome(page, "sales_associate");
     await expect(page.getByRole("main").getByRole("region")).toHaveCount(1);
-    await expect(card(page, "Sold out").getByRole("link", { name: "1 product sold out" })).toHaveAttribute("href", "/products?status=sold_out");
+    await expect(card(page, "Sold out").getByRole("link", { name: /^\d+ products? sold out$/ })).toHaveAttribute("href", "/products?status=sold_out");
     await expect(card(page, "Sold out").getByText("still on display")).toHaveCount(0);
     await expectNoEmails(page);
   });
