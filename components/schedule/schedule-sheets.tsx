@@ -20,8 +20,10 @@ function Sheets({ opening, close, week, day, editor, taskSource, canEdit, covera
   switch (opening.kind) {
     case "block":
     case "new-block": {
-      // "Not scheduled yet" is the panel's own answer (coverage); every other open task counts as scheduled.
-      const waiting = new Set((coverage?.tasks ?? []).map((t) => t.id));
+      // "Not scheduled yet" is the panel's own answer (coverage), less what this day links now on or before the due date
+      // (coverage loads with the page; a link saved since covers the task too). Every other open task counts as scheduled.
+      const linkedHere = new Set(editor.day.links.map((l) => l.taskId));
+      const waiting = new Set((coverage?.tasks ?? []).filter((t) => !(linkedHere.has(t.id) && t.dueDate !== null && editor.day.day <= t.dueDate)).map((t) => t.id));
       const scheduled = new Set(taskSource.tasks.filter((t) => !waiting.has(t.id)).map((t) => t.id));
       return <BlockSheet target={opening.kind === "block" ? { blockId: opening.blockId } : { personId: opening.personId, slotId: opening.slotId }} day={day} categories={week.categories} editor={editor} taskSource={taskSource} scheduled={scheduled} canEdit={canEdit} onClose={close} />;
     }
