@@ -226,3 +226,47 @@ describe("loadWeek", () => {
     expect((await loadWeek(s.t.deps, "2026-12-14")).days.map((d) => d.day)).toEqual(["2026-12-14"]);
   });
 });
+
+describe("saveDay edge cases", () => {
+  it("saves a block whose colour was deleted as uncoloured, not as a foreign key error", async () => {
+    const s = await dayWithBlock("sv-gone-colour");
+    const made = await saveCategories(s.t.deps, { upserts: [{ id: randomUUID(), name: "Temp", hue: 10, position: 9, expectedVersion: null }], deletes: [] });
+    if (!made.ok) throw new Error("no colour");
+    const temp = made.categories.find((c) => c.name === "Temp") as { id: string; version: number };
+    await saveCategories(s.t.deps, { upserts: [], deletes: [{ id: temp.id, expectedVersion: temp.version }] });
+    const out = await saveDay(s.t.deps, save(s.dayId, 2, { blocks: { upserts: [{ ...s.b, categoryId: temp.id, label: "Retitled" }], deletes: [] } }));
+    expect(out).toEqual({ ok: true, version: 3 });
+    expect(((await loadDay(s.t.deps, s.dayId)) as Day).blocks[0]).toMatchObject({ label: "Retitled", categoryId: null });
+  });
+
+  it("refuses a link change for a block that isn't on the day", async () => {
+    const s = await dayWithBlock("sv-link-pin");
+    const other = await createDay(s.t.deps, { day: "2026-12-10", blocksToo: false });
+    if (!other.ok) throw new Error("no day");
+    const stray = { blockId: s.b.id, taskId: randomUUID() };
+    expect(await saveDay(s.t.deps, save(other.dayId, 1, { links: { adds: [], removes: [stray] } }))).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await saveDay(s.t.deps, save(other.dayId, 1, { links: { adds: [stray], removes: [] } }))).toMatchObject({ ok: false, reason: "invalid" });
+  });
+
+  it("removes a member and adds them back in one save (people are deleted before they are inserted)", async () => {
+    const s = await dayWithBlock("sv-readd");
+    const m = await makePerson(s.store, null);
+    const first = { ...person(2), userId: m.userId };
+    await saveDay(s.t.deps, save(s.dayId, 2, { people: { upserts: [first], deletes: [] } }));
+    const again = { ...person(2), userId: m.userId };
+    const out = await saveDay(s.t.deps, save(s.dayId, 3, { people: { upserts: [again], deletes: [first.id] } }));
+    expect(out).toEqual({ ok: true, version: 4 });
+    expect(((await loadDay(s.t.deps, s.dayId)) as Day).people.map((p) => p.id)).toContain(again.id);
+  });
+
+  it("answers gone when the day is deleted between the read and the write", async () => {
+    const s = await dayWithBlock("sv-vanish");
+    let calls = 0;
+    const run = (async (queries: Parameters<typeof s.t.deps.run>[0]) => {
+      if (++calls === 2) await db.delete(schedules).where(eq(schedules.id, s.dayId));
+      return s.t.deps.run(queries);
+    }) as unknown as typeof s.t.deps.run;
+    const t = { deps: { ...s.t.deps, run } };
+    expect(await saveDay(t.deps, save(s.dayId, 2, { priorities: "x" }))).toEqual({ ok: false, reason: "gone" });
+  });
+});

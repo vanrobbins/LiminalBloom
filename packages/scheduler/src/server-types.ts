@@ -40,7 +40,7 @@ export type ScheduleDeps = {
 export type SaveResult =
   | { ok: true; version: number }
   | { ok: false; reason: "forbidden" | "gone" }
-  | { ok: false; reason: "conflict"; day: Day | null }
+  | { ok: false; reason: "conflict"; day: Day }
   | { ok: false; reason: "invalid"; issues: string[] }
   | { ok: false; reason: "refused"; message: string };
 

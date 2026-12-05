@@ -80,6 +80,13 @@ export async function loadDay(deps: ScheduleDeps, dayId: string): Promise<Day | 
   return assembleDays(await runRows(deps, dayQueries(deps, and(eq(schedules.storeId, deps.storeId), eq(schedules.id, dayId)))))[0] ?? null;
 }
 
+/** One day and the store's colours, read in one batch (a save needs both from the same moment). */
+export async function loadDayWithCategories(deps: ScheduleDeps, dayId: string): Promise<{ day: Day | null; categories: Category[] }> {
+  const queries = [...dayQueries(deps, and(eq(schedules.storeId, deps.storeId), eq(schedules.id, dayId))), categoryQuery(deps)];
+  const results = await runRows(deps, queries);
+  return { day: assembleDays(results.slice(0, queries.length - 1))[0] ?? null, categories: toCategories(results[queries.length - 1] ?? []) };
+}
+
 /**
  * The queries for the week a date falls in (Monday to Sunday) and the colours, to join the page's own batch;
  * `toWeek` shapes the rows they returned (`from` is where the first of them sits in the combined results).

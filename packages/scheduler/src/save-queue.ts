@@ -42,6 +42,13 @@ export function conflicted(queue: Queue, present: Day, server: Day): { queue: Qu
   return { queue: createQueue(server), dropped: countChanges(diff(queue.confirmed, present)) };
 }
 
+/** The server said no and will keep saying it: `words` is its reason; the editor goes back to the last saved day. */
+export function refusedNotice(words: string, dropped: number): string {
+  if (dropped <= 0) return `${words} The day has been reloaded.`;
+  const lost = dropped === 1 ? "change wasn't" : `${dropped} changes weren't`;
+  return `${words} The day has been reloaded; your last ${lost} saved.`;
+}
+
 export function conflictNotice(dropped: number): string {
   if (dropped <= 0) return "Someone else changed this day. It has been reloaded.";
   const lost = dropped === 1 ? "change wasn't" : `${dropped} changes weren't`;

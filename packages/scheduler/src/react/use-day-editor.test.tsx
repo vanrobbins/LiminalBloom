@@ -102,4 +102,44 @@ describe("useDayEditor", () => {
     expect(save.mock.calls[1][1]).toBe(2);
     expect(save.mock.calls[1][0].priorities).toBe("Go");
   });
+
+  it("treats an invalid or refused save as final: reloads the saved day, says why and how much was dropped, never retries", async () => {
+    const save = vi.fn<SaveDay>().mockResolvedValue({ ok: false, reason: "invalid", issues: ["Sam is already in a block at 7:00 AM."] });
+    const onRefused = vi.fn();
+    const first = sampleDay();
+    const { result } = renderHook(() => useDayEditor(first, { save, onRefused }));
+    act(() => void result.current.edit(add));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(result.current.day).toBe(first);
+    expect(result.current.notice).toBe("Sam is already in a block at 7:00 AM. The day has been reloaded; your last change wasn't saved.");
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe("saved");
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(save).toHaveBeenCalledTimes(1);
+    act(() => void result.current.edit(add));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops saving for good when the day is gone, also on unmount", async () => {
+    const save = vi.fn<SaveDay>().mockResolvedValue({ ok: false, reason: "gone" });
+    const { result, unmount } = renderHook(() => useDayEditor(sampleDay(), { save }));
+    act(() => void result.current.edit(add));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(result.current.notice).toContain("This day was deleted");
+    act(() => void result.current.edit((d) => addSlot(d, { id: "t9", startsAt: 600, endsAt: 630 })));
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    unmount();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops a deleted colour from blocks without making a change to save", async () => {
+    const save = vi.fn(ok);
+    const day = sampleDay({ blocks: [{ id: "y", startSlotId: "t1", span: 1, label: "Y", note: null, categoryId: "c1", wholeTeam: false, personIds: ["a"] }] });
+    const { result } = renderHook(() => useDayEditor(day, { save }));
+    act(() => result.current.dropCategories(new Set(["c2"])));
+    expect(result.current.day.blocks[0].categoryId).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(save).not.toHaveBeenCalled();
+  });
 });

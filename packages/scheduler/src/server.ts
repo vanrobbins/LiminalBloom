@@ -9,7 +9,7 @@ import { applyChanges } from "./apply";
 import { conflictLabel, isDuplicateId } from "./conflict";
 import type { DayChanges } from "./diff";
 import { dayChange } from "./schemas";
-import { loadDay } from "./server-read";
+import { loadDay, loadDayWithCategories } from "./server-read";
 import { saveStatements } from "./server-order";
 import type { Queries, SaveResult, ScheduleDeps } from "./server-types";
 import { validate } from "./validate";
@@ -21,17 +21,20 @@ export type { CategoriesResult, CreateResult, DeleteResult, Queries, SaveResult,
 
 const NOT_MEMBER = "That person isn't in this store.";
 const NOT_TASK = "That task isn't in this store.";
+const BAD_LINK = "A task link points at a block that isn't on this day.";
 
 export async function saveDay(deps: ScheduleDeps, input: unknown): Promise<SaveResult> {
   if (!(await deps.canEdit())) return { ok: false, reason: "forbidden" };
   const parsed = dayChange.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid", issues: [...new Set(parsed.error.issues.map((i) => i.message))] };
   const { dayId, expectedVersion, ...rest } = parsed.data;
-  const change: DayChanges = rest;
-
-  const current = await loadDay(deps, dayId);
+  const { day: current, categories } = await loadDayWithCategories(deps, dayId);
   if (!current) return { ok: false, reason: "gone" };
   if (current.version !== expectedVersion) return { ok: false, reason: "conflict", day: current };
+
+  // A block may still name a colour that was deleted since the editor opened: it saves uncoloured, never as a foreign key error.
+  const colours = new Set(categories.map((c) => c.id));
+  const change: DayChanges = { ...rest, blocks: { ...rest.blocks, upserts: rest.blocks.upserts.map((b) => (b.categoryId && !colours.has(b.categoryId) ? { ...b, categoryId: null } : b)) } };
 
   // A person new to the day may name a store member (checked here, never trusted); the name is the member's own.
   const known = new Map(current.people.map((p) => [p.id, p.userId]));
@@ -44,13 +47,19 @@ export async function saveDay(deps: ScheduleDeps, input: unknown): Promise<SaveR
   if (issues.length > 0) return { ok: false, reason: "invalid", issues: [...new Set(issues.map((i) => i.message))] };
 
   const { adds, removes } = change.links;
+  // A link is pinned to this day: its block is one the day has or the save adds.
+  const onDay = new Set([...current.blocks.map((b) => b.id), ...change.blocks.upserts.map((b) => b.id)]);
+  if ([...adds, ...removes].some((l) => !onDay.has(l.blockId))) return { ok: false, reason: "invalid", issues: [BAD_LINK] };
   if (adds.length + removes.length > 0 && !deps.links) return { ok: false, reason: "refused", message: NOT_TASK };
   if (adds.length > 0 && !(await deps.links?.check([...new Set(adds.map((l) => l.taskId))]))) return { ok: false, reason: "refused", message: NOT_TASK };
 
   try {
     await deps.run(saveStatements(deps, current, next, change) as unknown as Queries);
   } catch (error) {
-    if (conflictLabel(error) === `schedule:${dayId}` || isDuplicateId(error)) return { ok: false, reason: "conflict", day: await loadDay(deps, dayId) };
+    if (conflictLabel(error) === `schedule:${dayId}` || isDuplicateId(error)) {
+      const latest = await loadDay(deps, dayId);
+      return latest ? { ok: false, reason: "conflict", day: latest } : { ok: false, reason: "gone" };
+    }
     throw error;
   }
   return { ok: true, version: current.version + 1 };

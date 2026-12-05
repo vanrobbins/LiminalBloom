@@ -1,6 +1,8 @@
 // The statements of one save, in an order that never trips a foreign key or a cascade (spec §5.3, plan notes):
-// the guarded version bump, then slot inserts and updates, people, blocks, block people, links, and last the deletes of
-// blocks, people and slots (a block is moved off a time before the time goes). Inserts are plain: a reused primary key
+// the guarded version bump, then slot inserts and updates, the deletes of people (before the inserts: a member can be
+// removed and added back in one save, and the partial unique on (day, member) is not deferrable; their block-person rows
+// cascade), people, blocks, block people, links, and last the deletes of blocks and slots (a block is moved off a time
+// before the time goes). Inserts are plain: a reused primary key
 // is a lost race (`isDuplicateId`), never an overwrite of another day's row. Updates are pinned to this day.
 
 import "server-only";
@@ -65,6 +67,8 @@ export function saveStatements(deps: ScheduleDeps, current: Day, next: Day, chan
   if (newSlots.length) out.push(deps.db.insert(scheduleSlots).values(newSlots.map((s) => ({ id: s.id, storeId, scheduleId: dayId, startsAt: s.startsAt, endsAt: s.endsAt }))));
   if (oldSlots.length) out.push(bulkUpdate(deps, dayId, "schedule_slots", [["starts_at", "smallint"], ["ends_at", "smallint"]], oldSlots.map((s) => [s.id, s.startsAt, s.endsAt])));
 
+  if (change.people.deletes.length) out.push(deps.db.delete(schedulePeople).where(and(eq(schedulePeople.storeId, storeId), eq(schedulePeople.scheduleId, dayId), inArray(schedulePeople.id, change.people.deletes))));
+
   const hadPerson = ids(current.people);
   const people = next.people.filter((p) => change.people.upserts.some((u) => u.id === p.id));
   const newPeople = people.filter((p) => !hadPerson.has(p.id));
@@ -99,9 +103,8 @@ export function saveStatements(deps: ScheduleDeps, current: Day, next: Day, chan
 
   if (deps.links && (change.links.adds.length || change.links.removes.length)) out.push(...deps.links.statements(change.links.adds, change.links.removes));
 
-  const { blocks: gone, people: left, slots: times } = change;
+  const { blocks: gone, slots: times } = change;
   if (gone.deletes.length) out.push(deps.db.delete(scheduleBlocks).where(and(eq(scheduleBlocks.storeId, storeId), eq(scheduleBlocks.scheduleId, dayId), inArray(scheduleBlocks.id, gone.deletes))));
-  if (left.deletes.length) out.push(deps.db.delete(schedulePeople).where(and(eq(schedulePeople.storeId, storeId), eq(schedulePeople.scheduleId, dayId), inArray(schedulePeople.id, left.deletes))));
   if (times.deletes.length) out.push(deps.db.delete(scheduleSlots).where(and(eq(scheduleSlots.storeId, storeId), eq(scheduleSlots.scheduleId, dayId), inArray(scheduleSlots.id, times.deletes))));
   return out;
 }

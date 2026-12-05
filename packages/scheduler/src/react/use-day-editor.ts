@@ -1,8 +1,10 @@
 "use client";
 
 // The editor's state for one day (spec §5.2): ops -> validate (inside the op) -> history -> save queue. The app passes
-// `save`, its server action; the hook sends one request at a time, 600 ms after the last edit, retries with backoff,
-// flushes on unmount and pagehide, and on a conflict takes the server's day and says how many changes were dropped.
+// `save`, its server action; the hook sends one request at a time, 600 ms after the last edit, flushes on unmount and
+// pagehide, and on a conflict takes the server's day and says how many changes were dropped. Only a request that threw
+// (the network) is retried, with backoff; any other refusal is final: the day goes back to the last saved one, with the
+// server's words and the count of dropped changes. A day that is gone stops saving for good.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -10,22 +12,37 @@ import type { DayChanges } from "../diff";
 import { canRedo, canUndo, EMPTY_HISTORY, record, redo, undo, type History } from "../history";
 import type { Day, ScheduleTaskSource } from "../model";
 import type { Result } from "../ops";
-import { begin, conflictNotice, conflicted, createQueue, failed, hasPending, SAVE_DELAY_MS, succeeded, type Queue } from "../save-queue";
+import { begin, conflictNotice, conflicted, createQueue, failed, hasPending, refusedNotice, SAVE_DELAY_MS, succeeded, type Queue } from "../save-queue";
 import type { SaveStatus } from "./save-state";
 
-export type SaveResult = { ok: true; version: number } | { ok: false; reason: "conflict"; day: Day } | { ok: false; reason: string };
+export type SaveResult =
+  | { ok: true; version: number }
+  | { ok: false; reason: "conflict"; day: Day }
+  | { ok: false; reason: "gone" | "forbidden" }
+  | { ok: false; reason: "invalid"; issues: string[] }
+  | { ok: false; reason: "refused"; message: string };
 export type SaveDay = (changes: DayChanges, expectedVersion: number) => Promise<SaveResult>;
-export type DayEditorOptions = { save: SaveDay; taskSource?: ScheduleTaskSource };
+export type DayEditorOptions = {
+  save: SaveDay;
+  taskSource?: ScheduleTaskSource;
+  /** Called when the server refused a save for good (not a conflict), so the app can refresh what it shows. */
+  onRefused?: () => void;
+};
 
-type State = { day: Day; history: History; queue: Queue; notice: string | null };
+type State = { day: Day; history: History; queue: Queue; notice: string | null; gone?: boolean };
+
+const WORDS = { forbidden: "Your role can't change the schedule.", gone: "This day was deleted, so nothing more will be saved.", refused: "The server wouldn't take that." };
+const refusal = (r: Extract<SaveResult, { ok: false }>): string =>
+  r.reason === "invalid" ? r.issues.join(" ") : r.reason === "refused" ? r.message : r.reason === "forbidden" ? WORDS.forbidden : r.reason === "gone" ? WORDS.gone : WORDS.refused;
 
 const typing = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
-export function useDayEditor(initial: Day, { save, taskSource }: DayEditorOptions) {
+export function useDayEditor(initial: Day, { save, taskSource, onRefused }: DayEditorOptions) {
   const [state, setState] = useState<State>(() => ({ day: initial, history: EMPTY_HISTORY, queue: createQueue(initial), notice: null }));
   const ref = useRef(state);
   const saveRef = useRef(save);
+  const refusedRef = useRef(onRefused);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commit = useCallback((next: State) => {
     ref.current = next;
@@ -33,7 +50,8 @@ export function useDayEditor(initial: Day, { save, taskSource }: DayEditorOption
   }, []);
   useEffect(() => {
     saveRef.current = save;
-  }, [save]);
+    refusedRef.current = onRefused;
+  }, [save, onRefused]);
 
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -44,28 +62,35 @@ export function useDayEditor(initial: Day, { save, taskSource }: DayEditorOption
     async function run(): Promise<void> {
       clear();
       const cur = ref.current;
+      if (cur.gone) return;
       const started = begin(cur.queue, cur.day);
       if (!started) return;
       commit({ ...cur, queue: started.queue });
-      let result: SaveResult;
+      let result: SaveResult | null;
       try {
         result = await saveRef.current(started.request, cur.queue.confirmed.version);
       } catch {
-        result = { ok: false, reason: "error" };
+        result = null;
       }
       const now = ref.current;
-      if (result.ok) {
+      if (!result) {
+        const retry = failed(now.queue);
+        commit({ ...now, queue: retry.queue });
+        timer.current = setTimeout(run, retry.retryInMs);
+      } else if (result.ok) {
         const queue = succeeded(now.queue, result.version);
         const next = { ...now, queue, day: { ...now.day, version: result.version } };
         commit(next);
         if (hasPending(queue, next.day)) timer.current = setTimeout(run, SAVE_DELAY_MS);
-      } else if (result.reason === "conflict" && "day" in result) {
+      } else if (result.reason === "conflict") {
         const lost = conflicted(now.queue, now.day, result.day);
         commit({ day: result.day, history: EMPTY_HISTORY, queue: lost.queue, notice: conflictNotice(lost.dropped) });
       } else {
-        const retry = failed(now.queue);
-        commit({ ...now, queue: retry.queue });
-        timer.current = setTimeout(run, retry.retryInMs);
+        // Final: back to the last saved day (nothing was written), say why, and let the app refresh.
+        const lost = conflicted(now.queue, now.day, now.queue.confirmed);
+        clear();
+        commit({ day: now.queue.confirmed, history: EMPTY_HISTORY, queue: lost.queue, notice: refusedNotice(refusal(result), lost.dropped), gone: result.reason === "gone" });
+        refusedRef.current?.();
       }
     },
     [commit],
@@ -73,8 +98,22 @@ export function useDayEditor(initial: Day, { save, taskSource }: DayEditorOption
 
   const schedule = useCallback(() => {
     clear();
+    if (ref.current.gone) return;
     timer.current = setTimeout(() => void pump(), SAVE_DELAY_MS);
   }, [pump]);
+
+  /** A colour was deleted: blocks naming one that is no longer in `ids` lose it, in the day and the last saved day alike (no change to save). */
+  const dropCategories = useCallback(
+    (ids: ReadonlySet<string>) => {
+      const cur = ref.current;
+      const clean = (d: Day): Day => (d.blocks.some((b) => b.categoryId && !ids.has(b.categoryId)) ? { ...d, blocks: d.blocks.map((b) => (b.categoryId && !ids.has(b.categoryId) ? { ...b, categoryId: null } : b)) } : d);
+      const day = clean(cur.day);
+      const confirmed = clean(cur.queue.confirmed);
+      if (day === cur.day && confirmed === cur.queue.confirmed) return;
+      commit({ ...cur, day, queue: { ...cur.queue, confirmed } });
+    },
+    [commit],
+  );
 
   /** Run an op on the day. A refusal leaves the day alone and returns its words. */
   const edit = useCallback(
@@ -133,7 +172,7 @@ export function useDayEditor(initial: Day, { save, taskSource }: DayEditorOption
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [unsafe]);
 
-  const status: SaveStatus = state.queue.attempt > 0 ? "retrying" : hasPending(state.queue, state.day) ? "saving" : "saved";
+  const status: SaveStatus = state.gone ? "saved" : state.queue.attempt > 0 ? "retrying" : hasPending(state.queue, state.day) ? "saving" : "saved";
 
   return {
     day: state.day,
@@ -142,6 +181,7 @@ export function useDayEditor(initial: Day, { save, taskSource }: DayEditorOption
     dismissNotice: useCallback(() => commit({ ...ref.current, notice: null }), [commit]),
     edit,
     setPriorities,
+    dropCategories,
     undo: undoEdit,
     redo: redoEdit,
     canUndo: canUndo(state.history),
