@@ -84,7 +84,7 @@ export function CategoriesDialog({ categories, close }: CategoriesDialogProps) {
             </li>
           ))}
         </ul>
-        {rows.length >= MAX_CATEGORIES ? <p className="text-sm text-ink-muted">A store keeps up to {MAX_CATEGORIES} colours.</p> : null}
+        {rows.length >= MAX_CATEGORIES ? <p className="text-sm text-ink-muted">Up to {MAX_CATEGORIES} colours.</p> : null}
         <Button variant="secondary" disabled={rows.length >= MAX_CATEGORIES} onClick={() => setRows((all) => [...all, { id: crypto.randomUUID(), name: "", hue: (all.length * 47) % 360, version: null }])}>
           <Plus aria-hidden="true" strokeWidth={1.75} className="size-4" /> Add colour
         </Button>
