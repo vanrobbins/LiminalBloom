@@ -15,6 +15,7 @@ import { member, organization, user } from "@/db/auth-schema";
 const made = { users: [] as string[], orgs: [] as string[] };
 afterAll(async () => {
   if (made.users.length) await db.delete(member).where(inArray(member.userId, made.users));
+  if (made.orgs.length) await db.delete(member).where(inArray(member.organizationId, made.orgs));
   if (made.orgs.length) await db.delete(organization).where(inArray(organization.id, made.orgs));
   if (made.users.length) await db.delete(user).where(inArray(user.id, made.users));
 });
@@ -59,6 +60,14 @@ async function join(orgId: string, userId: string): Promise<void> {
   await db.insert(member).values({ id: randomUUID(), organizationId: orgId, userId, role: "member", createdAt: new Date() });
 }
 
+// The real demo account may already be in the dev database (email is unique): reuse it, else make it. Never touched beyond membership.
+async function realDemo(): Promise<string> {
+  const found = await db.select({ id: user.id }).from(user).where(eq(user.email, "demo@liminalbloom.app"));
+  if (found[0]) return found[0].id;
+  const id = await account("demo@liminalbloom.app", true);
+  return id;
+}
+
 const verifiedOf = async (userId: string) => (await db.select({ v: user.emailVerified }).from(user).where(eq(user.id, userId)))[0]?.v;
 
 describe("migration 0039: demo accounts are confirmed", () => {
@@ -66,6 +75,7 @@ describe("migration 0039: demo accounts are confirmed", () => {
     const t = tag();
     const demo = await store("Liminal Bloom Demo");
     const other = await store(`Not the demo ${t}`);
+    await join(demo, await realDemo());
 
     const inStore = await account(`demo.${t}@liminalbloom.app`);
     const inStoreRole = await account(`demo.${t}-lead@liminalbloom.app`);
@@ -92,6 +102,17 @@ describe("migration 0039: demo accounts are confirmed", () => {
 
     expect(await runMigration()).toBe(0);
     expect(await verifiedOf(inStore)).toBe(true);
+  });
+});
+
+describe("migration 0039: a look-alike store", () => {
+  it("leaves a demo-domain member of a store named Liminal Bloom Demo untouched when the real demo account is not in it", async () => {
+    const t = tag();
+    const fake = await store("Liminal Bloom Demo");
+    const stranger = await account(`demo.${t}-fake@liminalbloom.app`);
+    await join(fake, stranger);
+    await runMigration();
+    expect(await verifiedOf(stranger)).toBe(false);
   });
 });
 

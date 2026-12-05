@@ -51,12 +51,13 @@ export async function acceptInvitationAction(invitationId: unknown): Promise<Acc
   return { status: "accepted", storeName: out.storeName, roleName: out.roleName };
 }
 
-export type DeclineResult = DeclineOutcome | { status: "signed-out" | "invalid" };
+export type DeclineResult = DeclineOutcome | { status: "signed-out" | "invalid" | "unconfirmed" };
 
 /** Declining needs the same sign-in as accepting: the person and email come from the session, so a forwarded link can't decline for someone. */
 export async function declineInvitationAction(invitationId: unknown): Promise<DeclineResult> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { status: "signed-out" };
+  if (isUnconfirmed(session.user)) return { status: "unconfirmed" };
   const parsed = z.string().min(1).max(200).safeParse(invitationId);
   if (!parsed.success) return { status: "invalid" };
   return declineInvitation({ id: session.user.id, name: session.user.name, email: session.user.email }, parsed.data);
