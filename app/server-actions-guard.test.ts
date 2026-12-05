@@ -12,6 +12,8 @@ import { exportsOf, guardProblem, hasUseServerDirective, isUseServerFile, source
 // function body (not in a closure, a branch or the right side of && / ||), and no other await
 // comes before it, so nothing can be written or read first.
 
+// The root app only: apps/schedule has its own guard test (apps/schedule/app/guard.test.ts) with its own guard name.
+const ROOT_APP_ROOTS = ["app", "lib", "components", "packages"];
 const GUARD = "requireSwitchForAction";
 // Liminal Bloom admin actions (spec 0.7.1 7.2): everything under app/admin awaits the admin guard, whose
 // "forbidden" answer is branched on like the switch guard's. The setup and step-up actions are how an admin
@@ -54,7 +56,7 @@ const ALLOWED: Record<string, Exception> = {
 };
 
 describe("server actions are guarded (spec 0.7 §4.7)", () => {
-  const everything = sourceFiles();
+  const everything = sourceFiles(ROOT_APP_ROOTS);
   const files = everything.filter(({ file, source }) => file.startsWith("app/") && isUseServerFile(source));
 
   it("finds the action files, so the scan cannot pass by looking at nothing", () => {

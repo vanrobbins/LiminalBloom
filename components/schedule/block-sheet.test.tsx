@@ -1,13 +1,23 @@
-import { render, screen } from "@testing-library/react";
+import { render as renderIn, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const phone = vi.hoisted(() => ({ value: false }));
-vi.mock("@/components/store-map/use-media-query", () => ({ PHONE_QUERY: "phone", useMediaQuery: () => phone.value }));
+vi.mock("@liminal-bloom/ui/use-media-query", () => ({ PHONE_QUERY: "phone", useMediaQuery: () => phone.value }));
 
 import type { Category, Day, ScheduleTaskSource } from "@liminal-bloom/scheduler/model";
 
-import { BlockSheet, type BlockTarget } from "./block-sheet";
+import { BlockSheet, ScheduleHostProvider, type BlockTarget, type ScheduleActions } from "@liminal-bloom/scheduler/react";
+
+import { TaskLinks } from "./task-links";
+
+const actions = {} as ScheduleActions;
+const Host = ({ children }: { children: React.ReactNode }) => (
+  <ScheduleHostProvider actions={actions} renderTaskLinks={(p) => <TaskLinks {...p} />}>
+    {children}
+  </ScheduleHostProvider>
+);
+const render = (ui: React.ReactElement) => renderIn(ui, { wrapper: Host });
 
 const cats: Category[] = [{ id: "k1", name: "Connect", hue: 210, position: 0, version: 1 }];
 const person = (id: string, name: string, arrivesAt: number | null = null) => ({ id, name, roleLabel: null, userId: null, arrivesAt, position: 0 });

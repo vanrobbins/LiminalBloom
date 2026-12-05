@@ -9,21 +9,22 @@ import { conflictLabel, isDuplicateId, isDuplicateOf } from "./conflict";
 import { MAX_CATEGORIES } from "./limits";
 import type { Category } from "./model";
 import { scheduleCategories } from "./schema";
+import { scopeOf } from "./scope";
 import { categoriesChange } from "./schemas";
 import { guarded } from "./server-order";
 import { categoryQuery, runRows, toCategories } from "./server-read";
-import type { CategoriesResult, Queries, ScheduleDeps } from "./server-types";
+import type { CategoriesResult, Queries, ScopedDeps } from "./server-types";
 
 const label = (id: string) => `schedule_category:${id}`;
-const mine = (deps: ScheduleDeps, id: string) => and(eq(scheduleCategories.id, id), eq(scheduleCategories.storeId, deps.storeId));
-const reload = async (deps: ScheduleDeps) => toCategories((await runRows(deps, [categoryQuery(deps)]))[0]);
+const mine = (deps: ScopedDeps, id: string) => and(eq(scheduleCategories.id, id), scopeOf(deps).colour());
+const reload = async (deps: ScopedDeps) => toCategories((await runRows(deps, [categoryQuery(deps)]))[0]);
 
-export async function saveCategories(deps: ScheduleDeps, input: unknown): Promise<CategoriesResult> {
+export async function saveCategories(deps: ScopedDeps, input: unknown): Promise<CategoriesResult> {
   if (!(await deps.canEdit())) return { ok: false, reason: "forbidden" };
   const parsed = categoriesChange.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid", message: parsed.error.issues[0]?.message ?? "Couldn't save the colours." };
   const { upserts, deletes } = parsed.data;
-  const { storeId } = deps;
+  const scope = scopeOf(deps);
 
   const current = await reload(deps);
   const gone = new Set(deletes.map((d) => d.id));
@@ -31,7 +32,7 @@ export async function saveCategories(deps: ScheduleDeps, input: unknown): Promis
   const updates = upserts.filter((u) => u.expectedVersion !== null);
   const known = new Map(current.map((c) => [c.id, c]));
   if (inserts.some((u) => known.has(u.id))) return { ok: false, reason: "conflict", categories: current };
-  if (current.filter((c) => !gone.has(c.id)).length + inserts.length > MAX_CATEGORIES) return { ok: false, reason: "refused", message: `A store keeps up to ${MAX_CATEGORIES} colours.` };
+  if (current.filter((c) => !gone.has(c.id)).length + inserts.length > MAX_CATEGORIES) return { ok: false, reason: "refused", message: `A ${scope.plan ? "schedule" : "store"} keeps up to ${MAX_CATEGORIES} colours.` };
   const after = [...current.filter((c) => !gone.has(c.id) && !updates.some((u) => u.id === c.id)), ...upserts];
   if (new Set(after.map((c) => c.name.trim().toLowerCase())).size !== after.length) return { ok: false, reason: "refused", message: "Two colours can't share a name." };
 
@@ -43,14 +44,14 @@ export async function saveCategories(deps: ScheduleDeps, input: unknown): Promis
         .where(and(mine(deps, u.id), eq(scheduleCategories.version, u.expectedVersion as number))).returning({ id: scheduleCategories.id }), label(u.id)),
     ),
   ];
-  if (inserts.length) statements.push(deps.db.insert(scheduleCategories).values(inserts.map((u) => ({ id: u.id, storeId, name: u.name, hue: u.hue, position: u.position }))));
+  if (inserts.length) statements.push(deps.db.insert(scheduleCategories).values(inserts.map((u) => ({ id: u.id, ...scope.owner(), name: u.name, hue: u.hue, position: u.position }))));
   if (statements.length === 0) return { ok: true, categories: current };
 
   try {
     await deps.run(statements as unknown as Queries);
   } catch (error) {
     if (conflictLabel(error)?.startsWith("schedule_category:") || isDuplicateId(error)) return { ok: false, reason: "conflict", categories: await reload(deps) };
-    if (isDuplicateOf(error, "schedule_categories_store_name_unique")) return { ok: false, reason: "refused", message: "Two colours can't share a name." };
+    if (isDuplicateOf(error, scope.nameIndex)) return { ok: false, reason: "refused", message: "Two colours can't share a name." };
     throw error;
   }
   const saved: Category[] = [

@@ -43,7 +43,7 @@ describe("OKLCH", () => {
 // The outline is ink-muted (70% ink over the background). WCAG 1.4.11 asks 3:1
 // for graphics against what they sit on: the surface and raised tokens.
 describe("the drawing outline", () => {
-  const css = readFileSync("app/globals.css", "utf8");
+  const css = readFileSync("packages/ui/src/styles.css", "utf8");
   const token = (block: string, name: string) => {
     const scope = css.slice(css.indexOf(block));
     const m = scope.match(new RegExp(`--${name}: oklch\\(([\\d.]+)% ([\\d.]+) ([\\d.]+)(?: / ([\\d.]+))?\\)`))!;

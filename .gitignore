@@ -24,6 +24,7 @@ docs/*
 
 # next.js
 /.next/
+/apps/*/.next/
 /out/
 
 # production
@@ -64,6 +65,7 @@ next-env.d.ts
 /workers/share/.wrangler
 /workers/share/.dev.vars
 /workers/share/node_modules
+/apps/schedule/node_modules
 
 #key rotation files (rewrap script input, 0.7.8)
 .keys.*

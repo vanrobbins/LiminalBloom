@@ -8,14 +8,21 @@
 // building: it must be `E2E=1 next start`, and it is only as new as its build.
 
 import { defineConfig, devices } from "@playwright/test";
+import { config } from "dotenv";
 
 import { E2E_WORKERS } from "./e2e/test-account";
+
+// Both servers inherit the keys in .env.local: the schedule app's `next start` workers do not see what its next.config loads.
+config({ path: ".env.local", quiet: true });
 
 const SIZES = [
   { name: "phone", use: { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true } },
   { name: "tablet", use: { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } },
   { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
 ];
+
+const SCHEDULE_APP_URL = "http://localhost:3001";
+const BLANKS = { E2E: "1", RESEND_API_KEY: "", MAIL_FROM: "", TURNSTILE_SITE_KEY: "", TURNSTILE_SECRET_KEY: "", UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "", AUTH_COOKIE_DOMAIN: "" };
 
 const THEMES = ["light", "dark"] as const;
 
@@ -39,15 +46,27 @@ export default defineConfig({
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
   },
-  webServer: {
-    command: "npm run build && npx next start -p 3000",
-    url: "http://localhost:3000",
-    reuseExistingServer: process.env.E2E_REUSE === "1",
-    timeout: 300_000,
-    // Blank every service key so a developer's .env.local cannot change what e2e runs against: mail is the outbox
-    // (E2E=1 and no RESEND_API_KEY), the limiter is the in-memory one, no captcha, no shared cookie domain, no schedule link.
-    env: { E2E: "1", RESEND_API_KEY: "", MAIL_FROM: "", TURNSTILE_SITE_KEY: "", TURNSTILE_SECRET_KEY: "", UPSTASH_REDIS_REST_URL: "", UPSTASH_REDIS_REST_TOKEN: "", AUTH_COOKIE_DOMAIN: "", SCHEDULE_APP_URL: "" },
-  },
+  webServer: [
+    {
+      command: "npm run build && npx next start -p 3000",
+      url: "http://localhost:3000",
+      reuseExistingServer: process.env.E2E_REUSE === "1",
+      timeout: 300_000,
+      // Blank every service key so a developer's .env.local cannot change what e2e runs against: mail is the outbox
+      // (E2E=1 and no RESEND_API_KEY), the limiter is the in-memory one, no captcha, no shared cookie domain. The schedule
+      // app's address is the second server below (0.8.4b), so the Account page and the palette link to it.
+      env: { ...BLANKS, SCHEDULE_APP_URL },
+    },
+    {
+      // The personal-schedule app (0.8.4b): same database, secret and outbox as Liminal Bloom; localhost cookies ignore the port,
+      // so one sign-in serves both. Liminal Bloom (above) owns sign-in, so the schedule specs need it running too.
+      command: "npm run build -w @liminal-bloom/schedule-app && npm run start -w @liminal-bloom/schedule-app",
+      url: SCHEDULE_APP_URL,
+      reuseExistingServer: process.env.E2E_REUSE === "1",
+      timeout: 300_000,
+      env: { ...BLANKS, SCHEDULE_APP_URL },
+    },
+  ],
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     ...SIZES.flatMap((size) =>
@@ -63,5 +82,11 @@ export default defineConfig({
         },
       })),
     ),
+    // The schedule app's own specs (apps/schedule/e2e), light only. They sign up their own accounts, so they need no setup project.
+    ...SIZES.map((size) => ({
+      name: `schedule-${size.name}`,
+      testDir: "apps/schedule/e2e",
+      use: { ...devices["Desktop Chrome"], ...size.use, baseURL: SCHEDULE_APP_URL, colorScheme: "light" as const },
+    })),
   ],
 });

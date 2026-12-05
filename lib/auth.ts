@@ -28,7 +28,7 @@ import { storeForNewSession } from "./active-store";
 import { beforeAuth } from "./auth-before";
 import { passkeyRelyingParty, twoFactorAtFor } from "./auth-factors";
 import { optionalEnv } from "./env";
-import { attachInvitations } from "./invitations/attach";
+import { onEmailVerified } from "./auth-verified";
 
 /** Which outside services are on, from the environment (every one is off until its keys are set). */
 export const services = servicesFromEnv(process.env);
@@ -75,8 +75,9 @@ export const auth = createAuth({
       void promise.catch(() => {});
     }
   },
-  // Attach invitations to a freshly confirmed address (lib/invitations/attach.ts).
-  onEmailVerified: attachInvitations,
+  // Attach invitations and schedule shares to a freshly confirmed address (lib/invitations/attach.ts, plan-shares.ts).
+  // One callback; createAuth only calls it with mail on. A failure in one must not stop the other.
+  onEmailVerified,
   // The two sign-in verify routes answer 404 to a request that has a session (packages/auth sign-in-only.ts);
   // adding a passkey needs the password just before (lib/passkeys/add-gate.ts). createAuth composes both.
   hooks: { before: beforeAuth },

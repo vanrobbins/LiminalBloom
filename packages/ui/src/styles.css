@@ -1,0 +1,218 @@
+/*
+ * `dark:` means "inside an element with the .dark class", not "the device is
+ * in dark mode". next-themes puts .dark on <html>, so a person's choice wins
+ * over their device setting.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Liminal Bloom color tokens (proposal §5.5), written in OKLCH.
+ *
+ * Tokens are named for their role, not their color, and each has a light and
+ * a dark value -- so a component writes `bg-surface text-ink` once and never
+ * needs a `dark:` class for color. The hex values in §5.5 convert exactly to
+ * these; the table is in docs/DECISIONS.md.
+ */
+:root {
+  --surface: oklch(96.3% 0.012 79.8);
+  --raised: oklch(97.7% 0.010 81.8);
+  --ink: oklch(23.6% 0.013 61.9);
+  --ink-muted: oklch(23.6% 0.013 61.9 / 0.7);
+  --line: oklch(23.6% 0.013 61.9 / 0.2);
+  --line-subtle: oklch(23.6% 0.013 61.9 / 0.1);
+  /* Control borders (inputs, checkboxes, secondary buttons): 3:1 on surface and raised (WCAG 1.4.11). */
+  --line-strong: oklch(62% 0.013 61.9);
+  --brand: oklch(80.7% 0.147 87.4);
+  --brand-strong: oklch(45.6% 0.087 83.5);
+  --on-brand: oklch(23.6% 0.013 61.9);
+
+  /* Status (§5.5): always paired with a word or icon, never gold. */
+  --ok: oklch(40% 0.08 150);
+  --ok-tint: oklch(93% 0.04 150);
+  --danger: oklch(45% 0.13 30);
+  --danger-tint: oklch(93% 0.04 30);
+  /* Filled danger buttons: the fill and its label (light: same as --danger / --raised). */
+  --danger-fill: oklch(45% 0.13 30);
+  --on-danger: oklch(97.7% 0.010 81.8);
+  --info: oklch(42% 0.08 250);
+  --info-tint: oklch(93% 0.03 250);
+  /* Presence (0.7.2b): Away. Online is --ok and Do not disturb is --danger; each dot also differs in shape. */
+  --away: oklch(55% 0.13 75);
+
+  /* Behind a sheet or dialog: dims the page. */
+  --scrim: oklch(23.6% 0.013 61.9 / 0.4);
+  /* Zone fills on the store map (spec §10): muted, so ink labels read on all of them. */
+  --zone-1: oklch(90% 0.04 150);
+  --zone-2: oklch(90% 0.04 250);
+  --zone-3: oklch(90% 0.04 30);
+  --zone-4: oklch(90% 0.05 75);
+  --zone-5: oklch(90% 0.04 300);
+  --zone-6: oklch(90% 0.04 200);
+  --zone-7: oklch(90% 0.04 120);
+  --zone-8: oklch(90% 0.04 0);
+  /* Other people's marks on the planogram editor (0.7.2b): outline and initials tag, none of them gold or ink (the app's own selection). */
+  --peer-1: oklch(48% 0.16 255);
+  --peer-2: oklch(48% 0.16 305);
+  --peer-3: oklch(48% 0.10 195);
+  --peer-4: oklch(48% 0.16 350);
+  --peer-5: oklch(48% 0.12 150);
+  --peer-6: oklch(48% 0.14 45);
+}
+
+/*
+ * Must come after :root: equal specificity, so the later block wins.
+ * Not in print: paper is always the light tokens (0.7.6 print), so the dark values never apply there and none are copied.
+ */
+@media not print {
+.dark {
+  --surface: oklch(18.6% 0.009 59.1);
+  --raised: oklch(23.6% 0.013 61.9);
+  --ink: oklch(96.3% 0.012 79.8);
+  --ink-muted: oklch(96.3% 0.012 79.8 / 0.7);
+  --line: oklch(96.3% 0.012 79.8 / 0.2);
+  --line-subtle: oklch(96.3% 0.012 79.8 / 0.1);
+  --line-strong: oklch(54% 0.013 79.8);
+  --brand: oklch(80.7% 0.147 87.4);
+  /* Brand strong is too dark to read on the dark surface; gold is not. */
+  --brand-strong: oklch(80.7% 0.147 87.4);
+  --on-brand: oklch(23.6% 0.013 61.9);
+
+  /* Swapped: light text on a dark tint. */
+  --ok: oklch(85% 0.08 150);
+  --ok-tint: oklch(30% 0.05 150);
+  --danger: oklch(85% 0.08 30);
+  --danger-tint: oklch(30% 0.07 30);
+  /* Dark fill is deeper than --danger so the near-white label reads at 4.5:1 (contrast test in lib/tokens.test.ts). */
+  --danger-fill: oklch(55% 0.16 28);
+  --on-danger: oklch(98% 0.005 80);
+  --info: oklch(85% 0.06 250);
+  --info-tint: oklch(30% 0.05 250);
+  --away: oklch(80% 0.12 80);
+
+  /* Still dark: ink turns cream here and would lighten the page. */
+  --scrim: oklch(10% 0.005 59.1 / 0.6);
+  /* Dark fills: cream ink reads on all of them. */
+  --zone-1: oklch(34% 0.05 150);
+  --zone-2: oklch(34% 0.05 250);
+  --zone-3: oklch(34% 0.05 30);
+  --zone-4: oklch(34% 0.05 75);
+  --zone-5: oklch(34% 0.05 300);
+  --zone-6: oklch(34% 0.05 200);
+  --zone-7: oklch(34% 0.05 120);
+  --zone-8: oklch(34% 0.05 0);
+  --peer-1: oklch(78% 0.12 255);
+  --peer-2: oklch(78% 0.12 305);
+  --peer-3: oklch(78% 0.10 195);
+  --peer-4: oklch(78% 0.12 350);
+  --peer-5: oklch(78% 0.11 150);
+  --peer-6: oklch(78% 0.11 45);
+}
+}
+
+/*
+ * Motion (Week 6, basics pulled forward from Week 7). Used only behind
+ * `motion-safe:`, so reduced motion gets instant state changes.
+ */
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 0.7.0.5: enter, exit and move curves; plain :root variables like the rest, so Tailwind's ease-in/out are untouched. */
+  --ease-enter: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-exit: 90ms;
+}
+
+@theme {
+  --animate-tile-pulse: tile-pulse 360ms var(--ease-out-soft) 2;
+  --animate-slide-from-right: slide-from-right var(--duration-base) var(--ease-out-soft);
+  --animate-slide-from-left: slide-from-left var(--duration-base) var(--ease-out-soft);
+  --animate-fade-in: fade-in var(--duration-base) var(--ease-out-soft);
+  /* A panel that opens out of the button that opened it (A3); set its transform-origin. */
+  --animate-grow-in: grow-in var(--duration-fast) var(--ease-enter);
+
+  /* 0.7.0.5: a tile's corner discs appear and leave (tile-corners.tsx); a trashed tile fades and shrinks out (150 ms, ease-in). */
+  --animate-disc-in: disc-in var(--duration-fast) var(--ease-enter) both;
+  --animate-disc-out: disc-out var(--duration-exit) var(--ease-exit) both;
+  --animate-tile-out: tile-out 150ms var(--ease-exit) both;
+  /* 0.7.0.8: the command palette fades in with a 4px rise, and fades out faster (command-dialog.tsx). */
+  --animate-palette-in: palette-in var(--duration-fast) var(--ease-enter) both;
+  --animate-palette-out: palette-out var(--duration-exit) var(--ease-exit) both;
+
+  @keyframes tile-pulse {
+    50% { transform: scale(1.06); }
+  }
+  @keyframes slide-from-right {
+    from { transform: translateX(1.5rem); opacity: 0; }
+  }
+  @keyframes slide-from-left {
+    from { transform: translateX(-1.5rem); opacity: 0; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes disc-in {
+    from { opacity: 0; scale: 0.95; }
+  }
+  @keyframes disc-out {
+    to { opacity: 0; scale: 0.95; }
+  }
+  @keyframes tile-out {
+    to { opacity: 0; scale: 0.95; }
+  }
+  @keyframes palette-in {
+    from { opacity: 0; transform: translateY(4px); }
+  }
+  @keyframes palette-out {
+    to { opacity: 0; }
+  }
+  @keyframes grow-in {
+    from { transform: scale(0.95); opacity: 0; }
+  }
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-on-brand: var(--on-brand);
+  --color-scrim: var(--scrim);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-fill: var(--danger-fill);
+  --color-on-danger: var(--on-danger);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-away: var(--away);
+  --color-zone-1: var(--zone-1);
+  --color-zone-2: var(--zone-2);
+  --color-zone-3: var(--zone-3);
+  --color-zone-4: var(--zone-4);
+  --color-zone-5: var(--zone-5);
+  --color-zone-6: var(--zone-6);
+  --color-zone-7: var(--zone-7);
+  --color-zone-8: var(--zone-8);
+  --color-peer-1: var(--peer-1);
+  --color-peer-2: var(--peer-2);
+  --color-peer-3: var(--peer-3);
+  --color-peer-4: var(--peer-4);
+  --color-peer-5: var(--peer-5);
+  --color-peer-6: var(--peer-6);
+
+  --font-sans: var(--font-allo);
+  --font-mono: var(--font-dm-mono);
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+}

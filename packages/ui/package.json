@@ -4,20 +4,26 @@
 	"private": true,
 	"type": "module",
 	"exports": {
+		"./bottom-sheet": "./src/bottom-sheet.tsx",
 		"./button": "./src/button.tsx",
 		"./card": "./src/card.tsx",
 		"./close-button": "./src/close-button.tsx",
 		"./dialog": "./src/dialog.tsx",
 		"./dropdown-menu": "./src/dropdown-menu.tsx",
+		"./field-classes": "./src/field-classes.ts",
 		"./loader": "./src/loader.tsx",
+		"./number-stepper": "./src/number-stepper.tsx",
 		"./segmented-control": "./src/segmented-control.tsx",
 		"./textarea": "./src/textarea.tsx",
 		"./tooltip": "./src/tooltip.tsx",
-		"./use-long-press": "./src/use-long-press.ts"
+		"./use-long-press": "./src/use-long-press.ts",
+		"./use-media-query": "./src/use-media-query.ts",
+		"./styles.css": "./src/styles.css"
 	},
 	"dependencies": {
 		"lucide-react": "^1.49.0",
-		"radix-ui": "^1.6.7"
+		"radix-ui": "^1.6.7",
+		"vaul": "^1.1.2"
 	},
 	"peerDependencies": {
 		"react": "19.2.8",

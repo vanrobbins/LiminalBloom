@@ -163,3 +163,19 @@ describe("AccountPage", () => {
     expect(screen.getByRole("button", { name: "Add a passkey" })).toBeInTheDocument();
   });
 });
+
+describe("AccountPage, Personal schedules link", () => {
+  it("shows a link to SCHEDULE_APP_URL when it is set", async () => {
+    vi.stubEnv("SCHEDULE_APP_URL", "https://schedule.example.test");
+    render(await AccountPage());
+    expect(screen.getByRole("link", { name: /Personal schedules/ })).toHaveAttribute("href", "https://schedule.example.test");
+    vi.unstubAllEnvs();
+  });
+
+  it("has no Personal schedules row when SCHEDULE_APP_URL is unset", async () => {
+    vi.stubEnv("SCHEDULE_APP_URL", "");
+    render(await AccountPage());
+    expect(screen.queryByText("Personal schedules")).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+});

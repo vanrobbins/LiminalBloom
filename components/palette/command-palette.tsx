@@ -51,7 +51,7 @@ export function CommandPalette() {
     },
   });
   const commands = useMemo(
-    () => (shell ? commandsFor({ switches: shell.switches }, shell.stores, shell.activeStoreId, target === "dark" ? "light" : "dark", shell.isPlatformAdmin, Boolean(shell.companyName), shell.definitionsLocked ?? false) : []),
+    () => (shell ? commandsFor({ switches: shell.switches }, shell.stores, shell.activeStoreId, target === "dark" ? "light" : "dark", shell.isPlatformAdmin, Boolean(shell.companyName), shell.definitionsLocked ?? false, shell.scheduleAppUrl ?? null) : []),
     [shell, target],
   );
   const recent = useMemo(() => (open ? readRecent(userId, storeId) : []), [open, userId, storeId]);
@@ -65,6 +65,7 @@ export function CommandPalette() {
     setOpen(false);
     if ("theme" in to) switchTheme();
     else if ("storeId" in to) void switchTo(to.storeId);
+    else if ("external" in to) window.location.assign(to.external);
     else {
       navigated.current = true;
       router.push(withNonce(to.href));

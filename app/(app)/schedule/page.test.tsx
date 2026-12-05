@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const member = vi.hoisted(() => ({ activeStoreId: "s1", user: { id: "u1", name: "Vee", email: "v@x" } }));
 const edit = vi.hoisted(() => ({ value: false }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("@/components/store-map/use-media-query", () => ({ PHONE_QUERY: "phone", useMediaQuery: () => false }));
+vi.mock("@liminal-bloom/ui/use-media-query", () => ({ PHONE_QUERY: "phone", useMediaQuery: () => false }));
 vi.mock("@/app/(app)/schedule/actions", () => ({ saveDay: vi.fn(), createDay: vi.fn(), deleteDay: vi.fn(), saveCategories: vi.fn() }));
 vi.mock("@/lib/current-member", () => ({ requireSwitch: vi.fn(async () => member), can: (_m: unknown, s: string) => (s === "schedule.edit" ? edit.value : false) }));
 vi.mock("@/lib/store-settings", () => ({ storeTimezone: vi.fn(async () => "America/New_York") }));
@@ -12,7 +12,7 @@ vi.mock("@/lib/time/format", () => ({ storeToday: () => "2026-12-09" }));
 const load = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/schedule/load", () => ({ loadSchedule: load }));
 
-import { day, week } from "@/components/schedule/test-schedule";
+import { day, week } from "../../../packages/scheduler/src/react/test-schedule";
 
 import SchedulePage from "./page";
 
