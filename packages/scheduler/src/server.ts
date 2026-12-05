@@ -8,22 +8,27 @@ import "server-only";
 import { applyChanges } from "./apply";
 import { conflictLabel, isDuplicateId } from "./conflict";
 import type { DayChanges } from "./diff";
+import { MAX_PLAN_BLOCKS } from "./limits";
+import { planBlocks } from "./scope";
 import { dayChange } from "./schemas";
-import { loadDay, loadDayWithCategories } from "./server-read";
+import { loadDay, loadDayWithCategories, runRows } from "./server-read";
 import { saveStatements } from "./server-order";
-import type { Queries, SaveResult, ScheduleDeps } from "./server-types";
+import type { Queries, SaveResult, ScopedDeps } from "./server-types";
 import { validate } from "./validate";
 
+export { scopeOf } from "./scope";
 export { createDay, deleteDay } from "./server-days";
 export { saveCategories } from "./server-categories";
 export { assembleDays, dayQueries, loadDay, loadWeek, loadWeekQueries } from "./server-read";
-export type { CategoriesResult, CreateResult, DeleteResult, Queries, SaveResult, ScheduleDeps } from "./server-types";
+export type { CategoriesResult, CreateResult, DeleteResult, PlanDeps, Queries, SaveResult, ScheduleDeps, ScopedDeps } from "./server-types";
 
 const NOT_MEMBER = "That person isn't in this store.";
 const NOT_TASK = "That task isn't in this store.";
+const PLAN_PEOPLE = "People on a personal plan can't be linked to accounts.";
+const PLAN_FULL = `A plan keeps up to ${MAX_PLAN_BLOCKS} blocks.`;
 const BAD_LINK = "A task link points at a block that isn't on this day.";
 
-export async function saveDay(deps: ScheduleDeps, input: unknown): Promise<SaveResult> {
+export async function saveDay(deps: ScopedDeps, input: unknown): Promise<SaveResult> {
   if (!(await deps.canEdit())) return { ok: false, reason: "forbidden" };
   const parsed = dayChange.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid", issues: [...new Set(parsed.error.issues.map((i) => i.message))] };
@@ -39,12 +44,19 @@ export async function saveDay(deps: ScheduleDeps, input: unknown): Promise<SaveR
   // A person new to the day may name a store member (checked here, never trusted); the name is the member's own.
   const known = new Map(current.people.map((p) => [p.id, p.userId]));
   const asked = [...new Set(change.people.upserts.filter((p) => p.userId !== null && known.get(p.id) !== p.userId).map((p) => p.userId as string))];
+  // A personal plan names people by hand: no member link, so nothing to look up.
+  if (deps.planId !== undefined && asked.length > 0) return { ok: false, reason: "refused", message: PLAN_PEOPLE };
   const names = asked.length > 0 ? await deps.members.check(asked) : new Map<string, string>();
   if (asked.some((id) => !names.has(id))) return { ok: false, reason: "refused", message: NOT_MEMBER };
 
   const next = applyChanges(current, change, names);
   const issues = validate(next);
   if (issues.length > 0) return { ok: false, reason: "invalid", issues: [...new Set(issues.map((i) => i.message))] };
+
+  if (deps.planId !== undefined && next.blocks.length > current.blocks.length) {
+    const [[total]] = (await runRows(deps, [planBlocks(deps)])) as { n: number }[][];
+    if ((total?.n ?? 0) + next.blocks.length - current.blocks.length > MAX_PLAN_BLOCKS) return { ok: false, reason: "refused", message: PLAN_FULL };
+  }
 
   const { adds, removes } = change.links;
   // A link is pinned to this day: its block is one the day has or the save adds.

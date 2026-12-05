@@ -2,15 +2,17 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 import { conflictLabel, isDuplicateOf } from "./conflict";
+import { MAX_PLAN_BLOCKS, MAX_PLAN_DAYS } from "./limits";
+import { planBlocks, scopeOf } from "./scope";
 import { dayRef, newDay } from "./schemas";
 import { scheduleBlockPeople, scheduleBlocks, scheduleCategories, schedulePeople, scheduleSlots, schedules } from "./schema";
 import { guarded } from "./server-order";
 import { assembleDays, dayQueries, loadDay, runRows } from "./server-read";
-import type { CreateResult, DeleteResult, Queries, ScheduleDeps } from "./server-types";
+import type { CreateResult, DeleteResult, Queries, ScopedDeps } from "./server-types";
 
 /** A store's first colours (spec §5.4): hues chosen so neighbours differ. */
 export const DEFAULT_CATEGORIES = [
@@ -21,27 +23,34 @@ export const DEFAULT_CATEGORIES = [
 const newId = () => globalThis.crypto.randomUUID();
 
 /** A new day: blank, or a copy of another day's times and people (and blocks, without task links). */
-export async function createDay(deps: ScheduleDeps, input: unknown): Promise<CreateResult> {
+export async function createDay(deps: ScopedDeps, input: unknown): Promise<CreateResult> {
   if (!(await deps.canEdit())) return { ok: false, reason: "forbidden" };
   const parsed = newDay.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid", message: parsed.error.issues[0]?.message ?? "That isn't a date." };
   const { day, copyFrom, blocksToo } = parsed.data;
-  const { storeId } = deps;
+  const scope = scopeOf(deps);
+  const storeId = scope.child();
 
   const lookup: BatchItem<"pg">[] = [
-    deps.db.select({ id: schedules.id }).from(schedules).where(and(eq(schedules.storeId, storeId), eq(schedules.day, day))),
-    deps.db.select({ id: scheduleCategories.id }).from(scheduleCategories).where(eq(scheduleCategories.storeId, storeId)).limit(1),
-    ...(copyFrom ? dayQueries(deps, and(eq(schedules.storeId, storeId), eq(schedules.id, copyFrom))) : []),
+    deps.db.select({ id: schedules.id }).from(schedules).where(and(scope.day(), eq(schedules.day, day))),
+    deps.db.select({ id: scheduleCategories.id }).from(scheduleCategories).where(scope.colour()).limit(1),
+    ...(copyFrom ? dayQueries(deps, and(scope.day(), eq(schedules.id, copyFrom))) : []),
   ];
-  const [taken, categories, ...source] = await runRows(deps, lookup);
+  // A plan's day count rides last in the same batch.
+  if (scope.plan) lookup.push(deps.db.select({ n: count() }).from(schedules).where(scope.day()), planBlocks(deps));
+  const rows = [...(await runRows(deps, lookup))];
+  const [planBlockCount, planDays] = scope.plan ? [rows.pop(), rows.pop()].map((r) => (r as { n: number }[])[0]?.n ?? 0) : [0, 0];
+  const [taken, categories, ...source] = rows;
   if (taken.length > 0) return { ok: false, reason: "exists", dayId: (taken[0] as { id: string }).id };
+  if (scope.plan && planDays >= MAX_PLAN_DAYS) return { ok: false, reason: "refused", message: `A plan keeps up to ${MAX_PLAN_DAYS} days.` };
   const from = copyFrom ? assembleDays(source)[0] : undefined;
   if (copyFrom && !from) return { ok: false, reason: "gone" };
+  if (scope.plan && blocksToo && from && planBlockCount + from.blocks.length > MAX_PLAN_BLOCKS) return { ok: false, reason: "refused", message: `A plan keeps up to ${MAX_PLAN_BLOCKS} blocks.` };
 
   const id = newId();
-  const statements: BatchItem<"pg">[] = [deps.db.insert(schedules).values({ id, storeId, day, createdByName: deps.actorName })];
+  const statements: BatchItem<"pg">[] = [deps.db.insert(schedules).values({ id, ...scope.owner(), day, createdByName: deps.actorName })];
   // Two first days made at once may both insert the defaults: the second finds each name taken and skips it.
-  if (categories.length === 0) statements.push(deps.db.insert(scheduleCategories).values(DEFAULT_CATEGORIES.map((c, position) => ({ storeId, ...c, position }))).onConflictDoNothing());
+  if (categories.length === 0) statements.push(deps.db.insert(scheduleCategories).values(DEFAULT_CATEGORIES.map((c, position) => ({ ...scope.owner(), ...c, position }))).onConflictDoNothing());
   if (from) {
     const slotIds = new Map(from.slots.map((s) => [s.id, newId()]));
     const personIds = new Map(from.people.map((p) => [p.id, newId()]));
@@ -57,8 +66,8 @@ export async function createDay(deps: ScheduleDeps, input: unknown): Promise<Cre
   try {
     await deps.run(statements as unknown as Queries);
   } catch (error) {
-    if (!isDuplicateOf(error, "schedules_store_day")) throw error;
-    const [again] = await runRows(deps, [deps.db.select({ id: schedules.id }).from(schedules).where(and(eq(schedules.storeId, storeId), eq(schedules.day, day)))]);
+    if (!isDuplicateOf(error, scope.dayIndex)) throw error;
+    const [again] = await runRows(deps, [deps.db.select({ id: schedules.id }).from(schedules).where(and(scope.day(), eq(schedules.day, day)))]);
     if (again.length > 0) return { ok: false, reason: "exists", dayId: (again[0] as { id: string }).id };
     throw error;
   }
@@ -66,7 +75,7 @@ export async function createDay(deps: ScheduleDeps, input: unknown): Promise<Cre
 }
 
 /** Deletes a day and, by cascade, everything in it. Guarded by the day's version. */
-export async function deleteDay(deps: ScheduleDeps, input: unknown): Promise<DeleteResult> {
+export async function deleteDay(deps: ScopedDeps, input: unknown): Promise<DeleteResult> {
   if (!(await deps.canEdit())) return { ok: false, reason: "forbidden" };
   const parsed = dayRef.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "gone" };
@@ -76,7 +85,7 @@ export async function deleteDay(deps: ScheduleDeps, input: unknown): Promise<Del
   if (current.version !== expectedVersion) return { ok: false, reason: "conflict", day: current };
   try {
     await deps.run([
-      guarded(deps, deps.db.delete(schedules).where(and(eq(schedules.id, dayId), eq(schedules.storeId, deps.storeId), eq(schedules.version, expectedVersion))).returning({ id: schedules.id }), `schedule:${dayId}`),
+      guarded(deps, deps.db.delete(schedules).where(and(eq(schedules.id, dayId), scopeOf(deps).day(), eq(schedules.version, expectedVersion))).returning({ id: schedules.id }), `schedule:${dayId}`),
     ]);
   } catch (error) {
     if (conflictLabel(error) === `schedule:${dayId}`) return { ok: false, reason: "conflict", day: await loadDay(deps, dayId) };

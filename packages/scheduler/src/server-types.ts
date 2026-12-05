@@ -9,14 +9,13 @@ import type { Category, Day, Link } from "./model";
 
 export type Queries = readonly [BatchItem<"pg">, ...BatchItem<"pg">[]];
 
-/** Runs queries as one batch scoped to the store (Liminal Bloom passes `withStore`, so row-level security applies). */
+/** Runs queries as one batch scoped to the store or plan (the app passes `withStore` / `withPlan`, so row-level security applies). */
 export type Run = <Q extends Queries>(queries: Q) => Promise<BatchResponse<Q>>;
 
-export type ScheduleDeps = {
+/** What a server function is given, whoever owns the day. The owner id comes from the session, never the browser. */
+type DepsBase = {
   /** Builds queries only; nothing runs except through `run`. */
   db: Db;
-  /** From the session, never the browser. */
-  storeId: string;
   /** Copied into `created_by_name` of a new day. */
   actorName: string;
   run: Run;
@@ -36,6 +35,13 @@ export type ScheduleDeps = {
     statements: (adds: Link[], removes: Link[]) => BatchItem<"pg">[];
   };
 };
+
+/** A store's deps (0.8.2): `storeId` stays required so every store caller compiles unchanged. */
+export type ScheduleDeps = DepsBase & { storeId: string; planId?: undefined };
+/** A personal plan's deps (0.8.4): `planId` instead of `storeId`. */
+export type PlanDeps = DepsBase & { planId: string; storeId?: undefined };
+/** The package's server functions take either. */
+export type ScopedDeps = ScheduleDeps | PlanDeps;
 
 export type SaveResult =
   | { ok: true; version: number }

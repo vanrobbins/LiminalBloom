@@ -19,6 +19,7 @@
 		"./save-queue": "./src/save-queue.ts",
 		"./colors": "./src/colors.ts",
 		"./server": "./src/server.ts",
+		"./with-plan": "./src/with-plan.ts",
 		"./react": "./src/react/index.ts"
 	},
 	"dependencies": {
