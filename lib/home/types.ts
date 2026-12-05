@@ -5,8 +5,9 @@
 import type { ListItem } from "@/lib/planograms/list";
 import type { WaitingReview } from "@/lib/planograms/review";
 import type { TeamTasks, YourTasks } from "@/lib/tasks/hub";
+import type { VmTimeHub } from "@/lib/schedule/coverage";
 
-export type CardKey = "setup" | "yourTasks" | "teamTasks" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts";
+export type CardKey = "setup" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts";
 
 /** One missing step on card 1. */
 export type SetupRow = { key: "layout" | "product" | "team"; label: string; href: string };
@@ -15,6 +16,9 @@ export type SetupRow = { key: "layout" | "product" | "team"; label: string; href
 export type PlanogramWorkRow = ListItem & { overdue: boolean };
 /** `today` is the store's date the overdue flags were judged against; the card needs it for `DueBadge`. */
 export type PlanogramWork = { rows: PlanogramWorkRow[]; total: number; today: string };
+
+/** "VM time" (0.8.2, `schedule.edit`): open tasks and planograms with no VM time yet, and whether this week has a schedule day. */
+export type VmTimeWork = VmTimeHub;
 
 /** "Sold out on display" (0.7.0.9): how many sold-out products still have a floor location. The card shows the count and links to them. */
 export type SoldOut = { products: number };
@@ -42,6 +46,7 @@ export type HomeData = {
   /** Tasks (0.8.1): the viewer's own open tasks, and (tasks.manage) the team's. */
   yourTasks?: YourTasks;
   teamTasks?: TeamTasks;
+  vmTime?: VmTimeWork;
   planograms?: PlanogramWork;
   soldOut?: SoldOut;
   invitations?: InvitationRow[];

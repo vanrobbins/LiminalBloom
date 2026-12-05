@@ -19,6 +19,7 @@ import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
 import { planogramSummaries } from "@/lib/planograms/queries";
 
+import { vmTimeHub } from "@/lib/schedule/coverage";
 import { homeTasks } from "@/lib/tasks/hub";
 import { addTask } from "@/lib/tasks/test-tasks";
 
@@ -29,6 +30,11 @@ vi.mock("@/lib/tasks/hub", async (original) => {
   return { ...real, homeTasks: vi.fn(real.homeTasks) };
 });
 
+vi.mock("@/lib/schedule/coverage", async (original) => {
+  const real = await original<typeof import("@/lib/schedule/coverage")>();
+  return { ...real, vmTimeHub: vi.fn(real.vmTimeHub) };
+});
+
 vi.mock("@/lib/planograms/queries", async (original) => {
   const real = await original<typeof import("@/lib/planograms/queries")>();
   return { ...real, planogramSummaries: vi.fn(real.planogramSummaries) };
@@ -37,6 +43,7 @@ vi.mock("@/lib/planograms/queries", async (original) => {
 beforeEach(() => {
   vi.mocked(planogramSummaries).mockClear();
   vi.mocked(homeTasks).mockClear();
+  vi.mocked(vmTimeHub).mockClear();
 });
 
 afterAll(async () => {
@@ -182,5 +189,22 @@ describe("loadHome, tasks (0.8.1)", () => {
     const data = await loadHome(viewer(store, roles, "sales_associate"), NOW);
     expect(data.yourTasks).toBeUndefined();
     expect(data.teamTasks).toBeUndefined();
+  });
+});
+
+describe("loadHome, VM time (0.8.2)", () => {
+  it("runs the VM time read only for schedule.edit, and never for a viewer without it", async () => {
+    const { store, roles } = await busyStore("home-vm-no");
+    const data = await loadHome(viewer(store, roles, "vm_worker"), NOW);
+    expect(data.vmTime).toBeUndefined();
+    expect(vmTimeHub).not.toHaveBeenCalled();
+  });
+
+  it("gives a Store Manager the unscheduled planogram and the store's today, and says the week has no day", async () => {
+    const { store, roles, fixtureId } = await busyStore("home-vm-mgr");
+    const data = await loadHome(viewer(store, roles, "store_manager"), NOW);
+    expect(vi.mocked(vmTimeHub).mock.calls[0][1]).toBe("2026-11-16");
+    expect(data.vmTime).toMatchObject({ total: 1, weekHasDays: false, today: "2026-11-16", tasks: [] });
+    expect(data.vmTime?.planograms.map((p) => p.fixtureId)).toEqual([fixtureId]);
   });
 });

@@ -94,7 +94,7 @@ test("the cards run in the spec's order, and the due dates are the store's own d
   expect(addDays(seed.today, -3)).toBe(seed.overdue);
   await openHome(page);
   const titles = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
-  const known = ["Set up the store", "Planograms to finish", "Sold out on display", "Invitations waiting", "Not placed yet", "Recently published", "Recent changes"];
+  const known = ["Set up the store", "VM time", "Planograms to finish", "Sold out on display", "Invitations waiting", "Not placed yet", "Recently published", "Recent changes"];
   expect(titles).toEqual(known.filter((title) => titles.includes(title)));
   expect(titles).toEqual(expect.arrayContaining(["Planograms to finish", "Not placed yet", "Recently published"]));
 });

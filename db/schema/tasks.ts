@@ -45,7 +45,7 @@ export const tasks = pgTable(
     updatedAt: mapUpdatedAt(),
   },
   (t) => [
-    // The target of 0.8.2's shift_tasks composite FK.
+    // The target of schedule_block_tasks' composite FK (0.8.2).
     uniqueIndex("tasks_store_id_unique").on(t.storeId, t.id),
     index("tasks_store_state_due_idx").on(t.storeId, t.state, t.dueDate),
     index("tasks_store_assignee_idx").on(t.storeId, t.assignedTo, t.state),

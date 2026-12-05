@@ -12,9 +12,9 @@ const allowed = (h: { switches: readonly Switch[] }) => CARD_ORDER.filter((k) =>
 
 // Spec 0.7.0.6 section 4: what each built-in role sees by default.
 const TABLE: Record<BuiltinRoleKey, CardKey[]> = {
-  store_manager: ["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
-  assistant_manager: ["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
-  vm_manager: ["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published"],
+  store_manager: ["setup", "yourTasks", "teamTasks", "vmTime", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
+  assistant_manager: ["setup", "yourTasks", "teamTasks", "vmTime", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
+  vm_manager: ["setup", "yourTasks", "teamTasks", "vmTime", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published"],
   vm_worker: ["yourTasks", "planograms", "soldOut", "drafts", "notPlaced", "published"],
   sales_associate: ["yourTasks", "published"],
 };
@@ -24,7 +24,8 @@ describe("cardAllowed", () => {
     // "Sold out on display" sits right after "Planograms to finish" (0.7.0.9, DECISIONS 11-17 Q6).
     // 0.7.5 (spec §5.3): Waiting for review follows "Planograms to finish"; Your drafts follows "Sold out on display".
     // 0.8.1: Your tasks and Team tasks follow Set up the store.
-    expect(CARD_ORDER).toEqual(["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"]);
+    // 0.8.2: VM time follows Team tasks (spec §6.6).
+    expect(CARD_ORDER).toEqual(["setup", "yourTasks", "teamTasks", "vmTime", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"]);
   });
 
   for (const [key, cards] of Object.entries(TABLE)) {
@@ -49,12 +50,13 @@ describe("cardAllowed", () => {
     expect(allowed(holder(["roles.manage"]))).toEqual(["changes"]);
     expect(allowed(holder(["planograms.draft"]))).toEqual(["planograms", "soldOut", "drafts", "notPlaced"]);
     expect(allowed(holder(["planograms.publish"]))).toEqual(["planograms", "review"]);
+    expect(allowed(holder(["schedule.edit"]))).toEqual(["vmTime"]);
   });
 });
 
 describe("readsFor", () => {
   it("gives a Sales Associate only the home batch", () => {
-    expect(readsFor(roleHolder("sales_associate"))).toEqual({ tasks: true, teamTasks: false, planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, review: false, drafts: false, batch: true });
+    expect(readsFor(roleHolder("sales_associate"))).toEqual({ tasks: true, teamTasks: false, vmTime: false, planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, review: false, drafts: false, batch: true });
   });
   it("counts sold-out products on display only for planograms.draft, never for publish alone", () => {
     expect(readsFor(holder(["view", "planograms.draft"])).soldOut).toBe(true);
@@ -78,6 +80,10 @@ describe("readsFor", () => {
     expect(readsFor(holder(["view"]))).toMatchObject({ tasks: true, teamTasks: false });
     expect(readsFor(holder(["view", "planograms.publish", "people.manage"])).teamTasks).toBe(false);
     expect(readsFor(holder(["view", "tasks.manage"])).teamTasks).toBe(true);
+  });
+  it("reads VM time only for schedule.edit", () => {
+    expect(readsFor(holder(["view", "tasks.manage", "planograms.draft"])).vmTime).toBe(false);
+    expect(readsFor(holder(["view", "schedule.edit"])).vmTime).toBe(true);
   });
   it("reads invitations only with people.manage", () => {
     expect(readsFor(holder(["view", "roles.manage", "planograms.draft"])).invitations).toBe(false);
@@ -106,6 +112,7 @@ describe("shownCards", () => {
     notPlaced: { products: 2, fixtures: 0 },
     published: [{ fixtureId: "a", fixtureName: "A", version: 1, publisherName: "Pat", publishedAt: new Date(0) }],
     changes: [{ id: "e", text: "Pat changed a role", at: new Date(0) }],
+    vmTime: { tasks: [{ id: "k", title: "Reset the front table", dueDate: "2026-11-18", assignee: "Unassigned" }], planograms: [], total: 1, weekHasDays: true, today: "2026-11-16" },
   };
 
   it("returns allowed, non-empty cards in order", () => {
@@ -114,8 +121,15 @@ describe("shownCards", () => {
     expect(shownCards(holder(["view", "planograms.publish"]), full)).toEqual(["yourTasks", "planograms", "review", "published"]);
   });
   it("hides empty cards and cards with no data", () => {
-    const data: HomeData = { ...full, setup: [], planograms: { rows: [], total: 0, today: "2026-11-16" }, invitations: undefined, soldOut: { products: 0 }, notPlaced: { products: 0, fixtures: 0 }, changes: [], review: { rows: [], total: 0, now: new Date(0) }, drafts: [] };
+    const data: HomeData = { ...full, vmTime: undefined, setup: [], planograms: { rows: [], total: 0, today: "2026-11-16" }, invitations: undefined, soldOut: { products: 0 }, notPlaced: { products: 0, fixtures: 0 }, changes: [], review: { rows: [], total: 0, now: new Date(0) }, drafts: [] };
     expect(shownCards(roleHolder("store_manager"), { ...data, yourTasks: { rows: [], total: 0, today: "2026-11-16" }, teamTasks: { rows: [], total: 0, overdue: 0, unassigned: 0, today: "2026-11-16" } })).toEqual(["published"]);
+  });
+  it("shows VM time with rows, or with nothing due but no schedule day this week, and hides it when nothing is due and a day exists", () => {
+    const hub = { tasks: [], planograms: [], today: "2026-11-16", total: 0, weekHasDays: true };
+    expect(shownCards(holder(["schedule.edit"]), { vmTime: hub })).toEqual([]);
+    expect(shownCards(holder(["schedule.edit"]), { vmTime: { ...hub, weekHasDays: false } })).toEqual(["vmTime"]);
+    expect(shownCards(holder(["schedule.edit"]), { vmTime: { ...hub, total: 2 } })).toEqual(["vmTime"]);
+    expect(shownCards(holder(["view"]), { vmTime: { ...hub, total: 2 } })).toEqual([]);
   });
   it("shows Not placed when only one count is above zero", () => {
     expect(shownCards(roleHolder("vm_worker"), { notPlaced: { products: 0, fixtures: 3 } })).toEqual(["notPlaced"]);

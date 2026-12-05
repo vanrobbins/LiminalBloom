@@ -14,12 +14,12 @@ import { storeToday } from "@/lib/time/format";
 
 import { DEMO_PEOPLE } from "./people";
 
-type Who = { id: string; name: string };
+export type Who = { id: string; name: string };
 
 const plusDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** The demo accounts that are in the store, by role; a role with no account there is left out. */
-async function demoMembers(storeId: string): Promise<Map<BuiltinRoleKey, Who>> {
+export async function demoMembers(storeId: string): Promise<Map<BuiltinRoleKey, Who>> {
   const rows = await db
     .select({ id: user.id, name: user.name, email: user.email })
     .from(member)

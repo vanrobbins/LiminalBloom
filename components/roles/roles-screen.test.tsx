@@ -56,6 +56,13 @@ describe("RolesScreen, what each viewer may change", () => {
     expect(cell("Manage tasks", "Sales Associate")).not.toBeChecked();
   });
 
+  it("shows the Build the VM schedule column, on for the managers and off for a Sales Associate", () => {
+    render_(storeManagerView());
+    expect(cell("Build the VM schedule", "Assistant Manager")).toBeChecked();
+    expect(cell("Build the VM schedule", "Visual Merchandising Manager")).toBeChecked();
+    expect(cell("Build the VM schedule", "Sales Associate")).not.toBeChecked();
+  });
+
   it("lists the recent changes, or says there are none", () => {
     render_(storeManagerView([], { activity: [{ id: "1", text: "Van Robbins renamed Sales Associate to Educator", at: "2026-11-11T15:40:00.000Z" }] }));
     expect(screen.getByRole("heading", { name: "Recent changes" })).toBeInTheDocument();

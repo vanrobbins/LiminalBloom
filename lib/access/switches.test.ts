@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SWITCHES, SWITCH_TEXT, type Switch, cleanSwitches, isSwitch, summaryLines } from "./switches";
 
 describe("the switch list", () => {
-  it("is the twelve permissions, in order", () => {
+  it("is the thirteen permissions, in order", () => {
     expect(SWITCHES).toEqual([
       "view",
       "products.stock",
@@ -12,6 +12,7 @@ describe("the switch list", () => {
       "planograms.draft",
       "planograms.publish",
       "tasks.manage",
+      "schedule.edit",
       "layout.edit",
       "products.edit",
       "people.manage",
@@ -95,5 +96,12 @@ describe("tasks.manage", () => {
   it("sits after planograms.publish, with its toggle and summary words", () => {
     expect(SWITCHES[SWITCHES.indexOf("planograms.publish") + 1]).toBe("tasks.manage");
     expect(SWITCH_TEXT["tasks.manage"]).toEqual({ label: "Manage tasks", can: "Create tasks, assign them, change or delete them, and complete anyone's" });
+  });
+});
+
+describe("schedule.edit", () => {
+  it("sits after tasks.manage, with its toggle and summary words", () => {
+    expect(SWITCHES[SWITCHES.indexOf("tasks.manage") + 1]).toBe("schedule.edit");
+    expect(SWITCH_TEXT["schedule.edit"]).toEqual({ label: "Build the VM schedule", can: "Build and change the VM schedule: days, times, people, blocks and colours, and link tasks to blocks" });
   });
 });

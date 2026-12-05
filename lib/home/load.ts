@@ -13,6 +13,7 @@ import { loadLayout } from "@/lib/layout/load";
 import { planogramList } from "@/lib/planograms/list";
 import { planogramSummaries } from "@/lib/planograms/queries";
 import { storeTimezone } from "@/lib/store-settings";
+import { vmTimeHub } from "@/lib/schedule/coverage";
 import { homeTasks } from "@/lib/tasks/hub";
 import { storeToday } from "@/lib/time/format";
 
@@ -32,7 +33,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   const reads = readsFor(member);
   // The store's today judges every date on Home (overdue planograms, overdue tasks): one read of the zone serves both.
   const zoneRead = storeTimezone(storeId);
-  const [layout, summaries, zone, batch, invitations, members, activity, taskReads] = await Promise.all([
+  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead] = await Promise.all([
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.summaries ? zoneRead : null,
@@ -41,6 +42,8 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     reads.invitations ? memberCount(storeId) : null,
     reads.activity ? readActivity(member, CHANGES_SHOWN) : null,
     zoneRead.then((zone) => homeTasks(storeId, member.user.id, storeToday(zone, now), { yours: reads.tasks, team: reads.teamTasks })),
+    // "VM time" (0.8.2) is its own gated entry, as the task reads are: the batch has no room for it.
+    reads.vmTime ? zoneRead.then((zone) => vmTimeHub(storeId, storeToday(zone, now))) : null,
   ]);
 
   const data: HomeData = {};
@@ -63,6 +66,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   // A task card with nothing to say is left out of the data, as the others are (the cards hide at zero too).
   if (taskReads.yours && taskReads.yours.total > 0 && cardAllowed(member, "yourTasks")) data.yourTasks = taskReads.yours;
   if (taskReads.team && taskReads.team.total > 0 && cardAllowed(member, "teamTasks")) data.teamTasks = taskReads.team;
+  if (vmTimeRead && cardAllowed(member, "vmTime")) data.vmTime = vmTimeRead;
   if (groups && zone && cardAllowed(member, "planograms")) data.planograms = planogramWork(groups, storeToday(zone, now));
   if (invitationRows && cardAllowed(member, "invitations")) data.invitations = invitationRows;
   if (groups && batch && cardAllowed(member, "notPlaced")) data.notPlaced = { products: batch.unplacedCount, fixtures: fixturesWithoutPlanogram(groups) };

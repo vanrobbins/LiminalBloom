@@ -6,6 +6,7 @@ import {
   Building2,
   ClipboardCheck,
   ClipboardList,
+  CalendarDays,
   CirclePlus,
   MapPinOff,
   LifeBuoy,
@@ -114,6 +115,9 @@ export function commandsFor(
   // 0.8.1: Tasks (no nav tab; the Hub and the palette are the entries). No Start or Complete here: one stray Enter must not change data.
   page("/tasks", "Tasks", ClipboardList, "todo work assigned due my");
   page("/tasks?view=everyone&status=overdue", "Overdue tasks", ClipboardList, "late behind");
+  // 0.8.2: the VM schedule (no nav tab; the Hub card and the palette are the entries, spec §6.7).
+  page("/schedule", "Schedule", CalendarDays, "vm time week day block shift plan");
+  page("/schedule?view=day", "Today's VM schedule", CalendarDays, "today day");
 
   // 0.7.5: the publishers review queue, on the Planograms page.
   add("page", "/planograms#review", "Waiting for review", ClipboardCheck, { href: "/planograms#review" }, "review queue drafts sent publish", "planograms.publish");
