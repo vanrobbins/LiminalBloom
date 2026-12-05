@@ -4,6 +4,7 @@
 // joiners are real @example.test sign-ups (clearPeople removes them).
 
 import { expect, hydrated, test } from "./fixtures";
+import { confirmByMail } from "./mail-outbox";
 import { invite, inviteButton, openPeople, roleField, signUp, visitor } from "./invite-page";
 import { clearPeople, emailOf, inviteeEmail, loggedEvents, seedInvitation, seedTeam, setInvitationStatus } from "./people-store";
 import { HOME_STORE, TEST_ACCOUNT } from "./test-account";
@@ -130,7 +131,7 @@ test("the invitation page says in plain words when a link can't be used", async 
   await guest.context.close();
 });
 
-test("/welcome: a new account sees the invitation waiting for its email by name only, and accepts it from the link", async ({ page, browser }) => {
+test("/welcome: a new account sees the invitation for its email only once confirmed, and accepts it from the link", async ({ page, browser }) => {
   const email = inviteeEmail();
   const id = await seedInvitation(email, "sales_associate");
   const guest = await visitor(browser, page);
@@ -138,13 +139,15 @@ test("/welcome: a new account sees the invitation waiting for its email by name 
   await signUp(guest.page, email, "Wendy Welcome");
   // No store yet: Products sends them to /welcome, which names the invitation but is no way in: the link is the secret.
   await expect(guest.page).toHaveURL(/\/welcome$/);
+  // The address is not confirmed yet, so no invitation shows; the emailed link makes it theirs.
+  await confirmByMail(guest.page, email);
+  await guest.page.goto("/welcome");
   await expect(guest.page.getByRole("heading", { name: "Invitations for you" })).toBeVisible();
   await expect(guest.page.getByText(HOME_STORE, { exact: true })).toBeVisible();
-  await expect(guest.page.getByText("Paste the invite link you were sent below to join.")).toBeVisible();
-  // The listed invitation has no Accept, and the paste form's button is "Open link": there is no Accept to mistake for it, and the id is not on the page.
-  await expect(guest.page.getByRole("button", { name: /Accept/ })).toHaveCount(0);
+  // Confirming attached the invitation to the account (0.8.4), so it lists with Accept like any in-app invitation;
+  // the paste form is still there. (Its id is on the page now: the in-app list is the account's own.)
+  await expect(guest.page.getByRole("button", { name: `Accept ${HOME_STORE}` })).toBeVisible();
   await expect(guest.page.getByRole("button", { name: "Open link" })).toBeVisible();
-  expect(await guest.page.content()).not.toContain(id);
   await guest.page.goto(`/invite/${id}`);
   await guest.page.getByRole("button", { name: "Accept invitation" }).click();
   await guest.page.waitForURL("**/home");
