@@ -1,4 +1,4 @@
-// One task linked to a block, read-only for now. D5 replaces this with `TaskCheck` (same props) in block-card.tsx.
+// One task linked to a block (the row inside TaskCheck, which adds the checkbox).
 
 import Link from "next/link";
 

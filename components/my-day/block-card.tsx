@@ -7,12 +7,12 @@ import type { MyDayBlock } from "@/lib/my-day/types";
 import { colorsFor, TEXT_CLASS } from "@liminal-bloom/scheduler/colors";
 import { formatRange } from "@liminal-bloom/scheduler/time";
 
-import { TaskLine } from "./task-line";
+import { TaskCheck } from "./task-check";
 
 export const withWords = (b: Pick<MyDayBlock, "wholeTeam" | "others">): string | null =>
   b.wholeTeam ? "With the whole team" : b.others.length > 0 ? `With ${b.others.join(", ")}` : null;
 
-export function BlockCard({ block, today }: { block: MyDayBlock; today: string }) {
+export function BlockCard({ block, today, viewerId, canManage }: { block: MyDayBlock; today: string; viewerId: string; canManage: boolean }) {
   const who = withWords(block);
   return (
     <li
@@ -31,9 +31,8 @@ export function BlockCard({ block, today }: { block: MyDayBlock; today: string }
       {block.tasks.length > 0 ? (
         <ul className="mt-2 divide-y divide-line-subtle" aria-label="Tasks">
           {block.tasks.map((item) => (
-            // D5: render `TaskCheck` here with these same props.
             <li key={item.task.id}>
-              <TaskLine item={item} today={today} />
+              <TaskCheck item={item} today={today} viewerId={viewerId} canManage={canManage} />
             </li>
           ))}
         </ul>

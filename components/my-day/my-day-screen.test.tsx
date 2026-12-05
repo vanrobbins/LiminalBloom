@@ -1,5 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/app/(app)/tasks/actions", () => ({ completeTaskAction: vi.fn() }));
 
 import { task } from "@/components/tasks/test-task";
 import type { MyDayBlock, MyDayView } from "@/lib/my-day/types";
@@ -11,50 +14,50 @@ const view = (over: Partial<MyDayView> = {}): MyDayView => ({ day: "2026-12-09",
 
 describe("MyDayScreen", () => {
   it("marks the current block Now, and only that one", () => {
-    render(<MyDayScreen view={view({ blocks: [block({ now: true }), block({ id: "b2", label: "Set", now: false })] })} />);
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ blocks: [block({ now: true }), block({ id: "b2", label: "Set", now: false })] })} />);
     expect(screen.getAllByText("Now")).toHaveLength(1);
   });
 
   it("says who the block is with, in words", () => {
-    render(<MyDayScreen view={view({ blocks: [block({ others: ["Sam", "Lee"] }), block({ id: "b2", wholeTeam: true })] })} />);
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ blocks: [block({ others: ["Sam", "Lee"] }), block({ id: "b2", wholeTeam: true })] })} />);
     expect(screen.getByText("With Sam, Lee")).toBeInTheDocument();
     expect(screen.getByText("With the whole team")).toBeInTheDocument();
   });
 
   it("tints by the package colors and keeps the category word", () => {
-    const { container } = render(<MyDayScreen view={view()} />);
+    const { container } = render(<MyDayScreen viewerId="u1" canManage={false} view={view()} />);
     expect(container.querySelector<HTMLElement>("[data-block]")!.style.getPropertyValue("--block-bg")).toContain("oklch");
     expect(screen.getByText("Refold", { selector: "span" })).toBeInTheDocument();
   });
 
   it("lists linked tasks with their place", () => {
     const t = task({ title: "Reset the front table" });
-    render(<MyDayScreen view={view({ blocks: [block({ tasks: [{ task: t, location: { words: "Front table, Zone A", href: "/planograms/x" } }] })] })} />);
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ blocks: [block({ tasks: [{ task: t, location: { words: "Front table, Zone A", href: "/planograms/x" } }] })] })} />);
     const list = screen.getByRole("list", { name: "Tasks" });
     expect(within(list).getByText("Reset the front table")).toBeInTheDocument();
     expect(within(list).getByRole("link", { name: "Front table, Zone A" })).toHaveAttribute("href", "/planograms/x");
   });
 
   it("off the day: says so and points at the next day", () => {
-    render(<MyDayScreen view={view({ onDay: false, blocks: [], next: { day: "2026-12-11", startsAt: 420 } })} />);
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ onDay: false, blocks: [], next: { day: "2026-12-11", startsAt: 420 } })} />);
     expect(screen.getByText("You are not on the schedule today.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Fri, Dec 11" })).toHaveAttribute("href", "/my-day?day=2026-12-11");
     expect(screen.getByText(/starting at 7:00/)).toBeInTheDocument();
   });
 
   it("off the day with no next day", () => {
-    render(<MyDayScreen view={view({ onDay: false, blocks: [], next: null })} />);
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ onDay: false, blocks: [], next: null })} />);
     expect(screen.getByText(/Nothing on the schedule for you/)).toBeInTheDocument();
   });
 
   it("lists unscheduled tasks, linking to Tasks", () => {
     const t = task({ id: "22222222-2222-4222-8222-222222222222", title: "Count the wall" });
-    render(<MyDayScreen view={view({ unscheduled: [t] })} />);
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ unscheduled: [t] })} />);
     expect(screen.getByRole("link", { name: /Count the wall/ })).toHaveAttribute("href", `/tasks?open=${t.id}`);
   });
 
   it("navigates by day; Today is the bare address", () => {
-    render(<MyDayScreen view={view({ day: "2026-12-10" })} />);
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ day: "2026-12-10" })} />);
     expect(screen.getByRole("link", { name: "Previous day" })).toHaveAttribute("href", "/my-day");
     expect(screen.getByRole("link", { name: "Next day" })).toHaveAttribute("href", "/my-day?day=2026-12-11");
     expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("href", "/my-day");

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { MyDayScreen } from "@/components/my-day/my-day-screen";
 import { PageHeader } from "@/components/shell/page-header";
+import { can } from "@/lib/access/can";
 import { requireSwitch } from "@/lib/current-member";
 import { loadMyDay } from "@/lib/my-day/queries";
 import { storeTimezone } from "@/lib/store-settings";
@@ -27,7 +28,7 @@ export default async function MyDayPage({ searchParams }: Params) {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <PageHeader title="My Day" />
-      <MyDayScreen view={view} />
+      <MyDayScreen view={view} viewerId={member.user.id} canManage={can(member, "tasks.manage")} />
     </div>
   );
 }

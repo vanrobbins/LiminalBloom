@@ -8,7 +8,7 @@ import { DayNav } from "./day-nav";
 import { NextDayLine } from "./next-day-line";
 import { NotScheduledList } from "./not-scheduled-list";
 
-export function MyDayScreen({ view }: { view: MyDayView }) {
+export function MyDayScreen({ view, viewerId, canManage }: { view: MyDayView; viewerId: string; canManage: boolean }) {
   const { day, today } = view;
   return (
     <div className="flex flex-col gap-4">
@@ -20,7 +20,7 @@ export function MyDayScreen({ view }: { view: MyDayView }) {
           {view.blocks.length > 0 ? (
             <ol aria-label="Blocks" className="flex flex-col gap-3">
               {view.blocks.map((b) => (
-                <BlockCard key={b.id} block={b} today={today} />
+                <BlockCard key={b.id} block={b} today={today} viewerId={viewerId} canManage={canManage} />
               ))}
             </ol>
           ) : (

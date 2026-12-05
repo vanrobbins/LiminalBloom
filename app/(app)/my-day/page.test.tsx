@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const member = vi.hoisted(() => ({ activeStoreId: "s1", user: { id: "u1", name: "Vee" } }));
+const member = vi.hoisted(() => ({ activeStoreId: "s1", user: { id: "u1", name: "Vee" }, switches: ["view"] }));
 vi.mock("@/lib/current-member", () => ({ requireSwitch: vi.fn(async () => member) }));
 vi.mock("@/lib/store-settings", () => ({ storeTimezone: vi.fn(async () => "America/New_York") }));
 vi.mock("@/lib/time/format", () => ({ storeToday: () => "2026-12-09" }));
