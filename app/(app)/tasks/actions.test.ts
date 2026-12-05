@@ -91,13 +91,19 @@ describe("start and complete", () => {
     await startTaskAction({ id });
     expect(fake.startTask).toHaveBeenCalledWith("store_a", { id: "member-123", name: "Test User", manages: false }, id);
     await completeTaskAction({ id });
-    expect(fake.completeTask).toHaveBeenCalledWith("store_a", { id: "member-123", name: "Test User", manages: false }, id);
+    expect(fake.completeTask).toHaveBeenCalledWith("store_a", { id: "member-123", name: "Test User", manages: false }, id, null);
+  });
+
+  it("pass on the version the dialog named, for the write to guard by", async () => {
+    as("view");
+    await completeTaskAction({ id, expectedPublished: 4 });
+    expect(fake.completeTask).toHaveBeenCalledWith("store_a", expect.anything(), id, 4);
   });
 
   it("tell the write a manager manages, so they can complete anyone's", async () => {
     as("view", "tasks.manage");
     await completeTaskAction({ id });
-    expect(fake.completeTask).toHaveBeenCalledWith("store_a", expect.objectContaining({ manages: true }), id);
+    expect(fake.completeTask).toHaveBeenCalledWith("store_a", expect.objectContaining({ manages: true }), id, null);
   });
 
   it("are refused for someone without view, and take no person from the request", async () => {
@@ -107,7 +113,7 @@ describe("start and complete", () => {
     nothingWritten();
     as("view");
     await completeTaskAction({ id, userId: "someone-else", manages: true });
-    expect(fake.completeTask).toHaveBeenCalledWith("store_a", { id: "member-123", name: "Test User", manages: false }, id);
+    expect(fake.completeTask).toHaveBeenCalledWith("store_a", { id: "member-123", name: "Test User", manages: false }, id, null);
   });
 
   it("show a second completion as success, and carry a refusal's words", async () => {

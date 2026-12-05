@@ -23,6 +23,8 @@ export const TASK_WORDS = {
   noteLong: "Keep the note under 500 characters.",
 } as const;
 
+export const publishedSince = (version: number) => `Version ${version} was published since you opened this. Reload.`;
+
 export const nothingPublished = (name: string) => `Nothing is published on ${name} yet, so it can't be set on the floor.`;
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
@@ -38,11 +40,13 @@ export function prefillTitle(name: string, publishedVersion: number | null, quic
   return publishedVersion !== null ? `Set ${name} to Version ${publishedVersion}` : `Set up ${name}`;
 }
 
-/** The complete dialog's question; a linked task names its effect. */
-export function completeQuestion(link: { name: string; publishedVersion: number | null; quickAdjust: boolean } | null): string {
-  if (!link) return "Mark complete?";
-  if (link.quickAdjust) return `Mark complete? The Quick Adjust on ${link.name} will show as set on the floor.`;
-  return link.publishedVersion !== null ? `Mark complete? ${link.name} Version ${link.publishedVersion} will show as set on the floor.` : "Mark complete?";
+export const COMPLETE_QUESTION = "Mark complete?";
+
+/** The complete dialog's description: a linked task names its effect, a plain one has none. */
+export function completeEffect(link: { name: string; publishedVersion: number | null; quickAdjust: boolean } | null): string | null {
+  if (!link) return null;
+  if (link.quickAdjust) return `The Quick Adjust on ${link.name} will show as set on the floor.`;
+  return link.publishedVersion !== null ? `${link.name} Version ${link.publishedVersion} will show as set on the floor.` : null;
 }
 
 /** "Set on the floor Dec 3 · Sam Lee", the dot form the status row uses. The day is the device's, so the caller formats the moment. */
@@ -73,8 +77,9 @@ export function linkText(task: Linked): string | null {
 export const assigneeText = (task: { assigneeId: string | null; assigneeName: string | null; leftStore: boolean }): string => (task.assigneeId !== null && !task.leftStore && task.assigneeName ? task.assigneeName : "Unassigned");
 
 /** The second line of a task row: "For Table 1 · Sam Lee · Due Dec 5", parts left out when empty ("Unassigned" with no one). */
-export function taskMeta(task: Linked & { assigneeId: string | null; assigneeName: string | null; leftStore: boolean; state: string; dueDate: string | null }, today: string): string[] {
+export function taskMeta(task: Linked & { assigneeId: string | null; assigneeName: string | null; leftStore: boolean; state: string; dueDate: string | null }, today: string, badgeSaysOverdue = false): string[] {
   const link = linkText(task);
-  const parts = [link ? `For ${link.replace(/^Planogram: /, "")}` : null, assigneeText(task), task.state === "complete" ? null : dueText(task.dueDate, today)];
+  const due = task.state === "complete" ? null : dueText(task.dueDate, today);
+  const parts = [link ? `For ${link.replace(/^Planogram: /, "")}` : null, assigneeText(task), badgeSaysOverdue && due ? due.replace(/^Overdue · /, "Due ") : due];
   return parts.filter((p): p is string => p !== null);
 }

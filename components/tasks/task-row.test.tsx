@@ -48,6 +48,13 @@ describe("TaskRow", () => {
     expect(screen.getByText(/^Started/)).toBeInTheDocument();
   });
 
+  it("does not repeat Overdue in the meta line, and keeps each part and its dot together", () => {
+    row(linked({ assigneeId: "u1", assigneeName: "Sam Lee", dueDate: "2026-12-01" }));
+    expect(screen.getAllByText(/Overdue/)).toHaveLength(1);
+    const meta = screen.getByText(/^For Table 1/);
+    expect(meta.textContent).toBe("For Table 1 · Sam Lee · Due Dec 1");
+  });
+
   it("is a button at least 44 px tall that opens the task", async () => {
     const onOpen = vi.fn();
     row(task(), onOpen);

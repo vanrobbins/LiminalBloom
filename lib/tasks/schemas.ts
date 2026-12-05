@@ -31,3 +31,5 @@ export type TaskInput = z.infer<typeof taskInput>;
 export const updateInput = taskInput.extend({ id: taskId, expectedVersion });
 export const deleteInput = z.object({ id: taskId, expectedVersion });
 export const stepInput = z.object({ id: taskId });
+/** Complete also carries the published version the dialog named, so a newer publish is not marked unseen. */
+export const completeInput = stepInput.extend({ expectedPublished: z.int().min(1).nullable().default(null) });

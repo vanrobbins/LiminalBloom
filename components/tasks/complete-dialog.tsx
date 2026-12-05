@@ -9,7 +9,7 @@ import { completeTaskAction } from "@/app/(app)/tasks/actions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import type { TaskRow } from "@/lib/tasks/types";
-import { completeQuestion } from "@/lib/tasks/words";
+import { COMPLETE_QUESTION, completeEffect } from "@/lib/tasks/words";
 
 import { useFocusCancel } from "./use-focus-cancel";
 
@@ -28,7 +28,7 @@ export function CompleteDialog({ task, open, onOpenChange, onDone }: CompleteDia
     setBusy(true);
     setRefusal(null);
     try {
-      const reply = await completeTaskAction({ id: task.id });
+      const reply = await completeTaskAction({ id: task.id, expectedPublished: link?.publishedVersion ?? null });
       if (reply.status === "saved") {
         onOpenChange(false);
         onDone();
@@ -41,7 +41,7 @@ export function CompleteDialog({ task, open, onOpenChange, onDone }: CompleteDia
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (busy ? null : onOpenChange(next))} title={completeQuestion(link)}>
+    <Dialog open={open} onOpenChange={(next) => (busy ? null : onOpenChange(next))} title={COMPLETE_QUESTION} description={completeEffect(link) ?? undefined}>
       {refusal ? (
         <p role="alert" className="text-sm text-danger">
           {refusal}

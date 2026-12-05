@@ -3,12 +3,13 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { planogramAdjustments, planograms } from "@/db/schema";
+import { member } from "@/db/auth-schema";
 import { dropPeople } from "@/lib/access/test-roles";
 import { dropStores } from "@/lib/products/test-stores";
 
 import { completeTask } from "./complete";
 import { addTask, adjustmentIn, adjustmentRow, assigned, planogramRow, publish, taskRow, taskStore } from "./test-tasks";
-import { nothingPublished, TASK_WORDS } from "./words";
+import { nothingPublished, publishedSince, TASK_WORDS } from "./words";
 
 afterAll(async () => {
   await dropStores();
@@ -47,6 +48,21 @@ describe("a plain task", () => {
     await completeTask(s.store, s.worker, id);
     expect(await completeTask(s.store, s.worker, id)).toEqual({ status: "already" });
     expect(await completeTask(s.store, s.worker, crypto.randomUUID())).toEqual({ status: "refused", message: TASK_WORDS.gone });
+  });
+
+  it("gives someone else the refusal, not saved, once the task is complete", async () => {
+    const s = await taskStore("tc-done-other");
+    const id = await addTask(s, assigned(s.worker));
+    await completeTask(s.store, s.worker, id);
+    expect(await completeTask(s.store, s.other, id)).toEqual({ status: "refused", message: TASK_WORDS.notYours });
+  });
+
+  it("refuses a former member, who has no member row, even on their own old task", async () => {
+    const s = await taskStore("tc-former");
+    const id = await addTask(s, assigned(s.worker));
+    await db.delete(member).where(eq(member.userId, s.worker.id));
+    expect(await completeTask(s.store, s.worker, id)).toEqual({ status: "refused", message: TASK_WORDS.notYours });
+    expect((await taskRow(id)).state).toBe("not_started");
   });
 
   it("lets only one of two people completing at once win, and the other sees it already complete", async () => {
@@ -91,6 +107,18 @@ describe("a task linked to a planogram", () => {
     await completeTask(s.store, s.worker, a);
     await completeTask(s.store, s.other, b);
     expect(await planogramRow(s)).toMatchObject({ floorSetVersion: 1, floorSetByName: "Oli Other" });
+  });
+
+  it("refuses, and marks nothing, when a newer version was published than the one the dialog named", async () => {
+    const s = await taskStore("tc-plan-stale");
+    await publish(s, 1);
+    const id = await addTask(s, { ...assigned(s.worker), planogramId: s.planogramId });
+    await publish(s, 2);
+    expect(await completeTask(s.store, s.worker, id, 1)).toEqual({ status: "refused", message: publishedSince(2) });
+    expect(await planogramRow(s)).toMatchObject({ floorSetVersion: null, floorSetAt: null });
+    expect((await taskRow(id)).state).toBe("not_started");
+    expect(await completeTask(s.store, s.worker, id, 2)).toEqual({ status: "saved" });
+    expect(await planogramRow(s)).toMatchObject({ floorSetVersion: 2 });
   });
 
   it("leaves a mark that matches what its own task recorded, whichever of a publish and a complete lands first", async () => {

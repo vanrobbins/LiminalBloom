@@ -40,7 +40,7 @@ export function TaskSheet({ task, today, viewerId, canManage, onClose, people = 
         people={people}
         choices={choices}
         viewerId={viewerId}
-        initial={{ title: task.title, note: task.note ?? "", link: task.planogramId ? { planogramId: task.planogramId, adjustmentId: task.adjustmentId } : null, assigneeId: task.assigneeId, dueDate: task.dueDate ?? "" }}
+        initial={{ title: task.title, note: task.note ?? "", link: task.planogramId ? { planogramId: task.planogramId, adjustmentId: task.adjustmentId } : null, assigneeId: task.leftStore ? null : task.assigneeId, dueDate: task.dueDate ?? "" }}
         editing={{ id: task.id, version: task.version, savedLink: linkText(task), savedAssignee: task.assigneeName }}
         onSaved={() => {
           setEditingId(null);

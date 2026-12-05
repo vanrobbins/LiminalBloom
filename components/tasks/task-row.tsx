@@ -13,6 +13,9 @@ import { TaskStatusBadge } from "./task-status-badge";
 
 type TaskRowProps = { task: Task; today: string; onOpen: (id: string) => void };
 
+/** Parts keep their words together and the dot stays with the part before it, so a line never starts with "·" or leaves "Dec 3" alone. */
+const metaLine = (parts: string[]) => parts.map((p) => p.replace(/ /g, "\u00a0")).join("\u00a0· ");
+
 export function TaskRow({ task, today, onOpen }: TaskRowProps) {
   const status = taskStatus(task, today);
   const started = status === "overdue" && task.startedAt ? task.startedAt : null;
@@ -26,7 +29,7 @@ export function TaskRow({ task, today, onOpen }: TaskRowProps) {
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-medium text-ink wrap-break-word">{task.title}</span>
-          <span className="text-sm text-ink-muted wrap-break-word">{taskMeta(task, today).join(" · ")}</span>
+          <span className="text-sm text-ink-muted wrap-break-word">{metaLine(taskMeta(task, today, status === "overdue"))}</span>
           {started ? (
             <span className="text-sm text-ink-muted">
               Started <LocalTime at={started} />

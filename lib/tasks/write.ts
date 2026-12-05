@@ -29,8 +29,8 @@ async function assignee(storeId: string, userId: string | null): Promise<{ name:
   return name === null ? { message: TASK_WORDS.notInStore } : { name };
 }
 
-/** The link read back in the store, so a stray id reads as words, not a constraint error. */
-async function linkProblem(storeId: string, link: TaskInput["link"]): Promise<string | null> {
+/** The link read back in the store, so a stray id reads as words, not a constraint error. `keep` is the Quick Adjust already on the task: unchanged, it may have ended. */
+async function linkProblem(storeId: string, link: TaskInput["link"], keep: string | null = null): Promise<string | null> {
   if (!link) return null;
   const [plan, adjustment] = await withStore(storeId, [
     db.select({ id: planograms.id }).from(planograms).where(and(eq(planograms.storeId, storeId), eq(planograms.id, link.planogramId))),
@@ -40,7 +40,7 @@ async function linkProblem(storeId: string, link: TaskInput["link"]): Promise<st
       .where(and(eq(planogramAdjustments.storeId, storeId), eq(planogramAdjustments.id, link.adjustmentId ?? "00000000-0000-0000-0000-000000000000"), eq(planogramAdjustments.planogramId, link.planogramId))),
   ]);
   if (plan.length === 0) return TASK_WORDS.linkGone;
-  if (link.adjustmentId !== null && (adjustment.length === 0 || adjustment[0].state === "ended")) return TASK_WORDS.adjustmentGone;
+  if (link.adjustmentId !== null && (adjustment.length === 0 || (adjustment[0].state === "ended" && link.adjustmentId !== keep))) return TASK_WORDS.adjustmentGone;
   return null;
 }
 
@@ -84,7 +84,8 @@ export async function updateTask(storeId: string, actor: TaskActor, id: string, 
   if (!actor.manages) return refused(TASK_WORDS.cantCreate);
   const person = await assignee(storeId, input.assigneeId);
   if ("message" in person) return refused(person.message);
-  const problem = await linkProblem(storeId, input.link);
+  const [stored] = input.link?.adjustmentId ? await withStore(storeId, [db.select({ adjustmentId: tasks.adjustmentId }).from(tasks).where(and(eq(tasks.storeId, storeId), eq(tasks.id, id)))]) : [[]];
+  const problem = await linkProblem(storeId, input.link, stored[0]?.adjustmentId ?? null);
   if (problem) return refused(problem);
   try {
     await withStore(storeId, [
@@ -123,6 +124,8 @@ export const ownOrManage = (actor: TaskActor): SQL | undefined => (actor.manages
 
 /** Not started -> in progress, conditional on the status. A second tap, or a task someone else moved, reads as a reload. */
 export async function startTask(storeId: string, actor: TaskActor, id: string): Promise<TaskOutcome> {
+  // A former member reaching the store by a company role has no member row, so no task of theirs.
+  if (!actor.manages && (await memberName(storeId, actor.id)) === null) return refused(TASK_WORDS.notYours);
   try {
     await withStore(storeId, [
       guarded(

@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { tasks } from "@/db/schema";
+import { member } from "@/db/auth-schema";
+import { planogramAdjustments, tasks } from "@/db/schema";
 import { dropPeople } from "@/lib/access/test-roles";
 import { addAdjustment, storeWithPlanogram } from "@/lib/planograms/test-adjustments";
 import { dropStores } from "@/lib/products/test-stores";
@@ -77,6 +78,19 @@ describe("updateTask", () => {
   });
 });
 
+describe("updateTask with a Quick Adjust that has ended", () => {
+  it("keeps an unchanged link to it, and still refuses a new link to one", async () => {
+    const s = await taskStore("tw-update-ended");
+    const adjustmentId = await adjustmentIn(s, "published");
+    const id = await addTask(s, { planogramId: s.planogramId, adjustmentId });
+    await db.update(planogramAdjustments).set({ state: "ended", endedReason: "reverted", endedAt: new Date() }).where(eq(planogramAdjustments.id, adjustmentId));
+    const link = { planogramId: s.planogramId, adjustmentId };
+    expect((await updateTask(s.store, s.manager, id, 1, input({ title: "New title", link }))).status).toBe("saved");
+    const other = await addTask(s, { planogramId: s.planogramId });
+    expect(await updateTask(s.store, s.manager, other, 1, input({ link }))).toEqual({ status: "refused", message: TASK_WORDS.adjustmentGone });
+  });
+});
+
 describe("deleteTask", () => {
   it("deletes an open task pinned to its version, and only that", async () => {
     const s = await taskStore("tw-delete");
@@ -113,6 +127,14 @@ describe("startTask", () => {
     expect(await startTask(s.store, s.worker, theirs)).toEqual({ status: "refused", message: TASK_WORDS.notYours });
     expect(await startTask(s.store, s.worker, nobody)).toEqual({ status: "refused", message: TASK_WORDS.notYours });
     expect([(await taskRow(theirs)).state, (await taskRow(nobody)).state]).toEqual(["not_started", "not_started"]);
+  });
+
+  it("refuses a former member, who has no member row, on their own old task", async () => {
+    const s = await taskStore("tw-start-former");
+    const id = await addTask(s, assigned(s.worker));
+    await db.delete(member).where(eq(member.userId, s.worker.id));
+    expect(await startTask(s.store, s.worker, id)).toEqual({ status: "refused", message: TASK_WORDS.notYours });
+    expect((await taskRow(id)).state).toBe("not_started");
   });
 
   it("is conditional on the status: a second start reads as a reload, and a completed task as complete", async () => {

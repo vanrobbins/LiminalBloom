@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GLOSSARY } from "@/lib/glossary";
 
-import { completeQuestion, dueText, floorNote, nothingPublished, prefillTitle, STATUS_LABEL, TASK_WORDS } from "./words";
+import { completeEffect, dueText, floorNote, nothingPublished, prefillTitle, STATUS_LABEL, TASK_WORDS } from "./words";
 
 describe("prefillTitle", () => {
   it("names the version when one is published, else says set up", () => {
@@ -12,11 +12,11 @@ describe("prefillTitle", () => {
   });
 });
 
-describe("completeQuestion", () => {
-  it("names the effect of a linked task and asks plainly for a plain one", () => {
-    expect(completeQuestion(null)).toBe("Mark complete?");
-    expect(completeQuestion({ name: "Table 1", publishedVersion: 4, quickAdjust: false })).toBe("Mark complete? Table 1 Version 4 will show as set on the floor.");
-    expect(completeQuestion({ name: "Table 1", publishedVersion: 4, quickAdjust: true })).toBe("Mark complete? The Quick Adjust on Table 1 will show as set on the floor.");
+describe("completeEffect", () => {
+  it("names the effect of a linked task and says nothing for a plain one", () => {
+    expect(completeEffect(null)).toBeNull();
+    expect(completeEffect({ name: "Table 1", publishedVersion: 4, quickAdjust: false })).toBe("Table 1 Version 4 will show as set on the floor.");
+    expect(completeEffect({ name: "Table 1", publishedVersion: 4, quickAdjust: true })).toBe("The Quick Adjust on Table 1 will show as set on the floor.");
   });
 });
 

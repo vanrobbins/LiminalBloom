@@ -101,7 +101,7 @@ describe("Start and Mark complete", () => {
   it("Mark complete asks first, with Cancel focused, naming the effect of a linked task", async () => {
     open(linked({ assigneeId: "u1", assigneeName: "Sam" }), mine);
     await userEvent.click(screen.getByRole("button", { name: "Mark complete" }));
-    const dialog = await screen.findByRole("dialog", { name: "Mark complete? Table 1 Version 4 will show as set on the floor." });
+    const dialog = await screen.findByRole("dialog", { name: "Mark complete?", description: "Table 1 Version 4 will show as set on the floor." });
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus());
     expect(actions.completeTaskAction).not.toHaveBeenCalled();
   });
@@ -112,8 +112,15 @@ describe("Start and Mark complete", () => {
     expect(await screen.findByText("Mark complete?")).toBeInTheDocument();
     const confirm = screen.getAllByRole("button", { name: "Mark complete" }).at(-1)!;
     await userEvent.click(confirm);
-    expect(actions.completeTaskAction).toHaveBeenCalledWith({ id: task().id });
+    expect(actions.completeTaskAction).toHaveBeenCalledWith({ id: task().id, expectedPublished: null });
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("sends the version the dialog named, so a newer publish is refused", async () => {
+    open(linked({ assigneeId: "u1", assigneeName: "Sam" }), mine);
+    await userEvent.click(screen.getByRole("button", { name: "Mark complete" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Mark complete" }).at(-1)!);
+    expect(actions.completeTaskAction).toHaveBeenCalledWith({ id: linked().id, expectedPublished: 4 });
   });
 
   it("keeps a refusal in the dialog, in words", async () => {
@@ -153,5 +160,13 @@ describe("Edit", () => {
     expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("Front table");
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("button", { name: "Edit task" })).toBeInTheDocument();
+  });
+
+  it("starts an assignee who left the store as unassigned, so Save is not refused for them", async () => {
+    actions.updateTaskAction.mockResolvedValue({ status: "saved" });
+    render(<TaskSheet task={task({ assigneeId: "u9", assigneeName: "Sam Lee", leftStore: true })} today={TODAY} viewerId="u1" canManage onClose={vi.fn()} people={[{ userId: "u1", name: "Ann" }]} choices={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Edit task" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(actions.updateTaskAction).toHaveBeenCalledWith(expect.objectContaining({ assigneeId: null }));
   });
 });

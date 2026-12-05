@@ -79,7 +79,7 @@ export function TasksScreen({ view, status, forId, forName, today, tasks, comple
       />
       {view === "everyone" ? (
         <>
-          <SegmentedControl label="Show" options={FILTERS} value={status} onChange={(next) => go({ view: "everyone", status: next === "open" ? null : next, for: forId })} />
+          <SegmentedControl compact label="Show" options={FILTERS} value={status} onChange={(next) => go({ view: "everyone", status: next === "open" ? null : next, for: forId })} />
           {forName ? (
             <p className="text-sm text-ink-muted">
               Tasks for {forName}.{" "}

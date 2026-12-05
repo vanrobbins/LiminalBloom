@@ -7,7 +7,7 @@
 import { can } from "@/lib/access/can";
 import { requireSwitchForAction, type Member } from "@/lib/current-member";
 import { completeTask } from "@/lib/tasks/complete";
-import { deleteInput, stepInput, taskInput, updateInput } from "@/lib/tasks/schemas";
+import { completeInput, deleteInput, stepInput, taskInput, updateInput } from "@/lib/tasks/schemas";
 import type { TaskActor } from "@/lib/tasks/types";
 import { createTask, deleteTask, startTask, updateTask } from "@/lib/tasks/write";
 import { TASK_WORDS } from "@/lib/tasks/words";
@@ -55,8 +55,8 @@ export async function startTaskAction(input: unknown): Promise<TaskReply> {
 export async function completeTaskAction(input: unknown): Promise<TaskReply> {
   const check = await requireSwitchForAction("view");
   if (check.status === "forbidden") return { status: "forbidden", message: TASK_WORDS.notYours };
-  const parsed = stepInput.safeParse(input);
+  const parsed = completeInput.safeParse(input);
   if (!parsed.success) return { status: "refused", message: RELOAD };
-  const out = await completeTask(check.member.activeStoreId, actorOf(check), parsed.data.id);
+  const out = await completeTask(check.member.activeStoreId, actorOf(check), parsed.data.id, parsed.data.expectedPublished);
   return out.status === "already" ? { status: "saved" } : out;
 }

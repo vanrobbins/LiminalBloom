@@ -18,10 +18,11 @@ import { withStore } from "@/lib/db/with-store";
 import { conflictLabel } from "@/lib/layout/save";
 import { guarded } from "@/lib/products/write";
 
+import { memberName } from "./members";
 import { taskQuery } from "./rows";
 import type { TaskActor } from "./types";
 import { ownOrManage, refused } from "./write";
-import { nothingPublished, TASK_WORDS } from "./words";
+import { nothingPublished, publishedSince, TASK_WORDS } from "./words";
 
 export type CompleteOutcome = { status: "saved" } | { status: "already" } | { status: "refused"; message: string };
 
@@ -33,9 +34,9 @@ async function readTask(storeId: string, id: string): Promise<(Awaited<ReturnTyp
 type Read = NonNullable<Awaited<ReturnType<typeof readTask>>>;
 
 /** What stops this completion, in words, or null when nothing the read shows does. */
-function blocker(row: Read, actor: TaskActor): CompleteOutcome | null {
-  if (row.state === "complete") return { status: "already" };
+function blocker(row: Read, actor: TaskActor, expectedPublished: number | null): CompleteOutcome | null {
   if (!actor.manages && row.assigneeId !== actor.id) return refused(TASK_WORDS.notYours);
+  if (row.state === "complete") return { status: "already" };
   if (row.planogramId === null) return null;
   if (row.adjustmentId !== null) {
     if (row.adjustmentState === null) return refused(TASK_WORDS.stale);
@@ -43,13 +44,18 @@ function blocker(row: Read, actor: TaskActor): CompleteOutcome | null {
     if (row.adjustmentState === "ended") return refused(TASK_WORDS.adjustmentEnded);
     return null;
   }
-  return row.published === null ? refused(nothingPublished(row.fixtureName ?? "this planogram")) : null;
+  if (row.published === null) return refused(nothingPublished(row.fixtureName ?? "this planogram"));
+  // The dialog named a version; a newer publish since then is not marked unseen.
+  return expectedPublished !== null && row.published !== expectedPublished ? refused(publishedSince(row.published)) : null;
 }
 
-export async function completeTask(storeId: string, actor: TaskActor, id: string): Promise<CompleteOutcome> {
+/** `expectedPublished` is the version the dialog showed (null when it named none); the mark is guarded by it. */
+export async function completeTask(storeId: string, actor: TaskActor, id: string, expectedPublished: number | null = null): Promise<CompleteOutcome> {
   const read = await readTask(storeId, id);
   if (!read) return refused(TASK_WORDS.gone);
-  const early = blocker(read, actor);
+  // A former member reaching the store by a company role is not the assignee in any sense that counts.
+  if (!actor.manages && (await memberName(storeId, actor.id)) === null) return refused(TASK_WORDS.notYours);
+  const early = blocker(read, actor, expectedPublished);
   if (early) return early;
 
   const now = new Date();
@@ -73,7 +79,7 @@ export async function completeTask(storeId: string, actor: TaskActor, id: string
               db
                 .update(planograms)
                 .set({ floorSetVersion: sql`${planograms.publishedVersion}`, floorSetAt: now, floorSetByName: actor.name })
-                .where(and(eq(planograms.storeId, storeId), eq(planograms.id, read.planogramId), isNotNull(planograms.publishedVersion)))
+                .where(and(eq(planograms.storeId, storeId), eq(planograms.id, read.planogramId), expectedPublished === null ? isNotNull(planograms.publishedVersion) : eq(planograms.publishedVersion, expectedPublished)))
                 .returning({ id: planograms.id }),
               "planogram",
             ),
@@ -99,7 +105,7 @@ export async function completeTask(storeId: string, actor: TaskActor, id: string
     // Someone got there first, or the link moved under us: say which, from the row as it is now.
     const now = await readTask(storeId, id);
     if (!now) return refused(TASK_WORDS.gone);
-    return blocker(now, actor) ?? refused(TASK_WORDS.stale);
+    return blocker(now, actor, expectedPublished) ?? refused(TASK_WORDS.stale);
   }
   return { status: "saved" };
 }

@@ -88,7 +88,7 @@ test("the worker's Hub shows it Overdue; she starts it and marks it complete aft
   expect(await taskStates(seed.store)).toEqual(["Set Table 1 to Version 1:in_progress"]);
   const versionBefore = await planogramVersion(seed);
   await task.getByRole("button", { name: "Mark complete" }).click();
-  const confirm = page.getByRole("dialog", { name: "Mark complete? Table 1 Version 1 will show as set on the floor." });
+  const confirm = page.getByRole("dialog", { name: "Mark complete?", description: "Table 1 Version 1 will show as set on the floor." });
   await expect(confirm.getByRole("button", { name: "Cancel" })).toBeFocused();
   await confirm.getByRole("button", { name: "Mark complete" }).click();
   await expect(confirm).toBeHidden();
