@@ -147,14 +147,14 @@ describe("loadHome", () => {
     expect(later.setup?.map((r) => r.key)).toContain("team");
   });
 
-  it("sends Sold out on display (with its count) to a drafter only, and a Quick Adjust draft in the planogram rows", async () => {
+  it("sends Sold out (with its count) to a drafter only, and a Quick Adjust draft in the planogram rows", async () => {
     const { store, roles, fixtureId } = await busyStore("home-sold");
     const fx = await seedStoreFixtures(store);
     await db.update(storeProducts).set({ status: "sold_out" }).where(eq(storeProducts.productId, fx.productId));
     const [plan] = await db.select({ id: planograms.id }).from(planograms).where(eq(planograms.fixtureId, fixtureId));
     await db.insert(planogramAdjustments).values({ storeId: store, planogramId: plan.id, state: "draft", basedOnVersion: 1, createdByName: "Pat" });
     const worker = await loadHome(viewer(store, roles, "vm_worker"), NOW);
-    expect(worker.soldOut).toEqual({ products: 1 });
+    expect(worker.soldOut).toEqual({ onDisplay: 1 });
     expect(worker.planograms?.rows.map((r) => [r.fixtureId, r.adjustment])).toEqual([[fixtureId, "draft"]]);
     expect((await loadHome(viewer(store, roles, "sales_associate"), NOW)).soldOut).toBeUndefined();
     expect((await loadHome(viewer(store, roles, "sales_associate", ["view", "planograms.publish"]), NOW)).soldOut).toBeUndefined();

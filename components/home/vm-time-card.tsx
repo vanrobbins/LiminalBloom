@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import type { VmTimeWork } from "@/lib/home/types";
 import { dueText } from "@/lib/tasks/words";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { RowChevron } from "./row-chevron";
 
@@ -20,7 +22,7 @@ export function VmTimeCard({ work, canTask }: { work: VmTimeWork; canTask: boole
   ].slice(0, SHOWN);
 
   return (
-    <HomeCard title="VM time" icon={CalendarDays}>
+    <HomeCard title={CARD_TITLE.vmTime} icon={CalendarDays}>
       {work.total > 0 ? <p className="text-sm text-ink-muted">{`${work.total} due with no VM time`}</p> : <p className="text-sm text-ink-muted">Nothing scheduled this week.</p>}
       {rows.length > 0 ? (
         <ul className="flex flex-col divide-y divide-line-subtle">

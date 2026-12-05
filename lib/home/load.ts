@@ -19,12 +19,12 @@ import { storeToday } from "@/lib/time/format";
 
 import { isCompanyStore } from "@/lib/catalog/definitions-locked";
 
-import { cardAllowed, readsFor } from "./cards";
+import { cardAllowed, partAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
 import { homeReads } from "./queries";
 import { yourDrafts } from "./your-drafts";
 import { setupSteps } from "./setup-steps";
-import type { ChangeRow, HomeData, InvitationRow } from "./types";
+import type { ChangeRow, HomeData, InvitationRow, NotPlaced } from "./types";
 
 const CHANGES_SHOWN = 5;
 
@@ -69,8 +69,13 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   if (vmTimeRead && cardAllowed(member, "vmTime")) data.vmTime = vmTimeRead;
   if (groups && zone && cardAllowed(member, "planograms")) data.planograms = planogramWork(groups, storeToday(zone, now));
   if (invitationRows && cardAllowed(member, "invitations")) data.invitations = invitationRows;
-  if (groups && batch && cardAllowed(member, "notPlaced")) data.notPlaced = { products: batch.unplacedCount, fixtures: fixturesWithoutPlanogram(groups) };
-  if (batch?.soldOutCount != null && cardAllowed(member, "soldOut")) data.soldOut = { products: batch.soldOutCount };
+  if (batch && cardAllowed(member, "notPlaced")) {
+    const parts: NotPlaced = {};
+    if (partAllowed(member, "notPlaced.products")) parts.products = batch.unplacedCount;
+    if (groups && partAllowed(member, "notPlaced.fixtures")) parts.fixtures = fixturesWithoutPlanogram(groups);
+    data.notPlaced = parts;
+  }
+  if (batch?.soldOutCount != null && partAllowed(member, "soldOut.onDisplay")) data.soldOut = { onDisplay: batch.soldOutCount };
   if (batch?.waiting && cardAllowed(member, "review")) data.review = { ...batch.waiting, now };
   if (batch?.ownRounds && cardAllowed(member, "drafts")) data.drafts = yourDrafts(batch.ownRounds, now);
   if (batch && cardAllowed(member, "published")) data.published = batch.recentPublishes;

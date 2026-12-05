@@ -6,6 +6,8 @@ import Link from "next/link";
 
 import type { NotPlaced } from "@/lib/home/types";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { RowChevron } from "./row-chevron";
 
@@ -14,9 +16,9 @@ const LINK = "flex min-h-11 items-center justify-between gap-2 py-2 text-ink wra
 export function NotPlacedCard({ notPlaced }: { notPlaced: NotPlaced }) {
   const { products, fixtures } = notPlaced;
   return (
-    <HomeCard title="Not placed yet" icon={PackageSearch}>
+    <HomeCard title={CARD_TITLE.notPlaced} icon={PackageSearch}>
       <ul className="flex flex-col divide-y divide-line-subtle">
-        {products > 0 ? (
+        {products !== undefined && products > 0 ? (
           <li>
             <Link href="/products?place=unplaced" className={LINK}>
               {products} {products === 1 ? "product" : "products"} not placed
@@ -24,7 +26,7 @@ export function NotPlacedCard({ notPlaced }: { notPlaced: NotPlaced }) {
             </Link>
           </li>
         ) : null}
-        {fixtures > 0 ? (
+        {fixtures !== undefined && fixtures > 0 ? (
           <li>
             <Link href="/planograms" className={LINK}>
               {fixtures} {fixtures === 1 ? "fixture" : "fixtures"} without a planogram

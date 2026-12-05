@@ -7,17 +7,45 @@ import Link from "next/link";
 
 import type { SoldOut } from "@/lib/home/types";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { RowChevron } from "./row-chevron";
 
+const LINK = "flex min-h-11 items-center justify-between gap-2 py-2 text-ink wrap-break-word motion-safe:active:bg-line-subtle";
+
 export function SoldOutCard({ soldOut }: { soldOut: SoldOut }) {
-  const { products } = soldOut;
+  const { list, onDisplay } = soldOut;
   return (
-    <HomeCard title="Sold out on display" icon={PackageX}>
-      <Link href="/products?status=sold_out&place=floor" className="flex min-h-11 items-center justify-between gap-2 py-2 text-ink wrap-break-word motion-safe:active:bg-line-subtle">
-        {products} sold-out {products === 1 ? "product" : "products"} still on display
-        <RowChevron />
-      </Link>
+    <HomeCard title={CARD_TITLE.soldOut} icon={PackageX}>
+      <ul className="flex flex-col divide-y divide-line-subtle">
+        {list && list.count > 0 ? (
+          <>
+            <li>
+              <Link href="/products?status=sold_out" className={`${LINK} tabular-nums`}>
+                {list.count} {list.count === 1 ? "product" : "products"} sold out
+                <RowChevron />
+              </Link>
+            </li>
+            {list.rows.map((p) => (
+              <li key={p.id}>
+                <Link href={`/products?open=${p.id}`} className={`${LINK} text-sm`}>
+                  {p.color ? `${p.name} · ${p.color}` : p.name}
+                  <RowChevron />
+                </Link>
+              </li>
+            ))}
+          </>
+        ) : null}
+        {onDisplay && onDisplay > 0 ? (
+          <li>
+            <Link href="/products?status=sold_out&place=floor" className={`${LINK} tabular-nums`}>
+              {onDisplay} sold-out {onDisplay === 1 ? "product" : "products"} still on display
+              <RowChevron />
+            </Link>
+          </li>
+        ) : null}
+      </ul>
     </HomeCard>
   );
 }

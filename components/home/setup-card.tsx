@@ -6,12 +6,14 @@ import Link from "next/link";
 
 import type { SetupRow } from "@/lib/home/types";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { RowChevron } from "./row-chevron";
 
 export function SetupCard({ rows }: { rows: SetupRow[] }) {
   return (
-    <HomeCard title="Set up the store" icon={ListChecks}>
+    <HomeCard title={CARD_TITLE.setup} icon={ListChecks}>
       <ul className="flex flex-col divide-y divide-line-subtle">
         {rows.map((row) => (
           <li key={row.key}>

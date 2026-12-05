@@ -10,6 +10,8 @@ import { typeHint } from "@/lib/natural-sort";
 import { dueLabel } from "@/lib/planograms/dates";
 import type { PlanogramWork, PlanogramWorkRow } from "@/lib/home/types";
 
+import { CARD_TITLE } from "@/lib/home/card-text";
+
 import { HomeCard } from "./home-card";
 import { RowChevron } from "./row-chevron";
 
@@ -23,7 +25,7 @@ function stateWord(row: PlanogramWorkRow): string {
 /** `canDraft`: the viewer holds planograms.draft, so a Quick Adjust draft has an adjust page for them; a publisher without it goes to the planogram. */
 export function PlanogramWorkCard({ work, canDraft }: { work: PlanogramWork; canDraft: boolean }) {
   return (
-    <HomeCard title="Planograms to finish" icon={LayoutPanelTop} seeAll={{ href: "/planograms", page: "planograms", more: work.total - work.rows.length }} className="md:col-span-2">
+    <HomeCard title={CARD_TITLE.planograms} icon={LayoutPanelTop} seeAll={{ href: "/planograms", page: "planograms", more: work.total - work.rows.length }} className="md:col-span-2">
       <ul className="flex flex-col divide-y divide-line-subtle">
         {work.rows.map((row) => {
           const type = typeHint(row.name, row.typeLabel);
