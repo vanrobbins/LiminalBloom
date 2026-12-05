@@ -4,7 +4,7 @@
 
 "use server";
 
-import { planAccess } from "@liminal-bloom/scheduler/plans";
+import { isPlanId, planAccess } from "@liminal-bloom/scheduler/plans";
 import {
   createDay as createDayIn, deleteDay as deleteDayIn, saveCategories as saveCategoriesIn, saveDay as saveDayIn,
   type CategoriesResult, type CreateResult, type DeleteResult, type SaveResult,
@@ -16,15 +16,20 @@ import { getDb } from "@/lib/db";
 import { planDeps } from "@/lib/plan-deps";
 import { requireUser } from "@/lib/session";
 
+const TOO_FAST = "You are saving too fast. Try again in a moment.";
+
+/** The answer for a gate that said no: a limit becomes a refusal with words (create and categories have no "limited"), anything else is forbidden. */
+const refusal = (reason: "forbidden" | "limited") => (reason === "limited" ? ({ ok: false, reason: "refused", message: TOO_FAST } as const) : ({ ok: false, reason: "forbidden" } as const));
+
 type Gate = { deps: ReturnType<typeof planDeps> } | { reason: "forbidden" | "limited" };
 
 async function gate(planId: unknown, counted = false): Promise<Gate> {
-  if (typeof planId !== "string") return { reason: "forbidden" };
   const { user } = await requireUser(`/s/${planId}`);
+  if (!isPlanId(planId)) return { reason: "forbidden" };
   const role = await planAccess(getDb(), planId, user.id);
   if (role !== "owner" && role !== "editor") return { reason: "forbidden" };
   if (counted && !(await limiter.limit(`schedule-save:${user.id}`, appRules.scheduleSaveMinute)).ok) return { reason: "limited" };
-  return { deps: planDeps(planId, role, { name: user.name || user.email }) };
+  return { deps: planDeps(planId, role, { name: user.name || "Someone" }) };
 }
 
 export async function saveDay(planId: string, input: unknown): Promise<SaveResult> {
@@ -33,16 +38,16 @@ export async function saveDay(planId: string, input: unknown): Promise<SaveResul
 }
 
 export async function createDay(planId: string, input: unknown): Promise<CreateResult> {
-  const g = await gate(planId);
-  return "reason" in g ? { ok: false, reason: "forbidden" } : createDayIn(g.deps, input);
+  const g = await gate(planId, true);
+  return "reason" in g ? refusal(g.reason) : createDayIn(g.deps, input);
 }
 
 export async function deleteDay(planId: string, input: unknown): Promise<DeleteResult> {
-  const g = await gate(planId);
-  return "reason" in g ? { ok: false, reason: "forbidden" } : deleteDayIn(g.deps, input);
+  const g = await gate(planId, true);
+  return "reason" in g ? { ok: false, reason: g.reason } : deleteDayIn(g.deps, input);
 }
 
 export async function saveCategories(planId: string, input: unknown): Promise<CategoriesResult> {
-  const g = await gate(planId);
-  return "reason" in g ? { ok: false, reason: "forbidden" } : saveCategoriesIn(g.deps, input);
+  const g = await gate(planId, true);
+  return "reason" in g ? refusal(g.reason) : saveCategoriesIn(g.deps, input);
 }

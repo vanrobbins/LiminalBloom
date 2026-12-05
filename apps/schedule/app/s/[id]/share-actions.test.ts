@@ -29,7 +29,8 @@ beforeEach(() => {
   mocks.planAccess.mockResolvedValue("owner");
   mocks.scheduleUrlFor.mockImplementation((p: string) => `https://sched.test${p}`);
   mocks.send.mockResolvedValue({ sent: true });
-  for (const m of [mocks.sharePlan, mocks.changeShare, mocks.removeShare, mocks.leavePlan]) m.mockResolvedValue({ ok: true });
+  for (const m of [mocks.changeShare, mocks.removeShare, mocks.leavePlan]) m.mockResolvedValue({ ok: true });
+  mocks.sharePlan.mockResolvedValue({ ok: true, created: true });
 });
 
 describe("share actions", () => {
@@ -79,6 +80,22 @@ describe("share actions", () => {
     await expect(shareSchedule("p1", { email: "a@b.co", role: "viewer" })).resolves.toEqual({ ok: true });
     await Promise.all(pending());
     expect(mocks.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("emails only a newly added person, never a re-share that changes the role", async () => {
+    mocks.sharePlan.mockResolvedValue({ ok: true, created: false });
+    await expect(shareSchedule("p1", { email: "a@b.co", role: "editor" })).resolves.toEqual({ ok: true });
+    await Promise.all(pending());
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("caps share emails at 20 a day per sharer: over it the share stands and no mail goes", async () => {
+    mocks.limit.mockImplementation(async (key: string) => ({ ok: !key.startsWith("plan-share-mail"), retryAfterMs: 1 }));
+    await expect(shareSchedule("p1", { email: "a@b.co", role: "viewer" })).resolves.toEqual({ ok: true });
+    await Promise.all(pending());
+    expect(mocks.sharePlan).toHaveBeenCalled();
+    expect(mocks.limit).toHaveBeenCalledWith("plan-share-mail:u1", { name: "plan-share-mail", max: 20, windowSec: 86400 });
+    expect(mocks.send).not.toHaveBeenCalled();
   });
 
   it("changes a role and removes a share through the package", async () => {

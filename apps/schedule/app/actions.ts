@@ -21,6 +21,7 @@ const WORDS: Record<PlanError, string> = {
   forbidden: "Only the owner can do that.",
   self: "That is your own schedule.",
   missing: "That schedule is gone.",
+  conflict: "Someone else changed this schedule. Reload the page and try again.",
 };
 const LIMITED = "You have changed schedules a lot this hour. Try again in a few minutes.";
 
@@ -45,10 +46,10 @@ export async function createSchedule(input: { name: string; timeZone: string }):
   return finish(await createPlan(getDb(), gated.userId, { name: text(input?.name), timeZone: text(input?.timeZone) }));
 }
 
-export async function renameSchedule(input: { id: string; name: string; timeZone: string }): Promise<PlanActionResult> {
+export async function renameSchedule(input: { id: string; name: string; timeZone: string; version?: number }): Promise<PlanActionResult> {
   const gated = await gate();
   if ("refusal" in gated) return gated.refusal;
-  return finish(await renamePlan(getDb(), text(input?.id), gated.userId, { name: text(input?.name), timeZone: text(input?.timeZone) }));
+  return finish(await renamePlan(getDb(), text(input?.id), gated.userId, { name: text(input?.name), timeZone: text(input?.timeZone), ...(Number.isInteger(input?.version) && { version: input.version }) }));
 }
 
 export async function deleteSchedule(input: { id: string }): Promise<PlanActionResult> {

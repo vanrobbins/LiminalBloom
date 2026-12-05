@@ -58,7 +58,7 @@ export type CreateResult =
   | { ok: false; reason: "exists"; dayId: string }
   | { ok: false; reason: "invalid" | "refused"; message: string };
 
-export type DeleteResult = { ok: true } | { ok: false; reason: "forbidden" | "gone" } | { ok: false; reason: "conflict"; day: Day | null };
+export type DeleteResult = { ok: true } | { ok: false; reason: "forbidden" | "gone" | "limited" } | { ok: false; reason: "conflict"; day: Day | null };
 
 export type CategoriesResult =
   | { ok: true; categories: Category[] }

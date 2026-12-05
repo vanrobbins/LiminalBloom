@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ handler: vi.fn() }));
+const mocks = vi.hoisted(() => ({ handler: vi.fn(), cookieDomain: { value: ".liminalbloom.app" as string | undefined } }));
 
 vi.mock("@/lib/auth", () => ({
   getAuth: () => ({ handler: mocks.handler }),
+  getServices: () => ({ cookieDomain: mocks.cookieDomain.value }),
   liminalBloomUrl: () => "http://localhost:3000",
 }));
 
@@ -35,7 +36,10 @@ function postRequest() {
   });
 }
 
-beforeEach(() => mocks.handler.mockReset());
+beforeEach(() => {
+  mocks.handler.mockReset();
+  mocks.cookieDomain.value = ".liminalbloom.app";
+});
 
 describe("POST /sign-out", () => {
   it("expires the Domain= cookies and their host-only twins, then 303s to Liminal Bloom sign-in", async () => {
@@ -65,5 +69,34 @@ describe("POST /sign-out", () => {
     expect(sent.headers.get("cookie")).toBe("better-auth.session_token=abc");
     expect(sent.headers.get("origin")).toBe("http://localhost:3001");
     expect(sent.headers.get("content-type")).toBeNull();
+  });
+
+  it("refuses a cross-site request with 403, before Liminal Bloom is called", async () => {
+    for (const headers of [{ "sec-fetch-site": "cross-site" } as Record<string, string>, { "sec-fetch-site": "same-site" }, { origin: "https://evil.example" }, {}]) {
+      const response = await POST(new Request("http://localhost:3001/sign-out", { method: "POST", headers: { cookie: "better-auth.session_token=abc", ...headers } }));
+      expect(response.status).toBe(403);
+    }
+    expect(mocks.handler).not.toHaveBeenCalled();
+  });
+
+  it("accepts Sec-Fetch-Site same-origin or none", async () => {
+    mocks.handler.mockResolvedValue(upstream(HOST_ONLY));
+    for (const site of ["same-origin", "none"]) {
+      const response = await POST(new Request("http://localhost:3001/sign-out", { method: "POST", headers: { "sec-fetch-site": site } }));
+      expect(response.status).toBe(303);
+    }
+  });
+
+  it("when Liminal Bloom's sign-out fails, still expires the session cookies here (host-only and Domain=) and redirects", async () => {
+    for (const failing of [() => mocks.handler.mockResolvedValue(new Response("nope", { status: 500 })), () => mocks.handler.mockRejectedValue(new Error("down"))]) {
+      failing();
+      const response = await POST(postRequest());
+      expect(response.status).toBe(303);
+      const cookies = response.headers.getSetCookie();
+      for (const name of ["better-auth.session_token", "__Secure-better-auth.session_token"]) {
+        expect(cookies.some((c) => c.startsWith(`${name}=;`) && c.includes("Max-Age=0") && !c.includes("Domain="))).toBe(true);
+        expect(cookies.some((c) => c.startsWith(`${name}=;`) && c.includes("Max-Age=0") && c.includes("Domain=.liminalbloom.app"))).toBe(true);
+      }
+    }
   });
 });

@@ -5,7 +5,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { planAccess } from "@liminal-bloom/scheduler/plans";
+import { isPlanId, planAccess } from "@liminal-bloom/scheduler/plans";
 import { schedulePlanShares, schedulePlans, schedules } from "@liminal-bloom/scheduler/schema";
 import { loadWeekQueries, type Queries } from "@liminal-bloom/scheduler/server";
 import { isDate, weekDates, weekStartOf } from "@liminal-bloom/scheduler/time";
@@ -13,6 +13,7 @@ import { isDate, weekDates, weekStartOf } from "@liminal-bloom/scheduler/time";
 import { LeaveButton } from "@/components/leave-button";
 import { PlanScreen } from "@/components/plan-screen";
 import { ShareSheet } from "@/components/share-sheet";
+import { attachWaitingShares } from "@/lib/attach";
 import { getDb } from "@/lib/db";
 import { planDeps } from "@/lib/plan-deps";
 import { planToday } from "@/lib/plan-today";
@@ -27,7 +28,10 @@ const urlDate = (v: string | undefined) => (v && isDate(v) && Number(v.slice(0, 
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
   const { user } = await requireUser(`/s/${id}`);
+  if (!isPlanId(id)) notFound();
   const db = getDb();
+  // A confirmed account picks up the shares waiting for its address here (sharing itself never attaches).
+  await attachWaitingShares(user);
   const role = await planAccess(db, id, user.id);
   if (!role) notFound();
   const [plan] = await db.select({ name: schedulePlans.name, timeZone: schedulePlans.timeZone }).from(schedulePlans).where(eq(schedulePlans.id, id));
@@ -35,10 +39,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
 
   const shareRows =
     role === "owner"
-      ? (await db.select({ email: schedulePlanShares.email, role: schedulePlanShares.role, userId: schedulePlanShares.userId }).from(schedulePlanShares).where(eq(schedulePlanShares.planId, id)).orderBy(asc(schedulePlanShares.email))).map((s) => ({
+      ? (await db.select({ email: schedulePlanShares.email, role: schedulePlanShares.role }).from(schedulePlanShares).where(eq(schedulePlanShares.planId, id)).orderBy(asc(schedulePlanShares.email))).map((s) => ({
           email: s.email,
           role: s.role === "editor" ? ("editor" as const) : ("viewer" as const),
-          attached: s.userId !== null,
         }))
       : [];
 
@@ -50,7 +53,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const canEdit = role !== "viewer";
   const anchor = day ?? week ?? today;
 
-  const deps = planDeps(id, role, { name: user.name || user.email });
+  const deps = planDeps(id, role, { name: user.name || "Someone" });
   const { queries, toWeek } = loadWeekQueries(deps, anchor);
   const recentQuery = db.select({ id: schedules.id, day: schedules.day }).from(schedules).where(eq(schedules.planId, id)).orderBy(desc(schedules.day)).limit(RECENT_DAYS);
   const results = (await deps.run([...queries, recentQuery] as unknown as Queries)) as unknown as unknown[][];

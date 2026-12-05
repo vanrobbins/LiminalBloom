@@ -17,10 +17,11 @@ const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.
 const validRole = (role: string): role is ShareRole => role === "editor" || role === "viewer";
 
 /**
- * Owner only. The answer is the same whether or not an account has the address (nothing says who is registered); an
- * existing confirmed account is attached at once, any other address waits for `attachShares`. Sharing again changes the role.
+ * Owner only. The answer, and the row, are the same whether or not an account has the address (nothing says who is
+ * registered): a share never attaches here, only `attachShares` does, when that account confirms or next loads its pages.
+ * Sharing again changes the role. `created` is true only when the row is new (the caller emails only then).
  */
-export async function sharePlan(db: Db, planId: string, userId: string, input: { email: string; role: string }): Promise<PlanResult> {
+export async function sharePlan(db: Db, planId: string, userId: string, input: { email: string; role: string }): Promise<PlanResult & { created?: boolean }> {
   if ((await planAccess(db, planId, userId)) !== "owner") return fail("forbidden");
   const email = cleanEmail(input.email);
   if (!validEmail(email) || !validRole(input.role)) return fail("invalid");
@@ -35,13 +36,8 @@ export async function sharePlan(db: Db, planId: string, userId: string, input: {
     .insert(schedulePlanShares)
     .values({ planId, email, role: input.role })
     .onConflictDoUpdate({ target: [schedulePlanShares.planId, schedulePlanShares.email], set: { role: input.role } });
-  // Only a confirmed account's own address attaches.
-  await db.execute(sql`
-    update schedule_plan_shares s set user_id = u.id
-    from "user" u
-    where s.plan_id = ${planId}::uuid and s.email = ${email} and lower(u.email) = s.email and u.email_verified and s.user_id is null`);
   await db.update(schedulePlans).set({ updatedAt: new Date() }).where(eq(schedulePlans.id, planId));
-  return ok;
+  return { ok: true, created: !existing };
 }
 
 /** Owner only: editor or viewer for an address already shared. */

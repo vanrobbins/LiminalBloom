@@ -45,4 +45,6 @@ export const appRules = {
   planEditHour: { name: "plan-edit", max: 10, windowSec: HOUR },
   /** Sharing, changing a role or removing a share on a personal schedule: 30 an hour per user. */
   planShareHour: { name: "plan-share", max: 30, windowSec: HOUR },
+  /** Share emails: 20 a day per sharer (new share rows only), so one account cannot spend the global mail budget. */
+  planShareMailDay: { name: "plan-share-mail", max: 20, windowSec: DAY },
 } satisfies Record<string, Rule>;

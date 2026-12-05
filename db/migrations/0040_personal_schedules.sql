@@ -10,6 +10,8 @@ SET LOCAL lock_timeout = '5s';--> statement-breakpoint
 --     blocks match their day through `schedule_id in (select id from schedules)` (the inner select is itself filtered by
 --     schedules' policies); block_people through `block_id in (select id from schedule_blocks)`. Under withStore app.plan_id
 --     is unset and the policy is NULL (denies); under withPlan app.store_id is unset and store_isolation is NULL (denies).
+--     The four child policies also require `store_id is null` and a set app.plan_id: without the latter a store session (whose day is
+--     visible through the inner select) could insert a store_id-null child row.
 --   * store_isolation is unchanged: a store row still matches app.store_id; a plan row's NULL store_id never does.
 --   * Nothing is dropped. The composite (store_id, ...) foreign keys stay (MATCH SIMPLE skips them when store_id is null); the
 --     plain foreign keys (block_people block and person, blocks start slot and category set null) carry plan rows.
@@ -68,10 +70,10 @@ CREATE POLICY "plan_isolation" ON "schedules" TO app_store_user USING (plan_id =
 --> statement-breakpoint
 CREATE POLICY "plan_isolation" ON "schedule_categories" TO app_store_user USING (plan_id = nullif(current_setting('app.plan_id', true), '')::uuid) WITH CHECK (plan_id = nullif(current_setting('app.plan_id', true), '')::uuid);
 --> statement-breakpoint
-CREATE POLICY "plan_isolation" ON "schedule_slots" TO app_store_user USING (schedule_id in (select id from schedules)) WITH CHECK (schedule_id in (select id from schedules));
+CREATE POLICY "plan_isolation" ON "schedule_slots" TO app_store_user USING (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and schedule_id in (select id from schedules)) WITH CHECK (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and schedule_id in (select id from schedules));
 --> statement-breakpoint
-CREATE POLICY "plan_isolation" ON "schedule_people" TO app_store_user USING (schedule_id in (select id from schedules)) WITH CHECK (schedule_id in (select id from schedules));
+CREATE POLICY "plan_isolation" ON "schedule_people" TO app_store_user USING (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and schedule_id in (select id from schedules)) WITH CHECK (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and schedule_id in (select id from schedules));
 --> statement-breakpoint
-CREATE POLICY "plan_isolation" ON "schedule_blocks" TO app_store_user USING (schedule_id in (select id from schedules)) WITH CHECK (schedule_id in (select id from schedules));
+CREATE POLICY "plan_isolation" ON "schedule_blocks" TO app_store_user USING (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and schedule_id in (select id from schedules)) WITH CHECK (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and schedule_id in (select id from schedules));
 --> statement-breakpoint
-CREATE POLICY "plan_isolation" ON "schedule_block_people" TO app_store_user USING (block_id in (select id from schedule_blocks)) WITH CHECK (block_id in (select id from schedule_blocks));
+CREATE POLICY "plan_isolation" ON "schedule_block_people" TO app_store_user USING (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and block_id in (select id from schedule_blocks)) WITH CHECK (store_id is null and nullif(current_setting('app.plan_id', true), '') is not null and block_id in (select id from schedule_blocks));

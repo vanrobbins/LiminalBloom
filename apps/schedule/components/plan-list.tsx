@@ -12,7 +12,7 @@ import { Button } from "@liminal-bloom/ui/button";
 import { DeletePlanDialog } from "./delete-plan-dialog";
 import { RenameSheet } from "./rename-sheet";
 
-export type PlanRow = { id: string; name: string; timeZone: string; days: number; role: PlanRole; updatedAt: string };
+export type PlanRow = { id: string; name: string; timeZone: string; days: number; role: PlanRole; updatedAt: string; version: number };
 
 const ROLE: Record<PlanRole, string> = { owner: "Owner", editor: "Can edit", viewer: "Can view" };
 const updated = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -37,7 +37,7 @@ function Row({ plan }: { plan: PlanRow }) {
           <Button variant="quiet-danger" aria-label={`Delete ${plan.name}`} onClick={() => setDeleting(true)}>
             Delete
           </Button>
-          {renaming ? <RenameSheet id={plan.id} name={plan.name} timeZone={plan.timeZone} open onOpenChange={setRenaming} /> : null}
+          {renaming ? <RenameSheet id={plan.id} name={plan.name} timeZone={plan.timeZone} version={plan.version} open onOpenChange={setRenaming} /> : null}
           {deleting ? <DeletePlanDialog id={plan.id} name={plan.name} open onOpenChange={setDeleting} /> : null}
         </div>
       ) : null}

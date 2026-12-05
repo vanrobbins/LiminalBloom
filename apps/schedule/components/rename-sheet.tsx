@@ -12,9 +12,9 @@ import { renameSchedule } from "@/app/actions";
 
 import { PlanFields } from "./plan-fields";
 
-type Props = { id: string; name: string; timeZone: string; open: boolean; onOpenChange: (open: boolean) => void };
+type Props = { id: string; name: string; timeZone: string; version: number; open: boolean; onOpenChange: (open: boolean) => void };
 
-export function RenameSheet({ id, name: initialName, timeZone: initialZone, open, onOpenChange }: Props) {
+export function RenameSheet({ id, name: initialName, timeZone: initialZone, version, open, onOpenChange }: Props) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [timeZone, setTimeZone] = useState(initialZone);
@@ -26,7 +26,7 @@ export function RenameSheet({ id, name: initialName, timeZone: initialZone, open
     setBusy(true);
     setError(null);
     try {
-      const reply = await renameSchedule({ id, name, timeZone });
+      const reply = await renameSchedule({ id, name, timeZone, version });
       if (reply.ok) {
         onOpenChange(false);
         router.refresh();

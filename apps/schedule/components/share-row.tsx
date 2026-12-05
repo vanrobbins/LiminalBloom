@@ -1,5 +1,5 @@
-// One person a schedule is shared with: the address, a role picker, "Waiting" until a confirmed account has the address,
-// and Remove (after a confirmation).
+// One person a schedule is shared with: the address, a role picker and Remove (after a confirmation). Nothing here says
+// whether the address has an account.
 
 "use client";
 
@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Button } from "@liminal-bloom/ui/button";
 import { Dialog, DialogFooter } from "@liminal-bloom/ui/dialog";
 
-export type ShareRowData = { email: string; role: "editor" | "viewer"; attached: boolean };
+export type ShareRowData = { email: string; role: "editor" | "viewer" };
 
 type Props = { share: ShareRowData; busy: boolean; onRole: (role: "editor" | "viewer") => void; onRemove: () => Promise<void> };
 
@@ -32,7 +32,6 @@ export function ShareRow({ share, busy, onRole, onRemove }: Props) {
           Remove
         </Button>
       </div>
-      {share.attached ? null : <p className="text-xs text-ink-muted">Waiting: no confirmed account has this address yet.</p>}
       <Dialog open={confirming} onOpenChange={setConfirming} title={`Remove ${share.email}?`} description="They lose access to this schedule.">
         <DialogFooter>
           <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>

@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 import { PlanList } from "@/components/plan-list";
 import type { PlanRow } from "@/components/plan-list";
 
-const row = (over: Partial<PlanRow>): PlanRow => ({ id: "p1", name: "Week", timeZone: "UTC", days: 3, role: "owner", updatedAt: "2026-12-01T12:00:00Z", ...over });
+const row = (over: Partial<PlanRow>): PlanRow => ({ id: "p1", name: "Week", timeZone: "UTC", days: 3, role: "owner", updatedAt: "2026-12-01T12:00:00Z", version: 1, ...over });
 
 describe("PlanList", () => {
   it("shows both empty states", () => {

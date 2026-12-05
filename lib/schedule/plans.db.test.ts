@@ -41,6 +41,8 @@ describe("access", () => {
     const p = await plan(o.id);
     await sharePlan(db, p, o.id, { email: e.email, role: "editor" });
     await sharePlan(db, p, o.id, { email: v.email, role: "viewer" });
+    await attachShares(db, e);
+    await attachShares(db, v);
     expect(await planAccess(db, p, o.id)).toBe("owner");
     expect(await planAccess(db, p, e.id)).toBe("editor");
     expect(await planAccess(db, p, v.id)).toBe("viewer");
@@ -69,6 +71,7 @@ describe("plans", () => {
     await db.insert(schedules).values({ planId: mine, day: "2033-01-01", createdByName: "Jo" });
     const theirs = await plan(g.id, "Theirs");
     await sharePlan(db, theirs, g.id, { email: o.email, role: "viewer" });
+    await attachShares(db, o);
     const list = await listPlans(db, o.id);
     expect(list.map((r) => [r.name, r.role, r.days]).sort()).toEqual([["Mine", "owner", 1], ["Theirs", "viewer", 0]]);
     expect(await renamePlan(db, mine, o.id, { name: " New ", timeZone: "Europe/Paris" })).toEqual({ ok: true });
@@ -85,6 +88,7 @@ describe("plans", () => {
     const p = await plan(o.id);
     await db.insert(schedules).values({ planId: p, day: "2033-02-01", createdByName: "Jo" });
     await sharePlan(db, p, o.id, { email: g.email, role: "editor" });
+    await attachShares(db, g);
     expect(await deletePlan(db, p, o.id)).toEqual({ ok: true });
     expect(await db.select().from(schedules).where(eq(schedules.planId, p))).toEqual([]);
     expect(await shareRows(p)).toEqual([]);
@@ -99,10 +103,10 @@ describe("shares", () => {
     expect(await sharePlan(db, p, o.id, { email: o.email.toUpperCase(), role: "viewer" })).toEqual({ ok: false, error: "self" });
     expect(await sharePlan(db, p, o.id, { email: "nope", role: "viewer" })).toEqual({ ok: false, error: "invalid" });
     expect(await sharePlan(db, p, o.id, { email: "a@b.co", role: "owner" })).toEqual({ ok: false, error: "invalid" });
-    for (let i = 0; i < MAX_PLAN_SHARES; i++) expect(await sharePlan(db, p, o.id, { email: `ps-cap-${i}@example.test`, role: "viewer" })).toEqual({ ok: true });
+    for (let i = 0; i < MAX_PLAN_SHARES; i++) expect(await sharePlan(db, p, o.id, { email: `ps-cap-${i}@example.test`, role: "viewer" })).toEqual({ ok: true, created: true });
     expect(await sharePlan(db, p, o.id, { email: "ps-cap-x@example.test", role: "viewer" })).toEqual({ ok: false, error: "limit" });
     // Sharing again with someone already on the list changes the role and is not a new person.
-    expect(await sharePlan(db, p, o.id, { email: "ps-cap-0@example.test", role: "editor" })).toEqual({ ok: true });
+    expect(await sharePlan(db, p, o.id, { email: "ps-cap-0@example.test", role: "editor" })).toEqual({ ok: true, created: false });
     expect((await shareRows(p)).filter((s) => s.role === "editor")).toHaveLength(1);
   });
 
@@ -113,11 +117,12 @@ describe("shares", () => {
     const missing = await sharePlan(db, p, o.id, { email: "pe-nobody@example.test", role: "viewer" });
     expect(existing).toEqual(missing);
     const rows = await shareRows(p);
-    expect(rows.find((r) => r.email === g.email)?.userId).toBe(g.id);
-    expect(rows.find((r) => r.email === "pe-nobody@example.test")?.userId).toBeNull();
+    // Neither row is attached by sharing: the list cannot tell an account from none.
+    expect(rows.map((r) => r.userId)).toEqual([null, null]);
+    expect(await planAccess(db, p, g.id)).toBeNull();
   });
 
-  it("attaches only to a confirmed account, at share time and when the address is confirmed", async () => {
+  it("a share attaches only through attachShares, and only to a confirmed account", async () => {
     const [o, u] = [await account("pc-o"), await account("pc-u", false)];
     const p = await plan(o.id);
     await sharePlan(db, p, o.id, { email: u.email, role: "editor" });
@@ -130,11 +135,40 @@ describe("shares", () => {
     expect(await planAccess(db, p, u.id)).toBe("editor");
   });
 
+  it("a confirmed address that was shared with before gets the plan on its next attach, with no email-match access path", async () => {
+    const [o, u] = [await account("pk-o"), await account("pk-u")];
+    const p = await plan(o.id);
+    await sharePlan(db, p, o.id, { email: u.email, role: "viewer" });
+    expect(await planAccess(db, p, u.id)).toBeNull();
+    expect((await listPlans(db, u.id)).map((r) => r.id)).not.toContain(p);
+    await attachShares(db, u);
+    expect(await planAccess(db, p, u.id)).toBe("viewer");
+    expect((await listPlans(db, u.id)).map((r) => r.id)).toContain(p);
+  });
+
+  it("rename with a version: a stale version is a conflict and changes nothing; the right one succeeds and moves the version on", async () => {
+    const o = await account("pv-o");
+    const p = await plan(o.id, "Old");
+    const [{ version }] = await db.select({ version: schedulePlans.version }).from(schedulePlans).where(eq(schedulePlans.id, p));
+    expect(await renamePlan(db, p, o.id, { name: "A", version })).toEqual({ ok: true });
+    expect(await renamePlan(db, p, o.id, { name: "B", version })).toEqual({ ok: false, error: "conflict" });
+    expect((await db.select().from(schedulePlans).where(eq(schedulePlans.id, p)))[0]).toMatchObject({ name: "A", version: version + 1 });
+  });
+
+  it("a plan id that is not a UUID is no plan, not a database error", async () => {
+    const o = await account("pz-o");
+    expect(await planAccess(db, "not-a-uuid", o.id)).toBeNull();
+    expect(await leavePlan(db, "not-a-uuid", o.id)).toEqual({ ok: true });
+    expect(await renamePlan(db, "1", o.id, { name: "x" })).toEqual({ ok: false, error: "forbidden" });
+  });
+
   it("changes the role, and a removed or departed person loses access", async () => {
     const [o, a, b] = [await account("pr-o"), await account("pr-a"), await account("pr-b")];
     const p = await plan(o.id);
     await sharePlan(db, p, o.id, { email: a.email, role: "viewer" });
     await sharePlan(db, p, o.id, { email: b.email, role: "viewer" });
+    await attachShares(db, a);
+    await attachShares(db, b);
     expect(await changeShare(db, p, o.id, { email: a.email, role: "editor" })).toEqual({ ok: true });
     expect(await planAccess(db, p, a.id)).toBe("editor");
     expect(await changeShare(db, p, o.id, { email: "ghost@example.test", role: "editor" })).toEqual({ ok: false, error: "missing" });

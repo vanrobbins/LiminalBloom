@@ -131,6 +131,15 @@ describe("store rows are unaffected", () => {
     expect(await dbRefusal(withStore(other, [db.insert(schedules).values({ storeId: store, day: day(), createdByName: "Jo" })]))).toMatch(refused);
     expect(await dbRefusal(withStore(store, [db.insert(schedules).values({ planId: a.plan, day: day(), createdByName: "Jo" })]))).toMatch(refused);
   });
+
+  it("store session can't insert a store_id-null child row (plan_isolation needs store_id null)", async () => {
+    const store = await makeStore("pl-null-child");
+    const [d] = await db.insert(schedules).values({ storeId: store, day: day(), createdByName: "Jo" }).returning({ id: schedules.id });
+    const refused = /row-level security/;
+    expect(await dbRefusal(withStore(store, [db.insert(scheduleSlots).values({ scheduleId: d.id, startsAt: 420, endsAt: 450 })]))).toMatch(refused);
+    expect(await dbRefusal(withStore(store, [db.insert(schedulePeople).values({ scheduleId: d.id, name: "Sam", position: 0 })]))).toMatch(refused);
+    expect(await db.select().from(scheduleSlots).where(eq(scheduleSlots.scheduleId, d.id))).toEqual([]);
+  });
 });
 
 describe("owner-only plan tables", () => {

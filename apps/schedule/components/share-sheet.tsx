@@ -1,5 +1,5 @@
 // The owner's Share button and sheet: an email, Can edit / Can view, and the people it is shared with (role picker,
-// "Waiting" while no confirmed account has the address, Remove after a confirmation).
+// Remove after a confirmation).
 
 "use client";
 
