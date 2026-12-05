@@ -5,7 +5,7 @@
 
 import { Check } from "lucide-react";
 
-import { weekDates } from "@liminal-bloom/scheduler/time";
+import { weekDates } from "../time";
 
 type DayPickerProps = { weekStart: string; today: string; selected: string; scheduled: ReadonlySet<string>; onSelect: (date: string) => void };
 

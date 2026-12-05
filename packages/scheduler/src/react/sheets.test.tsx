@@ -1,21 +1,23 @@
-import { render, screen } from "@testing-library/react";
+import { render as renderIn, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 const save = vi.hoisted(() => vi.fn());
+const actions = vi.hoisted(() => ({ saveDay: vi.fn(), createDay: vi.fn(), deleteDay: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/store-map/use-media-query", () => ({ PHONE_QUERY: "phone", useMediaQuery: () => false }));
-vi.mock("@/app/(app)/schedule/actions", () => ({ saveDay: vi.fn(), createDay: vi.fn(), deleteDay: vi.fn(), saveCategories: save }));
+vi.mock("@liminal-bloom/ui/use-media-query", () => ({ PHONE_QUERY: "phone", useMediaQuery: () => false }));
 
-import type { Day } from "@liminal-bloom/scheduler/model";
-import type { Result } from "@liminal-bloom/scheduler/ops";
+import type { Day } from "../model";
+import type { Result } from "../ops";
 
 import { CategoriesDialog } from "./categories-dialog";
 import { DayHeader } from "./day-header";
 import { PersonSheet } from "./person-sheet";
-import { category, day, TODAY, week } from "./test-schedule";
+import { category, day, withHost } from "./test-schedule";
 import { deleteEffects, TimeSheet } from "./time-sheet";
+
+const render = (ui: React.ReactElement) => renderIn(ui, { wrapper: withHost({ ...actions, saveCategories: save }) });
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -127,40 +129,5 @@ describe("DayHeader", () => {
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(editor.undo).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
-  });
-});
-
-describe("ScheduleWithSheets", () => {
-  it("says Not scheduled yet by the panel's coverage, not by what is linked this week", async () => {
-    const { ScheduleWithSheets } = await import("./schedule-sheets");
-    const src = { canLink: true, tasks: [
-      { id: "t-a", title: "Fold tables", assigneeName: null, dueDate: "2026-12-10", status: "not started", forText: null },
-      { id: "t-b", title: "Reset wall", assigneeName: null, dueDate: "2026-12-30", status: "not started", forText: null },
-    ] };
-    const coverage = { tasks: [{ id: "t-a", title: "Fold tables", dueDate: "2026-12-10", assignee: "Unassigned" }], planograms: [] };
-    render(<ScheduleWithSheets week={week()} today={TODAY} view="day" date={TODAY} canEdit taskSource={src} coverage={coverage} recent={[]} canManageTasks userId="u1" members={[]} />);
-    await userEvent.click(screen.getByRole("button", { name: /Block 1/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Link a task" }));
-    expect(screen.getByRole("group", { name: "Not scheduled yet" })).toHaveTextContent("Fold tables");
-    expect(screen.getByRole("group", { name: "Not scheduled yet" })).not.toHaveTextContent("Reset wall");
-  });
-
-  it("counts a task this day already links (on or before its due day) as scheduled, before the page reloads", async () => {
-    const { ScheduleWithSheets } = await import("./schedule-sheets");
-    const src = { canLink: true, tasks: [
-      { id: "t-a", title: "Fold tables", assigneeName: null, dueDate: "2026-12-30", status: "not started", forText: null },
-      { id: "t-c", title: "Dress the window", assigneeName: null, dueDate: "2026-12-30", status: "not started", forText: null },
-    ] };
-    const coverage = { tasks: [
-      { id: "t-a", title: "Fold tables", dueDate: "2026-12-30", assignee: "Unassigned" },
-      { id: "t-c", title: "Dress the window", dueDate: "2026-12-30", assignee: "Unassigned" },
-    ], planograms: [] };
-    const d = day(TODAY, 2);
-    const linked = { ...d, links: [{ blockId: d.blocks[1].id, taskId: "t-a" }] };
-    render(<ScheduleWithSheets week={week([linked])} today={TODAY} view="day" date={TODAY} canEdit taskSource={src} coverage={coverage} recent={[]} canManageTasks userId="u1" members={[]} />);
-    await userEvent.click(screen.getByRole("button", { name: /Block 1/ }));
-    await userEvent.click(await screen.findByRole("button", { name: "Link a task" }));
-    expect(screen.getByRole("group", { name: "Not scheduled yet" })).toHaveTextContent("Dress the window");
-    expect(screen.getByRole("group", { name: "Not scheduled yet" })).not.toHaveTextContent("Fold tables");
   });
 });

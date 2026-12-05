@@ -1,6 +1,10 @@
 // A small week for the schedule screen tests.
 
-import type { Category, Day, Week } from "@liminal-bloom/scheduler/model";
+import type { ReactNode } from "react";
+import { vi } from "vitest";
+
+import type { Category, Day, Week } from "../model";
+import { ScheduleHostProvider, type ScheduleActions } from "./host";
 
 export const TODAY = "2026-12-09";
 export const MONDAY = "2026-12-07";
@@ -22,3 +26,11 @@ export function day(date = TODAY, blocks = 1): Day {
 }
 
 export const week = (days: Day[] = [day()]): Week => ({ start: MONDAY, days, categories: [category] });
+
+/** A render wrapper that hosts the sheets with the given actions (the rest are mocks that do nothing). */
+export function withHost(actions: Partial<ScheduleActions> = {}) {
+  const all = { saveDay: vi.fn(), createDay: vi.fn(), deleteDay: vi.fn(), saveCategories: vi.fn(), ...actions } as ScheduleActions;
+  return function Host({ children }: { children: ReactNode }) {
+    return <ScheduleHostProvider actions={all}>{children}</ScheduleHostProvider>;
+  };
+}

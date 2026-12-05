@@ -5,18 +5,20 @@
 
 import { useState } from "react";
 
-import { deleteDay } from "@/app/(app)/schedule/actions";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogFooter } from "@/components/ui/dialog";
-import { SCHEDULE_WORDS } from "@/lib/schedule/words";
-import type { Day } from "@liminal-bloom/scheduler/model";
-import { dayLabel } from "@liminal-bloom/scheduler/time";
+import { Button } from "@liminal-bloom/ui/button";
+import { Dialog, DialogFooter } from "@liminal-bloom/ui/dialog";
+import { SCHEDULE_WORDS } from "./words";
+import type { Day } from "../model";
+import { dayLabel } from "../time";
+
+import { useScheduleHost } from "./host";
 
 type DeleteDayDialogProps = { day: Day; open: boolean; onOpenChange: (open: boolean) => void; onDeleted: () => void };
 
 const count = (n: number) => (n === 1 ? "Its 1 block and its task links go." : `Its ${n} blocks and their task links go.`);
 
 export function DeleteDayDialog({ day, open, onOpenChange, onDeleted }: DeleteDayDialogProps) {
+  const { deleteDay } = useScheduleHost().actions;
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const label = dayLabel(day.day);

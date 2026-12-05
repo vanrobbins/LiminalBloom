@@ -6,22 +6,22 @@
 
 import { useId, useState } from "react";
 
-import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogFooter } from "@/components/ui/dialog";
-import { NumberStepper } from "@/components/ui/number-stepper";
-import { FIELD_CLASSES } from "@/components/ui/password-field";
-import { Textarea } from "@/components/ui/textarea";
-import { blockPeople, whyNotFree } from "@liminal-bloom/scheduler/grid";
-import { MAX_LABEL, MAX_NOTE, MAX_SPAN } from "@liminal-bloom/scheduler/limits";
-import type { Block, Category, Day, ScheduleTaskSource } from "@liminal-bloom/scheduler/model";
-import { addBlock, deleteBlock, link, unlink, updateBlock, type Result } from "@liminal-bloom/scheduler/ops";
-import type { useDayEditor } from "@liminal-bloom/scheduler/react";
-import { formatRange } from "@liminal-bloom/scheduler/time";
+import { PHONE_QUERY, useMediaQuery } from "@liminal-bloom/ui/use-media-query";
+import { BottomSheet } from "@liminal-bloom/ui/bottom-sheet";
+import { Button } from "@liminal-bloom/ui/button";
+import { Dialog, DialogFooter } from "@liminal-bloom/ui/dialog";
+import { NumberStepper } from "@liminal-bloom/ui/number-stepper";
+import { FIELD_CLASSES } from "@liminal-bloom/ui/field-classes";
+import { Textarea } from "@liminal-bloom/ui/textarea";
+import { blockPeople, whyNotFree } from "../grid";
+import { MAX_LABEL, MAX_NOTE, MAX_SPAN } from "../limits";
+import type { Block, Category, Day, ScheduleTaskSource } from "../model";
+import { addBlock, deleteBlock, link, unlink, updateBlock, type Result } from "../ops";
+import type { useDayEditor } from "./use-day-editor";
+import { formatRange } from "../time";
 
 import { ColourField, WhoField } from "./block-who";
-import { TaskLinks } from "./task-links";
+import { useScheduleHost } from "./host";
 
 export type BlockTarget = { blockId: string } | { personId: string; slotId: string };
 
@@ -66,6 +66,7 @@ export function BlockSheet({ target, day, categories, editor, taskSource, schedu
 }
 
 function BlockForm({ target, existing, day, categories, editor, taskSource, scheduled, canEdit, onClose }: BlockSheetProps & { existing: Block | undefined }) {
+  const { renderTaskLinks } = useScheduleHost();
   const [newId] = useState(() => crypto.randomUUID());
   const startedAt = "slotId" in target ? target.slotId : (existing as Block).startSlotId;
   const [label, setLabel] = useState(existing?.label ?? "");
@@ -132,7 +133,7 @@ function BlockForm({ target, existing, day, categories, editor, taskSource, sche
         {category ? <p className="text-ink-muted">{category.name}</p> : null}
         <p className="text-ink">{wholeTeam ? "Whole team" : [...names].join(", ") || "No one"}</p>
         {existing?.note ? <p className="whitespace-pre-wrap text-ink">{existing.note}</p> : null}
-        <TaskLinks source={taskSource} linked={linked} scheduled={scheduled} memberNames={names} readOnly onChange={() => {}} />
+        {renderTaskLinks?.({ source: taskSource, linked, scheduled, memberNames: names, readOnly: true, onChange: () => {} })}
         <DialogFooter>
           <Button variant="secondary" onClick={onClose}>
             Close
@@ -187,7 +188,7 @@ function BlockForm({ target, existing, day, categories, editor, taskSource, sche
       </div>
       <NumberStepper label="Length" value={span} min={1} max={Math.min(MAX_SPAN, day.slots.length - from)} format={(n) => (n === 1 ? "1 time" : <>{n} times · <span className="whitespace-nowrap">{range}</span></>)} onChange={setSpan} />
       <Textarea label="Note" rows={3} value={note} maxLength={MAX_NOTE} onChange={(e) => setNote(e.target.value)} />
-      <TaskLinks source={taskSource} linked={linked} scheduled={scheduled} memberNames={names} readOnly={false} onChange={setLinked} />
+      {renderTaskLinks?.({ source: taskSource, linked, scheduled, memberNames: names, readOnly: false, onChange: setLinked })}
       {refusal ? (
         <p role="alert" className="text-sm text-danger">
           {refusal}

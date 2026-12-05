@@ -5,14 +5,14 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { FIELD_CLASSES } from "@/components/ui/password-field";
-import { blockExtent } from "@liminal-bloom/scheduler/grid";
-import { DAY_MINUTES, MAX_SLOTS, STEP_MINUTES } from "@liminal-bloom/scheduler/limits";
-import type { Day } from "@liminal-bloom/scheduler/model";
-import { addSlot, deleteSlot, retimeSlot, type Result } from "@liminal-bloom/scheduler/ops";
-import { formatRange, fromTimeInput, isStep, toTimeInput } from "@liminal-bloom/scheduler/time";
+import { Button } from "@liminal-bloom/ui/button";
+import { DialogFooter } from "@liminal-bloom/ui/dialog";
+import { FIELD_CLASSES } from "@liminal-bloom/ui/field-classes";
+import { blockExtent } from "../grid";
+import { DAY_MINUTES, MAX_SLOTS, STEP_MINUTES } from "../limits";
+import type { Day } from "../model";
+import { addSlot, deleteSlot, retimeSlot, type Result } from "../ops";
+import { formatRange, fromTimeInput, isStep, toTimeInput } from "../time";
 
 import { Refusal, SheetFrame } from "./sheet-frame";
 

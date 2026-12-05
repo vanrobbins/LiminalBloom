@@ -22,6 +22,7 @@
 		"./plans": "./src/plans.ts",
 		"./plan-shares": "./src/plan-shares.ts",
 		"./with-plan": "./src/with-plan.ts",
+		"./words": "./src/react/words.ts",
 		"./react": "./src/react/index.ts"
 	},
 	"dependencies": {

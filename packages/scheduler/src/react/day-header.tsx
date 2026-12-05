@@ -7,11 +7,11 @@ import { Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { FIELD_CLASSES } from "@/components/ui/password-field";
-import { MAX_PRIORITIES } from "@liminal-bloom/scheduler/limits";
-import type { Day } from "@liminal-bloom/scheduler/model";
-import { dayLabel } from "@liminal-bloom/scheduler/time";
+import { Button } from "@liminal-bloom/ui/button";
+import { FIELD_CLASSES } from "@liminal-bloom/ui/field-classes";
+import { MAX_PRIORITIES } from "../limits";
+import type { Day } from "../model";
+import { dayLabel } from "../time";
 
 export type DayHeaderEditor = { day: Day; setPriorities: (text: string) => unknown; undo: () => unknown; redo: () => unknown; canUndo: boolean; canRedo: boolean };
 

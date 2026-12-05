@@ -8,15 +8,15 @@ import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 
-import { saveCategories } from "@/app/(app)/schedule/actions";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { FIELD_CLASSES } from "@/components/ui/password-field";
-import { hueName } from "@/lib/products/color-family";
-import { blockColors } from "@liminal-bloom/scheduler/colors";
-import { MAX_CATEGORIES, MAX_CATEGORY_NAME } from "@liminal-bloom/scheduler/limits";
-import type { Category } from "@liminal-bloom/scheduler/model";
+import { Button } from "@liminal-bloom/ui/button";
+import { DialogFooter } from "@liminal-bloom/ui/dialog";
+import { FIELD_CLASSES } from "@liminal-bloom/ui/field-classes";
+import { hueName } from "./hue-name";
+import { blockColors } from "../colors";
+import { MAX_CATEGORIES, MAX_CATEGORY_NAME } from "../limits";
+import type { Category } from "../model";
 
+import { useScheduleHost } from "./host";
 import { Refusal, SheetFrame } from "./sheet-frame";
 
 type Row = { id: string; name: string; hue: number; version: number | null };
@@ -27,6 +27,7 @@ const rowsOf = (categories: readonly Category[]): Row[] => categories.map((c) =>
 
 export function CategoriesDialog({ categories, close }: CategoriesDialogProps) {
   const router = useRouter();
+  const { saveCategories } = useScheduleHost().actions;
   const [saved, setSaved] = useState(categories);
   const [rows, setRows] = useState<Row[]>(() => rowsOf(categories));
   const [busy, setBusy] = useState(false);

@@ -12,23 +12,23 @@ import { ChevronLeft, ChevronRight, Ellipsis, Palette, Trash2 } from "lucide-rea
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { saveDay } from "@/app/(app)/schedule/actions";
-import { useMediaQuery, PHONE_QUERY } from "@/components/store-map/use-media-query";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import type { Coverage } from "@/lib/schedule/coverage";
-import type { RecentDay } from "@/lib/schedule/load";
-import type { Day, ScheduleTaskSource, Week } from "@liminal-bloom/scheduler/model";
-import { SaveState, ScheduleGrid, useDayEditor, WeekBoard } from "@liminal-bloom/scheduler/react";
-import { addDays, dayLabel } from "@liminal-bloom/scheduler/time";
+import { useMediaQuery, PHONE_QUERY } from "@liminal-bloom/ui/use-media-query";
+import { Button } from "@liminal-bloom/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@liminal-bloom/ui/dropdown-menu";
+import { SegmentedControl } from "@liminal-bloom/ui/segmented-control";
 
+import type { Day, ScheduleTaskSource, Week } from "../model";
+import { addDays, dayLabel } from "../time";
 import { DayHeader } from "./day-header";
 import { DayPicker } from "./day-picker";
 import { DeleteDayDialog } from "./delete-day-dialog";
-import { NewDayPanel } from "./new-day-panel";
-import { NotScheduledPanel } from "./not-scheduled-panel";
+import { useScheduleHost } from "./host";
+import { NewDayPanel, type RecentDay } from "./new-day-panel";
+import { SaveState } from "./save-state";
+import { ScheduleGrid } from "./schedule-grid";
 import { scheduleHref, type ScheduleView } from "./schedule-href";
+import { useDayEditor } from "./use-day-editor";
+import { WeekBoard } from "./week-board";
 
 /** What is open over the page: a block (or a new one at a person and a time), a person (null = add), a time (null = add), the colours. */
 export type Opening =
@@ -39,6 +39,9 @@ export type Opening =
   | { kind: "colours" };
 
 export type DayEditor = ReturnType<typeof useDayEditor>;
+/** What the sheets read of the app's coverage: the open tasks nothing schedules yet. */
+export type Coverage = { tasks: readonly { id: string; dueDate: string }[] };
+
 export type SheetContext = { opening: Opening | null; close: () => void; week: Week; day: Day | null; editor: DayEditor | null; taskSource: ScheduleTaskSource; canEdit: boolean; coverage: Coverage | null };
 
 export type ScheduleScreenProps = {
@@ -51,8 +54,9 @@ export type ScheduleScreenProps = {
   taskSource: ScheduleTaskSource;
   coverage: Coverage | null;
   recent: readonly RecentDay[];
-  canManageTasks: boolean;
   userId: string;
+  /** The app's own panel under the toolbar (Liminal Bloom: tasks not scheduled yet). */
+  notScheduled?: ReactNode;
   renderSheet?: (context: SheetContext) => ReactNode;
 };
 
@@ -62,6 +66,7 @@ type DayViewProps = {
 };
 
 function DayView({ day, week, canEdit, taskSource, coverage, opening, open, deleting, onDeleting, onChanged, renderSheet, myDayHref }: DayViewProps) {
+  const { saveDay } = useScheduleHost().actions;
   const editor = useDayEditor(day, { save: (changes, expectedVersion) => saveDay({ dayId: day.id, expectedVersion, ...changes }), taskSource, onRefused: onChanged });
   // A colour deleted in the Colours dialog: blocks open in this editor stop naming it.
   const { dropCategories } = editor;
@@ -87,7 +92,7 @@ function DayView({ day, week, canEdit, taskSource, coverage, opening, open, dele
   );
 }
 
-export function ScheduleScreen({ week, today, view, date, canEdit, taskSource, coverage, recent, canManageTasks, userId, renderSheet }: ScheduleScreenProps) {
+export function ScheduleScreen({ week, today, view, date, canEdit, taskSource, coverage, recent, userId, notScheduled, renderSheet }: ScheduleScreenProps) {
   const router = useRouter();
   const phone = useMediaQuery(PHONE_QUERY);
   const [opening, open] = useState<Opening | null>(null);
@@ -143,7 +148,7 @@ export function ScheduleScreen({ week, today, view, date, canEdit, taskSource, c
         </div>
       </div>
 
-      {coverage ? <NotScheduledPanel coverage={coverage} today={today} canManageTasks={canManageTasks} userId={userId} /> : null}
+      {notScheduled}
 
       {shown === "day" ? (
         <>

@@ -5,9 +5,9 @@
 
 import type { ReactNode } from "react";
 
-import { PHONE_QUERY, useMediaQuery } from "@/components/store-map/use-media-query";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { Dialog } from "@/components/ui/dialog";
+import { PHONE_QUERY, useMediaQuery } from "@liminal-bloom/ui/use-media-query";
+import { BottomSheet } from "@liminal-bloom/ui/bottom-sheet";
+import { Dialog } from "@liminal-bloom/ui/dialog";
 
 type SheetFrameProps = { title: string; description?: string; close: () => void; children: ReactNode };
 

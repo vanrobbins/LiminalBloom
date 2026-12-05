@@ -6,14 +6,14 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { FIELD_CLASSES } from "@/components/ui/password-field";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import type { Day } from "@liminal-bloom/scheduler/model";
-import { addPerson, deletePerson, movePerson, updatePerson, type Result } from "@liminal-bloom/scheduler/ops";
-import { MAX_NAME, MAX_PEOPLE, MAX_ROLE } from "@liminal-bloom/scheduler/limits";
-import { fromTimeInput, toTimeInput } from "@liminal-bloom/scheduler/time";
+import { Button } from "@liminal-bloom/ui/button";
+import { DialogFooter } from "@liminal-bloom/ui/dialog";
+import { FIELD_CLASSES } from "@liminal-bloom/ui/field-classes";
+import { SegmentedControl } from "@liminal-bloom/ui/segmented-control";
+import type { Day } from "../model";
+import { addPerson, deletePerson, movePerson, updatePerson, type Result } from "../ops";
+import { MAX_NAME, MAX_PEOPLE, MAX_ROLE } from "../limits";
+import { fromTimeInput, toTimeInput } from "../time";
 
 import { Refusal, SheetFrame } from "./sheet-frame";
 

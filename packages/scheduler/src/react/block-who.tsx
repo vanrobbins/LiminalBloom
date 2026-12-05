@@ -7,8 +7,8 @@
 import { Check } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import { colorsFor } from "@liminal-bloom/scheduler/colors";
-import type { Category, Person } from "@liminal-bloom/scheduler/model";
+import { colorsFor } from "../colors";
+import type { Category, Person } from "../model";
 
 const SWATCH =
   "flex min-h-11 items-center gap-2 rounded border px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";

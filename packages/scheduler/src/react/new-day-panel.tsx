@@ -5,15 +5,17 @@
 
 import { useState } from "react";
 
-import { createDay } from "@/app/(app)/schedule/actions";
-import { Button } from "@/components/ui/button";
-import type { RecentDay } from "@/lib/schedule/load";
-import { dayExists, SCHEDULE_WORDS } from "@/lib/schedule/words";
-import { dayLabel } from "@liminal-bloom/scheduler/time";
+import { Button } from "@liminal-bloom/ui/button";
 
+import { dayLabel } from "../time";
+import { useScheduleHost } from "./host";
+import { dayExists, SCHEDULE_WORDS } from "./words";
+
+export type RecentDay = { id: string; day: string };
 type NewDayPanelProps = { date: string; recent: readonly RecentDay[]; onCreated: () => void };
 
 export function NewDayPanel({ date, recent, onCreated }: NewDayPanelProps) {
+  const { createDay } = useScheduleHost().actions;
   const sources = recent.filter((r) => r.day !== date);
   const [copying, setCopying] = useState(false);
   const [from, setFrom] = useState(sources[0]?.id ?? "");
