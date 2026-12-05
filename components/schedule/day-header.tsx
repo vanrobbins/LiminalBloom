@@ -4,6 +4,7 @@
 "use client";
 
 import { Redo2, Undo2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { dayLabel } from "@liminal-bloom/scheduler/time";
 
 export type DayHeaderEditor = { day: Day; setPriorities: (text: string) => unknown; undo: () => unknown; redo: () => unknown; canUndo: boolean; canRedo: boolean };
 
-export function DayHeader({ editor, canEdit }: { editor: DayHeaderEditor; canEdit: boolean }) {
+export function DayHeader({ editor, canEdit, myDayHref = null }: { editor: DayHeaderEditor; canEdit: boolean; myDayHref?: string | null }) {
   const current = editor.day.priorities ?? "";
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? current;
@@ -26,6 +27,11 @@ export function DayHeader({ editor, canEdit }: { editor: DayHeaderEditor; canEdi
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-medium">{dayLabel(editor.day.day)}</h3>
+        {myDayHref ? (
+          <Button asChild variant="secondary">
+            <Link href={myDayHref}>My Day</Link>
+          </Button>
+        ) : null}
         {canEdit ? (
           <div className="ml-auto flex gap-2">
             <Button variant="secondary" disabled={!editor.canUndo} onClick={() => editor.undo()}>

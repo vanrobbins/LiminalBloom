@@ -56,6 +56,11 @@ describe("MyDayScreen", () => {
     expect(screen.getByRole("link", { name: /Count the wall/ })).toHaveAttribute("href", `/tasks?open=${t.id}`);
   });
 
+  it("links to the full schedule on the shown day", () => {
+    render(<MyDayScreen viewerId="u1" canManage={false} view={view({ day: "2026-12-10" })} />);
+    expect(screen.getByRole("link", { name: "Full schedule" })).toHaveAttribute("href", "/schedule?view=day&day=2026-12-10");
+  });
+
   it("navigates by day; Today is the bare address", () => {
     render(<MyDayScreen viewerId="u1" canManage={false} view={view({ day: "2026-12-10" })} />);
     expect(screen.getByRole("link", { name: "Previous day" })).toHaveAttribute("href", "/my-day");

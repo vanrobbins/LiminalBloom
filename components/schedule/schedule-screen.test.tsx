@@ -31,6 +31,16 @@ describe("ScheduleScreen", () => {
     expect(router.push).toHaveBeenLastCalledWith(`/schedule?week=2026-12-07&view=day&day=${TODAY}`);
   });
 
+  it("links the Day view to My Day only when the viewer is on the shown day", () => {
+    const mine = day(TODAY);
+    mine.people = [{ ...mine.people[0], userId: "u1" }];
+    const { unmount } = render(<ScheduleScreen {...base} view="day" date={TODAY} week={week([mine])} />);
+    expect(screen.getByRole("link", { name: "My Day" })).toHaveAttribute("href", `/my-day?day=${TODAY}`);
+    unmount();
+    render(<ScheduleScreen {...base} view="day" date={TODAY} week={week([day(TODAY)])} />);
+    expect(screen.queryByRole("link", { name: "My Day" })).not.toBeInTheDocument();
+  });
+
   it("opens the Day view from a board header", async () => {
     render(<ScheduleScreen {...base} week={week()} />);
     await userEvent.click(screen.getByRole("button", { name: "Wed, Dec 9" }));

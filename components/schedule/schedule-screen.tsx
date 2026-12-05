@@ -58,17 +58,17 @@ export type ScheduleScreenProps = {
 
 type DayViewProps = {
   day: Day; week: Week; canEdit: boolean; taskSource: ScheduleTaskSource; coverage: Coverage | null; opening: Opening | null; open: (opening: Opening | null) => void;
-  deleting: boolean; onDeleting: (deleting: boolean) => void; onChanged: () => void; renderSheet?: ScheduleScreenProps["renderSheet"];
+  deleting: boolean; onDeleting: (deleting: boolean) => void; onChanged: () => void; renderSheet?: ScheduleScreenProps["renderSheet"]; myDayHref: string | null;
 };
 
-function DayView({ day, week, canEdit, taskSource, coverage, opening, open, deleting, onDeleting, onChanged, renderSheet }: DayViewProps) {
+function DayView({ day, week, canEdit, taskSource, coverage, opening, open, deleting, onDeleting, onChanged, renderSheet, myDayHref }: DayViewProps) {
   const editor = useDayEditor(day, { save: (changes, expectedVersion) => saveDay({ dayId: day.id, expectedVersion, ...changes }), taskSource, onRefused: onChanged });
   // A colour deleted in the Colours dialog: blocks open in this editor stop naming it.
   const { dropCategories } = editor;
   useEffect(() => dropCategories(new Set(week.categories.map((c) => c.id))), [dropCategories, week.categories]);
   return (
     <div className="flex flex-col gap-3">
-      <DayHeader editor={editor} canEdit={canEdit} />
+      <DayHeader editor={editor} canEdit={canEdit} myDayHref={myDayHref} />
       {canEdit ? <SaveState status={editor.status} notice={editor.notice} onDismissNotice={editor.dismissNotice} /> : null}
       <ScheduleGrid
         day={editor.day}
@@ -149,7 +149,7 @@ export function ScheduleScreen({ week, today, view, date, canEdit, taskSource, c
         <>
           <DayPicker weekStart={week.start} today={today} selected={date} scheduled={new Set(week.days.map((d) => d.day))} onSelect={(next) => go({ view: "day", day: next })} />
           {day ? (
-            <DayView key={`${day.id}:${day.version}`} day={day} week={week} canEdit={canEdit} taskSource={taskSource} coverage={coverage} opening={opening} open={open} deleting={deleting} onDeleting={setDeleting} onChanged={() => router.refresh()} renderSheet={renderSheet} />
+            <DayView key={`${day.id}:${day.version}`} day={day} week={week} canEdit={canEdit} taskSource={taskSource} coverage={coverage} opening={opening} open={open} deleting={deleting} onDeleting={setDeleting} onChanged={() => router.refresh()} renderSheet={renderSheet} myDayHref={day && day.people.some((p) => p.userId === userId) ? `/my-day?day=${day.day}` : null} />
           ) : canEdit ? (
             <NewDayPanel date={date} recent={recent} onCreated={() => router.refresh()} />
           ) : (

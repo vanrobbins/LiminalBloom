@@ -15,6 +15,12 @@ describe("FloorVmToggle", () => {
     expect(push).toHaveBeenCalledWith("/home?view=floor");
   });
 
+  it("explains Floor and VM beside the toggle", async () => {
+    render(<FloorVmToggle view="floor" />);
+    await userEvent.click(screen.getByRole("button", { name: "What's floor and vm?" }));
+    expect(screen.getByText("VM puts My Day first. The Hub opens to VM while you're in your VM time.", { exact: false })).toBeInTheDocument();
+  });
+
   it("does nothing when the shown view is clicked", async () => {
     push.mockClear();
     render(<FloorVmToggle view="floor" />);

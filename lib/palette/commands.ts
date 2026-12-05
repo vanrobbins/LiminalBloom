@@ -118,6 +118,7 @@ export function commandsFor(
   // 0.8.2: the VM schedule (no nav tab; the Hub card and the palette are the entries, spec §6.7).
   page("/schedule", "Schedule", CalendarDays, "vm time week day block shift plan");
   page("/schedule?view=day", "Today's VM schedule", CalendarDays, "today day");
+  page("/my-day", "My Day", Sun, "today my vm blocks tasks shift");
 
   // 0.7.5: the publishers review queue, on the Planograms page.
   add("page", "/planograms#review", "Waiting for review", ClipboardCheck, { href: "/planograms#review" }, "review queue drafts sent publish", "planograms.publish");

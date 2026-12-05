@@ -25,6 +25,8 @@ export const GLOSSARY = {
   storeManager: { term: "Store Manager", text: "The top role in a store. It always keeps the permissions to manage people, roles and store settings, and a store always has at least one." },
   setOnFloor: { term: "Set on the floor", text: "The team has put the published version on the fixture. Marked when its task is completed." },
   vmSchedule: { term: "VM schedule", text: "When displays get set and who sets them. It plans VM time only, not the store's staff schedule." },
+  myDay: { term: "My Day", text: "Your VM blocks for the day in time order, the tasks inside them, and your tasks not on the schedule yet." },
+  floorVm: { term: "Floor and VM", text: "Floor puts product search first; VM puts My Day first. The Hub opens to VM while you're in your VM time." },
   block: { term: "Block", text: "Time on the VM schedule for one or more people, with a label and a colour. Tasks can be linked to it." },
   notScheduled: { term: "Not scheduled yet", text: "An open task due in the next two weeks with no block on or before its due date." },
   task: { term: "Task", text: "Work for one person, with an optional due date. A task linked to a planogram marks it set on the floor when it's completed." },

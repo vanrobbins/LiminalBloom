@@ -1,5 +1,7 @@
 // /my-day (0.8.3 spec §6): the viewer's own day, read-only except the task checkboxes D5 adds.
 
+import Link from "next/link";
+
 import type { MyDayView } from "@/lib/my-day/types";
 import { formatMinutes } from "@liminal-bloom/scheduler/time";
 
@@ -13,6 +15,9 @@ export function MyDayScreen({ view, viewerId, canManage }: { view: MyDayView; vi
   return (
     <div className="flex flex-col gap-4">
       <DayNav day={day} today={today} />
+      <Link href={`/schedule?view=day&day=${day}`} className="text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+        Full schedule
+      </Link>
       {view.onDay ? (
         <>
           {view.priorities ? <p className="wrap-break-word">{view.priorities}</p> : null}
