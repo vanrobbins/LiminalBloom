@@ -8,7 +8,7 @@ import { formatDay } from "../lib/planograms/dates";
 import { storeToday } from "../lib/time/format";
 import { DEFAULT_TIMEZONE } from "../lib/time/zones";
 
-import { resetLayout, seedLayout, seedRack, seedWallBay, sql, storeId } from "./map-store";
+import { addProduct, catalogOf, dropCategories, resetLayout, seedLayout, seedRack, seedWallBay, sql, storeId } from "./map-store";
 import { seedCatalog } from "./product-store";
 import { HOME_STORE } from "./test-account";
 
@@ -86,4 +86,23 @@ export async function endAdjustWork(): Promise<void> {
   const store = await homeStoreId();
   await db`delete from planogram_adjustments where store_id = ${store}`;
   await db`update store_products set status = 'in_stock' where store_id = ${store} and product_id in (select id from products where style_number = 'E2E-HRP-01' and catalog_id = (select catalog_id from store_catalogs where store_id = ${store}))`;
+}
+
+/**
+ * Hub card data for a store (0.8.5): one sold-out and one on-sale product, and no stock log for last week. They sit in
+ * their own category so nothing else is touched; `clearHubStock` drops them. Run again for a fresh state.
+ */
+export async function seedHubStock(store: string): Promise<void> {
+  const db = sql();
+  await clearHubStock(store);
+  const [category] = await db`insert into product_categories (catalog_id, name, side_hung_columns, folded_columns) values (${await catalogOf(store)}, 'E2E Hub Cards', 2, 4) returning id`;
+  const sold = await addProduct(store, { name: "E2E Hub Sold Tee", styleNumber: "E2E-HUB-SOLD", categoryId: category.id, color: "Navy" });
+  const sale = await addProduct(store, { name: "E2E Hub Sale Tee", styleNumber: "E2E-HUB-SALE", categoryId: category.id, color: "Navy" });
+  await db`update store_products set status = 'sold_out' where store_id = ${store} and product_id = ${sold}`;
+  await db`update store_products set status = 'on_sale' where store_id = ${store} and product_id = ${sale}`;
+  await db`delete from stock_reports where store_id = ${store}`;
+}
+
+export async function clearHubStock(store: string): Promise<void> {
+  await dropCategories(store, "E2E Hub Cards");
 }

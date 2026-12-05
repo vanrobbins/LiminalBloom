@@ -94,17 +94,17 @@ test("the cards run in the spec's order, and the due dates are the store's own d
   expect(addDays(seed.today, -3)).toBe(seed.overdue);
   await openHome(page);
   const titles = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
-  const known = ["Set up the store", "VM time", "Planograms to finish", "Sold out", "Invitations waiting", "Not placed yet", "Recently published", "Recent changes"];
+  const known = ["Set up the store", "Planograms to finish", "VM time", "Sold out", "Weekly stock log", "Invitations waiting", "Not placed yet", "On sale", "Recently published", "Recent changes"];
   expect(titles).toEqual(known.filter((title) => titles.includes(title)));
   expect(titles).toEqual(expect.arrayContaining(["Planograms to finish", "Not placed yet", "Recently published"]));
 });
 
-test("Quick Adjust work shows: Sold out after Planograms to finish, and a draft adjustment as an Adjusting row", async ({ page }) => {
+test("Quick Adjust work shows: Sold out after VM time, and a draft adjustment as an Adjusting row", async ({ page }) => {
   await startAdjustWork(seed.ids.published);
   try {
     await openHome(page);
     const titles = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
-    expect(titles.indexOf("Sold out")).toBe(titles.indexOf("Planograms to finish") + 1);
+    expect(titles.indexOf("Sold out")).toBe(titles.indexOf("VM time") + 1);
     await expect(card(page, "Sold out").getByRole("link", { name: "1 sold-out product still on display" })).toHaveAttribute("href", "/products?status=sold_out&place=floor");
     const row = card(page, "Planograms to finish").getByRole("link", { name: /^Wall B, (?:[A-Za-z ]+, )?Adjusting$/ });
     await expect(row).toHaveAttribute("href", `/planograms/${seed.ids.published}/adjust`);
