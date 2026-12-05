@@ -8,6 +8,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/shell/page-header";
 import { TasksScreen } from "@/components/tasks/tasks-screen";
 import { Button } from "@/components/ui/button";
+import { InfoPopover } from "@/components/ui/info-popover";
 import { can } from "@/lib/access/can";
 import { requireSwitch } from "@/lib/current-member";
 import { linkChoices } from "@/lib/tasks/link-choices";
@@ -52,13 +53,16 @@ export default async function TasksPage({ searchParams }: Params) {
       <PageHeader
         title="Tasks"
         actions={
-          canManage ? (
-            <Button asChild icon>
-              <Link href="/tasks/new" aria-label="New task">
-                <Plus aria-hidden="true" strokeWidth={1.75} className="size-5" />
-              </Link>
-            </Button>
-          ) : null
+          <>
+            <InfoPopover term="task" />
+            {canManage ? (
+              <Button asChild icon>
+                <Link href="/tasks/new" aria-label="New task">
+                  <Plus aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                </Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
       <TasksScreen
