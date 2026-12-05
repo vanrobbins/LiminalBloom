@@ -5,7 +5,13 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./schema": "./src/schema.ts"
+		"./schema": "./src/schema.ts",
+		"./model": "./src/model.ts",
+		"./schemas": "./src/schemas.ts",
+		"./limits": "./src/limits.ts",
+		"./time": "./src/time.ts",
+		"./grid": "./src/grid.ts",
+		"./validate": "./src/validate.ts"
 	},
 	"dependencies": {
 		"drizzle-orm": "^0.45.3"
