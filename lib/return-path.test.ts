@@ -1,6 +1,51 @@
 import { describe, expect, it } from "vitest";
 
-import { authHref, safeReturnPath } from "./return-path";
+import { authHref, safeReturnPath, safeReturnTarget } from "./return-path";
+
+const SCHEDULE = "https://schedule.liminalbloom.app";
+
+describe("safeReturnTarget", () => {
+  it("keeps a path on this site as an internal target, with or without a schedule origin", () => {
+    expect(safeReturnTarget("/invite/abc", SCHEDULE)).toEqual({ href: "/invite/abc", external: false });
+    expect(safeReturnTarget("/products?q=x", null)).toEqual({ href: "/products?q=x", external: false });
+  });
+
+  it("allows the configured schedule origin, with a path, as an external target", () => {
+    expect(safeReturnTarget(SCHEDULE, SCHEDULE)).toEqual({ href: SCHEDULE, external: true });
+    expect(safeReturnTarget(`${SCHEDULE}/plans?day=2`, `${SCHEDULE}/`)).toEqual({ href: `${SCHEDULE}/plans?day=2`, external: true });
+    expect(safeReturnTarget("http://localhost:3001/x", "http://localhost:3001")).toEqual({ href: "http://localhost:3001/x", external: true });
+  });
+
+  it("refuses every external target when no schedule origin is configured", () => {
+    expect(safeReturnTarget(SCHEDULE, null)).toBeNull();
+    expect(safeReturnTarget(SCHEDULE, undefined)).toBeNull();
+    expect(safeReturnTarget(SCHEDULE, "not a url")).toBeNull();
+  });
+
+  it("refuses look-alike hosts, suffix matches, userinfo, protocol-relative, javascript and port mismatch", () => {
+    const bad = [
+      "https://schedule.liminalbloom.app.evil.com",
+      "https://schedule.liminalbloom.app.evil.com/x",
+      "https://schedule-liminalbloom.app",
+      "https://evilschedule.liminalbloom.app",
+      "https://schedule.liminalbloom.app@evil.com",
+      "https://schedule.liminalbloom.app:8443",
+      "http://schedule.liminalbloom.app",
+      "//evil.example",
+      "//schedule.liminalbloom.app",
+      "javascript:alert(1)",
+      "blob:https://schedule.liminalbloom.app/x",
+      "https:\\\\schedule.liminalbloom.app\\@evil.com",
+      "https://schedule.liminalbloom.app\\@evil.com",
+      "https://schedule.liminalbloom.app/\u0000x",
+    ];
+    for (const value of bad) expect(safeReturnTarget(value, SCHEDULE)).toBeNull();
+  });
+
+  it("refuses a scheme-only origin for javascript: even if configured", () => {
+    expect(safeReturnTarget("javascript:alert(1)", "javascript:alert(1)")).toBeNull();
+  });
+});
 
 describe("safeReturnPath", () => {
   it("keeps a path on this site, with its query", () => {
@@ -34,5 +79,11 @@ describe("authHref", () => {
   it("leaves the link bare when there is nothing safe to return to", () => {
     expect(authHref("/sign-in", null)).toBe("/sign-in");
     expect(authHref("/sign-in", "//evil.example")).toBe("/sign-in");
+  });
+
+  it("returns to the schedule origin only when it is configured", () => {
+    expect(authHref("/sign-in", SCHEDULE, SCHEDULE)).toBe(`/sign-in?next=${encodeURIComponent(SCHEDULE)}`);
+    expect(authHref("/sign-in", SCHEDULE, null)).toBe("/sign-in");
+    expect(authHref("/sign-in", "https://schedule.liminalbloom.app.evil.com", SCHEDULE)).toBe("/sign-in");
   });
 });

@@ -12,18 +12,21 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { signIn } from "@/lib/auth-client";
 import { CONNECTION_ERROR } from "@/lib/connection-error";
-import { authHref, safeReturnPath } from "@/lib/return-path";
+import { authHref, safeReturnTarget } from "@/lib/return-path";
 
 import { usePasskeySignIn } from "./use-passkey-sign-in";
 
-/** `next` is where to go afterwards: a path on this site, or nothing for the usual first page. */
-export function SignInForm({ next }: { next: string | null }) {
+/** `next` is where to go afterwards: a path on this site or the schedule app, or nothing for the usual first page. */
+export function SignInForm({ next, scheduleOrigin }: { next: string | null; scheduleOrigin?: string | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const target = safeReturnTarget(next, scheduleOrigin);
+  // An external target leaves this app, so it is a full navigation rather than a router push.
+  const goBack = () => (target?.external ? window.location.assign(target.href) : router.push(target?.href ?? "/home"));
   // A passkey sign-in ends where a password one does: no code step, the passkey is the second factor.
   const passkey = usePasskeySignIn(() => {
-    router.push(safeReturnPath(next) ?? "/home");
+    goBack();
     router.refresh();
   });
 
@@ -62,13 +65,13 @@ export function SignInForm({ next }: { next: string | null }) {
 
     // The code page keeps the return path; there is no session to refresh yet.
     if (needsCode) {
-      router.push(authHref("/sign-in/two-factor", next));
+      router.push(authHref("/sign-in/two-factor", next, scheduleOrigin));
       return;
     }
 
     // Still "Signing in…" until /home replaces this page. Clearing it
     // here left an idle button for the second the server took to render.
-    router.push(safeReturnPath(next) ?? "/home");
+    goBack();
     router.refresh();
   }
 
@@ -121,7 +124,7 @@ export function SignInForm({ next }: { next: string | null }) {
           ) : null}
 
           <Button asChild variant="ghost">
-            <a href={authHref("/sign-up", next)}>Need an account? Create one</a>
+            <a href={authHref("/sign-up", next, scheduleOrigin)}>Need an account? Create one</a>
           </Button>
         </form>
       </Card>

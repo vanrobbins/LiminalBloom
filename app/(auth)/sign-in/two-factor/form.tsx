@@ -15,14 +15,17 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { authClient } from "@/lib/auth-client";
 import { CONNECTION_ERROR } from "@/lib/connection-error";
-import { authHref, safeReturnPath } from "@/lib/return-path";
+import { authHref, safeReturnTarget } from "@/lib/return-path";
 import { twoFactorRefusal, type SignInRefusal } from "@/lib/two-factor/sign-in-refusal";
 
-export function TwoFactorForm({ next }: { next: string | null }) {
+export function TwoFactorForm({ next, scheduleOrigin }: { next: string | null; scheduleOrigin?: string | null }) {
   const router = useRouter();
   const [method, setMethod] = useState<CodeMethod>("totp");
   const [problem, setProblem] = useState<SignInRefusal | null>(null);
   const [pending, setPending] = useState(false);
+  const target = safeReturnTarget(next, scheduleOrigin);
+  // An external target leaves this app, so it is a full navigation rather than a router push.
+  const goBack = () => (target?.external ? window.location.assign(target.href) : router.push(target?.href ?? "/home"));
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +49,7 @@ export function TwoFactorForm({ next }: { next: string | null }) {
       return;
     }
     // Still "Verifying…" until the next page replaces this one.
-    router.push(safeReturnPath(next) ?? "/home");
+    goBack();
     router.refresh();
   }
 
@@ -85,7 +88,7 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           ) : null}
           {problem?.restart ? (
             <Button asChild variant="secondary">
-              <a href={authHref("/sign-in", next)}>Sign in again</a>
+              <a href={authHref("/sign-in", next, scheduleOrigin)}>Sign in again</a>
             </Button>
           ) : null}
 
@@ -97,7 +100,7 @@ export function TwoFactorForm({ next }: { next: string | null }) {
           </Button>
           {problem?.restart ? null : (
             <Button asChild variant="ghost">
-              <a href={authHref("/sign-in", next)}>Back to sign-in</a>
+              <a href={authHref("/sign-in", next, scheduleOrigin)}>Back to sign-in</a>
             </Button>
           )}
         </form>
