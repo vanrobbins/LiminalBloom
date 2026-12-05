@@ -31,7 +31,7 @@ for (const key of ROLE_KEYS) {
 
     test(edits ? "reads the day and has the editing controls" : "reads the day with no editing controls", async ({ page }) => {
       await openDay(page);
-      await expect(page.getByText("E2E Reader Person")).toBeVisible();
+      await expect(page.getByText("E2E Reader Person", { exact: true })).toBeVisible();
       for (const name of ["Add time", "Undo", "More for the schedule"]) await expect(page.getByRole("button", { name })).toHaveCount(edits ? 1 : 0);
       await expect(page.getByRole("button", { name: "Add person" })).toHaveCount(edits ? 1 : 0);
       await expect(page.getByRole("button", { name: /^Add block for / })).toHaveCount(0); // the one time is covered by the whole-team block
