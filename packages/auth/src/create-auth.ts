@@ -121,7 +121,13 @@ export function createAuth<P extends BetterAuthPlugin[] = [], U extends Fields =
         ? async ({ user, url }) => {
             const link = new URL(url);
             if (link.searchParams.get("callbackURL") === "/") link.searchParams.set("callbackURL", "/sign-in?confirmed=1");
-            await send(verifyEmail({ to: user.email, url: link.toString() }));
+            // Better Auth calls this outside its background-task wrapper: hand the send over so the response time doesn't reveal an unconfirmed account.
+            const sent = send(verifyEmail({ to: user.email, url: link.toString() }));
+            if (options.backgroundTask) {
+              options.backgroundTask(sent.catch((error: unknown) => console.error("verification email failed", error)));
+            } else {
+              await sent;
+            }
           }
         : undefined,
       // Better Auth awaits this and does not catch: a failed attach must not turn the confirmed click into a 500.

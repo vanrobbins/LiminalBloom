@@ -26,14 +26,14 @@ const limiter = { limit: async () => ({ ok: true, retryAfterMs: 0 }) };
 
 const KEYS = { RESEND_API_KEY: "k", MAIL_FROM: "Liminal Bloom <hi@example.test>" };
 
-function make(env: Record<string, string>, mode: Mailer["mode"], extra: { captchaVerifyURL?: string } = {}) {
+function make(env: Record<string, string>, mode: Mailer["mode"], extra: { captchaVerifyURL?: string; backgroundTask?: (p: Promise<unknown>) => void; mailer?: Mailer } = {}) {
   return createAuth({
     db,
     schema: authSchema,
     baseURL: ORIGIN,
     secret: "test-secret-test-secret-test-secret-1234",
     services: servicesFromEnv({ BETTER_AUTH_URL: ORIGIN, ...env }),
-    mailer: fakeMailer(mode),
+    mailer: extra.mailer ?? fakeMailer(mode),
     limiter,
     user: { additionalFields: {} },
     session: { additionalFields: {} },
@@ -64,6 +64,25 @@ afterAll(async () => {
 
 describe("resend mode", () => {
   const auth = make(KEYS, "resend");
+
+  it("the confirmation link is sent in the background when the host has one, so the response never waits on the mail", async () => {
+    await signUp(make(KEYS, "resend"), "bg");
+    mails.length = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const handed: Promise<unknown>[] = [];
+    const slow: Mailer = { mode: "resend", send: async (mail) => (await gate, mails.push(mail), { sent: true }) };
+    const bgAuth = make(KEYS, "resend", { backgroundTask: (p) => void handed.push(p), mailer: slow });
+    const res = await Promise.race([
+      call(bgAuth, "POST", "/send-verification-email", { email: emailFor("bg"), callbackURL: "/sign-in?confirmed=1" }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+    ]);
+    expect(res).not.toBeNull();
+    expect(mails).toHaveLength(0);
+    release();
+    await Promise.all(handed);
+    expect(mails.map((m) => m.kind)).toEqual(["verify"]);
+  });
 
   it("sign-up makes no session and sends one mail; a duplicate answers the same and sends none", async () => {
     const first = await signUp(auth, "a");

@@ -2,14 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn(), send: vi.fn(), limit: vi.fn() }));
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@liminal-bloom/services/limits", () => ({ appRules: { sendLinkMinute: { name: "m" }, sendLinkDay: { name: "d" } } }));
+const head = vi.hoisted(() => ({ value: {} as Record<string, string> }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers(head.value) }));
+vi.mock("@liminal-bloom/services/limits", () => ({ appRules: { sendLinkMinute: { name: "m" }, sendLinkDay: { name: "d" }, sendLinkIpHour: { name: "ip" } } }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession, sendVerificationEmail: mocks.send } }, limiter: { limit: mocks.limit } }));
 
 import { sendConfirmLink } from "./actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  head.value = {};
   mocks.getSession.mockResolvedValue(null);
   mocks.limit.mockResolvedValue({ ok: true, retryAfterMs: 0 });
   mocks.send.mockResolvedValue({ status: true });
@@ -48,5 +50,19 @@ describe("sendConfirmLink", () => {
     expect(mocks.send.mock.calls[0][0].body.callbackURL).toBe("/sign-in?confirmed=1&next=%2Finvite%2Fabc");
     await sendConfirmLink("a@b.co", "https://evil.example/x");
     expect(mocks.send.mock.calls[1][0].body.callbackURL).toBe("/sign-in?confirmed=1");
+  });
+
+  it("signed out, also counts per IP (x-forwarded-for) and refuses past it; a signed-in call is not counted by IP", async () => {
+    head.value = { "x-forwarded-for": "203.0.113.9" };
+    await sendConfirmLink("a@b.co");
+    expect(mocks.limit).toHaveBeenCalledWith("ip:203.0.113.9", { name: "ip" });
+    mocks.limit.mockImplementation(async (_key: string, rule: { name: string }) => ({ ok: rule.name !== "ip", retryAfterMs: 90_000 }));
+    mocks.send.mockClear();
+    expect(await sendConfirmLink("c@d.co")).toEqual({ status: "limited", retryAfterSec: 90 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    mocks.limit.mockClear();
+    mocks.getSession.mockResolvedValue({ user: { id: "u1", email: "me@x.co" } });
+    await sendConfirmLink("x");
+    expect(mocks.limit).not.toHaveBeenCalledWith(expect.stringContaining("ip:"), expect.anything());
   });
 });

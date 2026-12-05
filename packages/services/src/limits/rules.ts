@@ -35,6 +35,8 @@ export const appRules = {
   /** Send the link again: 1 a minute and 5 a day, per user or email. */
   sendLinkMinute: { name: "send-link-min", max: 1, windowSec: 60 },
   sendLinkDay: { name: "send-link-day", max: 5, windowSec: DAY },
+  /** Send the link again, signed out: 3 an hour per IP, the same as Better Auth's HTTP rule on /send-verification-email (a server action skips that rule). */
+  sendLinkIpHour: { name: "send-link-ip", max: 3, windowSec: HOUR },
   /** Invitation emails: 50 a day per inviter. */
   inviteEmailsDay: { name: "invite-mail-day", max: 50, windowSec: DAY },
   /** Schedule saves (store and, in 0.8.4b, personal): 60 a minute per user. */
