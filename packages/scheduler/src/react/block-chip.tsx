@@ -52,15 +52,25 @@ export function BlockChip({ label, time, categoryName, hue, taskCount = 0, acces
       </span>
     );
   }
+  // The visible text names the button; when a fuller name is given, a screen reader gets that instead of the body,
+  // so the words are the name's content rather than an aria-label that overrides the visible text.
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={accessibleName}
       className={`${LOOK} ${TEXT_CLASS} min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${className}`}
       style={merged}
     >
-      {body}
+      {accessibleName ? (
+        <>
+          <span className="sr-only">{accessibleName}</span>
+          <span aria-hidden className="contents">
+            {body}
+          </span>
+        </>
+      ) : (
+        body
+      )}
     </button>
   );
 }

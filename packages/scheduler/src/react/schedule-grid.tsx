@@ -6,6 +6,8 @@
 
 import { Plus } from "lucide-react";
 
+import { Tooltip } from "@liminal-bloom/ui/tooltip";
+
 import { hasArrived, placeBlocks } from "../grid";
 import type { Category, Day, Person, Slot } from "../model";
 import { formatMinutes, formatRange } from "../time";
@@ -79,9 +81,11 @@ export function ScheduleGrid({ day, categories, canEdit, onOpenBlock, onAddBlock
           <TimeHead key={slot.id} slot={slot} col={i + 2} canEdit={canEdit} onOpen={onOpenTime} />
         ))}
         {canEdit && onAddTime ? (
-          <button type="button" aria-label="Add time" onClick={onAddTime} className={`${HEAD} flex min-h-11 items-center justify-center border-b border-line`} style={{ gridRow: 1, gridColumn: slotCols + 2 }}>
-            <Plus aria-hidden className="size-5" />
-          </button>
+          <Tooltip label="Add time">
+            <button type="button" aria-label="Add time" onClick={onAddTime} className={`${HEAD} flex min-h-11 items-center justify-center border-b border-line`} style={{ gridRow: 1, gridColumn: slotCols + 2 }}>
+              <Plus aria-hidden className="size-5" />
+            </button>
+          </Tooltip>
         ) : null}
 
         {day.people.map((person, r) => (
@@ -99,15 +103,17 @@ export function ScheduleGrid({ day, categories, canEdit, onOpenBlock, onAddBlock
                 </div>
               );
             if (!canEdit || !onAddBlock) return <div key={`${person.id}:${slot.id}`} className={TILE} style={style} />;
+            const name = `Add block for ${person.name} at ${formatMinutes(slot.startsAt)}`;
             return (
-              <button
-                key={`${person.id}:${slot.id}`}
-                type="button"
-                aria-label={`Add block for ${person.name} at ${formatMinutes(slot.startsAt)}`}
-                onClick={() => onAddBlock(person.id, slot.id)}
-                className={`${TILE} flex items-center justify-center text-ink-muted focus-visible:outline-2 focus-visible:outline-ink`}
-                style={style}
-              />
+              <Tooltip key={`${person.id}:${slot.id}`} label={name}>
+                <button
+                  type="button"
+                  aria-label={name}
+                  onClick={() => onAddBlock(person.id, slot.id)}
+                  className={`${TILE} flex items-center justify-center text-ink-muted focus-visible:outline-2 focus-visible:outline-ink`}
+                  style={style}
+                />
+              </Tooltip>
             );
           }),
         )}
