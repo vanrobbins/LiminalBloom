@@ -24,7 +24,7 @@ describe("makeMailer", () => {
   });
 
   it("resend mode applies the caps before any client is built", async () => {
-    const limiter = { limit: vi.fn(async () => ({ ok: false, retryAfterMs: 1 })) };
+    const limiter = { limit: vi.fn(async () => ({ ok: false, retryAfterMs: 1 })), peek: async () => ({ ok: false, retryAfterMs: 1 }) };
     const mailer = makeMailer({ mail: "resend", resend: { apiKey: "", from: "x" } }, { limiter });
     expect(mailer.mode).toBe("resend");
     expect(await mailer.send(mail)).toEqual({ sent: false, reason: "limited" });

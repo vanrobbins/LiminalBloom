@@ -10,7 +10,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
 import { logCompanyEvent, type CompanyActor } from "./events";
-import { fanOutCovering } from "./groups-sql";
+import { fanOutCoveringIn } from "./groups-sql";
 import { cleanVolumeGroupName, MAX_VOLUME_GROUPS } from "./limits";
 import { hasCode, isUnique } from "./structure-write";
 
@@ -117,7 +117,8 @@ export async function setStoreVolumeGroup(companyId: string, actor: CompanyActor
           sql`jsonb_build_object('store', (select name from organization where id = r.store_id), 'from', (select name from volume_groups where id = r.old_group), 'to', (select name from volume_groups where id = r.new_group))`,
         )})
         select id from logged`),
-      db.execute(fanOutCovering([storeId])),
+      // Only this company's own store: another company's storeId matched nothing above and must not be touched here (0.8.4c A3).
+    db.execute(fanOutCoveringIn(sql`select store_id from store_profiles where store_id = ${storeId} and company_id = ${companyId}`)),
     ]);
   } catch (error) {
     // The group was deleted between the existence check and the update (the composite foreign key).

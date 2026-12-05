@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import { headers } from "next/headers";
 
 import { SiteHeader } from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -29,11 +30,13 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const session = await currentSession();
+  // Set by proxy.ts (0.8.4c S1).
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     // suppressHydrationWarning: next-themes changes <html>'s class before React loads.
     <html lang="en" suppressHydrationWarning className={`${allo.variable} ${dmMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <ThemeProvider>
+        <ThemeProvider nonce={nonce}>
           {session && <SiteHeader user={session.user} liminalBloomHref={liminalBloomUrl()} />}
           {children}
         </ThemeProvider>

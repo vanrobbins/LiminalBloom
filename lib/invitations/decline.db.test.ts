@@ -84,7 +84,8 @@ describe("declineInvitation (store)", { timeout: 30_000 }, () => {
   it("refuses an expired one and a lapsed one, leaving them pending", async () => {
     const s = await makeStoreWithRoles("dec-dead");
     const nia = await newcomer();
-    const expired = await inviteFor(s, nia.email, { expiresAt: new Date(Date.now() - 1000) });
+    // One pending row per address per store (0041): the expired one is in another store.
+    const expired = await inviteFor(await makeStoreWithRoles("dec-dead-exp"), nia.email, { expiresAt: new Date(Date.now() - 1000) });
     expect(await declineInvitation(nia, expired)).toEqual({ status: "expired" });
     const lapsed = await inviteFor(s, nia.email);
     await db.delete(member).where(eq(member.organizationId, s.store));

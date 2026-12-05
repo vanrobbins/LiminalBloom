@@ -41,6 +41,10 @@ export const limiter: Limiter = {
     limiterPromise ??= import("@liminal-bloom/services/limits").then((m) => m.makeLimiter(services));
     return (await limiterPromise).limit(key, rule);
   },
+  async peek(key, rule) {
+    limiterPromise ??= import("@liminal-bloom/services/limits").then((m) => m.makeLimiter(services));
+    return (await limiterPromise).peek(key, rule);
+  },
 };
 
 let mailerPromise: Promise<Mailer> | undefined;

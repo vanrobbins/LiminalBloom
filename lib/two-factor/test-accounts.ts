@@ -3,14 +3,13 @@
 
 import { randomUUID } from "node:crypto";
 
-import { base32 } from "@better-auth/utils/base32";
-import { createOTP } from "@better-auth/utils/otp";
 import { parseSetCookieHeader } from "better-auth/cookies";
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { platformAdmins } from "@/db/schema";
+import { totp } from "@/e2e/totp";
 import { clearWrongCodes } from "@/lib/admin/two-factor-guesses";
 import { auth } from "@/lib/auth";
 import { clearWrongGuesses } from "@/lib/password-guesses";
@@ -45,8 +44,22 @@ export async function dropAccounts() {
   for (const id of created.splice(0)) await db.delete(user).where(eq(user.id, id));
 }
 
-/** The authenticator code for a setup key (the otpauth link's base32 secret) right now. */
-export const totpFor = (key: string) => createOTP(base32.decode(key)).totp();
+const handedOut = new Map<string, Set<string>>();
+
+/**
+ * An authenticator code for a setup key (the otpauth link's base32 secret) that the server will accept and has not
+ * seen from this helper yet. A code works once (v0.8.4c A4), so each call gives the next unused one: this step, then
+ * the one before, then the one after (the server accepts one step either side). Three per key is all there is.
+ */
+export async function totpFor(key: string): Promise<string> {
+  const used = handedOut.get(key) ?? new Set<string>();
+  handedOut.set(key, used);
+  for (const step of [0, -30_000, 30_000]) {
+    const code = totp(key, { at: Date.now() + step });
+    if (!used.has(code)) return (used.add(code), code);
+  }
+  throw new Error("totpFor: no unused code left for this key");
+}
 
 /** An account with the authenticator app on (and, with `admin`, a Liminal Bloom admin): its key and the cookie of the session the confirm made, fresh. */
 export async function accountWithApp(options: { admin?: boolean } = {}) {

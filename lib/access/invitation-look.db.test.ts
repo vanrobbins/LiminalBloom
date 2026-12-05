@@ -86,7 +86,8 @@ describe("lookInvitation", () => {
       expect((await lookInvitation(rejected, who)).state).toBe("declined");
       expect((await lookInvitation("no-such-invitation", who)).state).toBe("missing");
     }
-    const noRole = await invite(s, v.email, { roleId: null });
+    // Another store: the unique index (0041) allows one pending row per address per store, and `expired` is still pending.
+    const noRole = await invite(await makeStoreWithRoles("look-spent-norole"), v.email, { roleId: null });
     expect((await lookInvitation(noRole, v)).state).toBe("missing");
   });
 
@@ -114,7 +115,8 @@ describe("pendingInvitationsFor", () => {
     const v = await viewer("Lena.List@Example.Test");
     const first = await invite(a, "lena.list@example.test");
     const second = await invite(b, "LENA.LIST@example.test", { createdAt: new Date(Date.now() + 1000) });
-    const skipped = [await invite(a, "lena.list@example.test", { expiresAt: new Date(Date.now() - 1000) }), await invite(a, "lena.list@example.test", { status: "canceled" })];
+    // The expired one is in a third store: one pending row per address per store (0041).
+    const skipped = [await invite(await makeStoreWithRoles("look-list-c"), "lena.list@example.test", { expiresAt: new Date(Date.now() - 1000) }), await invite(a, "lena.list@example.test", { status: "canceled" })];
     await invite(b, "somebody.else@example.test");
     const list = await pendingInvitationsFor(v);
     expect(list.map((i) => i.storeName)).toEqual([await storeName(b.store), await storeName(a.store)]);

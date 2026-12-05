@@ -19,7 +19,16 @@ const retry = { "Retry-After": "60" };
 const tooManyPage = () =>
   new Response(
     '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Too many requests</title><p>Too many requests. Wait a minute, then try again.</p>',
-    { status: 429, headers: { ...retry, "Content-Type": "text/html; charset=utf-8" } },
+    {
+      status: 429,
+      headers: {
+        ...retry,
+        "Content-Type": "text/html; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "X-Frame-Options": "DENY",
+      },
+    },
   );
 const tooManyImage = () => new Response(null, { status: 429, headers: retry });
 

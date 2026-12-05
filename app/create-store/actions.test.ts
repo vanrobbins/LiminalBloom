@@ -2,7 +2,7 @@
 // time zone write running against the dev database (like lib/store-settings.test.ts).
 // The creator is a Store Manager, as the store-creation hook makes them.
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -52,11 +52,12 @@ vi.mock("@/lib/access/set-active-store", async (original) => {
 });
 
 import { db } from "@/db";
-import { user } from "@/db/auth-schema";
+import { member, organization, user } from "@/db/auth-schema";
 import { storeSettings, storeSuspensions } from "@/db/schema";
 import { dropPeople, makePerson, makeStoreWithRoles } from "@/lib/access/test-roles";
 import { makeSession, sessionStore } from "@/lib/access/test-session";
 import { dropStores } from "@/lib/products/test-stores";
+import { MAX_STORES_CREATED, storesCreatedBy } from "@/lib/store-create-limit";
 import { storeSettingsFor } from "@/lib/store-settings";
 
 import { createStore } from "./actions";
@@ -131,6 +132,31 @@ describe("createStore", () => {
     await expect(createStore(null, form("Pioneer Place", "America/Denver"))).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.redirect).toHaveBeenCalledWith("/sign-in");
     expect(mocks.createOrganization).not.toHaveBeenCalled();
+  });
+
+  it("refuses a name that is too short or longer than 60 characters, before making any store", async () => {
+    await createdStore();
+    const refusal = { error: "Give the store a name of 2 to 60 characters." };
+    expect(await createStore(null, form(" a ", "America/Denver"))).toEqual(refusal);
+    expect(await createStore(null, form("x".repeat(61), "America/Denver"))).toEqual(refusal);
+    expect(mocks.createOrganization).not.toHaveBeenCalled();
+    await expect(createStore(null, form(` ${"x".repeat(60)} `, "America/Denver"))).rejects.toThrow("NEXT_REDIRECT");
+  });
+
+  it("refuses an eleventh store from one creator, and doesn't count stores they were only invited to", async () => {
+    const { userId } = await createdStore();
+    const ids = Array.from({ length: MAX_STORES_CREATED }, (_, i) => `test_cap_${userId.slice(-8)}_${i}`);
+    try {
+      await db.insert(organization).values(ids.map((id) => ({ id, name: id, slug: id, createdAt: new Date() })));
+      await db.insert(member).values(ids.map((id, i) => ({ id: `m_${id}`, organizationId: id, userId, role: i === 0 ? "member" : "owner", createdAt: new Date() })));
+      // Nine owned, one only joined: still room for one.
+      expect(await storesCreatedBy(userId)).toBe(MAX_STORES_CREATED - 1);
+      await db.update(member).set({ role: "owner" }).where(eq(member.id, `m_${ids[0]}`));
+      expect(await createStore(null, form("Pioneer Place", "America/Denver"))).toEqual({ error: "You have already made 10 stores. Ask us if you need more." });
+      expect(mocks.createOrganization).not.toHaveBeenCalled();
+    } finally {
+      await db.delete(organization).where(inArray(organization.id, ids));
+    }
   });
 
   it("refuses a zone that isn't one, before making any store", async () => {

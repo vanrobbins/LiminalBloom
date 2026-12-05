@@ -7,7 +7,8 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
 import { session } from "@/db/auth-schema";
-import { auth } from "@/lib/auth";
+import { auth, limiter } from "@/lib/auth";
+import { appRules } from "@liminal-bloom/services/limit-rules";
 import { confirmTwoFactor, startTwoFactor } from "@/lib/two-factor/setup";
 import { cookieHeader, dropAccounts, makeAccount, TEST_PASSWORD, totpFor } from "@/lib/two-factor/test-accounts";
 import { setupKey } from "@/lib/two-factor/totp-key";
@@ -40,6 +41,26 @@ describe("verifyAdminCode", () => {
     expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, await totpFor(a.key))).toEqual({ status: "ok" });
     expect(Date.now() - (await enteredAt(a.sessionId)).getTime()).toBeLessThan(60_000);
     expect(await db.select().from(session).where(eq(session.userId, a.userId))).toHaveLength(1);
+  });
+
+  it("a code works once: the same code a second time is refused like a wrong one, and a fresh one still works (v0.8.4c A4)", async () => {
+    const a = await staleAdmin();
+    const code = await totpFor(a.key);
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, code)).toEqual({ status: "ok" });
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, code)).toEqual({ status: "refused", reason: "code" });
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, await totpFor(a.key))).toEqual({ status: "ok" });
+  });
+
+  it("a wrong code is not burned (it can be retried with the right one); only a verified code is marked used", async () => {
+    const a = await staleAdmin();
+    const used = (code: string) => limiter.peek(`${a.userId}:${code}`, appRules.totpUsed).then((r) => !r.ok);
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, "000000")).toEqual({ status: "refused", reason: "code" });
+    expect(await used("000000")).toBe(false);
+    const code = await totpFor(a.key);
+    expect(await used(code)).toBe(false);
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, code)).toEqual({ status: "ok" });
+    expect(await used(code)).toBe(true);
+    await clearWrongCodes(a.userId);
   });
 
   it("a wrong code is refused and leaves the old time", async () => {

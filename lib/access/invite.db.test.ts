@@ -176,6 +176,24 @@ describe("applyInvitation, the write alone", () => {
     expect(await rowsOf(s.store)).toHaveLength(1);
     expect(await eventsOf(s.store)).toHaveLength(1);
   });
+
+  it("parallel invites to one address leave one pending row (unique index) and both answer as a plain repeat would", async () => {
+    const s = await makeStoreWithRoles("inv-par");
+    const actor = await actorIn(s, "store_manager");
+    const role = { id: s.roles.sales_associate, name: "Sales Associate", rank: 500 };
+    const outcomes = await Promise.all(Array.from({ length: 4 }, () => applyInvitation(s.store, actor, "par@example.test", role, new Date())));
+    expect(outcomes.filter((o) => o.status === "created")).toHaveLength(1);
+    expect(outcomes.filter((o) => o.status === "already-invited")).toHaveLength(3);
+    expect((await rowsOf(s.store)).filter((r) => r.status === "pending")).toHaveLength(1);
+  });
+
+  it("the database itself refuses a second pending row for one address in any case", async () => {
+    const s = await makeStoreWithRoles("inv-idx");
+    const actor = await actorIn(s, "store_manager");
+    const row = (id: string, email: string) => ({ id, organizationId: s.store, email, roleId: s.roles.sales_associate, expiresAt: new Date(Date.now() + 3_600_000), inviterId: actor.userId });
+    await db.insert(invitation).values(row(`idx-a-${s.store}`, "Idx@example.test"));
+    await expect(db.insert(invitation).values(row(`idx-b-${s.store}`, "idx@EXAMPLE.test"))).rejects.toMatchObject({ cause: { code: "23505" } });
+  });
 });
 
 // The role is pinned to the rank the check saw, like the writes in people-write.ts (13b L1, L2).
@@ -204,7 +222,7 @@ describe("applyInvitation, the role changed after the check", () => {
     const role = { id: s.roles.vm_worker, name: "Visual Merchandising Worker", rank: 400 };
     await db.delete(roleDefinitions).where(eq(roleDefinitions.id, role.id));
     const refused = Object.assign(new Error("insert failed"), { cause: Object.assign(new Error("fk"), { constraint: "invitation_role_fk" }) });
-    const execute = vi.spyOn(db, "execute").mockRejectedValueOnce(refused);
+    const execute = vi.spyOn(db, "batch").mockRejectedValueOnce(refused as never);
     try {
       expect(await applyInvitation(s.store, actor, "fk@example.test", role, new Date())).toEqual({ status: "invalid" });
     } finally {

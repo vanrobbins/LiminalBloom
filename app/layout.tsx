@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -30,7 +31,9 @@ export const metadata: Metadata = {
     "A mobile-first visual merchandising platform for retail store teams.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Set by proxy.ts (0.8.4c S1); reading headers makes every page dynamic, which a per-request CSP nonce needs anyway.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     // suppressHydrationWarning: next-themes changes <html>'s class before
     // React loads, which React would otherwise report. It applies to this
@@ -41,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${allo.variable} ${dmMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <ThemeProvider>
+        <ThemeProvider nonce={nonce}>
           {children}
           <Toaster />
         </ThemeProvider>

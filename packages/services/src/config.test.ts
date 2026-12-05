@@ -1,6 +1,6 @@
 // The gates in 0.8.4 spec section 3.1: each service is on only when its variables are set.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { servicesFromEnv } from "./config";
 
@@ -45,6 +45,16 @@ describe("servicesFromEnv limits", () => {
     expect(servicesFromEnv({}).warnings).toEqual([]);
     expect(servicesFromEnv({ NODE_ENV: "production" }).warnings).toHaveLength(1);
     expect(servicesFromEnv({ NODE_ENV: "production", ...UPSTASH }).warnings).toEqual([]);
+  });
+
+  it("logs console.error, not a throw, when production has no Upstash", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => servicesFromEnv({ NODE_ENV: "production" })).not.toThrow();
+    expect(log).toHaveBeenCalledTimes(1);
+    servicesFromEnv({ NODE_ENV: "production", ...UPSTASH });
+    servicesFromEnv({});
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 });
 

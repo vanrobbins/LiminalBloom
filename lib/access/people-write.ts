@@ -82,7 +82,7 @@ export const stillRanked = (storeId: string, roleId: string, rank: number) =>
 const targetStillRanked = (storeId: string, target: Target) => (target.roleId ? stillRanked(storeId, target.roleId, target.rank) : sql`true`);
 
 /** True when a failed statement hit a role's composite foreign key: the role was deleted after the checks. */
-const roleDeleted = (error: unknown) => ["member_role_fk", "invitation_role_fk"].some((c) => refusedBy(error, c));
+export const roleDeleted = (error: unknown) => ["member_role_fk", "invitation_role_fk"].some((c) => refusedBy(error, c));
 
 /** How many rows the write changed; 0 when the role it names was deleted after the checks (the foreign key refused), like any other stale pin. */
 export async function changedRows(write: SQL): Promise<number> {

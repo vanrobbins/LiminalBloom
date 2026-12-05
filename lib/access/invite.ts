@@ -8,12 +8,12 @@
 // The checks and the write are ONE statement (like people-write.ts): the invitation
 // and its access_events row exist together or not at all, and a duplicate that
 // appeared after the reads below is still caught. Two requests at the very same
-// instant can both pass (there is no unique index to stop them, and adding one is a
-// migration): the cost is a second link for one address. Counts and "already
+// instant can both pass the checks, but the partial unique index (0041) lets only one
+// insert: the other answers "already-invited". Counts and "already
 // waiting" ignore an expired invitation, and a lapsed one (its inviter can no longer
 // grant its role, invitation-lapse.ts): it is dead, and People offers Cancel only. A
 // lapsed invitation is a live condition (it revives if its inviter regains the authority),
-// so a new invitation to the same address cancels the lapsed one in the same statement:
+// so a new invitation to the same address cancels the lapsed one (and an expired one still marked pending, which the index would count) in the same statement:
 // there is never a usable one beside a lapsed one.
 //
 // Runs as the table owner, not through withStore (the store role cannot reach Better
@@ -32,7 +32,7 @@ import { roleDefinitions } from "@/db/schema";
 
 import { isSyntheticRoleId } from "./company-roles";
 import { canActOn } from "./rank";
-import { changedRows, stillRanked, type PeopleActor } from "./people-write";
+import { roleDeleted, stillRanked, type PeopleActor } from "./people-write";
 
 import { inviteeIdSql } from "@/lib/invitations/invitee";
 import { emailInvitation, type Emailed } from "@/lib/invitations/mail";
@@ -93,28 +93,52 @@ export async function applyInvitation(storeId: string, actor: PeopleActor, email
   const nowText = now.toISOString();
   const expiresAt = new Date(now.getTime() + INVITATION_HOURS * 3_600_000);
   const detail = JSON.stringify({ email, role: role.name });
-  const written = await changedRows(sql`
-    with allowed as (
+  const checks = sql`
       select 1 where
         ${stillRanked(storeId, role.id, role.rank)}
         and not exists (select 1 from member m join "user" u on u.id = m.user_id where m.organization_id = ${storeId} and lower(u.email) = ${email}::text)
         and not exists (select 1 from invitation where organization_id = ${storeId} and lower(email) = ${email}::text and status = 'pending' and expires_at > ${nowText}::timestamp and ${notLapsed})
         and (select count(*) from member where organization_id = ${storeId}) < ${MAX_PEOPLE}
-        and (select count(*) from invitation where organization_id = ${storeId} and status = 'pending' and expires_at > ${nowText}::timestamp and ${notLapsed}) < ${MAX_INVITATIONS}),
-    superseded as (
-      update invitation set status = 'canceled'
-      where organization_id = ${storeId} and lower(email) = ${email}::text and status = 'pending' and expires_at > ${nowText}::timestamp and not ${notLapsed}
-        and exists (select 1 from allowed)
-      returning id),
-    made as (
-      insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id, role_id, invitee_id)
-      select ${id}::text, ${storeId}::text, ${email}::text, 'member', 'pending', ${expiresAt.toISOString()}::timestamp, ${actor.userId}::text, ${role.id}::text, ${inviteeIdSql(email)} from allowed
-      returning id)
-    insert into access_events (store_id, actor_id, actor_name, event, detail)
-    select ${storeId}::text, ${actor.userId}::text, ${actor.name}::text, 'invitation_created', ${detail}::jsonb from made
-    returning id`);
+        and (select count(*) from invitation where organization_id = ${storeId} and status = 'pending' and expires_at > ${nowText}::timestamp and ${notLapsed}) < ${MAX_INVITATIONS}`;
+  let written: number;
+  try {
+    // The dead one is canceled by its own statement just before (one transaction): the unique index (0041) would
+    // see it beside the new row if both were in one statement.
+    const [, made] = await db.batch([
+      db.execute(sql`
+        with allowed as (${checks})
+        update invitation set status = 'canceled'
+        where organization_id = ${storeId} and lower(email) = ${email}::text and status = 'pending' and (expires_at <= ${nowText}::timestamp or not ${notLapsed})
+          and exists (select 1 from allowed)
+        returning id`),
+      db.execute(sql`
+        with allowed as (${checks}),
+        made as (
+          insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id, role_id, invitee_id)
+          select ${id}::text, ${storeId}::text, ${email}::text, 'member', 'pending', ${expiresAt.toISOString()}::timestamp, ${actor.userId}::text, ${role.id}::text, ${inviteeIdSql(email)} from allowed
+          returning id)
+        insert into access_events (store_id, actor_id, actor_name, event, detail)
+        select ${storeId}::text, ${actor.userId}::text, ${actor.name}::text, 'invitation_created', ${detail}::jsonb from made
+        returning id`),
+    ]);
+    written = made.rows.length;
+  } catch (error) {
+    // Two invites to one address at the same instant: the unique index (0041) let one in. The answer is the one
+    // the duplicate check gives, so nothing tells the two callers apart from a plain repeat.
+    if (isUniqueViolation(error)) return { status: "already-invited" };
+    // A role deleted after the checks (the foreign key refused): stale, like any other pin.
+    if (!roleDeleted(error)) throw error;
+    written = 0;
+  }
   if (written > 0) return { status: "created", id, email, roleName: role.name, expiresAt };
   return whyNotInvited(storeId, email, now, role);
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  for (let e: unknown = error; typeof e === "object" && e !== null; e = (e as { cause?: unknown }).cause) {
+    if ((e as { code?: unknown }).code === "23505") return true;
+  }
+  return false;
 }
 
 /** After the statement wrote nothing: which of its checks stopped it, in the order the dialog lists them. */

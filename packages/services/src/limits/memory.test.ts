@@ -45,4 +45,15 @@ describe("memory limiter", () => {
     expect((await limiter.limit("k", PER_MINUTE)).ok).toBe(true);
     expect((await limiter.limit("other", day)).ok).toBe(true);
   });
+
+  it("peek reports a used-up rule without counting a hit", async () => {
+    const limiter = makeMemoryLimiter({ now: () => 0 });
+    expect((await limiter.peek("k", PER_MINUTE)).ok).toBe(true);
+    expect((await limiter.peek("k", PER_MINUTE)).ok).toBe(true);
+    expect((await limiter.peek("k", PER_MINUTE)).ok).toBe(true);
+    await limiter.limit("k", PER_MINUTE);
+    await limiter.limit("k", PER_MINUTE);
+    expect(await limiter.peek("k", PER_MINUTE)).toEqual({ ok: false, retryAfterMs: 60_000 });
+    expect((await limiter.limit("k", PER_MINUTE)).ok).toBe(false);
+  });
 });

@@ -8,13 +8,13 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import type { DBFieldAttribute } from "better-auth/db";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getAuthoritativeSessionFromCtx } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
 import { captchaPlugins } from "@liminal-bloom/services/captcha";
 import type { ServicesConfig } from "@liminal-bloom/services/config";
 import type { Limiter } from "@liminal-bloom/services/limits";
 import { betterAuthStorage } from "@liminal-bloom/services/limit-storage";
-import { authRules } from "@liminal-bloom/services/limit-rules";
+import { appRules, authRules, signInFailRules } from "@liminal-bloom/services/limit-rules";
 import type { Mailer } from "@liminal-bloom/services/mail";
 import { resetPassword, signInCode, verifyEmail } from "@liminal-bloom/services/mail-templates";
 
@@ -63,8 +63,48 @@ export function createAuth<P extends BetterAuthPlugin[] = [], U extends Fields =
     if (!result.sent) console.error(`Mail not sent (${mail.kind}): ${result.reason}`);
   };
 
+  const failRules = signInFailRules(services.mail);
+  /** The client address as Better Auth's own rate limit reads it: first `x-forwarded-for` hop, else `x-real-ip`. */
+  const clientIp = (ctx: BeforeContext) => (ctx.headers?.get("x-forwarded-for")?.split(",")[0] ?? ctx.headers?.get("x-real-ip") ?? "unknown").trim();
+  const signInKeys = (ctx: BeforeContext, email: string) => {
+    const normal = email.trim().toLowerCase();
+    return { tight: `${normal}|${clientIp(ctx)}`, loose: normal };
+  };
+
+  /** Who a verify-totp request is for: its session, else the user the signed two-factor cookie points to. */
+  async function totpUserId(ctx: BeforeContext): Promise<string | undefined> {
+    const found = await getAuthoritativeSessionFromCtx(ctx);
+    if (found) return found.user.id;
+    const cookie = ctx.context.createAuthCookie("two_factor");
+    const signed = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+    if (!signed) return undefined;
+    const pending = await ctx.context.internalAdapter.findVerificationValue(signed);
+    return pending && new Date(pending.expiresAt).getTime() > Date.now() ? pending.value : undefined;
+  }
+
   const before = createAuthMiddleware(async (ctx) => {
     await refuseSessionOnSignInPath(ctx);
+    // A1: password sign-in per account, beside Better Auth's per-IP rule. Only failed sign-ins count (the after hook),
+    // so posting a victim's email from elsewhere cannot lock them out; this only refuses once a rule is used up. The
+    // answer is the same whether or not the account exists.
+    const posted = ctx.body as Record<string, unknown> | undefined;
+    if (ctx.path === "/sign-in/email" && typeof posted?.email === "string") {
+      const keys = signInKeys(ctx, posted.email);
+      const checks = [await options.limiter.peek(keys.tight, failRules.tight), await options.limiter.peek(keys.loose, failRules.loose)];
+      const refused = checks.find((check) => !check.ok);
+      if (refused) {
+        throw new APIError("TOO_MANY_REQUESTS", { message: "Too many requests. Please try again later." }, { "X-Retry-After": String(Math.ceil(refused.retryAfterMs / 1000)) });
+      }
+    }
+    // A4: an authenticator code works once. This hook sees every verify-totp call, the browser's and the app's own
+    // (step-up, turn-off, passkey changes call `auth.api.verifyTOTP`). A code is marked used only after a verify
+    // SUCCEEDS (the after hook), so a wrong code is never burned; here a code already marked used is refused like a wrong one.
+    if (ctx.path === "/two-factor/verify-totp" && typeof posted?.code === "string") {
+      const userId = await totpUserId(ctx);
+      if (userId && !(await options.limiter.peek(`${userId}:${posted.code.trim()}`, appRules.totpUsed)).ok) {
+        throw new APIError("UNAUTHORIZED", { message: "Invalid code", code: "INVALID_CODE" });
+      }
+    }
     // Better Auth honours `trustDevice` on the emailed code and would set a 30-day cookie; the email path never offers it.
     let stripped: { context: unknown } | undefined;
     const body = ctx.body as Record<string, unknown> | undefined;
@@ -74,6 +114,19 @@ export function createAuth<P extends BetterAuthPlugin[] = [], U extends Fields =
   });
 
   const after = createAuthMiddleware(async (ctx) => {
+    const failed = ctx.context.returned instanceof APIError;
+    const sent = ctx.body as Record<string, unknown> | undefined;
+    // A1: a failed password sign-in counts against both rules. A success (including one that goes on to ask for 2FA) does not.
+    if (ctx.path === "/sign-in/email" && failed && typeof sent?.email === "string") {
+      const keys = signInKeys(ctx, sent.email);
+      await options.limiter.limit(keys.tight, failRules.tight);
+      await options.limiter.limit(keys.loose, failRules.loose);
+    }
+    // A4: a verified authenticator code is burned now, not before the check, so a typo can be retried with the right code.
+    if (ctx.path === "/two-factor/verify-totp" && !failed && typeof sent?.code === "string") {
+      const userId = (ctx.context.returned as { user?: { id?: string } } | undefined)?.user?.id;
+      if (userId) await options.limiter.limit(`${userId}:${sent.code.trim()}`, appRules.totpUsed);
+    }
     if (ctx.path !== "/sign-out" || !services.cookieDomain) return;
     const prefix = (ctx.context.options.advanced?.cookiePrefix ?? "better-auth") + ".";
     for (const name of HOST_ONLY_COOKIES) {

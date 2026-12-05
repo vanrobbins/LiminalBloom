@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
+// Every response (0.8.4c S1). The CSP is in proxy.ts: it needs a fresh nonce per request.
+const SECURITY_HEADERS = [
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=(), publickey-credentials-get=(self), publickey-credentials-create=(self)" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // The workspace packages ship TypeScript source (no build step), so Next compiles them (0.8.0 spec §4).
   transpilePackages: ["@liminal-bloom/auth", "@liminal-bloom/db", "@liminal-bloom/scheduler", "@liminal-bloom/services", "@liminal-bloom/ui"],
   // The dev badge is bottom-right because bottom-left covers the tablet rail's
@@ -16,7 +27,10 @@ const nextConfig: NextConfig = {
   // Config redirects run before any page, so the guards there decide who sees what; 307 for the same reason.
   // The public share page (0.7.6 spec 4.3) is never stored by a shared cache or the browser; its images set their own
   // `private, max-age=300`, so only the one-segment page path matches here, not /s/:token/images/...
-  headers: async () => [{ source: "/s/:token", headers: [{ key: "Cache-Control", value: "private, no-store" }] }],
+  headers: async () => [
+    { source: "/(.*)", headers: SECURITY_HEADERS },
+    { source: "/s/:token", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+  ],
   redirects: async () => [
     { source: "/search", destination: "/products", permanent: false },
     { source: "/people", destination: "/store", permanent: false },
