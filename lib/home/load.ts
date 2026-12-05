@@ -47,7 +47,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     // "VM time" (0.8.2) is its own gated entry, as the task reads are: the batch has no room for it.
     reads.vmTime ? zoneRead.then((zone) => vmTimeHub(storeId, storeToday(zone, now))) : null,
     // "Weekly stock log" (0.8.5, stock.report): is last week's log in? Same zone read as the tasks.
-    reads.stockLog ? zoneRead.then(async (zone) => ({ log: await thisWeeksLog(storeId, zone, now), started: await storeStartedOn(storeId) })) : null,
+    reads.stockLog ? zoneRead.then(async (zone) => ({ log: await thisWeeksLog(storeId, zone, now), started: await storeStartedOn(storeId, zone) })) : null,
   ]);
 
   const data: HomeData = {};
