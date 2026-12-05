@@ -4,7 +4,7 @@
 import { z } from "zod";
 
 import { PageHeader } from "@/components/shell/page-header";
-import { ScheduleScreen } from "@/components/schedule/schedule-screen";
+import { ScheduleWithSheets } from "@/components/schedule/schedule-sheets";
 import { can, requireSwitch } from "@/lib/current-member";
 import { loadSchedule } from "@/lib/schedule/load";
 import { storeTimezone } from "@/lib/store-settings";
@@ -33,7 +33,7 @@ export default async function SchedulePage({ searchParams }: Params) {
   return (
     <div className="mx-auto w-full max-w-7xl">
       <PageHeader title="Schedule" />
-      <ScheduleScreen
+      <ScheduleWithSheets
         {...data}
         today={today}
         view={q.view}
