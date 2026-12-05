@@ -16,9 +16,12 @@
 		"./diff": "./src/diff.ts",
 		"./history": "./src/history.ts",
 		"./save-queue": "./src/save-queue.ts",
-		"./colors": "./src/colors.ts"
+		"./colors": "./src/colors.ts",
+		"./server": "./src/server.ts"
 	},
 	"dependencies": {
-		"drizzle-orm": "^0.45.3"
+		"drizzle-orm": "^0.45.3",
+		"server-only": "^0.0.1",
+		"zod": "^4.6.7"
 	}
 }

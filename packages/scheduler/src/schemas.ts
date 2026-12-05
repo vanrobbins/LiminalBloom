@@ -82,6 +82,10 @@ export const categoriesChange = z.object({
   deletes: z.array(z.object({ id, expectedVersion: version })).max(MAX_CATEGORIES),
 });
 
+/** A day and the version the browser last saw (delete). */
+export const dayRef = z.object({ dayId: id, expectedVersion: version });
+
 export type DayChangeInput = z.infer<typeof dayChange>;
+export type DayRefInput = z.infer<typeof dayRef>;
 export type NewDayInput = z.infer<typeof newDay>;
 export type CategoriesChangeInput = z.infer<typeof categoriesChange>;
