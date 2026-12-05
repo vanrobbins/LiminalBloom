@@ -9,6 +9,12 @@ describe("rules", () => {
     expect(authRules("outbox")["/sign-up/email"]).toEqual({ window: 3600, max: 500 });
   });
 
+  it("pins password sign-in at Better Auth's default 3 per 10 seconds, and 100 only in outbox mode (E2E=1)", () => {
+    expect(authRules("resend")["/sign-in/email"]).toEqual({ window: 10, max: 3 });
+    expect(authRules("off")["/sign-in/email"]).toEqual({ window: 10, max: 3 });
+    expect(authRules("outbox")["/sign-in/email"]).toEqual({ window: 10, max: 100 });
+  });
+
   it("limits reset, confirm-link and emailed-code requests per spec section 6", () => {
     const rules = authRules("off");
     expect(rules["/request-password-reset"]).toEqual({ window: 3600, max: 3 });

@@ -11,9 +11,18 @@ const DAY = 86_400;
 export const SIGN_UP_PER_HOUR = 5;
 export const SIGN_UP_PER_HOUR_E2E = 500;
 
+/**
+ * Password sign-in per IP: 3 every 10 seconds, Better Auth's own default for `/sign-in*` (restated here so the number is
+ * pinned and visible). e2e runs every sign-in spec for one worker from one fixed IP, so a few fast tests in a row pass
+ * the 3; the outbox mode (E2E=1 only, never on Vercel) allows 100. Other `/sign-in/*` paths keep the default.
+ */
+export const SIGN_IN_PER_10_SECONDS = 3;
+export const SIGN_IN_PER_10_SECONDS_E2E = 100;
+
 /** Better Auth `rateLimit.customRules`, keyed by path. `window` is seconds. */
 export function authRules(mail: MailMode): Record<string, { window: number; max: number }> {
   return {
+    "/sign-in/email": { window: 10, max: mail === "outbox" ? SIGN_IN_PER_10_SECONDS_E2E : SIGN_IN_PER_10_SECONDS },
     "/sign-up/email": { window: HOUR, max: mail === "outbox" ? SIGN_UP_PER_HOUR_E2E : SIGN_UP_PER_HOUR },
     "/request-password-reset": { window: HOUR, max: 3 },
     "/send-verification-email": { window: HOUR, max: 3 },
