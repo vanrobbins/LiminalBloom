@@ -14,6 +14,8 @@ import { setActiveStore } from "@/lib/access/set-active-store";
 import { auth } from "@/lib/auth";
 import { getCurrentMember } from "@/lib/current-member";
 import { isSlugTaken } from "@/lib/store-errors";
+import { MAX_STORES_CREATED, storesCreatedBy } from "@/lib/store-create-limit";
+import { MAX_STORE_NAME, MIN_STORE_NAME, cleanStoreName } from "@/lib/store-name-limits";
 import { slugify } from "@/lib/store-slug";
 import { setStoreTimezone } from "@/lib/store-settings";
 import { isTimezone } from "@/lib/time/zones";
@@ -36,9 +38,12 @@ export async function createStore(
     redirect("/sign-in");
   }
 
-  const name = String(formData.get("name") ?? "").trim();
-  if (name.length < 2) {
-    return { error: "Give the store a name of at least two characters." };
+  const name = cleanStoreName(String(formData.get("name") ?? ""));
+  if (!name) {
+    return { error: `Give the store a name of ${MIN_STORE_NAME} to ${MAX_STORE_NAME} characters.` };
+  }
+  if ((await storesCreatedBy(session.user.id)) >= MAX_STORES_CREATED) {
+    return { error: `You have already made ${MAX_STORES_CREATED} stores. Ask us if you need more.` };
   }
 
   const base = slugify(name);
