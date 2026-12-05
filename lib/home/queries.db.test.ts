@@ -111,3 +111,36 @@ describe("homeReads soldOutCount (0.7.0.9)", () => {
     expect((await homeReads(other)).soldOutCount).toBeNull();
   });
 });
+
+describe("homeReads soldOutList and onSale (0.8.5)", () => {
+  const setStatus = (id: string, value: "sold_out" | "on_sale" | "in_stock", at?: string) => db.update(storeProducts).set({ status: value, ...(at ? { updatedAt: new Date(at) } : {}) }).where(eq(storeProducts.productId, id));
+
+  it("counts every carried sold-out product (placed or not), lists the latest five first, and agrees with the Products filter's status", async () => {
+    const store = await makeStore("home-list");
+    const { categoryId, productId } = await seedStoreFixtures(store);
+    await setStatus(productId, "sold_out", "2026-11-01T10:00:00Z");
+    for (let i = 0; i < 6; i++) await setStatus(await addProduct(store, categoryId, `Tee ${i}`), "sold_out", `2026-11-0${i + 2}T10:00:00Z`);
+    await setStatus(await addProduct(store, categoryId, "Fine"), "in_stock");
+    const { soldOutList, onSale } = await homeReads(store, { soldOut: false, soldOutList: true });
+    expect(soldOutList?.count).toBe(7);
+    expect(soldOutList?.rows.map((r) => r.name)).toEqual(["Tee 5", "Tee 4", "Tee 3", "Tee 2", "Tee 1"]);
+    expect(soldOutList?.rows[0]).toMatchObject({ color: expect.any(String) });
+    expect(onSale).toBeNull();
+  });
+
+  it("counts and lists on-sale products, never another store's, and reads nothing unless asked", async () => {
+    const store = await makeStore("home-sale-a");
+    const other = await makeStore("home-sale-b");
+    const mine = await seedStoreFixtures(store);
+    const theirs = await seedStoreFixtures(other);
+    await setStatus(mine.productId, "on_sale");
+    await setStatus(theirs.productId, "on_sale");
+    await setStatus(await addProduct(other, theirs.categoryId, "Theirs 2"), "on_sale");
+    const read = await homeReads(store, { soldOut: false, onSale: true });
+    expect(read.onSale).toMatchObject({ count: 1, rows: [{ id: mine.productId }] });
+    expect((await homeReads(other, { soldOut: false, onSale: true })).onSale?.count).toBe(2);
+    expect(read.soldOutList).toBeNull();
+    const none = await homeReads(store);
+    expect([none.onSale, none.soldOutList]).toEqual([null, null]);
+  });
+});

@@ -70,7 +70,7 @@ export function partAllowed(holder: Holder, part: PartKey): boolean {
   return holdsAny(holder, PART_SWITCHES[part]);
 }
 
-export type Reads = { tasks: boolean; teamTasks: boolean; vmTime: boolean; planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; review: boolean; drafts: boolean; batch: boolean };
+export type Reads = { tasks: boolean; teamTasks: boolean; vmTime: boolean; planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; soldOutList: boolean; onSale: boolean; stockLog: boolean; review: boolean; drafts: boolean; batch: boolean };
 
 /** Which reads `loadHome` starts for this viewer. */
 export function readsFor(holder: Holder): Reads {
@@ -88,6 +88,10 @@ export function readsFor(holder: Holder): Reads {
     activity: can(holder, "roles.manage"),
     // One count inside the home batch, run only for those who may open the adjust page.
     soldOut: partAllowed(holder, "soldOut.onDisplay"),
+    // Sold out's list part (products.stock), On sale (products.sale) and the missing stock log (stock.report): each read only with its own switch (0.8.5).
+    soldOutList: partAllowed(holder, "soldOut.list"),
+    onSale: can(holder, "products.sale"),
+    stockLog: can(holder, "stock.report"),
     // The review queue for publishers; the viewer's own sent drafts for drafters.
     review: can(holder, "planograms.publish"),
     drafts: can(holder, "planograms.draft"),

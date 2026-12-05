@@ -154,9 +154,9 @@ describe("loadHome", () => {
     const [plan] = await db.select({ id: planograms.id }).from(planograms).where(eq(planograms.fixtureId, fixtureId));
     await db.insert(planogramAdjustments).values({ storeId: store, planogramId: plan.id, state: "draft", basedOnVersion: 1, createdByName: "Pat" });
     const worker = await loadHome(viewer(store, roles, "vm_worker"), NOW);
-    expect(worker.soldOut).toEqual({ onDisplay: 1 });
+    expect(worker.soldOut).toMatchObject({ onDisplay: 1 });
     expect(worker.planograms?.rows.map((r) => [r.fixtureId, r.adjustment])).toEqual([[fixtureId, "draft"]]);
-    expect((await loadHome(viewer(store, roles, "sales_associate"), NOW)).soldOut).toBeUndefined();
+    expect((await loadHome(viewer(store, roles, "sales_associate"), NOW)).soldOut?.onDisplay).toBeUndefined();
     expect((await loadHome(viewer(store, roles, "sales_associate", ["view", "planograms.publish"]), NOW)).soldOut).toBeUndefined();
   });
 });
@@ -206,5 +206,31 @@ describe("loadHome, VM time (0.8.2)", () => {
     expect(vi.mocked(vmTimeHub).mock.calls[0][1]).toBe("2026-11-16");
     expect(data.vmTime).toMatchObject({ total: 1, weekHasDays: false, today: "2026-11-16", tasks: [] });
     expect(data.vmTime?.planograms.map((p) => p.fixtureId)).toEqual([fixtureId]);
+  });
+});
+
+describe("loadHome, stock products and the log (0.8.5)", () => {
+  it("gives each viewer only the parts of Sold out and the cards their switches allow", async () => {
+    const { store, roles } = await busyStore("home-parts");
+    const fx = await seedStoreFixtures(store);
+    await db.update(storeProducts).set({ status: "sold_out" }).where(eq(storeProducts.productId, fx.productId));
+    const sa = await loadHome(viewer(store, roles, "sales_associate"), NOW);
+    expect(sa.soldOut?.list?.count).toBe(1);
+    expect(sa.soldOut?.onDisplay).toBeUndefined();
+    expect([sa.onSale, sa.stockLog]).toEqual([undefined, undefined]);
+    const draftOnly = await loadHome(viewer(store, roles, "sales_associate", ["view", "planograms.draft"]), NOW);
+    expect(draftOnly.soldOut).toEqual({ onDisplay: 1 });
+    const worker = await loadHome(viewer(store, roles, "vm_worker"), NOW);
+    expect(worker.soldOut).toMatchObject({ list: { count: 1 }, onDisplay: 1 });
+  });
+
+  it("sends On sale only with products.sale, and the stock log reminder only with stock.report while last week's log is missing", async () => {
+    const { store, roles } = await busyStore("home-sale-log");
+    const fx = await seedStoreFixtures(store);
+    await db.update(storeProducts).set({ status: "on_sale" }).where(eq(storeProducts.productId, fx.productId));
+    expect((await loadHome(viewer(store, roles, "vm_worker"), NOW)).onSale?.count).toBe(1);
+    expect((await loadHome(viewer(store, roles, "sales_associate"), NOW)).onSale).toBeUndefined();
+    expect((await loadHome(viewer(store, roles, "assistant_manager"), NOW)).stockLog?.week).toBe("2026-11-09");
+    expect((await loadHome(viewer(store, roles, "vm_manager"), NOW)).stockLog).toBeUndefined();
   });
 });

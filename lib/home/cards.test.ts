@@ -112,12 +112,19 @@ describe("cardAllowed", () => {
 
 describe("readsFor", () => {
   it("gives a Sales Associate only the home batch", () => {
-    expect(readsFor(roleHolder("sales_associate"))).toEqual({ tasks: true, teamTasks: false, vmTime: false, planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, review: false, drafts: false, batch: true });
+    expect(readsFor(roleHolder("sales_associate"))).toEqual({ tasks: true, teamTasks: false, vmTime: false, planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, soldOutList: true, onSale: false, stockLog: false, review: false, drafts: false, batch: true });
   });
   it("counts sold-out products on display only for planograms.draft, never for publish alone", () => {
     expect(readsFor(holder(["view", "planograms.draft"])).soldOut).toBe(true);
     expect(readsFor(holder(["view", "planograms.publish"])).soldOut).toBe(false);
     expect(readsFor(holder(["view", "products.stock"])).soldOut).toBe(false);
+  });
+  it("reads Sold out's list only with products.stock, On sale only with products.sale, the stock log only with stock.report", () => {
+    expect(readsFor(holder(["view", "planograms.draft"]))).toMatchObject({ soldOutList: false, onSale: false, stockLog: false });
+    expect(readsFor(holder(["view", "products.stock"])).soldOutList).toBe(true);
+    expect(readsFor(holder(["view", "products.sale"])).onSale).toBe(true);
+    expect(readsFor(holder(["view", "stock.report"])).stockLog).toBe(true);
+    expect(readsFor(holder(["view"]))).toMatchObject({ soldOutList: false, onSale: false, stockLog: false });
   });
   it("reads planograms for draft, publish or layout.edit", () => {
     for (const s of ["planograms.draft", "planograms.publish", "layout.edit"] as const) expect(readsFor(holder(["view", s])).planograms).toBe(true);
