@@ -1,7 +1,7 @@
 // Inviting someone into a company role (spec 0.7.1 6.5). The checks and the write are ONE statement: the invitation
 // and its company_events row exist together, the inviter must still hold the authority the rank check saw
 // (authority.ts), and the pending limit and duplicate checks sit in it. Like a store invitation, the id is the link
-// (192 random bits) and nothing is emailed. Unlike a store's, the pending-per-email rule is a real unique index, so
+// (192 random bits) and, when mail is on, it is also emailed after the insert (lib/invitations/mail.ts; a failed or limited send never fails the invite). Unlike a store's, the pending-per-email rule is a real unique index, so
 // an expired or lapsed pending invitation to the same address is cancelled in the same statement, first (the insert
 // reads the update's result, so it cannot run before it). Runs as the table owner: the company id is filtered by hand
 // and comes from the actor's own session.
@@ -17,6 +17,8 @@ import { canAssignCompanyRole, companyRole, type AssignableCompanyRoleKey, type 
 import { cleanEmail } from "@/lib/access/invite";
 import { INVITATION_HOURS } from "@/lib/access/invite-limits";
 import { inviteeIdSql } from "@/lib/invitations/invitee";
+import { emailInvitation, type Emailed } from "@/lib/invitations/mail";
+import { companyInvite } from "@liminal-bloom/services/mail-templates";
 
 import { actorMayAct, inviterMayGrantCompany, rankOf, roleNameSql } from "./authority";
 
@@ -26,7 +28,7 @@ export const MAX_COMPANY_INVITATIONS = 100;
 export type CompanyInviter = { userId: string; name: string; role: CompanyRoleKey };
 
 export type CompanyInviteOutcome =
-  | { status: "created"; id: string; email: string; roleName: string; expiresAt: Date }
+  | { status: "created"; id: string; email: string; roleName: string; expiresAt: Date; emailed: Emailed }
   | { status: "already-member"; name: string }
   | { status: "bad-email" | "forbidden" | "invalid" | "already-invited" | "invitations-full" };
 
@@ -76,8 +78,17 @@ export async function createCompanyInvitation(companyId: string, actor: CompanyI
     if (hasCode(error, "23505")) return { status: "already-invited" };
     throw error;
   }
-  if (written.rows.length > 0) return { status: "created", id, email, roleName, expiresAt };
+  if (written.rows.length > 0) return { status: "created", id, email, roleName, expiresAt, emailed: await emailCompanyInvite(companyId, actor, email, id) };
   return whyNot(companyId, actor, email, role, regionId, nowText);
+}
+
+async function emailCompanyInvite(companyId: string, actor: CompanyInviter, email: string, id: string): Promise<Emailed> {
+  try {
+    const { rows } = await db.execute<{ name: string }>(sql`select name from companies where id = ${companyId}`);
+    return await emailInvitation(actor.userId, (url) => companyInvite({ to: email, inviter: actor.name, company: rows[0]?.name ?? "a company", url }), id);
+  } catch {
+    return false;
+  }
 }
 
 const hasCode = (error: unknown, code: string): boolean => typeof error === "object" && error !== null && (("code" in error && error.code === code) || ("cause" in error && hasCode(error.cause, code)));

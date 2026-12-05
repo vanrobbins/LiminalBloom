@@ -8,17 +8,7 @@
 // Cleaning here means one place fixes it for every caller, and a missing
 // variable fails with a message that says which one.
 
-/** Trim whitespace, and strip quotes if they wrap the whole value. */
-function clean(value: string): string {
-  const trimmed = value.trim();
-
-  const isWrappedInQuotes =
-    trimmed.length >= 2 &&
-    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-      (trimmed.startsWith("'") && trimmed.endsWith("'")));
-
-  return isWrappedInQuotes ? trimmed.slice(1, -1).trim() : trimmed;
-}
+import { cleanEnv as clean } from "@liminal-bloom/services/config";
 
 /**
  * Read a variable that the app cannot run without.

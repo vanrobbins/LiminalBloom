@@ -7,6 +7,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
+  mailer: { mode: "outbox", send: vi.fn() },
+  limiter: { limit: vi.fn() },
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
   }),
@@ -14,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
+vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } }, mailer: mocks.mailer, limiter: mocks.limiter }));
 
 import { db } from "@/db";
 import { invitation, member } from "@/db/auth-schema";
@@ -36,6 +38,9 @@ describe("people actions", () => {
   let roles: StoreRoles;
 
   beforeEach(async () => {
+    mocks.mailer.mode = "outbox";
+    mocks.mailer.send.mockReset().mockResolvedValue({ sent: true });
+    mocks.limiter.limit.mockReset().mockResolvedValue({ ok: true, retryAfterMs: 0 });
     ({ store, roles } = await makeStoreWithRoles("people-action"));
   });
 
@@ -99,6 +104,21 @@ describe("people actions", () => {
     await removePersonAction(jane.memberId, roles.sales_associate);
     expect(await removePersonAction(jane.memberId, roles.sales_associate)).toEqual({ status: "gone" });
     expect(await cancelInvitationAction("no-such-invitation")).toEqual({ status: "gone" });
+  });
+
+  it.each([
+    ["sent", () => mocks.mailer.send.mockResolvedValue({ sent: true }), true],
+    ["the send failing", () => mocks.mailer.send.mockRejectedValue(new Error("down")), false],
+    ["the send refused", () => mocks.mailer.send.mockResolvedValue({ sent: false, reason: "failed" }), false],
+    ["mail off", () => (mocks.mailer.mode = "off"), false],
+    ["the inviter over 50 a day", () => mocks.limiter.limit.mockResolvedValue({ ok: false, retryAfterMs: 1 }), "limited"],
+  ])("answers emailed for %s, and the invitation is made either way", async (_name, arrange, emailed) => {
+    arrange();
+    await signInAs("store_manager");
+    const out = await createInvitationAction("mailed@example.test", roles.vm_worker);
+    expect(out).toMatchObject({ status: "created", emailed });
+    if (out.status !== "created") throw new Error("not created");
+    expect((await db.select().from(invitation).where(eq(invitation.id, out.id))).length).toBe(1);
   });
 
   it("creates an invitation for a Store Manager, with its event and the link's id, and the expiry as text", async () => {

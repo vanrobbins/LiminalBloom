@@ -21,6 +21,9 @@ export default async function CreateStorePage() {
   if (member.kind === "signed-out") {
     redirect("/sign-in");
   }
+  if (member.kind === "unconfirmed") {
+    redirect("/verify-email");
+  }
   if (member.kind === "needs-two-factor") {
     redirect("/account");
   }

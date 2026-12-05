@@ -12,7 +12,7 @@ import { HelpThread } from "@/components/help/help-thread";
 import { ReplyForm } from "@/components/help/reply-form";
 import { SeenMark } from "@/components/help/seen-mark";
 import { Card } from "@/components/ui/card";
-import { requireSignedIn } from "@/lib/current-member";
+import { requireOpenAccount } from "@/lib/current-member";
 import { KIND_LABEL } from "@/lib/help/kinds";
 import { getThread } from "@/lib/help/queries";
 
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HelpThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const current = await requireSignedIn(`/help/${encodeURIComponent(id)}`);
+  const current = await requireOpenAccount(`/help/${encodeURIComponent(id)}`);
   const thread = await getThread(current.user.id, id);
   if (!thread) notFound();
   const isClosed = thread.status === "closed";

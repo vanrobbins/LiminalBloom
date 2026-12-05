@@ -19,6 +19,8 @@ vi.mock("@/lib/access/set-active-store", async (original) => {
     },
   };
 });
+const confirm = vi.hoisted(() => ({ unconfirmed: false }));
+vi.mock("@/lib/email-confirm", () => ({ isUnconfirmed: () => confirm.unconfirmed }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 
@@ -169,6 +171,17 @@ describe("acceptInvitationAction", () => {
     it("answers signed-out and writes nothing when there is no session", async () => {
       mocks.getSession.mockResolvedValue(null);
       expect(await declineInvitationAction(inviteId)).toEqual({ status: "signed-out" });
+      expect((await db.select().from(invitation).where(eq(invitation.id, inviteId)))[0].status).toBe("pending");
+    });
+
+    it("refuses an unconfirmed account and writes nothing", async () => {
+      await signInWithEmail(address);
+      confirm.unconfirmed = true;
+      try {
+        expect(await declineInvitationAction(inviteId)).toEqual({ status: "unconfirmed" });
+      } finally {
+        confirm.unconfirmed = false;
+      }
       expect((await db.select().from(invitation).where(eq(invitation.id, inviteId)))[0].status).toBe("pending");
     });
 

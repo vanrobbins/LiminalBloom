@@ -43,6 +43,8 @@ export async function clearPeople(): Promise<void> {
   // People who signed up from an invitation have Better Auth's own ids; their address marks them.
   await db`delete from "user" where email like ${`${PREFIX}invitee.%@example.test`}`;
   await db`delete from access_events where store_id = ${store}`;
+  // The mail they were sent (the outbox is a table, e2e/mail-outbox.ts).
+  await db`delete from verification where identifier like ${`e2e-mail:${PREFIX}%`}`;
 }
 
 /** A fresh address for someone who will sign up from an invitation; clearPeople removes the account. */

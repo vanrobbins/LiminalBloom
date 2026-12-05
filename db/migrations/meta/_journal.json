@@ -274,6 +274,13 @@
       "when": 1796438326152,
       "tag": "0038_vm_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796453347750,
+      "tag": "0039_demo_email_confirmed",
+      "breakpoints": true
     }
   ]
 }

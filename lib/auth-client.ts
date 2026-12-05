@@ -25,4 +25,4 @@ export const authClient = createAuthClient({
   plugins: [organizationClient(), twoFactorClient(), passkeyClient()],
 });
 
-export const { signIn, signUp, signOut, useSession } = authClient;
+export const { signIn, signUp, signOut, useSession, requestPasswordReset, resetPassword } = authClient;

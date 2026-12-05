@@ -206,7 +206,13 @@ describe("app/ and components/ use tokens, not literal colors", () => {
     // such as &#10052; have five digits and a leading &, so do not match.
     // Tests are skipped: there a hex is product data (a swatch typed into the
     // colour wheel, Week 6.5 spec §4.5), never a colour the app styles with.
-    expect(filesMatching(/(?<!&)#[0-9A-Fa-f]{6}\b|\[#/).filter((file) => !file.includes(".test."))).toEqual([]);
+    // Email HTML: mail clients don't load the app's CSS variables.
+    const LITERAL_COLOR_FILES = ["packages/services/src/mail/templates.ts"];
+    expect(
+      filesMatching(/(?<!&)#[0-9A-Fa-f]{6}\b|\[#/).filter(
+        (file) => !file.includes(".test.") && !LITERAL_COLOR_FILES.includes(file),
+      ),
+    ).toEqual([]);
   });
 
   it("has no Tailwind palette colors", () => {

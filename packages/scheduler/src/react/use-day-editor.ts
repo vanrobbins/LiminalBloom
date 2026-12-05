@@ -19,6 +19,7 @@ export type SaveResult =
   | { ok: true; version: number }
   | { ok: false; reason: "conflict"; day: Day }
   | { ok: false; reason: "gone" | "forbidden" }
+  | { ok: false; reason: "limited" }
   | { ok: false; reason: "invalid"; issues: string[] }
   | { ok: false; reason: "refused"; message: string };
 export type SaveDay = (changes: DayChanges, expectedVersion: number) => Promise<SaveResult>;
@@ -30,6 +31,8 @@ export type DayEditorOptions = {
 };
 
 type State = { day: Day; history: History; queue: Queue; notice: string | null; gone?: boolean };
+
+const LIMITED = "Too many saves. Wait a minute.";
 
 const WORDS = { forbidden: "Your role can't change the schedule.", gone: "This day was deleted, so nothing more will be saved.", refused: "The server wouldn't take that." };
 const refusal = (r: Extract<SaveResult, { ok: false }>): string =>
@@ -79,9 +82,14 @@ export function useDayEditor(initial: Day, { save, taskSource, onRefused }: DayE
         timer.current = setTimeout(run, retry.retryInMs);
       } else if (result.ok) {
         const queue = succeeded(now.queue, result.version);
-        const next = { ...now, queue, day: { ...now.day, version: result.version } };
+        const next = { ...now, queue, day: { ...now.day, version: result.version }, notice: now.notice === LIMITED ? null : now.notice };
         commit(next);
         if (hasPending(queue, next.day)) timer.current = setTimeout(run, SAVE_DELAY_MS);
+      } else if (result.reason === "limited") {
+        // Not final: the save is retried with the same backoff as a request that never arrived.
+        const retry = failed(now.queue);
+        commit({ ...now, queue: retry.queue, notice: LIMITED });
+        timer.current = setTimeout(run, retry.retryInMs);
       } else if (result.reason === "conflict") {
         const lost = conflicted(now.queue, now.day, result.day);
         commit({ day: result.day, history: EMPTY_HISTORY, queue: lost.queue, notice: conflictNotice(lost.dropped) });

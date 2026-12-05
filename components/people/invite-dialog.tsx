@@ -1,5 +1,5 @@
 // Invite someone (spec 0.7, 4.8 part 5). The form makes an invitation; the same
-// dialog then shows its link to copy and hand over. Nothing is emailed (4.9): the
+// dialog then shows its link to copy and hand over (and says whether it was emailed, 0.8.4): the
 // link is the invitation, so it is shown once, here, and again by Copy link on the
 // invitations card for as long as it works. The roles listed are the ones the viewer
 // outranks; the server checks the rank rule again.
@@ -21,12 +21,13 @@ import { INVITATION_HOURS } from "@/lib/access/invite-limits";
 import type { RoleChoice } from "@/lib/access/people-view";
 
 import { CopyCheckIcon } from "./copy-check-icon";
+import { emailedLine } from "./emailed-line";
 import { inviteRefusalText } from "./invite-refusal";
 import { NETWORK_TEXT } from "./refusal-text";
 
 const COPIED_MS = 1500;
 
-type Made = { email: string; link: string; expiresAt: string };
+type Made = { email: string; link: string; expiresAt: string; emailed: boolean | "limited" };
 
 type InviteDialogProps = {
   roles: RoleChoice[];
@@ -59,7 +60,7 @@ export function InviteDialog({ roles, onClose, onCloseAutoFocus }: InviteDialogP
     try {
       const result = await createInvitationAction(email, roleId);
       if (result.status === "created") {
-        setMade({ email: result.email, link: `${window.location.origin}/invite/${result.id}`, expiresAt: result.expiresAt });
+        setMade({ email: result.email, link: `${window.location.origin}/invite/${result.id}`, expiresAt: result.expiresAt, emailed: result.emailed });
         // The new invitation joins the card behind this dialog.
         router.refresh();
       } else {
@@ -91,7 +92,7 @@ export function InviteDialog({ roles, onClose, onCloseAutoFocus }: InviteDialogP
       {made ? (
         <>
           <p className="text-ink">
-            Send this link to {made.email}. It works until <LocalTime at={made.expiresAt} /> ({INVITATION_HOURS} hours).
+            {emailedLine(made.email, made.emailed)} It works until <LocalTime at={made.expiresAt} /> ({INVITATION_HOURS} hours).
           </p>
           <Input ref={linkField} label="Invite link" readOnly value={made.link} onFocus={(event) => event.currentTarget.select()} />
           <div className="flex flex-wrap items-center gap-3">

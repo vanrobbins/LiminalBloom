@@ -21,6 +21,18 @@ export default defineConfig({
     },
   },
   test: {
+    // A developer's real keys in .env.local must never reach a test: DB tests that import
+    // lib/auth.ts would send real mail. Blank means off (0.8.4 spec section 3.1); empty beats dotenv.
+    env: {
+      RESEND_API_KEY: "",
+      MAIL_FROM: "",
+      TURNSTILE_SITE_KEY: "",
+      TURNSTILE_SECRET_KEY: "",
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
+      AUTH_COOKIE_DOMAIN: "",
+      SCHEDULE_APP_URL: "",
+    },
     projects: [
       {
         extends: true,

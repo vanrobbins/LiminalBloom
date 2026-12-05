@@ -8,6 +8,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
+  mailer: { mode: "outbox", send: vi.fn() },
+  limiter: { limit: vi.fn() },
   redirect: vi.fn((path: string) => {
     throw new Error(`redirect:${path}`);
   }),
@@ -16,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
+vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } }, mailer: mocks.mailer, limiter: mocks.limiter }));
 
 import { db } from "@/db";
 import { companies, companyInvitations, roleAssignments } from "@/db/schema";
@@ -33,11 +35,31 @@ afterAll(async () => {
   await dropPeople();
 });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.mailer.mode = "outbox";
+  mocks.mailer.send.mockReset().mockResolvedValue({ sent: true });
+  mocks.limiter.limit.mockReset().mockResolvedValue({ ok: true, retryAfterMs: 0 });
+});
 
 const signedInAs = (userId: string) => mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com` }, session: { id: "s", activeStoreId: null, activeOrganizationId: null } });
 const assignment = async (userId: string) => (await db.select().from(roleAssignments).where(eq(roleAssignments.userId, userId)))[0];
 const pending = async (companyId: string) => (await db.select().from(companyInvitations).where(eq(companyInvitations.companyId, companyId))).filter((i) => i.status === "pending");
+
+describe("invitation emails", { timeout: 30_000 }, () => {
+  it.each([
+    ["sent", () => mocks.mailer.send.mockResolvedValue({ sent: true }), true],
+    ["the send failing", () => mocks.mailer.send.mockRejectedValue(new Error("down")), false],
+    ["mail off", () => (mocks.mailer.mode = "off"), false],
+    ["the inviter over 50 a day", () => mocks.limiter.limit.mockResolvedValue({ ok: false, retryAfterMs: 1 }), "limited"],
+  ])("answers emailed for %s, and the invitation is made either way", async (_name, arrange, emailed) => {
+    arrange();
+    const s = await makeStaffedCompany("pa-mail");
+    signedInAs(s.owner);
+    expect(await inviteCompanyPersonAction("mail@example.test", "corporate_admin", null)).toMatchObject({ status: "created", emailed });
+    expect(await pending(s.company.id)).toHaveLength(1);
+  });
+});
 
 describe("the owner", { timeout: 30_000 }, () => {
   it("invites a corporate admin and a regional manager, cancels, changes a region, removes, and hands off", async () => {

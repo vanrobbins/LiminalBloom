@@ -1,8 +1,9 @@
 // Inviting someone into a store (spec 0.7, 4.8 part 5 and 4.9). Better Auth's invite
 // endpoint refuses anyone who is not its own owner or admin and knows nothing of our
 // roles (spike findings under 4.5), so this is the app's own write to `invitation`.
-// No email is sent: the id is the link, and the id is the secret (4.9), so it is a
-// long random value, shown only to someone who may act on the invitation.
+// The id is the link, and the id is the secret (4.9), so it is a long random value,
+// shown only to someone who may act on the invitation. When mail is on it is also emailed
+// after the insert (lib/invitations/mail.ts); a failed or limited send never fails the invite.
 //
 // The checks and the write are ONE statement (like people-write.ts): the invitation
 // and its access_events row exist together or not at all, and a duplicate that
@@ -26,7 +27,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { invitation, member, user } from "@/db/auth-schema";
+import { invitation, member, organization, user } from "@/db/auth-schema";
 import { roleDefinitions } from "@/db/schema";
 
 import { isSyntheticRoleId } from "./company-roles";
@@ -34,6 +35,8 @@ import { canActOn } from "./rank";
 import { changedRows, stillRanked, type PeopleActor } from "./people-write";
 
 import { inviteeIdSql } from "@/lib/invitations/invitee";
+import { emailInvitation, type Emailed } from "@/lib/invitations/mail";
+import { storeInvite } from "@liminal-bloom/services/mail-templates";
 
 import { inviterMayGrant } from "./invitation-lapse";
 import { INVITATION_HOURS, MAX_INVITATIONS, MAX_PEOPLE } from "./invite-limits";
@@ -42,7 +45,7 @@ import { INVITATION_HOURS, MAX_INVITATIONS, MAX_PEOPLE } from "./invite-limits";
 export { INVITATION_HOURS, MAX_INVITATIONS, MAX_PEOPLE };
 
 export type InviteOutcome =
-  | { status: "created"; id: string; email: string; roleName: string; expiresAt: Date }
+  | { status: "created"; id: string; email: string; roleName: string; expiresAt: Date; emailed: Emailed }
   | { status: "already-member"; name: string }
   | { status: "bad-email" | "forbidden" | "invalid" | "already-invited" | "people-full" | "invitations-full" };
 
@@ -70,11 +73,22 @@ export async function createInvitation(storeId: string, actor: PeopleActor, rawE
     .where(and(eq(roleDefinitions.storeId, storeId), eq(roleDefinitions.id, roleId)));
   if (!role) return { status: "invalid" };
   if (!canActOn(actor, role.rank, "people.manage")) return { status: "forbidden" };
-  return applyInvitation(storeId, actor, email, role, now);
+  const made = await applyInvitation(storeId, actor, email, role, now);
+  if (made.status !== "created") return made;
+  return { ...made, emailed: await emailStoreInvite(storeId, actor, made) };
+}
+
+async function emailStoreInvite(storeId: string, actor: PeopleActor, made: { id: string; email: string; roleName: string }): Promise<Emailed> {
+  try {
+    const [store] = await db.select({ name: organization.name }).from(organization).where(eq(organization.id, storeId));
+    return await emailInvitation(actor.userId, (url) => storeInvite({ to: made.email, inviter: actor.name, store: store?.name ?? "a store", role: made.roleName, url }), made.id);
+  } catch {
+    return false;
+  }
 }
 
 /** The write alone, after the checks above; exported so a test can run it when a check's answer has changed since. */
-export async function applyInvitation(storeId: string, actor: PeopleActor, email: string, role: { id: string; name: string; rank: number }, now: Date): Promise<InviteOutcome> {
+export async function applyInvitation(storeId: string, actor: PeopleActor, email: string, role: { id: string; name: string; rank: number }, now: Date): Promise<Omit<Extract<InviteOutcome, { status: "created" }>, "emailed"> | Exclude<InviteOutcome, { status: "created" }>> {
   const id = newInvitationId();
   const nowText = now.toISOString();
   const expiresAt = new Date(now.getTime() + INVITATION_HOURS * 3_600_000);

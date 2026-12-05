@@ -1,11 +1,11 @@
-// The three Help pages: they guard with requireSignedIn, choose the frame from who is asking, and a thread that
+// The three Help pages: they guard with requireOpenAccount, choose the frame from who is asking, and a thread that
 // is not the person's is a 404.
 
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  requireSignedIn: vi.fn(),
+  requireOpenAccount: vi.fn(),
   listRequests: vi.fn(),
   getThread: vi.fn(),
   requestCardFor: vi.fn<(id: string) => Promise<unknown>>(async () => null),
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     throw new Error("notFound");
   }),
 }));
-vi.mock("@/lib/current-member", () => ({ requireSignedIn: mocks.requireSignedIn }));
+vi.mock("@/lib/current-member", () => ({ requireOpenAccount: mocks.requireOpenAccount }));
 vi.mock("@/lib/help/queries", () => ({ listRequests: mocks.listRequests, getThread: mocks.getThread }));
 vi.mock("@/lib/companies/request-reads", () => ({ requestCardFor: mocks.requestCardFor }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound, usePathname: () => "/help", useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -32,7 +32,7 @@ const THREAD = { id: "t1", kind: "broken", status: "answered", unread: true, mes
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireSignedIn.mockResolvedValue(MEMBER);
+  mocks.requireOpenAccount.mockResolvedValue(MEMBER);
   mocks.listRequests.mockResolvedValue([]);
 });
 
@@ -45,14 +45,14 @@ describe("/help", () => {
   });
 
   it("draws the bare card for a person with no store", async () => {
-    mocks.requireSignedIn.mockResolvedValue(NO_STORE);
+    mocks.requireOpenAccount.mockResolvedValue(NO_STORE);
     render(await HelpPage());
     expect(screen.getByRole("heading", { level: 1, name: "Help" })).toBeInTheDocument();
     expect(document.querySelector("[data-shell-header]")).toBeNull();
   });
 
   it("sends a signed-out visitor to sign in", async () => {
-    mocks.requireSignedIn.mockRejectedValue(new Error("redirect:/sign-in"));
+    mocks.requireOpenAccount.mockRejectedValue(new Error("redirect:/sign-in"));
     await expect(HelpPage()).rejects.toThrow("redirect:/sign-in");
     expect(mocks.listRequests).not.toHaveBeenCalled();
   });

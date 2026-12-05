@@ -47,6 +47,21 @@ describe("useDayEditor", () => {
     expect(result.current.day.blocks).toHaveLength(1);
   });
 
+  it("retries a limited save (not final) and says why, then clears the words on the next save", async () => {
+    const save = vi.fn<SaveDay>().mockResolvedValueOnce({ ok: false, reason: "limited" }).mockResolvedValue({ ok: true, version: 2 });
+    const onRefused = vi.fn();
+    const { result } = renderHook(() => useDayEditor(sampleDay(), { save, onRefused }));
+    act(() => void result.current.edit(add));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(result.current.status).toBe("retrying");
+    expect(result.current.notice).toBe("Too many saves. Wait a minute.");
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(result.current.status).toBe("saved");
+    expect(result.current.notice).toBeNull();
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
   it("retries after a failure and shows the words", async () => {
     const save = vi.fn<SaveDay>().mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ ok: true, version: 2 });
     const { result } = renderHook(() => useDayEditor(sampleDay(), { save }));

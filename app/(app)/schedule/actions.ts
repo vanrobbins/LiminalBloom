@@ -6,6 +6,7 @@
 
 import { requireSwitchForAction, type Member } from "@/lib/current-member";
 import { scheduleDeps } from "@/lib/schedule/deps";
+import { scheduleSaveLimited } from "@/lib/schedule/limits";
 import {
   createDay as createDayIn, deleteDay as deleteDayIn, saveCategories as saveCategoriesIn, saveDay as saveDayIn,
   type CategoriesResult, type CreateResult, type DeleteResult, type SaveResult,
@@ -16,6 +17,7 @@ const depsFor = (member: Member) => scheduleDeps(member.activeStoreId, { id: mem
 export async function saveDay(input: unknown): Promise<SaveResult> {
   const check = await requireSwitchForAction("schedule.edit");
   if (check.status === "forbidden") return { ok: false, reason: "forbidden" };
+  if (await scheduleSaveLimited(check.member.user.id)) return { ok: false, reason: "limited" };
   return saveDayIn(depsFor(check.member), input);
 }
 

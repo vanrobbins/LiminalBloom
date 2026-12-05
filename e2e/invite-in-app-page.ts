@@ -6,6 +6,7 @@ import { newEmail, signUpWithStore } from "./account-store";
 import { newGuest, signUpPlain } from "./company-store";
 import { expect, hydrated } from "./fixtures";
 import { invite, openPeople } from "./invite-page";
+import { confirmByMail } from "./mail-outbox";
 
 export type Person = { context: BrowserContext; page: Page; email: string; name: string };
 
@@ -17,6 +18,9 @@ export async function newPerson(browser: Parameters<typeof newGuest>[0], testInf
   const email = newEmail();
   if (store) await signUpWithStore(page, email, store);
   else await signUpPlain(page, email, name);
+  // A fresh sign-up is unconfirmed, and invitations reach only confirmed addresses: follow the emailed link, as a person would.
+  await confirmByMail(page, email);
+  await page.goto(store ? "/home" : "/welcome");
   return { context, page, email, name };
 }
 

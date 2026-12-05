@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => routerMock }));
 import { InviteDialog } from "./invite-dialog";
 import { ROLES } from "./test-view";
 
-const created = { status: "created", id: "secret-id-123", email: "jane@x.com", roleName: "Sales Associate", expiresAt: "2026-11-13T23:40:00.000Z" };
+const created = { status: "created", id: "secret-id-123", email: "jane@x.com", roleName: "Sales Associate", expiresAt: "2026-11-13T23:40:00.000Z", emailed: false };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -35,6 +35,17 @@ describe("InviteDialog, the form", () => {
     expect(role.value).toBe("r-sa");
     expect(screen.getByText("You can invite into roles below yours.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "What's role?" })).toBeInTheDocument();
+  });
+
+  it.each([
+    [true, /We emailed jane@x.com. You can also send them this link./],
+    ["limited", /We couldn't email jane@x.com just now/],
+    [false, /Send this link to jane@x.com./],
+  ])("says what happened to the email when emailed is %j", async (emailed, line) => {
+    actions.createInvitationAction.mockResolvedValue({ ...created, emailed });
+    const { user } = open();
+    await createFor(user);
+    expect(await screen.findByText(line)).toHaveTextContent("It works until");
   });
 
   it("sends the email and the chosen role", async () => {

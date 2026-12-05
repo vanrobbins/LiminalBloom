@@ -24,6 +24,7 @@ export async function clearAccounts(): Promise<void> {
   const mine = `${PREFIX}%@example.test`;
   await db`delete from organization where id in (select m.organization_id from member m join "user" u on u.id = m.user_id where u.email like ${mine})`;
   await db`delete from "user" where email like ${mine}`;
+  await db`delete from verification where identifier like ${`e2e-mail:${mine}`}`;
 }
 
 /** A browser with nobody signed in, the size of this test's page, as if on another device. Its own address: Better Auth allows 3 sign-ins per address per 10 seconds, and one test signs in several times. */

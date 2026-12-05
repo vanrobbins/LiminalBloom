@@ -21,12 +21,14 @@ import { RequiredTwoFactor } from "@/components/two-factor/required-setup";
 import { TwoFactorCard } from "@/components/two-factor/account-card";
 import { requestCardFor, standingCompanyOf } from "@/lib/companies/request-reads";
 import { requireAccountPerson } from "@/lib/current-member";
+import { emailStatusFor, type EmailStatus } from "@/lib/email-status";
 import { invitationsForMe } from "@/lib/invitations/for-me";
 import { readOwnStatus } from "@/lib/presence/status";
 import { inAppInvitationsOn } from "@/lib/invitations/settings";
 import { twoFactorStatus } from "@/lib/two-factor/status";
 
 import { ChangePasswordForm } from "./change-password-form";
+import { EmailRow } from "./email-row";
 import { allowPasskeyAddAction, removePasskeyAction, renamePasskeyAction } from "./passkey-actions";
 import { confirmTwoFactorAction, disableTwoFactorAction, newBackupCodesAction, startTwoFactorAction } from "./two-factor-actions";
 
@@ -45,7 +47,7 @@ function AccountStatus({ initial }: { initial: Awaited<ReturnType<typeof readOwn
   );
 }
 
-function AccountCards({ user, two }: { user: { name: string; email: string }; two: Awaited<ReturnType<typeof twoFactorStatus>> }) {
+function AccountCards({ user, two, emailStatus }: { user: { name: string; email: string }; two: Awaited<ReturnType<typeof twoFactorStatus>>; emailStatus: EmailStatus }) {
   return (
     <>
       <Card compact>
@@ -54,10 +56,7 @@ function AccountCards({ user, two }: { user: { name: string; email: string }; tw
             <dt className="text-ink-muted">Name</dt>
             <dd className="text-ink">{user.name}</dd>
           </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-ink-muted">Email</dt>
-            <dd className="break-all text-ink">{user.email}</dd>
-          </div>
+          <EmailRow email={user.email} status={emailStatus} />
         </dl>
       </Card>
 
@@ -80,13 +79,14 @@ export default async function AccountPage() {
     return <RequiredTwoFactor roleName={person.roleName} start={startTwoFactorAction} confirm={confirmTwoFactorAction} allow={allowPasskeyAddAction} rename={renamePasskeyAction} />;
   }
   const { user } = person;
-  const [two, standing, requestCard, invites, invitesOn, ownStatus] = await Promise.all([
+  const [two, standing, requestCard, invites, invitesOn, ownStatus, emailStatus] = await Promise.all([
     twoFactorStatus(user.id),
     standingCompanyOf(user.id),
     requestCardFor(user.id),
     invitationsForMe({ id: user.id, email: user.email }),
     inAppInvitationsOn(user.id),
     readOwnStatus(user.id),
+    emailStatusFor(user.id),
   ]);
   if (person.kind === "paused" || person.kind === "company-only") {
     // No app shell: every store is paused, or a company person has no store yet. The account on its own, with a way
@@ -98,7 +98,7 @@ export default async function AccountPage() {
           <Link href={person.kind === "paused" ? "/paused" : "/company"} className="self-start text-sm text-ink-muted underline-offset-4 hover:underline">
             ← Back
           </Link>
-          <AccountCards user={user} two={two} />
+          <AccountCards user={user} two={two} emailStatus={emailStatus} />
           <AccountStatus initial={ownStatus} />
           <AccountCompanyCard standing={standing} card={requestCard} />
           <AccountInvitations rows={invites} on={invitesOn} />
@@ -112,7 +112,7 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <PageHeader title="Account" />
-      <AccountCards user={user} two={two} />
+      <AccountCards user={user} two={two} emailStatus={emailStatus} />
       <AccountStatus initial={ownStatus} />
       <AccountCompanyCard standing={standing} card={requestCard} />
       <AccountInvitations rows={invites} on={invitesOn} />

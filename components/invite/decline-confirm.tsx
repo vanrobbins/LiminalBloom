@@ -31,7 +31,8 @@ export function DeclineConfirm({ invitationId, placeName, onClose, onDeclined }:
     try {
       const result = await declineInvitationAction(invitationId);
       if (result.status === "declined") return onDeclined();
-      setNotice(result.status === "signed-out" ? "You're signed out. Sign in again, then open the invitation link." : unusableText(result.status === "invalid" ? "missing" : result.status, placeName));
+      if (result.status === "unconfirmed") setNotice("Confirm your email first. Open the link we sent you, then try again.");
+      else setNotice(result.status === "signed-out" ? "You're signed out. Sign in again, then open the invitation link." : unusableText(result.status === "invalid" ? "missing" : result.status, placeName));
     } catch {
       toast({ tone: "error", title: "Couldn't decline", description: "Check the connection and try again." });
     }

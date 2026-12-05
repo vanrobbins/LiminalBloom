@@ -17,12 +17,38 @@ async function submit(next: string | null = null) {
   await user.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
+describe("SignInForm forgot link", () => {
+  it("is absent by default and present when the page says mail is on", () => {
+    const { unmount } = render(<SignInForm next={null} />);
+    expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+    unmount();
+    render(<SignInForm next={null} forgotPassword />);
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+  });
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
 });
 
 describe("SignInForm", () => {
+  it("an unconfirmed address (403) says a new link was sent, and sends no callbackURL", async () => {
+    mocks.email.mockResolvedValue({ error: { status: 403 } });
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Confirm your email first. We sent you a new link.");
+    expect(mocks.email.mock.calls[0][0]).not.toHaveProperty("callbackURL");
+  });
+
+  it.each([
+    ["confirmed", "Your email is confirmed. Sign in."],
+    ["expired", "That link has expired. Sign in and we'll send a new one."],
+    ["reset", "Password changed. Sign in."],
+  ] as const)("shows the %s notice", (notice, text) => {
+    render(<SignInForm next={null} notice={notice} />);
+    expect(screen.getByRole("status")).toHaveTextContent(text);
+  });
+
   it("stays on Signing in… while the next page loads", async () => {
     mocks.email.mockResolvedValue({ error: null });
     await submit();

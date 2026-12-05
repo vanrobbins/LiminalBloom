@@ -9,10 +9,11 @@ import { z } from "zod";
 
 import { requireCompanyForAction } from "@/lib/companies/guard";
 import { cancelCompanyInvitation, createCompanyInvitation, MAX_COMPANY_INVITATIONS, type CompanyInviteOutcome } from "@/lib/companies/invite";
+import type { Emailed } from "@/lib/invitations/mail";
 import { changeRegion, removeCompanyPerson, type PersonOutcome } from "@/lib/companies/people-write";
 
 export type PeopleReply = { status: "saved"; message: string } | { status: "refused"; message: string };
-export type InviteReply = { status: "created"; id: string; email: string; expiresAt: string } | { status: "refused"; message: string };
+export type InviteReply = { status: "created"; id: string; email: string; expiresAt: string; emailed: Emailed } | { status: "refused"; message: string };
 
 const NOT_ALLOWED = "Your role can't change the company's people.";
 const GONE = "That is out of date. Reload the page and try again.";
@@ -44,7 +45,7 @@ export async function inviteCompanyPersonAction(email: unknown, role: unknown, r
   if (!parsed.success) return { status: "refused", message: inviteRefusal({ status: "invalid" }) };
   const out = await createCompanyInvitation(company.id, { userId: user.id, name: user.name, role: company.role }, ...parsed.data);
   if (out.status !== "created") return { status: "refused", message: inviteRefusal(out) };
-  return { status: "created", id: out.id, email: out.email, expiresAt: out.expiresAt.toISOString() };
+  return { status: "created", id: out.id, email: out.email, expiresAt: out.expiresAt.toISOString(), emailed: out.emailed };
 }
 
 export async function cancelCompanyInvitationAction(invitationId: unknown): Promise<PeopleReply> {

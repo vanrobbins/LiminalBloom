@@ -55,8 +55,10 @@ test.describe("closed organization endpoints", () => {
   });
 
   // Two-factor setup runs through the admin area's server actions, so the browser's own routes for it are
-  // closed (lib/auth-closed-paths.ts, spec 0.7.1 8.2). Sign-in's two verify routes stay open.
-  for (const name of ["enable", "disable", "get-totp-uri", "generate-backup-codes", "send-otp", "verify-otp"]) {
+  // closed (lib/auth-closed-paths.ts, spec 0.7.1 8.2). Sign-in's two verify routes stay open. The two emailed-code
+  // routes (send-otp, verify-otp) are closed only while mail is off; e2e runs in outbox mode, so they are open
+  // (sign-in only, tested below) and closedPaths({ emailCodes: true }) leaves them out.
+  for (const name of ["enable", "disable", "get-totp-uri", "generate-backup-codes"]) {
     test(`/two-factor/${name} is 404 in every spelling, GET and POST`, async ({ request }) => {
       for (const path of variantsAt("/api/auth/two-factor/", name)) {
         expect((await request.post(path, { data: {} })).status(), `POST ${path}`).toBe(404);
@@ -93,7 +95,8 @@ test.describe("closed organization endpoints", () => {
     const headers = { origin: baseURL! };
     const anonymous = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { "x-forwarded-for": "10.77.0.9" } });
     try {
-      for (const name of ["verify-totp", "verify-backup-code"]) {
+      // send-otp and verify-otp are open too, because outbox mode counts as mail on (closedPaths({ emailCodes: true })).
+      for (const name of ["verify-totp", "verify-backup-code", "send-otp", "verify-otp"]) {
         expect((await request.post(`/api/auth/two-factor/${name}`, { headers, data: { code: "000000" } })).status(), `${name} signed in`).toBe(404);
         expect((await anonymous.post(`/api/auth/two-factor/${name}`, { data: { code: "000000" } })).status(), `${name} signed out`).not.toBe(404);
       }

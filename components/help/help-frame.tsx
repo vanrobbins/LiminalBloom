@@ -15,6 +15,7 @@ type Back = { href: string; label: string };
 const HOME: Record<string, Back> = {
   paused: { href: "/paused", label: "Back" },
   "needs-two-factor": { href: "/account", label: "Back to Account" },
+  unconfirmed: { href: "/verify-email", label: "Back" },
   "no-store": { href: "/welcome", label: "Back" },
   "company-only": { href: "/company", label: "Back" },
 };

@@ -7,9 +7,14 @@
 		".": "./src/index.ts",
 		"./factors": "./src/factors.ts",
 		"./closed-paths": "./src/closed-paths.ts",
-		"./sign-in-only": "./src/sign-in-only.ts"
+		"./sign-in-only": "./src/sign-in-only.ts",
+		"./cookies": "./src/cookies.ts",
+		"./fields": "./src/fields.ts",
+		"./create-auth": "./src/create-auth.ts"
 	},
 	"dependencies": {
-		"better-auth": "^1.7.6"
+		"better-auth": "^1.7.6",
+		"@better-auth/drizzle-adapter": "^1.7.6",
+		"next": "^16.4.6"
 	}
 }
