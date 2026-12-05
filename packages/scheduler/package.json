@@ -17,7 +17,8 @@
 		"./history": "./src/history.ts",
 		"./save-queue": "./src/save-queue.ts",
 		"./colors": "./src/colors.ts",
-		"./server": "./src/server.ts"
+		"./server": "./src/server.ts",
+		"./react": "./src/react/index.ts"
 	},
 	"dependencies": {
 		"drizzle-orm": "^0.45.3",
