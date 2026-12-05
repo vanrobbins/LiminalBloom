@@ -29,7 +29,7 @@ async function gate(planId: unknown, counted = false): Promise<Gate> {
   const role = await planAccess(getDb(), planId, user.id);
   if (role !== "owner" && role !== "editor") return { reason: "forbidden" };
   if (counted && !(await limiter.limit(`schedule-save:${user.id}`, appRules.scheduleSaveMinute)).ok) return { reason: "limited" };
-  return { deps: planDeps(planId, role, { name: user.name || "Someone" }) };
+  return { deps: planDeps(planId, role, { id: user.id, name: user.name || "Someone" }) };
 }
 
 export async function saveDay(planId: string, input: unknown): Promise<SaveResult> {

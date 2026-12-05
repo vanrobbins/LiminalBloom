@@ -53,7 +53,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   const canEdit = role !== "viewer";
   const anchor = day ?? week ?? today;
 
-  const deps = planDeps(id, role, { name: user.name || "Someone" });
+  const deps = planDeps(id, role, { id: user.id, name: user.name || "Someone" });
   const { queries, toWeek } = loadWeekQueries(deps, anchor);
   const recentQuery = db.select({ id: schedules.id, day: schedules.day }).from(schedules).where(eq(schedules.planId, id)).orderBy(desc(schedules.day)).limit(RECENT_DAYS);
   const results = (await deps.run([...queries, recentQuery] as unknown as Queries)) as unknown as unknown[][];
