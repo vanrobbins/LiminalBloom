@@ -185,7 +185,7 @@ function BlockForm({ target, existing, day, categories, editor, taskSource, sche
           ))}
         </select>
       </div>
-      <NumberStepper label="Length" value={span} min={1} max={Math.min(MAX_SPAN, day.slots.length - from)} format={(n) => (n === 1 ? "1 time" : `${n} times · ${range}`)} onChange={setSpan} />
+      <NumberStepper label="Length" value={span} min={1} max={Math.min(MAX_SPAN, day.slots.length - from)} format={(n) => (n === 1 ? "1 time" : <>{n} times · <span className="whitespace-nowrap">{range}</span></>)} onChange={setSpan} />
       <Textarea label="Note" rows={3} value={note} maxLength={MAX_NOTE} onChange={(e) => setNote(e.target.value)} />
       <TaskLinks source={taskSource} linked={linked} scheduled={scheduled} memberNames={names} readOnly={false} onChange={setLinked} />
       {refusal ? (

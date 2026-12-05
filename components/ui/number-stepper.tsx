@@ -13,7 +13,7 @@ type NumberStepperProps = {
   min: number;
   max: number;
   /** How the value reads; stepping is still by one. */
-  format?: (value: number) => string;
+  format?: (value: number) => React.ReactNode;
   onChange: (value: number) => void;
 };
 

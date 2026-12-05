@@ -15,7 +15,7 @@ const short = (iso: string) => `${WEEKDAY.format(new Date(`${iso}T00:00:00Z`))} 
 
 export function DayPicker({ weekStart, today, selected, scheduled, onSelect }: DayPickerProps) {
   return (
-    <div role="group" aria-label="Day" className="flex gap-2 overflow-x-auto pb-1">
+    <div role="group" aria-label="Day" className="flex flex-wrap gap-2">
       {weekDates(weekStart).map((date) => (
         <button
           key={date}

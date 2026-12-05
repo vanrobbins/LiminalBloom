@@ -10,11 +10,13 @@ const WORDS: Record<SaveStatus, string> = { saved: "Saved", saving: "Saving…",
 export function SaveState({ status, notice, onDismissNotice }: { status: SaveStatus; notice?: string | null; onDismissNotice?: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span role="status" className={status === "retrying" ? "text-danger" : "text-ink-muted"}>
-        {WORDS[status]}
-      </span>
+      {notice ? null : (
+        <span role="status" className={status === "retrying" ? "text-danger" : "text-ink-muted"}>
+          {WORDS[status]}
+        </span>
+      )}
       {notice ? (
-        <span role="status" className="text-ink">
+        <span role="status" className="text-sm leading-normal text-ink">
           {notice}
           {onDismissNotice ? (
             <button type="button" onClick={onDismissNotice} className="ml-2 inline-flex min-h-11 items-center underline underline-offset-4">

@@ -76,7 +76,11 @@ describe("SaveState", () => {
     rerender(<SaveState status="saving" />);
     expect(screen.getByText("Saving…")).toBeInTheDocument();
     rerender(<SaveState status="retrying" notice="Someone else changed this day." />);
-    expect(screen.getByText("Not saved, trying again")).toBeInTheDocument();
+    expect(screen.queryByText("Not saved, trying again")).toBeNull();
     expect(screen.getByText("Someone else changed this day.")).toBeInTheDocument();
+    rerender(<SaveState status="saved" notice="Someone else changed this day." />);
+    expect(screen.queryByText("Saved")).toBeNull();
+    rerender(<SaveState status="retrying" />);
+    expect(screen.getByText("Not saved, trying again")).toBeInTheDocument();
   });
 });

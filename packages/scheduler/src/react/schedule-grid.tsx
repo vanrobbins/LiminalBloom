@@ -49,7 +49,7 @@ function PersonHead({ person, row, canEdit, onOpen }: { person: Person; row: num
 }
 
 function TimeHead({ slot, col, canEdit, onOpen }: { slot: Slot; col: number; canEdit: boolean; onOpen?: (id: string) => void }) {
-  const cls = `${HEAD} min-h-11 border-b border-line px-2 py-1 text-sm tabular-nums`;
+  const cls = `${HEAD} min-h-11 border-b border-line px-2 py-1 text-sm whitespace-nowrap tabular-nums`;
   const style = { gridRow: 1, gridColumn: col };
   return canEdit && onOpen ? (
     <button type="button" onClick={() => onOpen(slot.id)} className={`${cls} focus-visible:outline-2 focus-visible:outline-ink`} style={style}>
@@ -69,7 +69,7 @@ export function ScheduleGrid({ day, categories, canEdit, onOpenBlock, onAddBlock
   const names = new Map(day.people.map((p) => [p.id, p.name]));
   const cats = new Map(categories.map((c) => [c.id, c]));
   const slotCols = day.slots.length;
-  const template = `minmax(120px,max-content) repeat(${slotCols}, minmax(96px,1fr))${canEdit && onAddTime ? " 44px" : ""}`;
+  const template = `minmax(120px,max-content) repeat(${slotCols}, minmax(120px,1fr))${canEdit && onAddTime ? " 44px" : ""}`;
 
   return (
     <div className="overflow-auto rounded border border-line bg-surface">

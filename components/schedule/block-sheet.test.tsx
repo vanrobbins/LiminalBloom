@@ -52,7 +52,8 @@ describe("BlockSheet", () => {
     show({ blockId: "x" });
     expect(screen.getByText("1 time")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "More length" }));
-    expect(screen.getByText("2 times · 7:00–8:00 AM")).toBeInTheDocument();
+    expect(screen.getByText("7:00–8:00 AM")).toHaveClass("whitespace-nowrap");
+    expect(screen.getByRole("group", { name: "Length" })).toHaveTextContent("2 times · 7:00–8:00 AM");
     await userEvent.selectOptions(screen.getByLabelText("Starts"), "t4");
     expect(screen.getByText("1 time")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "More length" })).toBeDisabled();
