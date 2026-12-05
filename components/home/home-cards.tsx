@@ -12,8 +12,10 @@ import { shownCards } from "@/lib/home/cards";
 import { loadHome } from "@/lib/home/load";
 import { invitationsForMe } from "@/lib/invitations/for-me";
 import type { CardKey, HomeData } from "@/lib/home/types";
+import type { MyDayHub } from "@/lib/my-day/queries";
 
 import { ForMeCard } from "./for-me-card";
+import { MyDayCard } from "./my-day-card";
 import { NotPlacedCard } from "./not-placed-card";
 import { PlanogramWorkCard } from "./planogram-work-card";
 import { RecentChangesCard } from "./recent-changes-card";
@@ -31,6 +33,8 @@ function Card({ cardKey, data, canDraft, canTask }: { cardKey: CardKey; data: Ho
   switch (cardKey) {
     case "setup":
       return data.setup ? <SetupCard rows={data.setup} /> : null;
+    case "myDay":
+      return data.myDay ? <MyDayCard hub={data.myDay} /> : null;
     case "yourTasks":
       return data.yourTasks ? <YourTasksCard work={data.yourTasks} /> : null;
     case "teamTasks":
@@ -56,11 +60,12 @@ function Card({ cardKey, data, canDraft, canTask }: { cardKey: CardKey; data: Ho
   }
 }
 
-export async function HomeCards() {
+/** `myDay` is the page's own read (before the Suspense); `lifted` means VM view already drew the card above the search. */
+export async function HomeCards({ myDay, lifted = false }: { myDay: MyDayHub; lifted?: boolean }) {
   const member = await requireMember();
   // "Invitations for you" is about the person, not the store: read beside the store's cards, shown first.
   const [data, forMe] = await Promise.all([loadHome(member), invitationsForMe({ id: member.user.id, email: member.user.email })]);
-  const shown = shownCards(member, data);
+  const shown = shownCards(member, { ...data, myDay }).filter((key) => !(lifted && key === "myDay"));
 
   if (shown.length === 0 && forMe.length === 0) return <p className="text-ink-muted">Nothing needs you right now.</p>;
 
@@ -68,7 +73,7 @@ export async function HomeCards() {
     <div className="grid gap-4 md:grid-cols-2">
       {forMe.length > 0 ? <ForMeCard rows={forMe} /> : null}
       {shown.map((key) => (
-        <Card key={key} cardKey={key} data={data} canDraft={can(member, "planograms.draft")} canTask={can(member, "tasks.manage")} />
+        <Card key={key} cardKey={key} data={{ ...data, myDay }} canDraft={can(member, "planograms.draft")} canTask={can(member, "tasks.manage")} />
       ))}
     </div>
   );

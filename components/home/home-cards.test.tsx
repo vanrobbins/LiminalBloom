@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HomeData } from "@/lib/home/types";
+import type { MyDayHub } from "@/lib/my-day/queries";
 
 const mocks = vi.hoisted(() => ({ forMe: [] as unknown[], data: {} as HomeData, shown: [] as string[], switches: [] as string[] }));
 
@@ -15,6 +16,9 @@ vi.mock("@/lib/home/cards", () => ({ shownCards: () => mocks.shown }));
 
 import { HomeCards } from "./home-cards";
 
+const NO_DAY: MyDayHub = { today: "2026-12-05", window: "none", blocks: [], unscheduled: 0 };
+const A_DAY: MyDayHub = { today: "2026-12-05", window: "during", blocks: [{ id: "b1", startsAt: 420, endsAt: 510, label: "Denim refold", others: ["Jo"], wholeTeam: false, openTasks: 2, now: true }], unscheduled: 0 };
+
 beforeEach(() => {
   mocks.data = {};
   mocks.forMe = [];
@@ -24,13 +28,13 @@ beforeEach(() => {
 
 describe("HomeCards", () => {
   it("says so in one calm line when no card has anything to show", async () => {
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getByText("Nothing needs you right now.")).toBeInTheDocument();
   });
 
   it("does not show the calm line when a card is shown", async () => {
     mocks.shown = ["published"];
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.queryByText("Nothing needs you right now.")).toBeNull();
   });
 
@@ -41,7 +45,7 @@ describe("HomeCards", () => {
       published: [{ fixtureId: "f1", fixtureName: "Front", version: 1, publisherName: "Ana", publishedAt: new Date("2026-11-15T18:00:00Z") }],
     };
     mocks.shown = ["planograms", "notPlaced", "published"];
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Planograms to finish", "Not placed yet", "Recently published"]);
   });
 
@@ -49,7 +53,7 @@ describe("HomeCards", () => {
     const t = { id: "00000000-0000-4000-8000-000000000001", title: "Fold denim", note: null, state: "not_started" as const, dueDate: null, startedAt: null, completedAt: null, completedByName: null, setVersion: null, createdByName: "Jo", createdAt: new Date(0), version: 1, assigneeId: null, assigneeName: null, leftStore: false, planogramId: null, adjustmentId: null, fixtureId: null, fixtureName: null, floor: null };
     mocks.data = { yourTasks: { rows: [t], total: 1, today: "2026-12-03" }, teamTasks: { rows: [t], total: 1, overdue: 0, unassigned: 1, today: "2026-12-03" } };
     mocks.shown = ["yourTasks", "teamTasks"];
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Your tasks", "Team tasks"]);
   });
 
@@ -58,11 +62,11 @@ describe("HomeCards", () => {
     mocks.data = { planograms: { rows: [adjusting], total: 1, today: "2026-11-16" } };
     mocks.shown = ["planograms"];
     mocks.switches = ["planograms.draft"];
-    const { unmount } = render(await HomeCards());
+    const { unmount } = render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getByRole("link", { name: /^Front/ })).toHaveAttribute("href", "/planograms/f1/adjust");
     unmount();
     mocks.switches = ["planograms.publish"];
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getByRole("link", { name: /^Front/ })).toHaveAttribute("href", "/planograms/f1");
   });
 
@@ -73,7 +77,7 @@ describe("HomeCards", () => {
       notPlaced: { products: 2, fixtures: 0 },
     };
     mocks.shown = ["planograms", "soldOut", "notPlaced"];
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Planograms to finish", "Sold out on display", "Not placed yet"]);
   });
 
@@ -84,14 +88,14 @@ describe("HomeCards", () => {
       changes: [{ id: "c1", text: "Van removed Lee", at: new Date("2026-11-15T18:00:00Z") }],
     };
     mocks.shown = ["setup", "invitations", "changes"];
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Set up the store", "Invitations waiting", "Recent changes"]);
   });
 
   it("never prints an email when the data carries no invitations", async () => {
     mocks.data = { changes: [{ id: "c1", text: "Van removed Lee", at: new Date("2026-11-15T18:00:00Z") }] };
     mocks.shown = ["invitations", "changes"];
-    const { container } = render(await HomeCards());
+    const { container } = render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.queryByRole("heading", { name: "Invitations waiting" })).toBeNull();
     expect(container.textContent).not.toContain("@");
   });
@@ -99,16 +103,25 @@ describe("HomeCards", () => {
   it("puts Invitations for you first and drops the calm line when only it has something", async () => {
     const row = (n: number) => ({ id: "i" + n, kind: "store", placeName: "Store " + n, roleName: "Associate", inviterName: "Ana", expiresAt: "2026-11-20T18:00:00.000Z" });
     mocks.forMe = [row(1)];
-    const { unmount } = render(await HomeCards());
+    const { unmount } = render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.queryByText("Nothing needs you right now.")).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Invitations for you" })).toBeInTheDocument();
     unmount();
     mocks.shown = ["published"];
     mocks.data = { published: [{ fixtureId: "f1", fixtureName: "Front", version: 1, publisherName: "Ana", publishedAt: new Date("2026-11-15T18:00:00Z") }] };
     mocks.forMe = [1, 2, 3, 4, 5, 6, 7].map(row);
-    render(await HomeCards());
+    render(await HomeCards({ myDay: NO_DAY }));
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Invitations for you", "Recently published"]);
     expect(screen.getAllByRole("button", { name: /^Accept / })).toHaveLength(5);
     expect(screen.getByRole("link", { name: "All invitations, 2 more" })).toHaveAttribute("href", "/account#invitations");
+  });
+
+  it("draws My Day from the prop, and leaves it out when VM view lifted it", async () => {
+    mocks.shown = ["myDay"];
+    const { unmount } = render(await HomeCards({ myDay: A_DAY }));
+    expect(screen.getByRole("heading", { level: 2, name: "My Day" })).toBeInTheDocument();
+    unmount();
+    render(await HomeCards({ myDay: A_DAY, lifted: true }));
+    expect(screen.queryByRole("heading", { level: 2, name: "My Day" })).toBeNull();
   });
 });

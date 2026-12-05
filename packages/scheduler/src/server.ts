@@ -16,7 +16,7 @@ import { validate } from "./validate";
 
 export { createDay, deleteDay } from "./server-days";
 export { saveCategories } from "./server-categories";
-export { loadDay, loadWeek, loadWeekQueries } from "./server-read";
+export { assembleDays, dayQueries, loadDay, loadWeek, loadWeekQueries } from "./server-read";
 export type { CategoriesResult, CreateResult, DeleteResult, Queries, SaveResult, ScheduleDeps } from "./server-types";
 
 const NOT_MEMBER = "That person isn't in this store.";

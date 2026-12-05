@@ -1,5 +1,5 @@
 // The demo store's six tasks (0.8.1 spec §8): one overdue, one in progress, one complete with a floor mark, one unassigned,
-// one on a Quick Adjust, one plain. Written after the map is replaced (the fixtures it links are new on every reseed), as
+// one on a Quick Adjust, one plain, one for the VM worker that no block holds. Written after the map is replaced (the fixtures it links are new on every reseed), as
 // the owner, like the rest of the seed. Safe to re-run: the store's tasks are replaced each time.
 // Like build.ts, import this only after target.ts has chosen the database.
 
@@ -44,7 +44,7 @@ async function publishedPlanogram(storeId: string, fixtureId: string, by: string
   return id;
 }
 
-/** Replaces the store's tasks with the six. Returns how many. */
+/** Replaces the store's tasks with the seven. Returns how many. */
 export async function seedDemoTasks(storeId: string, ownerEmail: string, now: Date = new Date()): Promise<number> {
   const today = storeToday(await storeTimezone(storeId), now);
   const people = await demoMembers(storeId);
@@ -96,6 +96,8 @@ export async function seedDemoTasks(storeId: string, ownerEmail: string, now: Da
     { ...base, title: "Count the stockroom bins", dueDate: plusDays(today, 5) },
     { ...base, title: first ? `Set the Quick Adjust on ${first.name}` : "Swap the sold-out tee", planogramId: planA, adjustmentId, ...assign(associate), dueDate: plusDays(today, 1) },
     { ...base, title: "Wipe down the fitting rooms", ...assign(assistant) },
+    // The VM worker's, linked to no block: My Day's "Not on the schedule" shows it (0.8.3).
+    { ...base, title: "Restock the fitting room hangers", ...assign(worker), dueDate: plusDays(today, 3) },
   ];
   await db.insert(tasks).values(rows);
   return rows.length;

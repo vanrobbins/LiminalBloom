@@ -8,7 +8,7 @@ import { expect, test } from "./fixtures";
 import { optionLabels, openPalette } from "./palette-page";
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
-const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule"];
+const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule", "My Day"];
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 const MANAGE_PRODUCTS = ["Add product", "Categories"];
 const NEW_TASK = ["New task"]; // tasks.manage: Store, Assistant and VM Managers (0.8.1)

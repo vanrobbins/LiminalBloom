@@ -5,9 +5,10 @@
 import type { ListItem } from "@/lib/planograms/list";
 import type { WaitingReview } from "@/lib/planograms/review";
 import type { TeamTasks, YourTasks } from "@/lib/tasks/hub";
+import type { MyDayHub } from "@/lib/my-day/queries";
 import type { VmTimeHub } from "@/lib/schedule/coverage";
 
-export type CardKey = "setup" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts";
+export type CardKey = "setup" | "myDay" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts";
 
 /** One missing step on card 1. */
 export type SetupRow = { key: "layout" | "product" | "team"; label: string; href: string };
@@ -43,6 +44,8 @@ export type DraftRow = { id: string; fixtureId: string; fixtureName: string; kin
 
 export type HomeData = {
   setup?: SetupRow[];
+  /** My Day (0.8.3): set by `HomeCards` from the page-level `myDayHub` read, not by `loadHome`. */
+  myDay?: MyDayHub;
   /** Tasks (0.8.1): the viewer's own open tasks, and (tasks.manage) the team's. */
   yourTasks?: YourTasks;
   teamTasks?: TeamTasks;
