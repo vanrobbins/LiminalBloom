@@ -5,6 +5,8 @@
 
 import { randomUUID } from "node:crypto";
 
+import { storeToday } from "../lib/time/format";
+
 import { sql } from "./map-store";
 import { seedLiveStore } from "./live-planogram-store";
 
@@ -60,4 +62,90 @@ export async function seedReadableDay(store: string): Promise<void> {
     t as (insert into schedule_slots (store_id, schedule_id, starts_at, ends_at) select ${store}, id, 420, 450 from d returning id, schedule_id),
     p as (insert into schedule_people (store_id, schedule_id, name, position) select ${store}, id, 'E2E Reader Person', 0 from d)
     insert into schedule_blocks (store_id, schedule_id, start_slot_id, span, label, whole_team) select ${store}, schedule_id, id, 1, 'E2E Connect', true from t`;
+}
+
+/** Time zones tried in turn: the first where the local time is mid-day right now (between 3:00 and 20:00). */
+const MID_DAY_ZONES = ["America/Los_Angeles", "America/New_York", "Europe/London", "Asia/Tokyo", "Australia/Sydney"];
+const minutesIn = (zone: string, at: Date) => {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).formatToParts(at);
+  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return (n("hour") % 24) * 60 + n("minute");
+};
+
+export type MyDaySeed = {
+  zone: string;
+  today: string;
+  tomorrow: string;
+  /** The worker's "during" block's start (store minutes): a 5-minute floor of now, minus 30. It covers now. */
+  start: number;
+  /** Task titles: the worker's own (in the current block), the manager's (same block), the worker's unlinked one. */
+  own: string;
+  others: string;
+  unlinked: string;
+};
+export const MY_DAY_TASKS = { own: "Fold the tee wall", others: "Steam the dresses", unlinked: "Wipe the mirrors" };
+
+/**
+ * One store's day for My Day (0.8.3). The store goes to a time zone where it is mid-day now, so no block runs past
+ * midnight. Today: the worker and the manager in a block covering now (start-30 .. start+60 from the floor of now), the
+ * worker alone in a later block, a third person (`other`) only in a block that starts after now (Floor default at the
+ * Hub). Tomorrow: the Sales Associate, 9:00 to 9:30. Tasks: the worker's and the manager's linked to the current block,
+ * one more of the worker's linked to none.
+ */
+export async function seedMyDayStore(store: string, who: { worker: string; manager: string; other: string; associate: string }): Promise<MyDaySeed> {
+  const db = sql();
+  const at = new Date();
+  const zone = MID_DAY_ZONES.find((z) => minutesIn(z, at) >= 180 && minutesIn(z, at) <= 1200) ?? "America/Los_Angeles";
+  await db`insert into store_settings (store_id, timezone) values (${store}, ${zone}) on conflict (store_id) do update set timezone = excluded.timezone, version = store_settings.version + 1`;
+  const today = storeToday(zone, at);
+  const tomorrow = nextDay(today);
+  const start = minutesIn(zone, at) - (minutesIn(zone, at) % 5) - 30;
+  const ids = async (email: string) => {
+    const [row] = await db`select id, name from "user" where email = ${email}`;
+    return { id: String(row.id), name: String(row.name) };
+  };
+  const [worker, manager, other, associate] = [await ids(who.worker), await ids(who.manager), await ids(who.other), await ids(who.associate)];
+
+  const dayRow = async (day: string) => String((await db`insert into schedules (id, store_id, day, created_by_name) values (${randomUUID()}, ${store}, ${day}, 'Seed') returning id`)[0].id);
+  const slot = async (schedule: string, startsAt: number, endsAt: number) => {
+    const id = randomUUID();
+    await db`insert into schedule_slots (id, store_id, schedule_id, starts_at, ends_at) values (${id}, ${store}, ${schedule}, ${startsAt}, ${endsAt})`;
+    return id;
+  };
+  const person = async (schedule: string, p: { id: string; name: string }, position: number) => {
+    const id = randomUUID();
+    await db`insert into schedule_people (id, store_id, schedule_id, name, user_id, position) values (${id}, ${store}, ${schedule}, ${p.name}, ${p.id}, ${position})`;
+    return id;
+  };
+  const block = async (schedule: string, slotId: string, label: string, people: string[]) => {
+    const id = randomUUID();
+    await db`insert into schedule_blocks (id, store_id, schedule_id, start_slot_id, span, label) values (${id}, ${store}, ${schedule}, ${slotId}, 1, ${label})`;
+    for (const personId of people) await db`insert into schedule_block_people (store_id, block_id, person_id) values (${store}, ${id}, ${personId})`;
+    return id;
+  };
+  const task = async (title: string, assignee: { id: string; name: string }, blockId: string | null) => {
+    const id = randomUUID();
+    await db`insert into tasks (id, store_id, title, created_by_name, assigned_to, assigned_to_name) values (${id}, ${store}, ${title}, 'Seed', ${assignee.id}, ${assignee.name})`;
+    if (blockId) await db`insert into schedule_block_tasks (store_id, block_id, task_id) values (${store}, ${blockId}, ${id})`;
+  };
+
+  const sch = await dayRow(today);
+  const [wp, mp, op] = [await person(sch, worker, 0), await person(sch, manager, 1), await person(sch, other, 2)];
+  const now = await block(sch, await slot(sch, start, start + 90), "Refold denim", [wp, mp]);
+  await block(sch, await slot(sch, start + 120, start + 150), "Window refresh", [wp]);
+  await block(sch, await slot(sch, start + 150, start + 180), "Stockroom bins", [op]);
+  await task(MY_DAY_TASKS.own, worker, now);
+  await task(MY_DAY_TASKS.others, manager, now);
+  await task(MY_DAY_TASKS.unlinked, worker, null);
+
+  const next = await dayRow(tomorrow);
+  await block(next, await slot(next, 540, 570), "Opening set", [await person(next, associate, 0)]);
+  return { zone, today, tomorrow, start, ...MY_DAY_TASKS };
+}
+
+/** Adds an account that already exists to the store as a Sales Associate (joinAs covers only the VM roles). */
+export async function joinAsAssociate(email: string, storeName: string): Promise<void> {
+  await sql()`insert into member (id, organization_id, user_id, role, created_at, role_id)
+    select ${randomUUID()}, o.id, u.id, 'member', now(), (select id from role_definitions where store_id = o.id and builtin = 'sales_associate')
+    from organization o, "user" u where o.name = ${storeName} and u.email = ${email}`;
 }

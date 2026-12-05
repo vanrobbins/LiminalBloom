@@ -72,7 +72,7 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
   // A sign-up that fails here comes after the catalog was replaced: that part stays done, and a re-run finishes the people.
   const people = seedPeople ? await seedDemoPeople(found.storeId, { isProduction, existing }) : 0;
 
-  // Six tasks over two planograms and a Quick Adjust; written last because the map above is new on every reseed (0.8.1).
+  // Seven tasks over two planograms and a Quick Adjust; written last because the map above is new on every reseed (0.8.1).
   const { seedDemoTasks } = await import("./tasks");
   const tasks = await seedDemoTasks(found.storeId, DEMO_EMAIL);
   // This week's VM schedule, Mon-Fri, two days linked to demo tasks (0.8.2); after the tasks, which it links.
