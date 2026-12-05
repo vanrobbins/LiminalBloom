@@ -69,3 +69,10 @@ export function weekDates(start: string): string[] {
 export function dayLabel(iso: string): string {
   return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(parse(iso));
 }
+
+/** The store's wall-clock minutes after midnight right now (midnight is 0), read in `timeZone`. */
+export function nowMinutes(timeZone: string, now: Date = new Date()): number {
+  const found = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).formatToParts(now);
+  const at = (type: string) => Number(found.find((p) => p.type === type)?.value ?? 0);
+  return (at("hour") % 24) * 60 + at("minute");
+}

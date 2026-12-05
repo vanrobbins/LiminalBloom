@@ -10,6 +10,7 @@
 		"./schemas": "./src/schemas.ts",
 		"./limits": "./src/limits.ts",
 		"./time": "./src/time.ts",
+		"./person-day": "./src/person-day.ts",
 		"./grid": "./src/grid.ts",
 		"./validate": "./src/validate.ts",
 		"./ops": "./src/ops.ts",
