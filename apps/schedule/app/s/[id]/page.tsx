@@ -1,16 +1,18 @@
 // One personal schedule (0.8.4 spec Part B): the week board and day grid. The owner and editors see the controls; a viewer
 // reads. Anyone else (or a missing id) gets a 404, so a schedule's existence isn't revealed. `?week=`, `?view=`, `?day=`.
 
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { planAccess } from "@liminal-bloom/scheduler/plans";
-import { schedulePlans, schedules } from "@liminal-bloom/scheduler/schema";
+import { schedulePlanShares, schedulePlans, schedules } from "@liminal-bloom/scheduler/schema";
 import { loadWeekQueries, type Queries } from "@liminal-bloom/scheduler/server";
 import { isDate, weekDates, weekStartOf } from "@liminal-bloom/scheduler/time";
 
+import { LeaveButton } from "@/components/leave-button";
 import { PlanScreen } from "@/components/plan-screen";
+import { ShareSheet } from "@/components/share-sheet";
 import { getDb } from "@/lib/db";
 import { planDeps } from "@/lib/plan-deps";
 import { planToday } from "@/lib/plan-today";
@@ -30,6 +32,15 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   if (!role) notFound();
   const [plan] = await db.select({ name: schedulePlans.name, timeZone: schedulePlans.timeZone }).from(schedulePlans).where(eq(schedulePlans.id, id));
   if (!plan) notFound();
+
+  const shareRows =
+    role === "owner"
+      ? (await db.select({ email: schedulePlanShares.email, role: schedulePlanShares.role, userId: schedulePlanShares.userId }).from(schedulePlanShares).where(eq(schedulePlanShares.planId, id)).orderBy(asc(schedulePlanShares.email))).map((s) => ({
+          email: s.email,
+          role: s.role === "editor" ? ("editor" as const) : ("viewer" as const),
+          attached: s.userId !== null,
+        }))
+      : [];
 
   const raw = await searchParams;
   const week = urlDate(first(raw.week));
@@ -55,8 +66,9 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
           <Link href="/" className="inline-flex min-h-11 items-center text-sm text-ink-muted underline-offset-4 hover:underline">All schedules</Link>
           <h1 className="truncate text-2xl font-semibold tracking-tight text-ink">{plan.name}</h1>
         </div>
-        {/* The Share button goes here (E28). */}
-        <div data-slot="plan-actions" className="flex items-center gap-2" />
+        <div data-slot="plan-actions" className="flex items-center gap-2">
+          {role === "owner" ? <ShareSheet planId={id} name={plan.name} shares={shareRows} /> : <LeaveButton planId={id} name={plan.name} />}
+        </div>
       </div>
       <PlanScreen planId={id} week={loaded} today={today} view={view} date={selected} canEdit={canEdit} recent={recent} userId={user.id} />
     </main>

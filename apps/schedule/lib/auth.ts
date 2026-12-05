@@ -36,7 +36,7 @@ export const limiter: Limiter = {
 };
 
 let mailerPromise: Promise<Mailer> | undefined;
-const mailer: Mailer = {
+export const mailer: Mailer = {
   get mode() {
     return getServices().mail;
   },

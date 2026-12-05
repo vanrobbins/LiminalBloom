@@ -43,4 +43,6 @@ export const appRules = {
   scheduleSaveMinute: { name: "schedule-save", max: 60, windowSec: 60 },
   /** Creating, renaming or deleting a personal schedule: 10 an hour per user. */
   planEditHour: { name: "plan-edit", max: 10, windowSec: HOUR },
+  /** Sharing, changing a role or removing a share on a personal schedule: 30 an hour per user. */
+  planShareHour: { name: "plan-share", max: 30, windowSec: HOUR },
 } satisfies Record<string, Rule>;
