@@ -173,6 +173,9 @@ describe("limits", () => {
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("60");
     expect(res.headers.get("content-type")).toContain("text/html");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
     const body = await res.text();
     expect(body).toContain("Too many requests. Wait a minute, then try again.");
     expect(body).toContain('name="robots" content="noindex"');
