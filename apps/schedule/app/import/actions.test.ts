@@ -104,4 +104,28 @@ describe("importSchedules", () => {
     mocks.createPlan.mockResolvedValue({ ok: false, error: "invalid" });
     expect(await importSchedules({ planId: "new", name: "", timeZone: "UTC", files: [file("a.json", "2031-03-03")] })).toMatchObject({ ok: false });
   });
+
+  it("shows the refusal message, and says so when the empty day can't be removed", async () => {
+    mocks.saveDay.mockResolvedValue({ ok: false, reason: "refused", message: "Plan full." });
+    let out = await importSchedules({ planId: P1, files: [file("a.json", "2031-03-03")] });
+    expect(out).toMatchObject({ results: [{ status: "failed", message: "Plan full." }] });
+    mocks.deleteDay.mockResolvedValue({ ok: false, reason: "conflict" });
+    out = await importSchedules({ planId: P1, files: [file("a.json", "2031-03-03")] });
+    expect(out.ok && out.results[0].message).toContain("exists but is empty");
+  });
+
+  it("makes no new schedule when no file is good, and turns a thrown file into a failed row", async () => {
+    const out = await importSchedules({ planId: "new", name: "X", timeZone: "UTC", files: [{ name: "a.json", date: "2031-03-03", text: "nope" }] });
+    expect(out).toMatchObject({ ok: true, planId: "", results: [{ status: "failed" }] });
+    expect(mocks.createPlan).not.toHaveBeenCalled();
+    mocks.createDay.mockRejectedValueOnce(new Error("boom"));
+    const again = await importSchedules({ planId: P1, files: [file("a.json", "2031-03-03"), file("b.json", "2031-03-04")] });
+    expect(again.ok && again.results.map((r) => r.status)).toEqual(["failed", "imported"]);
+  });
+
+  it("adds colours only for files that pass", async () => {
+    const bad = { ...sampleDay(), categories: [{ id: "c1", label: "Only bad", hue: 5 }], cells: { e2: { s1: { label: "x", cat: "c1", span: 1 } } }, slots: [{ id: "s1", start: "09:00", end: "10:02" }], groupCells: {} };
+    await importSchedules({ planId: P1, files: [file("bad.json", "2031-03-03", bad)] });
+    expect(mocks.saveCategories).not.toHaveBeenCalled();
+  });
 });

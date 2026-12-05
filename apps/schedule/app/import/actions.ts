@@ -41,6 +41,32 @@ export async function importSchedules(input: ImportInput): Promise<ImportResult>
 
   const db = getDb();
   let planId = str(input.planId);
+  if (planId !== "new") {
+    const role = isPlanId(planId) ? await planAccess(db, planId, user.id) : null;
+    if (role !== "owner" && role !== "editor") return fail("You can't change that schedule.");
+  }
+
+  // Read and fold every file first (colours do not change whether a day folds), so a new schedule is made only if one file is good.
+  const results: FileResult[] = files.map((f) => ({ name: f.name, status: "failed", message: "" }));
+  const good: { i: number; date: string; file: ElectronFile }[] = [];
+  const used = new Set<string>();
+  files.forEach((f, i) => {
+    const done = (status: FileResult["status"], message: string) => { results[i] = { name: f.name, status, message }; };
+    try {
+      const parsed = parseElectron(f.text);
+      if (!parsed.ok) return done("failed", parsed.error);
+      if (!validDate(f.date)) return done("failed", "Pick a date for this file.");
+      if (used.has(f.date)) return done("skipped", `${dayLabel(f.date)} is in another file you picked.`);
+      const folded = fold(parsed.file, new Map());
+      if (!folded.ok) return done("failed", folded.error);
+      used.add(f.date);
+      good.push({ i, date: f.date, file: parsed.file });
+    } catch {
+      done("failed", "Couldn't read this file.");
+    }
+  });
+  if (good.length === 0 && planId === "new") return { ok: true, planId: "", results };
+
   if (planId === "new") {
     const made = await createPlan(db, user.id, { name: str(input.name), timeZone: str(input.timeZone) });
     if (!made.ok || !made.id) return fail("Use a name of 1 to 60 characters and a time zone from the list, and remember you can own up to 20 schedules.");
@@ -48,38 +74,36 @@ export async function importSchedules(input: ImportInput): Promise<ImportResult>
   }
   const role = isPlanId(planId) ? await planAccess(db, planId, user.id) : null;
   if (role !== "owner" && role !== "editor") return fail("You can't change that schedule.");
-  const deps = planDeps(planId, role, { name: user.name || "Someone" });
+  const deps = planDeps(planId, role, { id: user.id, name: user.name || "Someone" });
 
-  const read = files.map((f) => ({ ...f, parsed: parseElectron(f.text) }));
-  const okFiles = read.flatMap((f) => (f.parsed.ok ? [f.parsed.file] : [])) satisfies ElectronFile[];
   const [existing] = (await deps.run([db.select({ id: scheduleCategories.id, name: scheduleCategories.name }).from(scheduleCategories).where(eq(scheduleCategories.planId, planId))] as unknown as Queries)) as unknown as { id: string; name: string }[][];
-  const { ids, adds } = planColours(existing, wantedColours(okFiles));
+  const { ids, adds } = planColours(existing, wantedColours(good.map((g) => g.file)));
   if (adds.length > 0) {
     const saved = await saveCategories(deps, { upserts: adds.map((a) => ({ ...a, expectedVersion: null })), deletes: [] });
     if (!saved.ok) return fail("Couldn't add the colours from the files. Try again.");
   }
 
-  const results: FileResult[] = [];
-  const used = new Set<string>();
-  for (const f of read) {
-    const done = (status: FileResult["status"], message: string) => results.push({ name: f.name, status, message });
-    if (!f.parsed.ok) { done("failed", f.parsed.error); continue; }
-    if (!validDate(f.date)) { done("failed", "Pick a date for this file."); continue; }
-    const when = dayLabel(f.date);
-    if (used.has(f.date)) { done("skipped", `${when} is in another file you picked.`); continue; }
-    const folded = fold(f.parsed.file, ids);
-    if (!folded.ok) { done("failed", folded.error); continue; }
-    used.add(f.date);
-    const made = await createDay(deps, { day: f.date, blocksToo: false });
-    if (!made.ok) { done(made.reason === "exists" ? "skipped" : "failed", made.reason === "exists" ? `${when} already has a schedule.` : "message" in made ? made.message : "Couldn't make the day."); continue; }
-    const empty = { ...folded.day, priorities: null, slots: [], people: [], blocks: [] };
-    const { priorities, ...changes } = diff(empty, folded.day);
-    const saved = await saveDay(deps, { dayId: made.dayId, expectedVersion: made.version, ...changes, ...(priorities !== undefined && { priorities }) });
-    if (saved.ok) { done("imported", `${when}: ${folded.stats.blocks} blocks, ${folded.stats.people} people.`); continue; }
-    await deleteDay(deps, { dayId: made.dayId, expectedVersion: made.version });
-    done("failed", saved.reason === "invalid" ? saved.issues[0] ?? "Couldn't save the day." : "Couldn't save the day.");
+  for (const g of good) {
+    const name = files[g.i].name;
+    const done = (status: FileResult["status"], message: string) => { results[g.i] = { name, status, message }; };
+    const when = dayLabel(g.date);
+    try {
+      const folded = fold(g.file, ids);
+      if (!folded.ok) { done("failed", folded.error); continue; }
+      const made = await createDay(deps, { day: g.date, blocksToo: false });
+      if (!made.ok) { done(made.reason === "exists" ? "skipped" : "failed", made.reason === "exists" ? `${when} already has a schedule.` : "message" in made ? made.message : "Couldn't make the day."); continue; }
+      const empty = { ...folded.day, priorities: null, slots: [], people: [], blocks: [] };
+      const { priorities, ...changes } = diff(empty, folded.day);
+      const saved = await saveDay(deps, { dayId: made.dayId, expectedVersion: made.version, ...changes, ...(priorities !== undefined && { priorities }) });
+      if (saved.ok) { done("imported", `${when}: ${folded.stats.blocks} blocks, ${folded.stats.people} people.`); continue; }
+      const why = saved.reason === "invalid" ? saved.issues[0] ?? "Couldn't save the day." : saved.reason === "refused" ? saved.message : "Couldn't save the day.";
+      const removed = await deleteDay(deps, { dayId: made.dayId, expectedVersion: made.version });
+      done("failed", removed.ok ? why : `${why} ${when} now exists but is empty; delete it from the schedule.`);
+    } catch {
+      done("failed", "Couldn't import this file.");
+    }
   }
   revalidatePath("/");
-  revalidatePath(`/s/${planId}`);
+  if (planId !== "") revalidatePath(`/s/${planId}`);
   return { ok: true, planId, results };
 }

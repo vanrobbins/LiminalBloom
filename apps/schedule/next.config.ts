@@ -18,8 +18,8 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // The import sends up to 2 MB of files in one action, plus a little for the dates and names.
-  experimental: { serverActions: { bodySizeLimit: "2.5mb" } },
+  // The import sends up to 2 MB of files in one action; JSON-encoding the text can grow it, so the limit is 4 MB.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   headers: async () => [{ source: "/(.*)", headers: SECURITY_HEADERS }],
   // The workspace packages ship TypeScript source (no build step), so Next compiles them.
   transpilePackages: ["@liminal-bloom/auth", "@liminal-bloom/db", "@liminal-bloom/scheduler", "@liminal-bloom/services", "@liminal-bloom/ui"],
