@@ -6,6 +6,9 @@ import { servicesFromEnv } from "@liminal-bloom/services/config";
 
 import { ForgotPasswordForm } from "./form";
 
+// Mail on or off is read per request (env), never baked in at build time.
+export const dynamic = "force-dynamic";
+
 export default async function ForgotPasswordPage() {
   const services = servicesFromEnv(process.env);
   if (services.mail === "off") notFound();

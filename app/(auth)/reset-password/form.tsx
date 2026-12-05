@@ -14,7 +14,7 @@ import { resetPassword } from "@/lib/auth-client";
 import { CONNECTION_ERROR } from "@/lib/connection-error";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/lib/password-limits";
 
-const EXPIRED = "That link has expired. Ask for a new one.";
+const EXPIRED = "That link is invalid or has expired. Ask for a new one.";
 const TOO_MANY = "Too many tries. Wait a minute and try again.";
 
 export function ResetPasswordForm({ token, linkError = false }: { token: string | null; linkError?: boolean }) {

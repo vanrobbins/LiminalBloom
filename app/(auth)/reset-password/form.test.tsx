@@ -44,19 +44,19 @@ describe("ResetPasswordForm", () => {
   it("an invalid or used token shows the expired line with a way to ask again", async () => {
     mocks.reset.mockResolvedValue({ error: { status: 400, code: "INVALID_TOKEN" } });
     await fill("correct-horse", "correct-horse");
-    expect(await screen.findByText("That link has expired. Ask for a new one.")).toBeInTheDocument();
+    expect(await screen.findByText("That link is invalid or has expired. Ask for a new one.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Reset your password" })).toHaveAttribute("href", "/forgot-password");
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it("no token in the link shows the expired line without the form", () => {
     render(<ResetPasswordForm token={null} />);
-    expect(screen.getByText("That link has expired. Ask for a new one.")).toBeInTheDocument();
+    expect(screen.getByText("That link is invalid or has expired. Ask for a new one.")).toBeInTheDocument();
     expect(screen.queryByLabelText("New password")).toBeNull();
   });
 
   it("an error in the link (Better Auth's callback) shows the expired line", () => {
     render(<ResetPasswordForm token="tok-123" linkError />);
-    expect(screen.getByText("That link has expired. Ask for a new one.")).toBeInTheDocument();
+    expect(screen.getByText("That link is invalid or has expired. Ask for a new one.")).toBeInTheDocument();
   });
 });
