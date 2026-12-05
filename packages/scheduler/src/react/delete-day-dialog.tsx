@@ -31,7 +31,13 @@ export function DeleteDayDialog({ day, open, onOpenChange, onDeleted }: DeleteDa
       if (reply.ok || reply.reason === "gone") {
         onOpenChange(false);
         onDeleted();
-      } else setRefusal(reply.reason === "conflict" ? "Someone else changed this day. Reload to see it." : SCHEDULE_WORDS.cantChange);
+      } else setRefusal(
+          reply.reason === "conflict"
+            ? "Someone else changed this day. Reload to see it."
+            : reply.reason === "limited"
+              ? "Too many changes. Wait a minute and try again."
+              : SCHEDULE_WORDS.cantChange,
+        );
     } catch {
       setRefusal("Couldn't delete. Check your connection and try again.");
     } finally {
