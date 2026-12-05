@@ -7,6 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { SendLinkButton } from "@/components/auth/send-link-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,8 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Fields>({});
   const [pending, setPending] = useState(false);
+  // Set when mail confirmation is on: the address to say we wrote to (0.8.4 spec 4.1).
+  const [checkEmail, setCheckEmail] = useState<string | null>(null);
   const target = safeReturnTarget(next, scheduleOrigin);
   // An external target leaves this app, so it is a full navigation rather than a router push.
   const goBack = () => (target?.external ? window.location.assign(target.href) : router.push(target?.href ?? "/home"));
@@ -53,6 +56,7 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
 
     // Offline, the request rejects instead of returning { error }.
     let failure: string | null = null;
+    let needsConfirm = false;
     try {
       // Better Auth's default is a 7-day session; new staff joining on a shared store tablet
       // start short, like sign-in does until "Keep me signed in" is ticked. The server accepts
@@ -64,8 +68,10 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
         password: String(form.get("password")),
         rememberMe: false,
       };
-      const { error } = await signUp.email(body);
+      const { data, error } = await signUp.email(body);
       if (error) failure = error.message || "Could not create the account.";
+      // Confirmation on: no session (`token: null`), for a new address and an existing one alike.
+      else needsConfirm = (data as { token?: string | null } | null | undefined)?.token === null;
     } catch {
       failure = CONNECTION_ERROR;
     }
@@ -76,10 +82,33 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
       return;
     }
 
+    if (needsConfirm) {
+      setPending(false);
+      setCheckEmail(String(form.get("email")).trim());
+      return;
+    }
+
     // Still "Creating account…" until /home replaces this page. Clearing
     // it here left an idle button for the second the server took to render.
     goBack();
     router.refresh();
+  }
+
+  if (checkEmail) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-surface px-4 py-16">
+        <Card className="flex w-full max-w-sm flex-col gap-4">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink">Check your email</h1>
+          <p className="text-sm text-ink-muted">
+            We sent a link to <span className="break-all text-ink">{checkEmail}</span>. Open it to finish, then sign in.
+          </p>
+          <SendLinkButton email={checkEmail} next={target?.href ?? null} />
+          <Button asChild variant="ghost">
+            <a href={authHref("/sign-in", next, scheduleOrigin)}>Sign in</a>
+          </Button>
+        </Card>
+      </main>
+    );
   }
 
   return (

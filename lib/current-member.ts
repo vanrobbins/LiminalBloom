@@ -26,6 +26,7 @@ import { resolveAccess } from "@/lib/access/resolve";
 import { isPlatformAdmin } from "@/lib/admin/is-admin";
 import type { Switch } from "@/lib/access/switches";
 import { auth } from "@/lib/auth";
+import { confirmationRequired } from "@/lib/email-confirm";
 import { helpRepliesFor } from "@/lib/help/badge";
 import { pausedStoresOf } from "@/lib/paused";
 import { readOwnStatus } from "@/lib/presence/status";
@@ -37,7 +38,7 @@ import type { CompanyOnly, CurrentMember, Member, NeedsTwoFactor, Paused } from 
 // Also here for server code that already imports this file; client components import ./access/can.
 export { can };
 
-export type { CompanyOnly, CurrentMember, Member, MemberStore, NeedsTwoFactor, NoStore, Paused } from "./current-member-types";
+export type { CompanyOnly, CurrentMember, Member, MemberStore, NeedsTwoFactor, NoStore, Paused, Unconfirmed } from "./current-member-types";
 
 /** One read per request: the layout and the page share the result. */
 export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
@@ -51,6 +52,10 @@ export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
   // The stores this person reaches (their own and their company's), the one this session works in only while
   // they still reach it, and their role and switches there, read afresh on every request. The older
   // `activeOrganizationId` is read only for sessions made before 0021.
+  if (confirmationRequired() && !session.user.emailVerified) {
+    return { kind: "unconfirmed", user: { id: session.user.id, name: session.user.name, email: session.user.email } };
+  }
+
   const access = await resolveAccess(session.user.id, session.session);
   const person = { id: session.user.id, name: session.user.name, email: session.user.email };
   // Asked only for a role that requires it (a store role with it on, or any company role), so every other request
@@ -98,12 +103,18 @@ export const PAUSED_PATH = "/paused";
 /** The page that sets two-factor up; the one signed-in page a person who is missing a required factor can open. */
 export const TWO_FACTOR_SETUP_PATH = "/account";
 
+/** The page that asks an unconfirmed person to open their link (or send it again); it stays open to them, as Help does. */
+export const VERIFY_EMAIL_PATH = "/verify-email";
+
 /** For pages: the member, or a redirect to where they need to go first. */
 export async function requireMember(): Promise<Member> {
   const member = await getCurrentMember();
 
   if (member.kind === "signed-out") {
     redirect("/sign-in");
+  }
+  if (member.kind === "unconfirmed") {
+    redirect(VERIFY_EMAIL_PATH);
   }
   if (member.kind === "no-store") {
     redirect("/welcome");
@@ -126,7 +137,14 @@ export async function requireMember(): Promise<Member> {
  * role still needs two-factor, or one whose stores are all paused. Only a signed-out visitor is sent away. The page
  * chooses its frame from `kind`: the shell for a member, the bare card for the rest (spec 0.7.1 9.3).
  */
-export async function requireSignedIn(next?: string): Promise<Exclude<CurrentMember, { kind: "signed-out" }>> {
+export async function requireSignedIn(next?: string): Promise<Exclude<CurrentMember, { kind: "signed-out" | "unconfirmed" }>> {
+  const current = await requireOpenAccount(next);
+  if (current.kind === "unconfirmed") redirect(VERIFY_EMAIL_PATH);
+  return current;
+}
+
+/** Like requireSignedIn, but an unconfirmed person is let through (Help stays open to them). */
+export async function requireOpenAccount(next?: string): Promise<Exclude<CurrentMember, { kind: "signed-out" }>> {
   const current = await getCurrentMember();
   // A server component cannot read its own address, so a page passes the path to come back to after sign-in.
   if (current.kind === "signed-out") redirect(authHref("/sign-in", next));
@@ -141,6 +159,7 @@ export async function requireSignedIn(next?: string): Promise<Exclude<CurrentMem
 export async function requireAccountPerson(): Promise<Member | NeedsTwoFactor | Paused | CompanyOnly> {
   const current = await getCurrentMember();
   if (current.kind === "signed-out") redirect("/sign-in");
+  if (current.kind === "unconfirmed") redirect(VERIFY_EMAIL_PATH);
   if (current.kind === "no-store") redirect("/welcome");
   return current;
 }

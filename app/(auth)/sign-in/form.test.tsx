@@ -23,6 +23,22 @@ beforeEach(() => {
 });
 
 describe("SignInForm", () => {
+  it("an unconfirmed address (403) says a new link was sent, and sends no callbackURL", async () => {
+    mocks.email.mockResolvedValue({ error: { status: 403 } });
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Confirm your email first. We sent you a new link.");
+    expect(mocks.email.mock.calls[0][0]).not.toHaveProperty("callbackURL");
+  });
+
+  it.each([
+    ["confirmed", "Your email is confirmed. Sign in."],
+    ["expired", "That link has expired. Sign in and we'll send a new one."],
+    ["reset", "Password changed. Sign in."],
+  ] as const)("shows the %s notice", (notice, text) => {
+    render(<SignInForm next={null} notice={notice} />);
+    expect(screen.getByRole("status")).toHaveTextContent(text);
+  });
+
   it("stays on Signing in… while the next page loads", async () => {
     mocks.email.mockResolvedValue({ error: null });
     await submit();

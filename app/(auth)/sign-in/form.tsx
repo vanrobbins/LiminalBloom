@@ -16,8 +16,16 @@ import { authHref, safeReturnTarget } from "@/lib/return-path";
 
 import { usePasskeySignIn } from "./use-passkey-sign-in";
 
+export type SignInNotice = "confirmed" | "expired" | "reset";
+
+const NOTICE_TEXT: Record<SignInNotice, string> = {
+  confirmed: "Your email is confirmed. Sign in.",
+  expired: "That link has expired. Sign in and we'll send a new one.",
+  reset: "Password changed. Sign in.",
+};
+
 /** `next` is where to go afterwards: a path on this site or the schedule app, or nothing for the usual first page. */
-export function SignInForm({ next, scheduleOrigin }: { next: string | null; scheduleOrigin?: string | null }) {
+export function SignInForm({ next, scheduleOrigin, notice }: { next: string | null; scheduleOrigin?: string | null; notice?: SignInNotice | null }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -50,7 +58,9 @@ export function SignInForm({ next, scheduleOrigin }: { next: string | null; sche
       });
       // Deliberately vague: saying which of the two was wrong tells an
       // attacker whether an email address has an account here.
-      if (error) failure = error.status === 429 ? "Too many sign-in attempts. Wait a moment, then try again." : "That email and password do not match.";
+      // 403: the password was right but the address is not confirmed (mail on); Better Auth has sent a fresh link. No
+      // `callbackURL` is sent: one would turn a good sign-in into a redirect answer.
+      if (error) failure = error.status === 429 ? "Too many sign-in attempts. Wait a moment, then try again." : error.status === 403 ? "Confirm your email first. We sent you a new link." : "That email and password do not match.";
       // An account with two-factor on gets no session yet: Better Auth answers 200 with twoFactorRedirect.
       else needsCode = (data as { twoFactorRedirect?: boolean } | null | undefined)?.twoFactorRedirect === true;
     } catch {
@@ -102,6 +112,12 @@ export function SignInForm({ next, scheduleOrigin }: { next: string | null; sche
             </span>
             Keep me signed in
           </label>
+
+          {notice ? (
+            <p role="status" className="text-sm text-ink">
+              {NOTICE_TEXT[notice]}
+            </p>
+          ) : null}
 
           {error ? (
             <p role="alert" className="text-sm text-danger">

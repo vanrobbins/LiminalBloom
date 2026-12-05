@@ -27,6 +27,7 @@ export async function createStore(
   // A person with no store yet is who this is for, so only these two kinds are turned away.
   const current = await getCurrentMember();
   if (current.kind === "signed-out") redirect("/sign-in");
+  if (current.kind === "unconfirmed") return { error: "Confirm your email first. Open the link we sent you." };
   if (current.kind === "needs-two-factor") return { error: "Set up two-step sign-in on Account first." };
 
   const requestHeaders = await headers();

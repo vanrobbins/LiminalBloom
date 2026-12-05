@@ -43,6 +43,7 @@ export const NETWORK_TEXT = "Couldn't join. Check your connection and try again.
 /** The message for an accept that didn't succeed. */
 export function acceptRefusalText(result: Exclude<AcceptResult, { status: "accepted" }>, storeName: string): string {
   if (result.status === "signed-out") return "You're signed out. Sign in again, then open the invitation link.";
+  if (result.status === "unconfirmed") return "Confirm your email first. Open the link we sent you, then try again.";
   if (result.status === "invalid") return unusableText("missing");
   if (result.status === "in-company") return unusableText("in-company", storeName, result.companyName);
   return unusableText(result.status, storeName);

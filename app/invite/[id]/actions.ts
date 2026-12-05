@@ -12,16 +12,19 @@ import { z } from "zod";
 import { acceptInvitation, type AcceptOutcome } from "@/lib/access/invitation-accept";
 import { setActiveStore } from "@/lib/access/set-active-store";
 import { auth } from "@/lib/auth";
+import { isUnconfirmed } from "@/lib/email-confirm";
 import { declineInvitation, type DeclineOutcome } from "@/lib/invitations/decline";
 import { acceptCompanyInvitation } from "@/lib/companies/invite-accept";
 import { firstCompanyStore } from "@/lib/companies/first-store";
 
-export type AcceptResult = Exclude<AcceptOutcome, { status: "accepted" }> | { status: "accepted"; storeName: string; roleName: string } | { status: "signed-out" | "invalid" };
+export type AcceptResult = Exclude<AcceptOutcome, { status: "accepted" }> | { status: "accepted"; storeName: string; roleName: string } | { status: "signed-out" | "invalid" | "unconfirmed" };
 
 export async function acceptInvitationAction(invitationId: unknown): Promise<AcceptResult> {
   const requestHeaders = await headers();
   const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) return { status: "signed-out" };
+  // Joining a store is acting for the account: the address must be confirmed first (0.8.4 spec 4.1).
+  if (isUnconfirmed(session.user)) return { status: "unconfirmed" };
   const parsed = z.string().min(1).max(200).safeParse(invitationId);
   if (!parsed.success) return { status: "invalid" };
 

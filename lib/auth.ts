@@ -28,6 +28,7 @@ import { storeForNewSession } from "./active-store";
 import { beforeAuth } from "./auth-before";
 import { passkeyRelyingParty, twoFactorAtFor } from "./auth-factors";
 import { optionalEnv } from "./env";
+import { attachInvitations } from "./invitations/attach";
 
 /** Which outside services are on, from the environment (every one is off until its keys are set). */
 export const services = servicesFromEnv(process.env);
@@ -35,7 +36,7 @@ for (const warning of services.warnings) console.warn(warning);
 
 // Built on first use: limits/ and mail/ import `server-only`, which the Better Auth CLI cannot load.
 let limiterPromise: Promise<Limiter> | undefined;
-const limiter: Limiter = {
+export const limiter: Limiter = {
   async limit(key, rule) {
     limiterPromise ??= import("@liminal-bloom/services/limits").then((m) => m.makeLimiter(services));
     return (await limiterPromise).limit(key, rule);
@@ -74,8 +75,8 @@ export const auth = createAuth({
       void promise.catch(() => {});
     }
   },
-  // Attach invitations to a freshly confirmed address (0.8.4a E6 fills this in).
-  onEmailVerified: async () => {},
+  // Attach invitations to a freshly confirmed address (lib/invitations/attach.ts).
+  onEmailVerified: attachInvitations,
   // The two sign-in verify routes answer 404 to a request that has a session (packages/auth sign-in-only.ts);
   // adding a passkey needs the password just before (lib/passkeys/add-gate.ts). createAuth composes both.
   hooks: { before: beforeAuth },

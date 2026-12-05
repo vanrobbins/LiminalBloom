@@ -2,9 +2,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ email: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
+const mocks = vi.hoisted(() => ({ email: vi.fn(), send: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 
 vi.mock("@/lib/auth-client", () => ({ signUp: { email: mocks.email } }));
+vi.mock("@/app/(auth)/verify-email/actions", () => ({ sendConfirmLink: mocks.send }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
 
 import { SignUpForm } from "./form";
@@ -21,6 +22,24 @@ async function submit(next: string | null = null) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("SignUpForm", () => {
+  it("with confirmation on (token null) shows check your email, not Home, and can send the link again", async () => {
+    mocks.email.mockResolvedValue({ data: { token: null, user: {} }, error: null });
+    mocks.send.mockResolvedValue({ status: "sent" });
+    await submit();
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeInTheDocument();
+    expect(screen.getByText("van@example.com")).toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Send the link again" }));
+    expect(mocks.send).toHaveBeenCalledWith("van@example.com", undefined);
+    expect(await screen.findByText("Sent. Check your email.")).toBeInTheDocument();
+  });
+
+  it("with a session token (outbox, off) goes on as before", async () => {
+    mocks.email.mockResolvedValue({ data: { token: "t", user: {} }, error: null });
+    await submit();
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/home"));
+  });
+
   it("stays on Creating account… while the next page loads", async () => {
     mocks.email.mockResolvedValue({ error: null });
     await submit();

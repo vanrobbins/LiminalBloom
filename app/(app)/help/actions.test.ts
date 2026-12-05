@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  requireSignedIn: vi.fn(),
+  requireOpenAccount: vi.fn(),
   openRequest: vi.fn(),
   replyTo: vi.fn(),
   closeRequest: vi.fn(),
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
     throw new Error(`redirect:${path}`);
   }),
 }));
-vi.mock("@/lib/current-member", () => ({ requireSignedIn: mocks.requireSignedIn }));
+vi.mock("@/lib/current-member", () => ({ requireOpenAccount: mocks.requireOpenAccount }));
 vi.mock("@/lib/help/write", () => ({ openRequest: mocks.openRequest, replyTo: mocks.replyTo, closeRequest: mocks.closeRequest, markSeen: mocks.markSeen }));
 
 import { closeHelpAction, markSeenAction, openHelpAction, replyHelpAction } from "./actions";
@@ -23,7 +23,7 @@ const MEMBER = { kind: "member", user: USER, stores: [{ id: "s1", name: "Pioneer
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireSignedIn.mockResolvedValue(MEMBER);
+  mocks.requireOpenAccount.mockResolvedValue(MEMBER);
   mocks.openRequest.mockResolvedValue({ status: "done", id: "abc" });
   mocks.replyTo.mockResolvedValue({ status: "done" });
   mocks.closeRequest.mockResolvedValue({ status: "done" });
@@ -48,7 +48,7 @@ describe("openHelpAction", () => {
   });
 
   it("works for a person with no store, whose context says so", async () => {
-    mocks.requireSignedIn.mockResolvedValue({ kind: "no-store", user: USER });
+    mocks.requireOpenAccount.mockResolvedValue({ kind: "no-store", user: USER });
     await openHelpAction({ kind: "account", body: "Where is my invitation?", from: "/welcome" });
     expect(mocks.openRequest.mock.calls[0][1].context).toEqual({ state: "no-store", from: "/welcome" });
   });
@@ -66,7 +66,7 @@ describe("openHelpAction", () => {
   });
 
   it("sends a signed-out visitor to sign in before anything is written", async () => {
-    mocks.requireSignedIn.mockImplementation(async () => mocks.redirect("/sign-in"));
+    mocks.requireOpenAccount.mockImplementation(async () => mocks.redirect("/sign-in"));
     await expect(openHelpAction({ kind: "other", body: "Ten characters or more" })).rejects.toThrow("redirect:/sign-in");
     expect(mocks.openRequest).not.toHaveBeenCalled();
   });
@@ -83,7 +83,7 @@ describe("the other actions act for the signed-in person only", () => {
   });
 
   it("each sends a signed-out visitor away before writing", async () => {
-    mocks.requireSignedIn.mockImplementation(async () => mocks.redirect("/sign-in"));
+    mocks.requireOpenAccount.mockImplementation(async () => mocks.redirect("/sign-in"));
     await expect(replyHelpAction("t1", "x")).rejects.toThrow("redirect:/sign-in");
     await expect(closeHelpAction("t1")).rejects.toThrow("redirect:/sign-in");
     await expect(markSeenAction("t1")).rejects.toThrow("redirect:/sign-in");

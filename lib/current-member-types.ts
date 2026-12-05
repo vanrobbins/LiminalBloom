@@ -51,4 +51,10 @@ export type Paused = { kind: "paused"; user: Member["user"]; stores: { id: strin
  */
 export type CompanyOnly = { kind: "company-only"; user: Member["user"]; company: CompanyAccess };
 
-export type CurrentMember = { kind: "signed-out" } | NoStore | NeedsTwoFactor | Paused | CompanyOnly | Member;
+/**
+ * Signed in, but the address is not confirmed and mail is on (resend mode): a session from before the switch, or a
+ * passkey sign-in. Nothing is read; `requireMember` and the other guards send them to /verify-email.
+ */
+export type Unconfirmed = { kind: "unconfirmed"; user: Member["user"] };
+
+export type CurrentMember = { kind: "signed-out" } | Unconfirmed | NoStore | NeedsTwoFactor | Paused | CompanyOnly | Member;
