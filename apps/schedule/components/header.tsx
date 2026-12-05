@@ -7,8 +7,8 @@ export function SiteHeader({ user, liminalBloomHref }: { user: HeaderUser; limin
   return (
     <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
       <div className="flex items-center gap-4">
-        <span className="text-base font-medium text-ink">Liminal Bloom Schedules</span>
-        <a href={liminalBloomHref} className="inline-flex min-h-11 items-center text-sm text-ink-muted underline-offset-4 hover:underline">
+        <span className="whitespace-nowrap text-base font-medium text-ink"><span className="max-sm:sr-only">Liminal Bloom </span>Schedules</span>
+        <a href={liminalBloomHref} className="inline-flex min-h-11 items-center whitespace-nowrap text-sm text-ink-muted underline-offset-4 hover:underline">
           Liminal Bloom
         </a>
       </div>
