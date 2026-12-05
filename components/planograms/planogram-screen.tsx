@@ -213,6 +213,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   }
 
   const canPublish = can(member, "planograms.publish");
+  // Set on the floor: the mark belongs to the version it was made for, so a newer publish makes it false with no write (0.8.1).
+  const floorSet = row?.floorSetVersion != null && row.floorSetVersion === row.publishedVersion && row.floorSetAt && row.floorSetByName ? { at: row.floorSetAt, by: row.floorSetByName } : null;
   // Published or discarded here: others in the room reload as they do when another device did it; a round that was waiting says it was published.
   function leaveDraft() {
     if (draft) live.writeGone(draft.planogramVersion);
@@ -220,7 +222,9 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
     leave();
   }
   // A publisher without the draft switch still gets the ⋯ (the due date).
-  const cornerBar = canDraft || canPublish ? (
+  // tasks.manage alone still gets the ⋯ (Add task): a planogram to link needs a row.
+  const addTaskHref = row && can(member, "tasks.manage") ? `/tasks/new?fixture=${scope.fixtureId}` : null;
+  const cornerBar = canDraft || canPublish || addTaskHref ? (
     <CornerBar
       fixtureId={scope.fixtureId}
       row={row}
@@ -249,13 +253,14 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
         router.refresh();
       }}
       hasReviews={hasReviews}
+      addTaskHref={addTaskHref}
     />
   ) : null;
 
   return (
     <div className="flex flex-col gap-4">
       {isEmpty ? null : (
-        <StatusRow fixtureId={scope.fixtureId} latest={latest} hasDraft={draft !== null} view={view} onView={showView} dueDate={dueDate} canSetDueDate={canPublish} today={today} status={isEditing ? status : null}>
+        <StatusRow fixtureId={scope.fixtureId} latest={latest} hasDraft={draft !== null} view={view} onView={showView} dueDate={dueDate} canSetDueDate={canPublish} today={today} status={isEditing ? status : null} floorSet={floorSet}>
           {cornerBar}
         </StatusRow>
       )}

@@ -5,6 +5,7 @@
 import {
   Building2,
   ClipboardCheck,
+  ClipboardList,
   CirclePlus,
   MapPinOff,
   LifeBuoy,
@@ -110,6 +111,10 @@ export function commandsFor(
     "out of stock",
   );
 
+  // 0.8.1: Tasks (no nav tab; the Hub and the palette are the entries). No Start or Complete here: one stray Enter must not change data.
+  page("/tasks", "Tasks", ClipboardList, "todo work assigned due my");
+  page("/tasks?view=everyone&status=overdue", "Overdue tasks", ClipboardList, "late behind");
+
   // 0.7.5: the publishers review queue, on the Planograms page.
   add("page", "/planograms#review", "Waiting for review", ClipboardCheck, { href: "/planograms#review" }, "review queue drafts sent publish", "planograms.publish");
 
@@ -129,6 +134,7 @@ export function commandsFor(
       "products.edit",
     );
   }
+  action("/tasks/new", "New task", CirclePlus, "create assign add", "tasks.manage");
   action(
     "/products/stock-log",
     "Weekly stock log",

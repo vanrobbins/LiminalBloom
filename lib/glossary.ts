@@ -23,6 +23,8 @@ export const GLOSSARY = {
   invitation: { term: "Invitation link", text: "Whoever opens it signs in with the invited email and joins in that role. It works for 48 hours; send it yourself, because the app doesn't email it yet." },
   rank: { term: "Rank", text: "A role's place in the store's order, highest first. A role can manage only the people and roles ranked below it." },
   storeManager: { term: "Store Manager", text: "The top role in a store. It always keeps the permissions to manage people, roles and store settings, and a store always has at least one." },
+  setOnFloor: { term: "Set on the floor", text: "The team has put the published version on the fixture. Marked when its task is completed." },
+  task: { term: "Task", text: "Work for one person, with an optional due date. A task linked to a planogram marks it set on the floor when it's completed." },
   quickAdjust: { term: "Quick Adjust", text: "A temporary change on top of the published planogram, for when a product sells out. It stays until it is reverted or the next version is published." },
   permission: { term: "Permission", text: "Something a role lets people do, like publishing planograms. A change reaches everyone with that role on their next tap." },
   passkey: { term: "Passkey", text: "A key on your phone or computer, unlocked with your fingerprint, face or PIN. It signs you in without a password and counts as your second step." },

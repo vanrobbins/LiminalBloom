@@ -21,13 +21,19 @@ import { RecentPublishesCard } from "./recent-publishes-card";
 import { ReviewCard } from "./review-card";
 import { SetupCard } from "./setup-card";
 import { SoldOutCard } from "./sold-out-card";
+import { TeamTasksCard } from "./team-tasks-card";
 import { WaitingInvitationsCard } from "./waiting-invitations-card";
 import { YourDraftsCard } from "./your-drafts-card";
+import { YourTasksCard } from "./your-tasks-card";
 
 function Card({ cardKey, data, canDraft }: { cardKey: CardKey; data: HomeData; canDraft: boolean }) {
   switch (cardKey) {
     case "setup":
       return data.setup ? <SetupCard rows={data.setup} /> : null;
+    case "yourTasks":
+      return data.yourTasks ? <YourTasksCard work={data.yourTasks} /> : null;
+    case "teamTasks":
+      return data.teamTasks ? <TeamTasksCard work={data.teamTasks} /> : null;
     case "invitations":
       return data.invitations ? <WaitingInvitationsCard rows={data.invitations} /> : null;
     case "changes":

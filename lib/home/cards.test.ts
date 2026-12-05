@@ -12,18 +12,19 @@ const allowed = (h: { switches: readonly Switch[] }) => CARD_ORDER.filter((k) =>
 
 // Spec 0.7.0.6 section 4: what each built-in role sees by default.
 const TABLE: Record<BuiltinRoleKey, CardKey[]> = {
-  store_manager: ["setup", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
-  assistant_manager: ["setup", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
-  vm_manager: ["setup", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published"],
-  vm_worker: ["planograms", "soldOut", "drafts", "notPlaced", "published"],
-  sales_associate: ["published"],
+  store_manager: ["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
+  assistant_manager: ["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"],
+  vm_manager: ["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published"],
+  vm_worker: ["yourTasks", "planograms", "soldOut", "drafts", "notPlaced", "published"],
+  sales_associate: ["yourTasks", "published"],
 };
 
 describe("cardAllowed", () => {
   it("has the fixed card order", () => {
     // "Sold out on display" sits right after "Planograms to finish" (0.7.0.9, DECISIONS 11-17 Q6).
     // 0.7.5 (spec §5.3): Waiting for review follows "Planograms to finish"; Your drafts follows "Sold out on display".
-    expect(CARD_ORDER).toEqual(["setup", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"]);
+    // 0.8.1: Your tasks and Team tasks follow Set up the store.
+    expect(CARD_ORDER).toEqual(["setup", "yourTasks", "teamTasks", "planograms", "review", "soldOut", "drafts", "invitations", "notPlaced", "published", "changes"]);
   });
 
   for (const [key, cards] of Object.entries(TABLE)) {
@@ -40,7 +41,8 @@ describe("cardAllowed", () => {
   });
 
   it("each single switch opens its own cards", () => {
-    expect(allowed(holder(["view"]))).toEqual(["published"]);
+    expect(allowed(holder(["view"]))).toEqual(["yourTasks", "published"]);
+    expect(allowed(holder(["view", "tasks.manage"]))).toEqual(["yourTasks", "teamTasks", "published"]);
     expect(allowed(holder(["layout.edit"]))).toEqual(["setup"]);
     expect(allowed(holder(["products.edit"]))).toEqual(["setup"]);
     expect(allowed(holder(["people.manage"]))).toEqual(["setup", "invitations"]);
@@ -52,7 +54,7 @@ describe("cardAllowed", () => {
 
 describe("readsFor", () => {
   it("gives a Sales Associate only the home batch", () => {
-    expect(readsFor(roleHolder("sales_associate"))).toEqual({ planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, review: false, drafts: false, batch: true });
+    expect(readsFor(roleHolder("sales_associate"))).toEqual({ tasks: true, teamTasks: false, planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, review: false, drafts: false, batch: true });
   });
   it("counts sold-out products on display only for planograms.draft, never for publish alone", () => {
     expect(readsFor(holder(["view", "planograms.draft"])).soldOut).toBe(true);
@@ -72,6 +74,11 @@ describe("readsFor", () => {
     expect(readsFor(holder(["view", "planograms.draft"]))).toMatchObject({ review: false, drafts: true });
     expect(readsFor(holder(["view", "products.stock"]))).toMatchObject({ review: false, drafts: false });
   });
+  it("reads the viewer's own tasks for everyone and the team's only with tasks.manage", () => {
+    expect(readsFor(holder(["view"]))).toMatchObject({ tasks: true, teamTasks: false });
+    expect(readsFor(holder(["view", "planograms.publish", "people.manage"])).teamTasks).toBe(false);
+    expect(readsFor(holder(["view", "tasks.manage"])).teamTasks).toBe(true);
+  });
   it("reads invitations only with people.manage", () => {
     expect(readsFor(holder(["view", "roles.manage", "planograms.draft"])).invitations).toBe(false);
     expect(readsFor(holder(["view", "people.manage"])).invitations).toBe(true);
@@ -86,8 +93,11 @@ describe("readsFor", () => {
 });
 
 describe("shownCards", () => {
+  const mine = { id: "t", title: "Fold denim", note: null, state: "not_started" as const, dueDate: null, startedAt: null, completedAt: null, completedByName: null, setVersion: null, createdByName: "Jo", createdAt: new Date(0), version: 1, assigneeId: null, assigneeName: null, leftStore: false, planogramId: null, adjustmentId: null, fixtureId: null, fixtureName: null, floor: null };
   const full: HomeData = {
     setup: [{ key: "layout", label: "Draw the store layout", href: "/layout/edit" }],
+    yourTasks: { rows: [mine], total: 1, today: "2026-11-16" },
+    teamTasks: { rows: [mine], total: 1, overdue: 0, unassigned: 1, today: "2026-11-16" },
     planograms: { rows: [{ fixtureId: "a", name: "A", typeLabel: "Rack", publishedVersion: null, publishedAt: null, hasDraft: true, dueDate: null, overdue: false }], total: 1, today: "2026-11-16" },
     invitations: [{ id: "i", email: "a@b.c", roleName: "VM Worker", state: "pending", expiresAt: new Date(0) }],
     soldOut: { products: 3 },
@@ -100,12 +110,12 @@ describe("shownCards", () => {
 
   it("returns allowed, non-empty cards in order", () => {
     expect(shownCards(roleHolder("store_manager"), full)).toEqual(CARD_ORDER);
-    expect(shownCards(roleHolder("vm_worker"), full)).toEqual(["planograms", "soldOut", "drafts", "notPlaced", "published"]);
-    expect(shownCards(holder(["view", "planograms.publish"]), full)).toEqual(["planograms", "review", "published"]);
+    expect(shownCards(roleHolder("vm_worker"), full)).toEqual(["yourTasks", "planograms", "soldOut", "drafts", "notPlaced", "published"]);
+    expect(shownCards(holder(["view", "planograms.publish"]), full)).toEqual(["yourTasks", "planograms", "review", "published"]);
   });
   it("hides empty cards and cards with no data", () => {
     const data: HomeData = { ...full, setup: [], planograms: { rows: [], total: 0, today: "2026-11-16" }, invitations: undefined, soldOut: { products: 0 }, notPlaced: { products: 0, fixtures: 0 }, changes: [], review: { rows: [], total: 0, now: new Date(0) }, drafts: [] };
-    expect(shownCards(roleHolder("store_manager"), data)).toEqual(["published"]);
+    expect(shownCards(roleHolder("store_manager"), { ...data, yourTasks: { rows: [], total: 0, today: "2026-11-16" }, teamTasks: { rows: [], total: 0, overdue: 0, unassigned: 0, today: "2026-11-16" } })).toEqual(["published"]);
   });
   it("shows Not placed when only one count is above zero", () => {
     expect(shownCards(roleHolder("vm_worker"), { notPlaced: { products: 0, fixtures: 3 } })).toEqual(["notPlaced"]);
@@ -116,7 +126,9 @@ describe("shownCards", () => {
     expect(shownCards(holder(["view", "planograms.publish"]), { soldOut: { products: 4 } })).toEqual([]);
   });
   it("never shows data a viewer is not allowed", () => {
-    expect(shownCards(roleHolder("sales_associate"), full)).toEqual(["published"]);
+    expect(shownCards(roleHolder("sales_associate"), full)).toEqual(["yourTasks", "published"]);
+    // Team tasks data sent to someone without tasks.manage is not shown.
+    expect(shownCards(roleHolder("vm_worker"), full)).not.toContain("teamTasks");
   });
   it("is empty when nothing applies", () => {
     expect(shownCards(roleHolder("sales_associate"), {})).toEqual([]);

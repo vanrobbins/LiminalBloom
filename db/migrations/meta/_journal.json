@@ -260,6 +260,13 @@
       "when": 1796300000000,
       "tag": "0036_table_locations_folded",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796331373895,
+      "tag": "0037_tasks",
+      "breakpoints": true
     }
   ]
 }

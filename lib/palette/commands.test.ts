@@ -10,15 +10,16 @@ const labels = (switches: readonly string[], opts: { stores?: typeof stores; the
   commandsFor({ switches: switches as never }, opts.stores ?? stores, "s1", opts.theme ?? "light").map((c) => c.label);
 const forRole = (key: BuiltinRoleKey) => labels(BUILTIN_ROLES.find((r) => r.key === key)!.switches);
 
-const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products"];
+const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks"];
 const EVERYONE = [...GO_TO, "Switch to dark theme", "Create a store"];
 const EDITOR = ["Add product", "Categories", "Edit the store map"];
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
+const TASKS = ["New task"]; // tasks.manage (0.8.1)
 
 describe("commandsFor, per built-in role (spec §3.3)", () => {
   it("gives a Store Manager and an Assistant Manager everything, Roles included", () => {
     for (const key of ["store_manager", "assistant_manager"] as const) {
-      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR, "Roles and permissions", "Weekly stock log"].sort());
+      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR, ...TASKS, "Roles and permissions", "Weekly stock log"].sort());
     }
   });
 
@@ -33,7 +34,26 @@ describe("commandsFor, per built-in role (spec §3.3)", () => {
   });
 
   it("gives a VM Manager the editor actions but not Roles and permissions", () => {
-    expect(forRole("vm_manager").slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR].sort());
+    expect(forRole("vm_manager").slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR, ...TASKS].sort());
+  });
+
+  it("offers Tasks and Overdue tasks to everyone with view, and New task only with tasks.manage", () => {
+    for (const key of ["vm_worker", "sales_associate"] as const) {
+      expect(forRole(key)).toEqual(expect.arrayContaining(["Tasks", "Overdue tasks"]));
+      expect(forRole(key)).not.toContain("New task");
+    }
+    expect(labels(["view", "tasks.manage"])).toContain("New task");
+    expect(labels(["view", "planograms.publish", "people.manage"])).not.toContain("New task");
+  });
+
+  it("never offers Start or Complete: one stray Enter must not change data", () => {
+    expect(labels(["view", "tasks.manage"]).filter((l) => /start|complete/i.test(l))).toEqual([]);
+  });
+
+  it("points Tasks and Overdue tasks at the right lists", () => {
+    const targets = Object.fromEntries(commandsFor({ switches: ["view"] as never }, stores, "s1", "light").map((c) => [c.label, "target" in c && "href" in c.target ? c.target.href : null]));
+    expect(targets["Tasks"]).toBe("/tasks");
+    expect(targets["Overdue tasks"]).toBe("/tasks?view=everyone&status=overdue");
   });
 
   it("gives a VM Worker and a Sales Associate pages and the common actions only", () => {

@@ -2,12 +2,18 @@
 // or leave it empty, then compare and publish. For those who may draft; with no published version there is nothing to adjust.
 // ?product=<id> selects that product's first tile and opens its panel.
 
+import { ClipboardList } from "lucide-react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { QuickAdjustScreen } from "@/components/quick-adjust/quick-adjust-screen";
 import { screenKey } from "@/components/quick-adjust/screen-key";
+import { LocalTime } from "@/components/time/local-time";
 import { PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
+import { InfoPopover } from "@/components/ui/info-popover";
+import { can } from "@/lib/access/can";
 import { requireSwitch } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
 import { planogramOwner, planogramScope } from "@/lib/planograms/faces";
@@ -47,9 +53,35 @@ export default async function AdjustPage({ params, searchParams }: Params) {
   const rounds = draft ? await reviewHistory(activeStoreId, state.row.id, draft.id) : [];
   const product = typeof query.product === "string" && z.uuid().safeParse(query.product).success ? query.product : null;
 
+  // 0.8.1: Add task (tasks.manage) links the open draft, else the published Quick Adjust; the published one's floor mark reads as a quiet line.
+  const taskAdjustmentId = draft?.id ?? published?.id ?? null;
+  const addTask = can(member, "tasks.manage") ? `/tasks/new?fixture=${owner.id}${taskAdjustmentId ? `&adjustment=${taskAdjustmentId}` : ""}` : null;
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <PageHeader title={scope.fixtureName} back={{ href: `/planograms/${owner.id}`, label: "Planogram" }} />
+      <PageHeader
+        title={scope.fixtureName}
+        back={{ href: `/planograms/${owner.id}`, label: "Planogram" }}
+        note={
+          published?.floorSetAt && published.floorSetByName ? (
+            <span data-floor-set className="flex flex-wrap items-center gap-x-1">
+              <span>
+                Set on the floor <LocalTime at={published.floorSetAt} /> · {published.floorSetByName}
+              </span>
+              <InfoPopover term="setOnFloor" />
+            </span>
+          ) : undefined
+        }
+        actions={
+          addTask ? (
+            <Button asChild icon variant="secondary">
+              <Link href={addTask} aria-label="Add task">
+                <ClipboardList aria-hidden="true" strokeWidth={1.75} className="size-5" />
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
       <QuickAdjustScreen
         // A new version or published adjustment starts over from what the page reads. A draft opened here is not a new screen (it
         // keeps the choice in hand through the refresh); one opened or ended elsewhere is taken by useAdjustment.

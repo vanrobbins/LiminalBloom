@@ -108,4 +108,13 @@ describe("StatusRow", () => {
     show({ dueDate: "2026-10-01" });
     expect(screen.getByRole("button", { name: /^Overdue/ })).toHaveAttribute("data-overdue");
   });
+
+  it("says Set on the floor, by whom, once a task has marked the published version, and says nothing otherwise", () => {
+    const { container, unmount } = show({ floorSet: { at: new Date("2026-12-03T15:05:00Z"), by: "Sam Lee" } });
+    expect(container.querySelector("[data-floor-set]")).toHaveTextContent(/Set on the floor .* · Sam Lee/);
+    expect(screen.getByRole("button", { name: "What's set on the floor?" })).toBeInTheDocument();
+    unmount();
+    const none = show();
+    expect(none.container.querySelector("[data-floor-set]")).toBeNull();
+  });
 });

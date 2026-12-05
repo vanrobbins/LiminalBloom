@@ -175,4 +175,20 @@ describe("CornerBar", () => {
       main.remove();
     }
   });
+
+  it("offers Add task in the ⋯ for tasks.manage, to the planogram's prefilled form, and not otherwise", async () => {
+    const { unmount } = show({ addTaskHref: "/tasks/new?fixture=fx" });
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Add task" })).toHaveAttribute("href", "/tasks/new?fixture=fx");
+    unmount();
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Add task" })).not.toBeInTheDocument();
+  });
+
+  it("gives someone with only Add task a ⋯ and nothing else", () => {
+    show({ editing: false, canAdd: false, canPublish: false, canSetDueDate: false, addTaskHref: "/tasks/new?fixture=fx" });
+    expect(button("More actions")).not.toBeNull();
+    expect(button("Publish")).toBeNull();
+  });
 });

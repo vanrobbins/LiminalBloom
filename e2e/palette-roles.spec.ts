@@ -8,18 +8,19 @@ import { expect, test } from "./fixtures";
 import { optionLabels, openPalette } from "./palette-page";
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
-const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products"];
+const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks"];
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 const MANAGE_PRODUCTS = ["Add product", "Categories"];
+const NEW_TASK = ["New task"]; // tasks.manage: Store, Assistant and VM Managers (0.8.1)
 const STOCK_LOG = ["Weekly stock log"]; // stock.report: Store Manager + Assistant Manager (0.7.4)
 const MAP = ["Edit the store map"];
 const ROLES = ["Roles and permissions"];
 const ALWAYS = ["Create a store"];
 
 const ACTIONS: Record<BuiltinRoleKey, string[]> = {
-  store_manager: [...MANAGE_PRODUCTS, ...STOCK_LOG, ...MAP, ...ROLES, ...ALWAYS],
-  assistant_manager: [...MANAGE_PRODUCTS, ...STOCK_LOG, ...MAP, ...ROLES, ...ALWAYS],
-  vm_manager: [...MANAGE_PRODUCTS, ...MAP, ...ALWAYS],
+  store_manager: [...MANAGE_PRODUCTS, ...NEW_TASK, ...STOCK_LOG, ...MAP, ...ROLES, ...ALWAYS],
+  assistant_manager: [...MANAGE_PRODUCTS, ...NEW_TASK, ...STOCK_LOG, ...MAP, ...ROLES, ...ALWAYS],
+  vm_manager: [...MANAGE_PRODUCTS, ...NEW_TASK, ...MAP, ...ALWAYS],
   vm_worker: ALWAYS,
   sales_associate: ALWAYS,
 };

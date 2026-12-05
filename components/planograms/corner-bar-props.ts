@@ -42,4 +42,6 @@ export type CornerBarProps = {
   onSent?: (sent?: SentRound) => void;
   /** Something has been sent for review before: the ⋯ has Review history. */
   hasReviews?: boolean;
+  /** tasks.manage: the ⋯ has Add task, to this address. */
+  addTaskHref?: string | null;
 };
