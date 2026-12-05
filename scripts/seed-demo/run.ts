@@ -75,7 +75,10 @@ export async function seedDemo({ isProduction, withPeople = false, confirm }: Op
   // Six tasks over two planograms and a Quick Adjust; written last because the map above is new on every reseed (0.8.1).
   const { seedDemoTasks } = await import("./tasks");
   const tasks = await seedDemoTasks(found.storeId, DEMO_EMAIL);
+  // This week's VM schedule, Mon-Fri, two days linked to demo tasks (0.8.2); after the tasks, which it links.
+  const { seedDemoSchedule } = await import("./schedule");
+  const days = await seedDemoSchedule(found.storeId, DEMO_EMAIL);
 
   const floor = plan.locations.filter((l) => l.faceId).length;
-  console.log(`Done: ${plan.products.length} products, ${plan.categories.length} categories, ${logs} weekly logs, ${floor} floor places, ${plan.locations.length - floor} bin places, ${stale.length} old images removed, ${tasks} tasks, ${seedPeople ? `${people} role accounts in place` : "role accounts skipped (production needs --with-people)"}.`);
+  console.log(`Done: ${plan.products.length} products, ${plan.categories.length} categories, ${logs} weekly logs, ${floor} floor places, ${plan.locations.length - floor} bin places, ${stale.length} old images removed, ${tasks} tasks, ${days} schedule days, ${seedPeople ? `${people} role accounts in place` : "role accounts skipped (production needs --with-people)"}.`);
 }
