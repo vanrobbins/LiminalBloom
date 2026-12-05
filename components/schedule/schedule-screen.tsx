@@ -3,8 +3,8 @@
 //
 // Sheets are not built here: `renderSheet` is the seam (S9 gives it the block, person, time and colours sheets). The
 // screen holds what is open (`Opening`) and hands it, the `editor` of the shown day (null on the week board and for a
-// reader), and a `close`; opening is a call on `open` from the grid, the board or the ⋯ menu. S10 adds the priorities
-// line and the Undo/Redo bar inside `DayView`.
+// reader), and a `close`; opening is a call on `open` from the grid, the board or the ⋯ menu. `DayHeader` (priorities line,
+// Undo/Redo) sits at the top of `DayView`.
 
 "use client";
 
@@ -23,6 +23,7 @@ import type { Day, ScheduleTaskSource, Week } from "@liminal-bloom/scheduler/mod
 import { SaveState, ScheduleGrid, useDayEditor, WeekBoard } from "@liminal-bloom/scheduler/react";
 import { addDays, dayLabel } from "@liminal-bloom/scheduler/time";
 
+import { DayHeader } from "./day-header";
 import { DayPicker } from "./day-picker";
 import { DeleteDayDialog } from "./delete-day-dialog";
 import { NewDayPanel } from "./new-day-panel";
@@ -61,6 +62,7 @@ function DayView({ day, week, canEdit, taskSource, opening, open, renderSheet }:
   const editor = useDayEditor(day, { save: (changes, expectedVersion) => saveDay({ dayId: day.id, expectedVersion, ...changes }), taskSource });
   return (
     <div className="flex flex-col gap-3">
+      <DayHeader editor={editor} canEdit={canEdit} />
       {canEdit ? <SaveState status={editor.status} notice={editor.notice} onDismissNotice={editor.dismissNotice} /> : null}
       <ScheduleGrid
         day={editor.day}
