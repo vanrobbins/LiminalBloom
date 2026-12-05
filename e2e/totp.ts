@@ -3,6 +3,7 @@
 // and the setup screen shows the key in base32, which is what `totp` takes. The unit test is e2e/totp.test.ts.
 
 import { createHmac } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -34,6 +35,36 @@ export function totp(secret: string, { digits = 6, period = 30, algorithm = "sha
   const offset = hmac[hmac.length - 1] & 0x0f;
   const binary = hmac.readUInt32BE(offset) & 0x7fffffff;
   return String(binary % 10 ** digits).padStart(digits, "0");
+}
+
+const STEPS_FILE = "playwright/.auth/totp-steps.json";
+const PERIOD_MS = 30_000;
+const stepOf = (at: number) => Math.floor(at / PERIOD_MS);
+
+/** The last step handed out per secret. A file, not memory: the setup project and the specs run in different processes. */
+function readSteps(): Record<string, number> {
+  try {
+    return JSON.parse(readFileSync(STEPS_FILE, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * A code the app has not seen: it burns a code once accepted, so when this step's code was already handed out (by a setup,
+ * an earlier sign-in or another spec in this run) it waits for the next 30-second step. Use this for every code entered.
+ */
+export async function freshCode(secret: string, digits = 6): Promise<string> {
+  const steps = readSteps();
+  let now = Date.now();
+  if (steps[secret] === stepOf(now)) {
+    await new Promise((resolve) => setTimeout(resolve, (stepOf(now) + 1) * PERIOD_MS - now + 250));
+    now = Date.now();
+  }
+  steps[secret] = stepOf(now);
+  mkdirSync("playwright/.auth", { recursive: true });
+  writeFileSync(STEPS_FILE, JSON.stringify(steps));
+  return totp(secret, { digits, at: now });
 }
 
 /** Six digits that are not the code now or in the windows either side of it, which the server also accepts. */

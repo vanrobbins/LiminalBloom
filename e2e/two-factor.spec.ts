@@ -11,7 +11,7 @@ import { clearAccounts, newEmail, PASSWORD, signUpWithStore } from "./account-st
 import { expect, hydrated, test } from "./fixtures";
 import { requireTwoFactor } from "./relax-two-factor";
 import { freshAddress, signInToCodePage, submitCode, turnOnOnScreen } from "./two-factor-screens";
-import { totp, wrongCode } from "./totp";
+import { freshCode, wrongCode } from "./totp";
 
 test.use({ storageState: { cookies: [], origins: [] }, allowedConsoleError: /40[0-9]|Failed to load resource/ });
 test.setTimeout(90_000);
@@ -48,7 +48,7 @@ test("opting in on Account turns it on, and the next sign-in asks for the code",
   await signInToCodePage(page, email, PASSWORD);
   await submitCode(page, wrongCode(secret));
   await expect(page.locator('p[role="alert"]')).toHaveText("That code didn't work. Try the newest one.");
-  await submitCode(page, totp(secret));
+  await submitCode(page, await freshCode(secret));
   await page.waitForURL("**/home");
 });
 
@@ -57,7 +57,7 @@ test("Trust this device skips the code at the next password sign-in, and a sign-
 
   await signOut(page);
   await signInToCodePage(page, email, PASSWORD);
-  await submitCode(page, totp(secret), { trust: true });
+  await submitCode(page, await freshCode(secret), { trust: true });
   await page.waitForURL("**/home");
 
   // Signed out, but the browser keeps its trusted-device cookie: the password is enough.
