@@ -4,57 +4,89 @@
 // generate the database tables (`npx auth generate --output packages/db/src/auth-schema.ts`), and the API route at
 // app/api/auth/[...all]/route.ts hands every auth request to it.
 //
+// The policy both apps share (email verification, reset, emailed sign-in codes, Turnstile, limits, cookie domain,
+// the composed hooks) is createAuth in packages/auth/src/create-auth.ts; this file adds what only this app has.
+// Nothing imported statically here may use `server-only` (the CLI loads this file outside Next.js, where it
+// throws): the mailer, limiter and outbox insert below are built lazily on first use.
+//
 // Server only. Never import this into a client component -- it holds the
 // signing secret and a direct database connection. See proposal section 8.4.
 
-import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { passkey } from "@better-auth/passkey";
-import { betterAuth } from "better-auth";
-import { organization, twoFactor } from "better-auth/plugins";
+import { createAuth } from "@liminal-bloom/auth/create-auth";
+import { sessionFields, userFields } from "@liminal-bloom/auth/fields";
+import { servicesFromEnv } from "@liminal-bloom/services/config";
+import type { Limiter } from "@liminal-bloom/services/limits";
+import type { Mailer } from "@liminal-bloom/services/mail";
+import { organization } from "better-auth/plugins";
+import { after } from "next/server";
 
 import * as authSchema from "@/db/auth-schema";
 import { db } from "@/db";
 
 import { storeForNewSession } from "./active-store";
-import { CLOSED_PATHS } from "./auth-closed-paths";
 import { beforeAuth } from "./auth-before";
 import { passkeyRelyingParty, twoFactorAtFor } from "./auth-factors";
 import { optionalEnv } from "./env";
 
-export const auth = betterAuth({
-  disabledPaths: CLOSED_PATHS,
-  // The two sign-in verify routes answer 404 to a request that has a session (lib/auth-sign-in-only.ts);
-  // adding a passkey needs the password just before (lib/passkeys/add-gate.ts). Both are in lib/auth-before.ts.
+/** Which outside services are on, from the environment (every one is off until its keys are set). */
+export const services = servicesFromEnv(process.env);
+for (const warning of services.warnings) console.warn(warning);
+
+// Built on first use: limits/ and mail/ import `server-only`, which the Better Auth CLI cannot load.
+let limiterPromise: Promise<Limiter> | undefined;
+const limiter: Limiter = {
+  async limit(key, rule) {
+    limiterPromise ??= import("@liminal-bloom/services/limits").then((m) => m.makeLimiter(services));
+    return (await limiterPromise).limit(key, rule);
+  },
+};
+
+let mailerPromise: Promise<Mailer> | undefined;
+const mailer: Mailer = {
+  mode: services.mail,
+  async send(mail) {
+    mailerPromise ??= import("@liminal-bloom/services/mail").then((m) =>
+      m.makeMailer(services, {
+        limiter,
+        // The e2e outbox: each mail is a `verification` row the tests read (e2e-mail:<address>).
+        insertOutbox: async (row) => {
+          await db.insert(authSchema.verification).values(row);
+        },
+      }),
+    );
+    return (await mailerPromise).send(mail);
+  },
+};
+
+export const auth = createAuth({
+  db,
+  schema: authSchema,
+  services,
+  mailer,
+  limiter,
+  // The mail goes after the response, so a reset or sign-in answers in the same time whether or not the address exists.
+  // Outside a request (tests, the CLI) there is no `after`: the promise just runs.
+  backgroundTask: (promise) => {
+    try {
+      after(promise);
+    } catch {
+      void promise.catch(() => {});
+    }
+  },
+  // Attach invitations to a freshly confirmed address (0.8.4a E6 fills this in).
+  onEmailVerified: async () => {},
+  // The two sign-in verify routes answer 404 to a request that has a session (packages/auth sign-in-only.ts);
+  // adding a passkey needs the password just before (lib/passkeys/add-gate.ts). createAuth composes both.
   hooks: { before: beforeAuth },
   // Read through optionalEnv so a value pasted into a dashboard with a
   // trailing newline cannot produce an "Invalid URL" build failure.
   baseURL: optionalEnv("BETTER_AUTH_URL"),
   secret: optionalEnv("BETTER_AUTH_SECRET"),
 
-  user: {
-    additionalFields: {
-      // The store this person used most recently, so signing in opens it
-      // again. Set only by the session hook below, never by a request:
-      // `input: false` stops a sign-up body from writing it. Not a foreign
-      // key -- a stale value is caught by the membership check in
-      // lib/active-store.ts. See docs/DECISIONS.md, 2026-09-29.
-      lastActiveStoreId: { type: "string", required: false, input: false },
-    },
-  },
-
-  session: {
-    additionalFields: {
-      // When this session last passed a second factor (an authenticator code, a backup code or a
-      // passkey), set only by the hook below from the endpoint that made the session; `input: false`
-      // so no request can write it. Null otherwise. Spec 0.7.1, 8.2.
-      twoFactorAt: { type: "date", required: false, input: false },
-      // The store this session works in, for everyone (spec 0.7.1, 4.3). Written only by the sign-in
-      // hook above and the app's own switch (lib/access/set-active-store.ts); `input: false` so no
-      // request can write it. Not a foreign key: a
-      // stale value is caught by resolveAccess, as last_active_store_id is.
-      activeStoreId: { type: "string", required: false, input: false },
-    },
-  },
+  // The fields are in packages/auth/src/fields.ts, with their comments; `input: false` on each.
+  user: { additionalFields: userFields },
+  session: { additionalFields: sessionFields },
 
   databaseHooks: {
     session: {
@@ -76,26 +108,7 @@ export const auth = betterAuth({
     },
   },
 
-  database: drizzleAdapter(db, {
-    provider: "pg",
-    // Hand the adapter the generated tables explicitly, so it maps to the
-    // same definitions Drizzle uses rather than guessing by name.
-    schema: authSchema,
-  }),
-
-  emailAndPassword: {
-    enabled: true,
-    // Email verification is required by section 3.1 but needs Resend and its
-    // own API key. Turning it on before that exists would lock every new
-    // account out, including during development. It goes in with the email work.
-    requireEmailVerification: false,
-  },
-
   plugins: [
-    // Authenticator-app codes and backup codes. Setup runs through the app's own server actions
-    // (lib/two-factor/), so its browser endpoints are closed (lib/auth-closed-paths.ts); only
-    // verify-totp and verify-backup-code stay open for sign-in. Email codes need Resend, so they stay unused.
-    twoFactor({ issuer: "Liminal Bloom", backupCodeOptions: { amount: 10 } }),
     // A passkey sign-in counts as a second factor only because the server demands user
     // verification (`userVerification: "required"`; the default "preferred" is one factor).
     passkey({

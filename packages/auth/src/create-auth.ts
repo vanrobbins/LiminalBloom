@@ -1,0 +1,167 @@
+// The Better Auth policy both apps apply identically (0.8.4 spec 3.2): email verification, reset, the emailed
+// sign-in code, Turnstile, rate limits, cookie domain, and one composed `hooks`. The app adds what only it has
+// (organization, passkey, its tables' fields, hooks). No `server-only` anywhere in this file's imports: the
+// Better Auth CLI loads lib/auth.ts outside Next.js, where that throws. The mailer and limiter arrive as
+// objects the app built (lazily, in lib/auth.ts).
+
+import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { betterAuth } from "better-auth";
+import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
+import type { DBFieldAttribute } from "better-auth/db";
+import { createAuthMiddleware } from "better-auth/api";
+import { twoFactor } from "better-auth/plugins";
+import { captchaPlugins } from "@liminal-bloom/services/captcha";
+import type { ServicesConfig } from "@liminal-bloom/services/config";
+import type { Limiter } from "@liminal-bloom/services/limits";
+import { betterAuthStorage } from "@liminal-bloom/services/limit-storage";
+import { authRules } from "@liminal-bloom/services/limit-rules";
+import type { Mailer } from "@liminal-bloom/services/mail";
+import { resetPassword, signInCode, verifyEmail } from "@liminal-bloom/services/mail-templates";
+
+import { closedPaths } from "./closed-paths";
+import { refuseSessionOnSignInPath } from "./sign-in-only";
+
+type BeforeContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
+type VerifiedUser = { id: string; email: string; name?: string | null };
+
+type Fields = Record<string, DBFieldAttribute>;
+
+export type CreateAuthOptions<P extends BetterAuthPlugin[], U extends Fields, S extends Fields> = {
+  db: Parameters<typeof drizzleAdapter>[0];
+  schema: Record<string, unknown>;
+  baseURL: string | undefined;
+  secret: string | undefined;
+  services: ServicesConfig;
+  mailer: Mailer;
+  limiter: Limiter;
+  /** After the confirmation link is followed for the first time. A throw is logged, never shown. */
+  onEmailVerified?: (user: VerifiedUser) => Promise<void>;
+  /** App-only plugins (organization, passkey); they go after twoFactor and captcha. */
+  plugins?: P;
+  /** The app's own `hooks.before` as a plain handler (Better Auth takes one middleware, composed here). */
+  hooks?: { before?: (ctx: BeforeContext) => Promise<unknown> };
+  databaseHooks?: BetterAuthOptions["databaseHooks"];
+  user: { additionalFields: U };
+  session: { additionalFields: S };
+  /** Tests only: a local stand-in for Cloudflare's siteverify. Production never sets it. */
+  captchaVerifyURL?: string;
+  /** Better Auth limits only in production by default; tests turn it on. */
+  rateLimitEnabled?: boolean;
+  /** Run mail after the response (`(p) => after(p)` from next/server); unset in tests and the CLI, where it is awaited. */
+  backgroundTask?: (promise: Promise<unknown>) => void;
+};
+
+// Cookies written before AUTH_COOKIE_DOMAIN was set have no Domain; Better Auth's sign-out expires only the
+// Domain= ones, so the host-only twins (and their still-valid session) would survive. E0 finding 7.
+const HOST_ONLY_COOKIES = ["session_token", "session_data", "dont_remember"];
+
+export function createAuth<P extends BetterAuthPlugin[] = [], U extends Fields = Fields, S extends Fields = Fields>(options: CreateAuthOptions<P, U, S>) {
+  const { services, mailer } = options;
+  const mailOn = services.mail !== "off";
+  const send = async (mail: Parameters<Mailer["send"]>[0]) => {
+    const result = await mailer.send(mail);
+    if (!result.sent) console.error(`Mail not sent (${mail.kind}): ${result.reason}`);
+  };
+
+  const before = createAuthMiddleware(async (ctx) => {
+    await refuseSessionOnSignInPath(ctx);
+    // Better Auth honours `trustDevice` on the emailed code and would set a 30-day cookie; the email path never offers it.
+    let stripped: { context: unknown } | undefined;
+    const body = ctx.body as Record<string, unknown> | undefined;
+    if (ctx.path === "/two-factor/verify-otp" && body?.trustDevice) stripped = { context: { ...ctx, body: { ...body, trustDevice: false } } };
+    const app = await options.hooks?.before?.(ctx);
+    return stripped ?? (app as undefined);
+  });
+
+  const after = createAuthMiddleware(async (ctx) => {
+    if (ctx.path !== "/sign-out" || !services.cookieDomain) return;
+    const prefix = (ctx.context.options.advanced?.cookiePrefix ?? "better-auth") + ".";
+    for (const name of HOST_ONLY_COOKIES) {
+      ctx.setCookie(`${prefix}${name}`, "", { maxAge: 0, path: "/", httpOnly: true, sameSite: "lax" });
+      ctx.setCookie(`__Secure-${prefix}${name}`, "", { maxAge: 0, path: "/", secure: true, httpOnly: true, sameSite: "lax" });
+    }
+  });
+
+  return betterAuth({
+    disabledPaths: closedPaths({ emailCodes: mailOn }),
+    hooks: { before, after },
+    // Read through optionalEnv by the caller so a value pasted with a trailing newline cannot produce an "Invalid URL".
+    baseURL: options.baseURL,
+    secret: options.secret,
+    trustedOrigins: [services.appOrigin, services.scheduleOrigin].filter((origin): origin is string => origin !== undefined),
+
+    user: options.user,
+    session: options.session,
+    databaseHooks: options.databaseHooks,
+
+    database: drizzleAdapter(options.db, {
+      provider: "pg",
+      // Hand the adapter the generated tables explicitly, so it maps to the
+      // same definitions Drizzle uses rather than guessing by name.
+      schema: options.schema,
+    }),
+
+    emailAndPassword: {
+      enabled: true,
+      // Required only once Resend is really on: turning it on earlier would lock every new account out,
+      // including in development and e2e (outbox mode).
+      requireEmailVerification: services.mail === "resend",
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 3600,
+      sendResetPassword: mailOn ? async ({ user, url }) => send(resetPassword({ to: user.email, url })) : undefined,
+    },
+
+    emailVerification: {
+      sendOnSignUp: mailOn,
+      sendOnSignIn: mailOn,
+      autoSignInAfterVerification: false,
+      expiresIn: 86_400,
+      // A sign-in refusal carries callbackURL "/": send the person back to the sign-in page with the notice.
+      sendVerificationEmail: mailOn
+        ? async ({ user, url }) => {
+            const link = new URL(url);
+            if (link.searchParams.get("callbackURL") === "/") link.searchParams.set("callbackURL", "/sign-in?confirmed=1");
+            await send(verifyEmail({ to: user.email, url: link.toString() }));
+          }
+        : undefined,
+      // Better Auth awaits this and does not catch: a failed attach must not turn the confirmed click into a 500.
+      afterEmailVerification: mailOn
+        ? async (user) => {
+            try {
+              await options.onEmailVerified?.(user);
+            } catch (error) {
+              console.error("onEmailVerified failed", error);
+            }
+          }
+        : undefined,
+    },
+
+    advanced: {
+      crossSubDomainCookies: services.cookieDomain ? { enabled: true, domain: services.cookieDomain } : undefined,
+      backgroundTasks: options.backgroundTask ? { handler: options.backgroundTask } : undefined,
+    },
+
+    rateLimit: {
+      enabled: options.rateLimitEnabled,
+      customRules: authRules(services.mail),
+      customStorage: services.limits === "upstash" ? betterAuthStorage(options.limiter) : undefined,
+    },
+
+    // Typed as a tuple of the plugins that carry types (captcha adds none), so `auth.api` and the session keep them.
+    plugins: [
+      // Authenticator-app codes and backup codes. Setup runs through the app's own server actions
+      // (lib/two-factor/), so its browser endpoints are closed (closed-paths.ts); only
+      // verify-totp and verify-backup-code stay open for sign-in. The emailed code (otpOptions) exists only with mail on;
+      // `period` is MINUTES, and the code is stored hashed.
+      twoFactor({
+        issuer: "Liminal Bloom",
+        backupCodeOptions: { amount: 10 },
+        otpOptions: mailOn
+          ? { period: 5, allowedAttempts: 5, storeOTP: "hashed", sendOTP: async ({ user, otp }) => send(signInCode({ to: user.email, code: otp })) }
+          : undefined,
+      }),
+      ...captchaPlugins(services, options.captchaVerifyURL),
+      ...(options.plugins ?? ([] as unknown as P)),
+    ] as unknown as [ReturnType<typeof twoFactor>, ...P],
+  });
+}

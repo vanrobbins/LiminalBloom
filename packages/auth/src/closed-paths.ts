@@ -36,11 +36,13 @@ const CLOSED_ORGANIZATION_PATHS = [
 
 // Two-factor setup runs through the app's own server actions (lib/two-factor/, spec 0.7.1 8.2 and 8.3),
 // so the browser cannot turn it on or off, read its link, or ask for new backup codes: each of those
-// answers 404. Email codes need Resend, so their two endpoints are closed too. Open on purpose:
+// answers 404. Email codes need mail, so their two endpoints are closed while mail is off and open once it is on
+// (`closedPaths({ emailCodes })`). Open on purpose:
 // /two-factor/verify-totp and /two-factor/verify-backup-code, which sign-in needs (but only without
 // a session: lib/auth-sign-in-only.ts answers 404 to a request that has one). e2e/auth-routes.spec.ts
 // proves each path and its spellings.
-const CLOSED_TWO_FACTOR_PATHS = ["enable", "disable", "get-totp-uri", "generate-backup-codes", "send-otp", "verify-otp"].map((name) => `/two-factor/${name}`);
+const CLOSED_TWO_FACTOR_PATHS = ["enable", "disable", "get-totp-uri", "generate-backup-codes"].map((name) => `/two-factor/${name}`);
+const EMAIL_CODE_PATHS = ["send-otp", "verify-otp"].map((name) => `/two-factor/${name}`);
 
 // Passkeys (A3c). Open: the two ceremonies for signing in (/passkey/generate-authenticate-options and
 // /verify-authentication, which need no session), and the two for adding one (/generate-register-options and
@@ -50,12 +52,26 @@ const CLOSED_TWO_FACTOR_PATHS = ["enable", "disable", "get-totp-uri", "generate-
 // (lib/passkeys/change.ts) do those three. e2e/auth-routes.spec.ts proves each closed path and its spellings.
 const CLOSED_PASSKEY_PATHS = ["delete-passkey", "update-passkey", "list-user-passkeys"].map((name) => `/passkey/${name}`);
 
-export const CLOSED_PATHS: string[] = [...CLOSED_ORGANIZATION_PATHS, ...CLOSED_TWO_FACTOR_PATHS, ...CLOSED_PASSKEY_PATHS, "/change-password"];
+export type ClosedPathFlags = { emailCodes?: boolean };
+
+/** `emailCodes: true` (mail is on) leaves the emailed sign-in code's two endpoints open; they are sign-in only (sign-in-only.ts). */
+export function closedPaths({ emailCodes = false }: ClosedPathFlags = {}): string[] {
+  return [
+    ...CLOSED_ORGANIZATION_PATHS,
+    ...CLOSED_TWO_FACTOR_PATHS,
+    ...(emailCodes ? [] : EMAIL_CODE_PATHS),
+    ...CLOSED_PASSKEY_PATHS,
+    "/change-password",
+  ];
+}
+
+/** Every closed path with mail off. */
+export const CLOSED_PATHS: string[] = closedPaths();
 
 // True when a request pathname under /api/auth is a closed path in any spelling: percent-encoding,
 // letter case, and repeated or trailing slashes are folded away first. The route handler uses it to
 // answer 404 before Better Auth's rate limiter runs.
-export function isClosedAuthPath(pathname: string): boolean {
+export function isClosedAuthPath(pathname: string, flags: ClosedPathFlags = {}): boolean {
   let decoded = pathname;
   try {
     decoded = decodeURIComponent(pathname);
@@ -63,5 +79,5 @@ export function isClosedAuthPath(pathname: string): boolean {
     // A malformed escape is not a closed path's spelling; Better Auth answers it.
   }
   const rest = decoded.toLowerCase().replace(/^\/api\/auth(?=\/|$)/, "").replace(/\/+/g, "/").replace(/\/$/, "");
-  return CLOSED_PATHS.includes(rest);
+  return closedPaths(flags).includes(rest);
 }
