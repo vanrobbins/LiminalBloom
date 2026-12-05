@@ -3,6 +3,13 @@
 // This is the only file that turns env into config: it takes a plain record, so tests pass
 // objects and nothing in the package reads `process.env`. Every service is off until its
 // variables are set; nothing in build, unit, DB or e2e needs a key.
+//
+// Gates (spec §3.1):
+//   mail      resend when RESEND_API_KEY + MAIL_FROM; else outbox when E2E=1 and no VERCEL; else off
+//   limits    upstash when UPSTASH_REDIS_REST_URL + _TOKEN; else memory (per instance)
+//   captcha   Turnstile when TURNSTILE_SITE_KEY + _SECRET_KEY; one without the other stays off
+//   cookies   AUTH_COOKIE_DOMAIN set = shared domain; unset = host-only cookie
+//   schedule  SCHEDULE_APP_URL set = schedule links and return; unset = none
 
 import type { Env } from "./env";
 import { cleanEnv } from "./env";
