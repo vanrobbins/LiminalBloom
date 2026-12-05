@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
+import { cache } from "react";
 
 import { db } from "@/db";
 import { storeSettings } from "@/db/schema";
@@ -24,10 +25,11 @@ export async function storeSettingsFor(storeId: string): Promise<{ timezone: str
   return rows[0] ?? null;
 }
 
-export async function storeTimezone(storeId: string): Promise<string> {
+// Cached per request: the Hub and its cards both ask.
+export const storeTimezone = cache(async (storeId: string): Promise<string> => {
   const zone = (await storeSettingsFor(storeId))?.timezone;
   return zone && isTimezone(zone) ? zone : DEFAULT_TIMEZONE;
-}
+});
 
 // Reads the database for the given person and store, never a caller's word for it
 // (create-store calls this straight after making a store). resolveAccess falls back

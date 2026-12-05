@@ -13,15 +13,28 @@ import { Loader } from "@/components/ui/loader";
 import { FloorVmToggle } from "@/components/home/floor-vm-toggle";
 import { MyDayCard } from "@/components/home/my-day-card";
 import { requireMember } from "@/lib/current-member";
-import { myDayHub } from "@/lib/my-day/queries";
+import { myDayHub, type MyDayHub } from "@/lib/my-day/queries";
 import { hubView } from "@/lib/my-day/view";
+import { storeTimezone } from "@/lib/store-settings";
+import { storeToday } from "@/lib/time/format";
 
 export const dynamic = "force-dynamic";
+
+// A failed My Day read must not take the Hub down: fall back to Floor, with no toggle.
+async function softHub(member: Awaited<ReturnType<typeof requireMember>>): Promise<MyDayHub> {
+  try {
+    return await myDayHub(member);
+  } catch (e) {
+    console.error(e);
+    const today = await storeTimezone(member.activeStoreId).then((z) => storeToday(z), () => "");
+    return { today, window: "none", blocks: [], unscheduled: 0 };
+  }
+}
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const member = await requireMember();
   // One small read before the first chunk: it decides the toggle, the search order and the lifted card (0.8.3 spec §4.5).
-  const [hub, { view: viewParam }] = await Promise.all([myDayHub(member), searchParams]);
+  const [hub, { view: viewParam }] = await Promise.all([softHub(member), searchParams]);
   const view = hubView(viewParam, hub.window);
   const lifted = view === "vm";
   return (
