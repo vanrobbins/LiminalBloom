@@ -5,7 +5,7 @@
 
 "use client";
 
-import { Ellipsis, Plus, Tags } from "lucide-react";
+import { Ellipsis, FileUp, Plus, Tags } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -65,6 +65,13 @@ function CatalogActions() {
           </Link>
         </Button>
       </div>
+      <div className="hidden md:block">
+        <Button variant="secondary" icon asChild>
+          <Link href="/company/catalog/import" aria-label="Import products">
+            <FileUp aria-hidden="true" strokeWidth={1.75} className="size-5" />
+          </Link>
+        </Button>
+      </div>
       <Button icon asChild>
         <Link href="/company/catalog/new" aria-label="Add product">
           <Plus aria-hidden="true" strokeWidth={1.75} className="size-5" />
@@ -80,6 +87,9 @@ function CatalogActions() {
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
               <Link href="/company/catalog/categories">Categories</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/company/catalog/import">Import products</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

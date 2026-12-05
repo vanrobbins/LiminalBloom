@@ -12,7 +12,7 @@ const forRole = (key: BuiltinRoleKey) => labels(BUILTIN_ROLES.find((r) => r.key 
 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule", "My Day"];
 const EVERYONE = [...GO_TO, "Switch to dark theme", "Create a store"];
-const EDITOR = ["Add product", "Categories", "Edit the store map"];
+const EDITOR = ["Add product", "Categories", "Import products", "Edit the store map"];
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 const TASKS = ["New task"]; // tasks.manage (0.8.1)
 
