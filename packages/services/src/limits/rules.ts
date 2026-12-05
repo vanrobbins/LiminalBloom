@@ -60,6 +60,8 @@ export const appRules = {
   scheduleSaveMinute: { name: "schedule-save", max: 60, windowSec: 60 },
   /** Creating, renaming or deleting a personal schedule: 10 an hour per user. */
   planEditHour: { name: "plan-edit", max: 10, windowSec: HOUR },
+  /** Importing Electron schedule files into a personal schedule: 10 an hour per user (one hit per Import, whatever the file count). */
+  planImportHour: { name: "plan-import", max: 10, windowSec: HOUR },
   /** Sharing, changing a role or removing a share on a personal schedule: 30 an hour per user. */
   planShareHour: { name: "plan-share", max: 30, windowSec: HOUR },
   /** Share emails: 20 a day per sharer (new share rows only), so one account cannot spend the global mail budget. */
