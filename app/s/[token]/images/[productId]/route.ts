@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { gateOpen } from "@/lib/share/gate";
+import { inlineDisposition } from "@/lib/products/image-check";
 import { getImage } from "@/lib/products/images";
 import { productImagePath } from "@/lib/products/queries";
 import { lookShareLink } from "@/lib/share/lookup";
@@ -41,5 +42,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   }
   if (!result) return notFound();
   if (result.statusCode === 304) return new Response(null, { status: 304, headers: { ...HEADERS, ETag: result.blob.etag } });
-  return new Response(result.stream, { headers: { ...HEADERS, "Content-Type": result.blob.contentType, ETag: result.blob.etag } });
+  return new Response(result.stream, { headers: { ...HEADERS, "Content-Type": result.blob.contentType, "Content-Disposition": inlineDisposition(result.blob.contentType), ETag: result.blob.etag } });
 }

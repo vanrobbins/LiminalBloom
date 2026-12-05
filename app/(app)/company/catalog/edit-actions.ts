@@ -11,7 +11,7 @@ import { catalogIdForCompany } from "@/lib/db/with-catalog";
 import { deleteCatalogCategory, deleteCatalogProduct, forceDeleteCatalogProduct, forceDeleteReach } from "@/lib/catalog/delete";
 import { createCatalogCategory, createCatalogProduct, setCatalogProductImage, updateCatalogCategory, updateCatalogProduct } from "@/lib/catalog/write";
 import { catalogCategories } from "@/lib/catalog/queries";
-import { IMAGE_EXTENSION, MAX_UPLOAD_BYTES, sniffImageType } from "@/lib/products/image-check";
+import { IMAGE_EXTENSION, MAX_UPLOAD_BYTES, sniffImageType, tooManyPixels } from "@/lib/products/image-check";
 import { catalogImagePath, deleteImagesQuietly, putImage, withoutSeedImages } from "@/lib/products/images";
 import { imageKeyOf, type CategoryRow } from "@/lib/products/queries";
 import { categoryInput, fieldErrors, productInput } from "@/lib/products/schemas";
@@ -103,6 +103,7 @@ export async function uploadCatalogProductImage(productId: string, form: FormDat
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffImageType(bytes);
   if (!type) return refuse("Use a JPEG, PNG or WebP image.");
+  if (tooManyPixels(bytes)) return refuse("That image is over 4096 pixels on a side.");
 
   const path = catalogImagePath(catalogId, productId, IMAGE_EXTENSION[type]);
   try {

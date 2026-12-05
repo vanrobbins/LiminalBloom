@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 import { requireSwitchForAction } from "@/lib/current-member";
-import { IMAGE_EXTENSION, MAX_UPLOAD_BYTES, sniffImageType } from "@/lib/products/image-check";
+import { IMAGE_EXTENSION, MAX_UPLOAD_BYTES, sniffImageType, tooManyPixels } from "@/lib/products/image-check";
 import { catalogEditableFromStore, companyOfStoreCatalog, setByCompanyText } from "@/lib/catalog/store-kind";
 import { setCatalogProductImage } from "@/lib/catalog/write";
 import { catalogIdFor } from "@/lib/db/with-catalog";
@@ -38,6 +38,7 @@ export async function uploadProductImage(productId: string, form: FormData): Pro
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffImageType(bytes);
   if (!type) return refuse("Use a JPEG, PNG or WebP image.");
+  if (tooManyPixels(bytes)) return refuse("That image is over 4096 pixels on a side.");
 
   // The store's catalog, never the request's: the image belongs to the catalog's product (0.7.3 spec §5).
   const path = catalogImagePath(editableCatalogId ?? (await catalogIdFor(activeStoreId)), productId, IMAGE_EXTENSION[type]);
@@ -71,6 +72,7 @@ export async function uploadStoreImage(productId: string, form: FormData): Promi
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniffImageType(bytes);
   if (!type) return refuse("Use a JPEG, PNG or WebP image.");
+  if (tooManyPixels(bytes)) return refuse("That image is over 4096 pixels on a side.");
 
   const path = overridePath(activeStoreId, productId, IMAGE_EXTENSION[type]);
   try {

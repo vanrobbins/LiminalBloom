@@ -8,6 +8,7 @@ import { z } from "zod";
 import { catalogProductImagePath } from "@/lib/catalog/queries";
 import { getCurrentMember } from "@/lib/current-member";
 import { catalogIdForCompany } from "@/lib/db/with-catalog";
+import { inlineDisposition } from "@/lib/products/image-check";
 import { getImage } from "@/lib/products/images";
 import { productImagePath } from "@/lib/products/queries";
 
@@ -48,6 +49,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ prod
     return new Response(null, { status: 304, headers: { ...PRIVATE_HEADERS, ETag: result.blob.etag } });
   }
   return new Response(result.stream, {
-    headers: { ...PRIVATE_HEADERS, "Content-Type": result.blob.contentType, ETag: result.blob.etag },
+    headers: { ...PRIVATE_HEADERS, "Content-Type": result.blob.contentType, "Content-Disposition": inlineDisposition(result.blob.contentType), ETag: result.blob.etag },
   });
 }
