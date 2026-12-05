@@ -117,8 +117,9 @@ describe("seedDemoPeople on production", () => {
     const store = await makeStore("seed-new");
     const email = `seed-${randomUUID().slice(0, 8)}@example.test`;
     await seedDemoPeople(store, { isProduction: true, people: one(email) });
-    const [made] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+    const [made] = await db.select({ id: user.id, verified: user.emailVerified }).from(user).where(eq(user.email, email));
     signedUp.push(made.id);
+    expect(made.verified).toBe(true);
     expect(await roleNameOf(store, made.id)).toBe("vm_manager");
   });
 });

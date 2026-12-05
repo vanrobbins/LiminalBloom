@@ -86,6 +86,7 @@ export async function seedDemoPeople(storeId: string, options: Options = {}): Pr
     if (!accountId) {
       const created = await auth.api.signUpEmail({ body: { email: person.email, password: requiredEnv("DEMO_PASSWORD"), name: person.name } });
       accountId = created.user.id;
+      await db.update(user).set({ emailVerified: true }).where(eq(user.id, accountId));
     }
     await placeDemoPerson(storeId, accountId, person.key);
   }

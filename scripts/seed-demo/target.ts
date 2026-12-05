@@ -55,6 +55,7 @@ export async function createDemoStore(): Promise<string> {
   if (!existing) {
     const created = await auth.api.signUpEmail({ body: { email: DEMO_EMAIL, password: requiredEnv("DEMO_PASSWORD"), name: "Demo VM Lead" } });
     existing = { id: created.user.id };
+    await db.update(user).set({ emailVerified: true }).where(eq(user.id, existing.id));
   }
   // The organization hook gives the store its encryption key, as for any new store.
   const store = await auth.api.createOrganization({ body: { name: DEMO_STORE, slug: DEMO_SLUG, userId: existing.id } });
