@@ -53,7 +53,10 @@ export function servicesFromEnv(env: Env): ServicesConfig {
   const token = read(env, "UPSTASH_REDIS_REST_TOKEN");
   const upstash = url && token ? { url, token } : undefined;
   if (!upstash && read(env, "NODE_ENV") === "production") {
-    warnings.push("Limits are per serverless instance: UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are not both set.");
+    const message = "Limits are per serverless instance: UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are not both set.";
+    warnings.push(message);
+    // Logged as an error so it shows in the production log; the start is not refused (a missing env must not take the site down).
+    console.error(message);
   }
 
   const siteKey = read(env, "TURNSTILE_SITE_KEY");

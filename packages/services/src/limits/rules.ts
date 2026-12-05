@@ -19,6 +19,18 @@ export const SIGN_UP_PER_HOUR_E2E = 500;
 export const SIGN_IN_PER_10_SECONDS = 3;
 export const SIGN_IN_PER_10_SECONDS_E2E = 100;
 
+/**
+ * Password sign-in per account (the lowercased email), beside the per-IP rule, so guesses spread over many IPs are
+ * still capped: 10 per 15 minutes. It counts every attempt, whether the account exists or not. The outbox mode
+ * (E2E=1 only) allows 1000 so repeated sign-ins in one spec are unaffected.
+ */
+export function signInEmailRule(mail: MailMode): Rule {
+  return { name: "sign-in-email", max: mail === "outbox" ? 1000 : 10, windowSec: 900, failClosed: true };
+}
+
+/** A TOTP code that was accepted is remembered for this long: Better Auth's window is +-1 step of 30 s, so about 90 s. */
+export const TOTP_USED_SECONDS = 90;
+
 /** Better Auth `rateLimit.customRules`, keyed by path. `window` is seconds. */
 export function authRules(mail: MailMode): Record<string, { window: number; max: number }> {
   return {
@@ -33,10 +45,10 @@ export function authRules(mail: MailMode): Record<string, { window: number; max:
 /** App-level limits. Keys are chosen by the caller (user id, email, inviter). */
 export const appRules = {
   /** Send the link again: 1 a minute and 5 a day, per user or email. */
-  sendLinkMinute: { name: "send-link-min", max: 1, windowSec: 60 },
-  sendLinkDay: { name: "send-link-day", max: 5, windowSec: DAY },
+  sendLinkMinute: { name: "send-link-min", max: 1, windowSec: 60, failClosed: true },
+  sendLinkDay: { name: "send-link-day", max: 5, windowSec: DAY, failClosed: true },
   /** Send the link again, signed out: 3 an hour per IP, the same as Better Auth's HTTP rule on /send-verification-email (a server action skips that rule). */
-  sendLinkIpHour: { name: "send-link-ip", max: 3, windowSec: HOUR },
+  sendLinkIpHour: { name: "send-link-ip", max: 3, windowSec: HOUR, failClosed: true },
   /** Invitation emails: 50 a day per inviter. */
   inviteEmailsDay: { name: "invite-mail-day", max: 50, windowSec: DAY },
   /** Schedule saves (store and, in 0.8.4b, personal): 60 a minute per user. */
@@ -47,4 +59,6 @@ export const appRules = {
   planShareHour: { name: "plan-share", max: 30, windowSec: HOUR },
   /** Share emails: 20 a day per sharer (new share rows only), so one account cannot spend the global mail budget. */
   planShareMailDay: { name: "plan-share-mail", max: 20, windowSec: DAY },
+  /** One use per authenticator code: `<userId>:<code>`, max 1 in 90 s. A second hit means the code was already used. */
+  totpUsed: { name: "totp-used", max: 1, windowSec: TOTP_USED_SECONDS, failClosed: true },
 } satisfies Record<string, Rule>;

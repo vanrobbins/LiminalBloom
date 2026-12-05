@@ -1,5 +1,5 @@
 // The six mails: plain text plus a small inline-styled HTML body (no React Email). Names and links reach
-// HTML only through `esc`, and subjects lose line breaks so a name can't inject a header.
+// HTML only through `esc`. No user-chosen name is in a subject, and a name that looks like a link or email address is replaced with generic words.
 
 import type { Mail } from "./types";
 
@@ -9,8 +9,11 @@ export function esc(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 }
 
-function oneLine(value: string): string {
-  return value.replace(/[\r\n]+/g, " ").trim();
+const LINKISH = /:\/\/|www\.|@|[^\s.]+\.[^\s.]{2,}/i;
+
+/** A name that looks like a link or an email address would be auto-linked by mail clients: send `fallback` instead. */
+export function safeName(name: string, fallback: string): string {
+  return LINKISH.test(name) ? fallback : name;
 }
 
 function page(lines: string[], action?: { label: string; url: string }): string {
@@ -45,24 +48,28 @@ export function resetPassword(input: { to: string; url: string }): Mail {
 }
 
 export function storeInvite(input: { to: string; inviter: string; store: string; role: string; url: string }): Mail {
-  const line = `${input.inviter} invited you to ${input.store} as ${input.role}.`;
+  const inviter = safeName(input.inviter, "Someone");
+  const store = safeName(input.store, "a store");
+  const line = `${inviter} invited you to ${store} as ${input.role}.`;
   return {
     kind: "invite-store",
     to: input.to,
     url: input.url,
-    subject: oneLine(`${input.inviter} invited you to ${input.store}`),
+    subject: "You were invited to a store on Liminal Bloom",
     text: `${line} Open the invitation: ${input.url}\nIt works for 48 hours.`,
     html: page([esc(line), "It works for 48 hours."], { label: "Open the invitation", url: input.url }),
   };
 }
 
 export function companyInvite(input: { to: string; inviter: string; company: string; url: string }): Mail {
-  const line = `${input.inviter} invited you to ${input.company}.`;
+  const inviter = safeName(input.inviter, "Someone");
+  const company = safeName(input.company, "a company");
+  const line = `${inviter} invited you to ${company}.`;
   return {
     kind: "invite-company",
     to: input.to,
     url: input.url,
-    subject: oneLine(`${input.inviter} invited you to ${input.company}`),
+    subject: "You were invited to a company on Liminal Bloom",
     text: `${line} Open the invitation: ${input.url}\nIt works for 48 hours.`,
     html: page([esc(line), "It works for 48 hours."], { label: "Open the invitation", url: input.url }),
   };
@@ -79,12 +86,14 @@ export function signInCode(input: { to: string; code: string }): Mail {
 }
 
 export function scheduleShare(input: { to: string; sharer: string; schedule: string; role: string; url: string }): Mail {
-  const line = `${input.sharer} shared the schedule ${input.schedule} with you (${input.role}).`;
+  const sharer = safeName(input.sharer, "Someone");
+  const schedule = safeName(input.schedule, "a schedule");
+  const line = `${sharer} shared the schedule ${schedule} with you (${input.role}).`;
   return {
     kind: "share-schedule",
     to: input.to,
     url: input.url,
-    subject: oneLine(`${input.sharer} shared ${input.schedule} with you`),
+    subject: "A schedule was shared with you on Liminal Bloom",
     text: `${line} Open it: ${input.url}
 Sign in with this email address to see it.`,
     html: page([esc(line), "Sign in with this email address to see it."], { label: "Open the schedule", url: input.url }),

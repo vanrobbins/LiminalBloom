@@ -1,12 +1,18 @@
 // What every limiter speaks (0.8.4 spec section 3.1 and 6).
 
 /** One limit: `max` hits per `windowSec`. `name` separates counters (and prefixes the Redis keys). */
-export type Rule = { name: string; max: number; windowSec: number };
+export type Rule = {
+  name: string;
+  max: number;
+  windowSec: number;
+  /** Auth guards: an Upstash error refuses the hit instead of letting it through (the default is fail-open). */
+  failClosed?: boolean;
+};
 
 export type LimitResult = { ok: boolean; retryAfterMs: number };
 
 export type Limiter = {
-  /** Count one hit for `key` under `rule`. Never throws: a broken backend lets the hit through. */
+  /** Count one hit for `key` under `rule`. Never throws: a broken backend lets the hit through, unless the rule is `failClosed`. */
   limit(key: string, rule: Rule): Promise<LimitResult>;
 };
 

@@ -44,6 +44,20 @@ describe("addAdmin", () => {
     expect(await eventsFor(p.userId)).toHaveLength(1);
   });
 
+  it("with confirmation required, refuses an unconfirmed account (as no-account, no row, no event) and adds it once confirmed", async () => {
+    const actor = await makeActor();
+    const p = await person();
+    await db.update(user).set({ emailVerified: false }).where(eq(user.id, p.userId));
+    expect(await addAdmin(actor, p.email, REASON, true)).toEqual({ status: "no-account" });
+    expect(await isAdmin(p.userId)).toBe(false);
+    expect(await eventsFor(p.userId)).toHaveLength(0);
+    // Mail off or outbox (nothing can be confirmed): the account counts as it is.
+    expect(await addAdmin(actor, p.email, REASON, false)).toMatchObject({ status: "done" });
+    await db.delete(platformAdmins).where(eq(platformAdmins.userId, p.userId));
+    await db.update(user).set({ emailVerified: true }).where(eq(user.id, p.userId));
+    expect(await addAdmin(actor, p.email, REASON, true)).toMatchObject({ status: "done" });
+  });
+
   it("is all or nothing: an event that cannot be written leaves no admin row", async () => {
     const p = await person();
     await expect(addAdmin({ userId: randomUUID(), name: "Nobody" }, p.email, REASON)).rejects.toThrow();

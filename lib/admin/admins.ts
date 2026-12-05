@@ -5,6 +5,7 @@
 
 import "server-only";
 
+import { servicesFromEnv } from "@liminal-bloom/services/config";
 import { asc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
@@ -28,11 +29,20 @@ export async function listAdmins(): Promise<AdminRow[]> {
 
 export type AddOutcome = { status: "done"; userId: string; email: string } | { status: "no-account" | "already" };
 
-/** Makes the account with this email an admin. */
-export async function addAdmin(actor: AdminActor, rawEmail: string, reason: string): Promise<AddOutcome> {
+/**
+ * Makes the account with this email an admin. With real mail on (Resend) the account's email must be confirmed, so
+ * someone who signed up first with the intended admin's address can't be added by mistake; with mail off or the e2e
+ * outbox nobody can confirm, so any account counts. An unconfirmed account answers "no-account".
+ */
+export async function addAdmin(
+  actor: AdminActor,
+  rawEmail: string,
+  reason: string,
+  requireConfirmed: boolean = servicesFromEnv(process.env).mail === "resend",
+): Promise<AddOutcome> {
   const email = rawEmail.trim().toLowerCase();
   const { rows } = await db.execute<Row>(sql`
-    with target as (select id, email from "user" where email = ${email}),
+    with target as (select id, email from "user" where email = ${email} and (email_verified or not ${requireConfirmed})),
     changed as (
       insert into platform_admins (user_id, added_by, added_by_name)
       select id, ${actor.userId}::text, ${actor.name}::text from target

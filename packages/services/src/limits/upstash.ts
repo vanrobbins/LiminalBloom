@@ -1,7 +1,7 @@
 // Limiter over Upstash Redis (REST), one `Ratelimit.slidingWindow` per distinct rule, built on first use.
 //
 // Nothing here runs at import: `Redis` and `Ratelimit` are built lazily so a build with no keys never touches
-// them. A broken or slow Upstash lets the hit through and logs: a limiter outage must not lock people out.
+// them. A broken or slow Upstash lets the hit through and logs, except for `failClosed` (auth) rules, which refuse.
 
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
@@ -49,7 +49,12 @@ export function makeUpstashLimiter(config: { url: string; token: string }, deps:
         const result = await ratelimitFor(rule).limit(key);
         return result.success ? { ok: true, retryAfterMs: 0 } : { ok: false, retryAfterMs: Math.max(0, result.reset - now()) };
       } catch (error) {
-        console.error("Limiter: Upstash failed, letting the request through.", error instanceof Error ? error.message : error);
+        const reason = error instanceof Error ? error.message : error;
+        if (rule.failClosed) {
+          console.error("Limiter: Upstash failed, refusing the request (auth rule).", reason);
+          return { ok: false, retryAfterMs: 60_000 };
+        }
+        console.error("Limiter: Upstash failed, letting the request through.", reason);
         return { ok: true, retryAfterMs: 0 };
       }
     },

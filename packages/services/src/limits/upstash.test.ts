@@ -47,6 +47,20 @@ describe("upstash limiter adapter", () => {
     log.mockRestore();
   });
 
+  it("fails closed for a failClosed (auth) rule when Upstash throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const limiter = makeUpstashLimiter(CONFIG, {
+      ratelimitFor: () => ({
+        limit: async () => {
+          throw new Error("down");
+        },
+      }),
+    });
+    expect(await limiter.limit("k", { ...RULE, failClosed: true })).toMatchObject({ ok: false });
+    expect(await limiter.limit("k", RULE)).toEqual({ ok: true, retryAfterMs: 0 });
+    log.mockRestore();
+  });
+
   it("builds one Ratelimit per distinct rule", async () => {
     const build = vi.fn(() => ({ limit: async () => ({ success: true, reset: 0 }) }));
     const limiter = makeUpstashLimiter(CONFIG, { ratelimitFor: build });

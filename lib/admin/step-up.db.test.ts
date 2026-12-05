@@ -42,6 +42,14 @@ describe("verifyAdminCode", () => {
     expect(await db.select().from(session).where(eq(session.userId, a.userId))).toHaveLength(1);
   });
 
+  it("a code works once: the same code a second time is refused like a wrong one, and a fresh one still works (v0.8.4c A4)", async () => {
+    const a = await staleAdmin();
+    const code = await totpFor(a.key);
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, code)).toEqual({ status: "ok" });
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, code)).toEqual({ status: "refused", reason: "code" });
+    expect(await verifyAdminCode(a.cookie, a.userId, a.sessionId, await totpFor(a.key))).toEqual({ status: "ok" });
+  });
+
   it("a wrong code is refused and leaves the old time", async () => {
     const a = await staleAdmin();
     const before = await enteredAt(a.sessionId);

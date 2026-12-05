@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { appRules, authRules } from "./rules";
+import { appRules, authRules, signInEmailRule } from "./rules";
 
 describe("rules", () => {
   it("pins sign-up at 5 an hour, and 500 only in outbox mode (E2E=1)", () => {
@@ -27,5 +27,16 @@ describe("rules", () => {
     expect(appRules.inviteEmailsDay).toMatchObject({ max: 50, windowSec: 86_400 });
     expect(appRules.sendLinkMinute).toMatchObject({ max: 1, windowSec: 60 });
     expect(appRules.sendLinkDay).toMatchObject({ max: 5, windowSec: 86_400 });
+  });
+
+  it("sign-in per account: 10 per 15 minutes, relaxed only in the e2e outbox mode, fail-closed", () => {
+    expect(signInEmailRule("resend")).toMatchObject({ max: 10, windowSec: 900, failClosed: true });
+    expect(signInEmailRule("off").max).toBe(10);
+    expect(signInEmailRule("outbox").max).toBe(1000);
+  });
+
+  it("auth app rules fail closed; the others stay fail-open", () => {
+    for (const rule of [appRules.sendLinkMinute, appRules.sendLinkDay, appRules.sendLinkIpHour, appRules.totpUsed]) expect(rule).toMatchObject({ failClosed: true });
+    for (const rule of [appRules.inviteEmailsDay, appRules.planShareMailDay, appRules.scheduleSaveMinute]) expect(rule).not.toHaveProperty("failClosed");
   });
 });
