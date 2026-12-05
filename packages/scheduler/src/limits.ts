@@ -20,3 +20,6 @@ export const MAX_PRIORITIES = 200;
 export const MAX_NAME = 40;
 export const MAX_ROLE = 30;
 export const MAX_CATEGORY_NAME = 30;
+/** Personal schedules one account owns, and the people one schedule is shared with (0.8.4 spec §7.2). */
+export const MAX_OWNED_PLANS = 20;
+export const MAX_PLAN_SHARES = 20;
