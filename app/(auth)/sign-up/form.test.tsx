@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ email: vi.fn(), send: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 
@@ -118,5 +118,51 @@ describe("SignUpForm validation", () => {
     expect(screen.getByLabelText("Work email")).toHaveValue("not-an-email");
     expect(screen.getByLabelText("Work email")).toHaveFocus();
     expect(screen.queryByText("Enter your name.")).not.toBeInTheDocument();
+  });
+});
+
+describe("SignUpForm with Turnstile on", () => {
+  const turnstile = { render: vi.fn((..._args: unknown[]) => "widget-1"), reset: vi.fn(), remove: vi.fn() };
+
+  async function fillAndSubmit() {
+    const user = userEvent.setup();
+    render(<SignUpForm next={null} turnstileSiteKey="site-key" />);
+    await user.type(screen.getByLabelText("Name"), "Van");
+    await user.type(screen.getByLabelText("Work email"), "van@example.com");
+    await user.type(screen.getByLabelText("Password", { exact: true }), "correct-horse");
+    return user;
+  }
+
+  beforeEach(() => {
+    (window as unknown as { turnstile: typeof turnstile }).turnstile = turnstile;
+  });
+
+  afterEach(() => {
+    delete (window as unknown as { turnstile?: unknown }).turnstile;
+  });
+
+  it("sends the widget token in the x-captcha-response header", async () => {
+    const user = await fillAndSubmit();
+    const options = turnstile.render.mock.calls[0][1] as unknown as { callback: (t: string) => void; action: string };
+    expect(options.action).toBe("sign-up");
+    act(() => options.callback("tok-1"));
+    mocks.email.mockResolvedValue({ error: null });
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/home"));
+    expect(mocks.email).toHaveBeenCalledWith(
+      { name: "Van", email: "van@example.com", password: "correct-horse", rememberMe: false },
+      { headers: { "x-captcha-response": "tok-1" } },
+    );
+  });
+
+  it("a refused check says so and resets the widget for the next try", async () => {
+    const user = await fillAndSubmit();
+    const options = turnstile.render.mock.calls[0][1] as unknown as { callback: (t: string) => void };
+    act(() => options.callback("tok-1"));
+    mocks.email.mockResolvedValue({ error: { code: "VERIFICATION_FAILED", message: "Verification failed" } });
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't check you're a person. Try again.");
+    expect(turnstile.reset).toHaveBeenCalledWith("widget-1");
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
   });
 });

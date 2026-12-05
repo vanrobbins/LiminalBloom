@@ -5,9 +5,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { SendLinkButton } from "@/components/auth/send-link-button";
+import { TurnstileField, type TurnstileHandle } from "@/components/auth/turnstile-field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,10 @@ import { CONNECTION_ERROR } from "@/lib/connection-error";
 import { authHref, safeReturnTarget } from "@/lib/return-path";
 
 type Fields = { name?: string; email?: string; password?: string };
+
+const CAPTCHA_FAILED = "Couldn't check you're a person. Try again.";
+const CAPTCHA_WAIT_MS = 5000;
+const CAPTCHA_CODES = ["MISSING_RESPONSE", "VERIFICATION_FAILED", "UNKNOWN_ERROR"];
 
 /** What is wrong with the three fields, one short message each (keys are the field names, in page order). */
 export function signUpProblems(v: { name: string; email: string; password: string }): Fields {
@@ -27,11 +32,20 @@ export function signUpProblems(v: { name: string; email: string; password: strin
 }
 
 /** `next` is where to go afterwards: a path on this site or the schedule app, or nothing for the usual first page. */
-export function SignUpForm({ next, scheduleOrigin }: { next: string | null; scheduleOrigin?: string | null }) {
+export function SignUpForm({
+  next,
+  scheduleOrigin,
+  turnstileSiteKey = null,
+}: {
+  next: string | null;
+  scheduleOrigin?: string | null;
+  turnstileSiteKey?: string | null;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Fields>({});
   const [pending, setPending] = useState(false);
+  const captcha = useRef<TurnstileHandle>(null);
   // Set when mail confirmation is on: the address to say we wrote to (0.8.4 spec 4.1).
   const [checkEmail, setCheckEmail] = useState<string | null>(null);
   const target = safeReturnTarget(next, scheduleOrigin);
@@ -54,6 +68,17 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
     }
     setPending(true);
 
+    // With Turnstile on, the token travels in a header; no token after 5 s means the widget never passed.
+    let captchaToken: string | null = null;
+    if (turnstileSiteKey) {
+      captchaToken = (await captcha.current?.token(CAPTCHA_WAIT_MS)) ?? null;
+      if (!captchaToken) {
+        setPending(false);
+        setError(CAPTCHA_FAILED);
+        return;
+      }
+    }
+
     // Offline, the request rejects instead of returning { error }.
     let failure: string | null = null;
     let needsConfirm = false;
@@ -68,8 +93,14 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
         password: String(form.get("password")),
         rememberMe: false,
       };
-      const { data, error } = await signUp.email(body);
-      if (error) failure = error.message || "Could not create the account.";
+      const result = captchaToken
+        ? await signUp.email(body, { headers: { "x-captcha-response": captchaToken } })
+        : await signUp.email(body);
+      const { data, error } = result;
+      if (error) {
+        const code = (error as { code?: string }).code;
+        failure = code && CAPTCHA_CODES.includes(code) ? CAPTCHA_FAILED : error.message || "Could not create the account.";
+      }
       // Confirmation on: no session (`token: null`), for a new address and an existing one alike.
       else needsConfirm = (data as { token?: string | null } | null | undefined)?.token === null;
     } catch {
@@ -77,6 +108,8 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
     }
 
     if (failure) {
+      // A refused token is spent: start a fresh check for the next try.
+      if (turnstileSiteKey) captcha.current?.reset();
       setPending(false);
       setError(failure);
       return;
@@ -131,6 +164,7 @@ export function SignUpForm({ next, scheduleOrigin }: { next: string | null; sche
             hint="At least 8 characters."
             error={fields.password}
           />
+          <TurnstileField ref={captcha} siteKey={turnstileSiteKey} action="sign-up" />
 
           {error ? (
             <p role="alert" className="text-sm text-danger">
