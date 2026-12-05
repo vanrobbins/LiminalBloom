@@ -11,7 +11,12 @@
 		"./limits": "./src/limits.ts",
 		"./time": "./src/time.ts",
 		"./grid": "./src/grid.ts",
-		"./validate": "./src/validate.ts"
+		"./validate": "./src/validate.ts",
+		"./ops": "./src/ops.ts",
+		"./diff": "./src/diff.ts",
+		"./history": "./src/history.ts",
+		"./save-queue": "./src/save-queue.ts",
+		"./colors": "./src/colors.ts"
 	},
 	"dependencies": {
 		"drizzle-orm": "^0.45.3"
