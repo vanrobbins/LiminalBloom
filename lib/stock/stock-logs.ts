@@ -7,6 +7,7 @@ import "server-only";
 import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
+import { organization } from "@/db/auth-schema";
 import { productSizes, products, stockReportLines, stockReports } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 
@@ -123,6 +124,12 @@ export async function thisWeeksLog(storeId: string, zone: string, now: Date = ne
       .where(and(eq(stockReports.weekStart, week), eq(stockReports.state, "current"))),
   ] as const);
   return { week, sent: rows[0] ?? null, current: currentWeek(zone, now) };
+}
+
+/** The day the store was made (UTC, YYYY-MM-DD), for a reminder about a week that ended before the store existed. */
+export async function storeStartedOn(storeId: string): Promise<string | null> {
+  const [row] = await db.select({ at: organization.createdAt }).from(organization).where(eq(organization.id, storeId));
+  return row ? row.at.toISOString().slice(0, 10) : null;
 }
 
 /** The current log for a week, for the upload's "Replaces the log Jo sent Tue". */

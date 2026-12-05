@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/db";
+import { organization } from "@/db/auth-schema";
 import { accessEvents, planogramAdjustments, planogramVersions, planograms, storeProducts } from "@/db/schema";
 import { BUILTIN_ROLES, type BuiltinRoleKey } from "@/lib/access/roles";
 import { dropPeople, makeInvitation, makePerson, makeStoreWithRoles, type StoreRoles } from "@/lib/access/test-roles";
@@ -230,6 +231,9 @@ describe("loadHome, stock products and the log (0.8.5)", () => {
     await db.update(storeProducts).set({ status: "on_sale" }).where(eq(storeProducts.productId, fx.productId));
     expect((await loadHome(viewer(store, roles, "vm_worker"), NOW)).onSale?.count).toBe(1);
     expect((await loadHome(viewer(store, roles, "sales_associate"), NOW)).onSale).toBeUndefined();
+    // The store is made now, long after that week: nothing is late yet.
+    expect((await loadHome(viewer(store, roles, "assistant_manager"), NOW)).stockLog).toBeUndefined();
+    await db.update(organization).set({ createdAt: new Date("2026-10-01T00:00:00Z") }).where(eq(organization.id, store));
     expect((await loadHome(viewer(store, roles, "assistant_manager"), NOW)).stockLog?.week).toBe("2026-11-09");
     expect((await loadHome(viewer(store, roles, "vm_manager"), NOW)).stockLog).toBeUndefined();
   });

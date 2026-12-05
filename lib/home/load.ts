@@ -10,7 +10,8 @@ import { invitationRowsFor, memberCount } from "@/lib/access/people";
 import { readActivity } from "@/lib/access/roles-read";
 import type { Member } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
-import { thisWeeksLog } from "@/lib/stock/stock-logs";
+import { addDays } from "@/lib/stock/week";
+import { storeStartedOn, thisWeeksLog } from "@/lib/stock/stock-logs";
 import { planogramList } from "@/lib/planograms/list";
 import { planogramSummaries } from "@/lib/planograms/queries";
 import { storeTimezone } from "@/lib/store-settings";
@@ -46,7 +47,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     // "VM time" (0.8.2) is its own gated entry, as the task reads are: the batch has no room for it.
     reads.vmTime ? zoneRead.then((zone) => vmTimeHub(storeId, storeToday(zone, now))) : null,
     // "Weekly stock log" (0.8.5, stock.report): is last week's log in? Same zone read as the tasks.
-    reads.stockLog ? zoneRead.then((zone) => thisWeeksLog(storeId, zone, now)) : null,
+    reads.stockLog ? zoneRead.then(async (zone) => ({ log: await thisWeeksLog(storeId, zone, now), started: await storeStartedOn(storeId) })) : null,
   ]);
 
   const data: HomeData = {};
@@ -86,7 +87,8 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     if (parts.list || parts.onDisplay !== undefined) data.soldOut = parts;
   }
   if (batch?.onSale && batch.onSale.count > 0 && cardAllowed(member, "onSale")) data.onSale = batch.onSale;
-  if (stockRead && stockRead.sent === null && cardAllowed(member, "stockLog")) data.stockLog = { week: stockRead.week };
+  // A store made after that week ended has no log to be late with.
+  if (stockRead && stockRead.log.sent === null && (stockRead.started === null || stockRead.started < addDays(stockRead.log.week, 7)) && cardAllowed(member, "stockLog")) data.stockLog = { week: stockRead.log.week };
   if (batch?.waiting && cardAllowed(member, "review")) data.review = { ...batch.waiting, now };
   if (batch?.ownRounds && cardAllowed(member, "drafts")) data.drafts = yourDrafts(batch.ownRounds, now);
   if (batch && cardAllowed(member, "published")) data.published = batch.recentPublishes;
