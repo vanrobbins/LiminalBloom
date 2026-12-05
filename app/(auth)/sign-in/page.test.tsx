@@ -25,6 +25,20 @@ describe("sign-in page notices", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Password changed. Sign in.");
   });
 
+  it("?reset=1 with an error hides the reset line", async () => {
+    await show({ reset: "1", error: "INVALID_TOKEN" });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows the Forgot password link only while mail is on", async () => {
+    await show({});
+    expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+    vi.stubEnv("E2E", "1");
+    await show({});
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+    vi.unstubAllEnvs();
+  });
+
   it("shows no notice by default", async () => {
     await show({});
     expect(screen.queryByRole("status")).toBeNull();

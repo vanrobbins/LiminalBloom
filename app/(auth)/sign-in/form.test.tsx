@@ -17,6 +17,16 @@ async function submit(next: string | null = null) {
   await user.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
+describe("SignInForm forgot link", () => {
+  it("is absent by default and present when the page says mail is on", () => {
+    const { unmount } = render(<SignInForm next={null} />);
+    expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+    unmount();
+    render(<SignInForm next={null} forgotPassword />);
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/forgot-password");
+  });
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();

@@ -25,7 +25,17 @@ const NOTICE_TEXT: Record<SignInNotice, string> = {
 };
 
 /** `next` is where to go afterwards: a path on this site or the schedule app, or nothing for the usual first page. */
-export function SignInForm({ next, scheduleOrigin, notice }: { next: string | null; scheduleOrigin?: string | null; notice?: SignInNotice | null }) {
+export function SignInForm({
+  next,
+  scheduleOrigin,
+  notice,
+  forgotPassword = false,
+}: {
+  next: string | null;
+  scheduleOrigin?: string | null;
+  notice?: SignInNotice | null;
+  forgotPassword?: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -100,6 +110,11 @@ export function SignInForm({ next, scheduleOrigin, notice }: { next: string | nu
             required
             autoComplete="current-password"
           />
+          {forgotPassword ? (
+            <Button asChild variant="ghost" className="self-start">
+              <a href="/forgot-password">Forgot password?</a>
+            </Button>
+          ) : null}
 
           {/* The real checkbox is the 44 px row, see-through and on top; the box beside it is only the picture of it. */}
           <label className="group relative flex min-h-11 items-center gap-3 text-ink">
