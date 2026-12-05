@@ -14,6 +14,8 @@ export type LimitResult = { ok: boolean; retryAfterMs: number };
 export type Limiter = {
   /** Count one hit for `key` under `rule`. Never throws: a broken backend lets the hit through, unless the rule is `failClosed`. */
   limit(key: string, rule: Rule): Promise<LimitResult>;
+  /** Would a hit for `key` be refused right now? Counts nothing. Same failure behaviour as `limit`. */
+  peek(key: string, rule: Rule): Promise<LimitResult>;
 };
 
 /** Better Auth 1.7.27 `rateLimit.customStorage`: `window` and `retryAfter` are seconds. */

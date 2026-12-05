@@ -22,7 +22,7 @@ const emailFor = (name: string) => `${TAG}-${name}@example.test`;
 const mails: Mail[] = [];
 const verified: string[] = [];
 const fakeMailer = (mode: Mailer["mode"]): Mailer => ({ mode, send: async (mail) => (mails.push(mail), { sent: true }) });
-const limiter = { limit: async () => ({ ok: true, retryAfterMs: 0 }) };
+const limiter = { limit: async () => ({ ok: true, retryAfterMs: 0 }), peek: async () => ({ ok: true, retryAfterMs: 0 }) };
 
 const KEYS = { RESEND_API_KEY: "k", MAIL_FROM: "Liminal Bloom <hi@example.test>" };
 

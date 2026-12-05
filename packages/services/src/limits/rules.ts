@@ -20,12 +20,17 @@ export const SIGN_IN_PER_10_SECONDS = 3;
 export const SIGN_IN_PER_10_SECONDS_E2E = 100;
 
 /**
- * Password sign-in per account (the lowercased email), beside the per-IP rule, so guesses spread over many IPs are
- * still capped: 10 per 15 minutes. It counts every attempt, whether the account exists or not. The outbox mode
- * (E2E=1 only) allows 1000 so repeated sign-ins in one spec are unaffected.
+ * Password sign-in guess limits, beside the per-IP rule. They count only FAILED sign-ins (a success never counts, and
+ * anyone posting a victim's email cannot lock them out of a different IP): `tight` is per email and IP, 10 per
+ * 15 minutes; `loose` is per email across all IPs, 100 an hour, to stop guesses spread over many addresses. The
+ * outbox mode (E2E=1 only) relaxes both so repeated failed sign-ins in one spec are unaffected.
  */
-export function signInEmailRule(mail: MailMode): Rule {
-  return { name: "sign-in-email", max: mail === "outbox" ? 1000 : 10, windowSec: 900, failClosed: true };
+export function signInFailRules(mail: MailMode): { tight: Rule; loose: Rule } {
+  const e2e = mail === "outbox";
+  return {
+    tight: { name: "sign-in-fail-ip", max: e2e ? 1000 : 10, windowSec: 900, failClosed: true },
+    loose: { name: "sign-in-fail-email", max: e2e ? 10_000 : 100, windowSec: HOUR, failClosed: true },
+  };
 }
 
 /** A TOTP code that was accepted is remembered for this long: Better Auth's window is +-1 step of 30 s, so about 90 s. */

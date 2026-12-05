@@ -28,7 +28,7 @@ describe("upstash limiter adapter", () => {
       { success: true, reset: 0 },
       { success: false, reset: 5_500 },
     ];
-    const limiter = makeUpstashLimiter(CONFIG, { now: () => 1_000, ratelimitFor: () => ({ limit: async () => results.shift()! }) });
+    const limiter = makeUpstashLimiter(CONFIG, { now: () => 1_000, ratelimitFor: () => ({ limit: async () => results.shift()!, getRemaining: async () => ({ remaining: 1, reset: 0 }) }) });
     expect(await limiter.limit("k", RULE)).toEqual({ ok: true, retryAfterMs: 0 });
     expect(await limiter.limit("k", RULE)).toEqual({ ok: false, retryAfterMs: 4_500 });
   });
@@ -38,6 +38,9 @@ describe("upstash limiter adapter", () => {
     const limiter = makeUpstashLimiter(CONFIG, {
       ratelimitFor: () => ({
         limit: async () => {
+          throw new Error("down");
+        },
+        getRemaining: async () => {
           throw new Error("down");
         },
       }),
@@ -54,6 +57,9 @@ describe("upstash limiter adapter", () => {
         limit: async () => {
           throw new Error("down");
         },
+        getRemaining: async () => {
+          throw new Error("down");
+        },
       }),
     });
     expect(await limiter.limit("k", { ...RULE, failClosed: true })).toMatchObject({ ok: false });
@@ -61,8 +67,32 @@ describe("upstash limiter adapter", () => {
     log.mockRestore();
   });
 
+  it("peek reads the remaining count without a hit, and fails open or closed like limit", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const limit = vi.fn(async () => ({ success: true, reset: 0 }));
+    const limiter = makeUpstashLimiter(CONFIG, {
+      now: () => 1_000,
+      ratelimitFor: () => ({ limit, getRemaining: async () => ({ remaining: 0, reset: 5_500 }) }),
+    });
+    expect(await limiter.peek("k", RULE)).toEqual({ ok: false, retryAfterMs: 4_500 });
+    expect(limit).not.toHaveBeenCalled();
+    const open = makeUpstashLimiter(CONFIG, { ratelimitFor: () => ({ limit, getRemaining: async () => ({ remaining: 3, reset: 0 }) }) });
+    expect(await open.peek("k", RULE)).toEqual({ ok: true, retryAfterMs: 0 });
+    const down = makeUpstashLimiter(CONFIG, {
+      ratelimitFor: () => ({
+        limit,
+        getRemaining: async () => {
+          throw new Error("down");
+        },
+      }),
+    });
+    expect(await down.peek("k", { ...RULE, failClosed: true })).toMatchObject({ ok: false });
+    expect(await down.peek("k", RULE)).toEqual({ ok: true, retryAfterMs: 0 });
+    log.mockRestore();
+  });
+
   it("builds one Ratelimit per distinct rule", async () => {
-    const build = vi.fn(() => ({ limit: async () => ({ success: true, reset: 0 }) }));
+    const build = vi.fn(() => ({ limit: async () => ({ success: true, reset: 0 }), getRemaining: async () => ({ remaining: 1, reset: 0 }) }));
     const limiter = makeUpstashLimiter(CONFIG, { ratelimitFor: build });
     await limiter.limit("a", RULE);
     await limiter.limit("b", RULE);

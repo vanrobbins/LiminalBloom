@@ -49,7 +49,7 @@ describe("mail guard", () => {
 
   it("never throws, whether the limiter or the transport blows up", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const badLimiter = guardTransport({ limit: async () => { throw new Error("x"); } }, okTransport());
+    const badLimiter = guardTransport({ limit: async () => { throw new Error("x"); }, peek: async () => { throw new Error("x"); } }, okTransport());
     expect(await badLimiter.send(mail("a@x.com"))).toEqual({ sent: false, reason: "failed" });
     const badInner = guardTransport(makeMemoryLimiter(), { send: async () => { throw new Error("y"); } });
     expect(await badInner.send(mail("a@x.com"))).toEqual({ sent: false, reason: "failed" });

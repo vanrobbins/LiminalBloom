@@ -8,6 +8,13 @@ export function makeMemoryLimiter(deps: { now?: () => number } = {}): Limiter {
   const hits = new Map<string, number[]>();
 
   return {
+    async peek(key: string, rule: Rule): Promise<LimitResult> {
+      const at = now();
+      const windowMs = rule.windowSec * 1000;
+      const live = (hits.get(`${rule.name}:${key}`) ?? []).filter((t) => t > at - windowMs);
+      return live.length >= rule.max ? { ok: false, retryAfterMs: Math.max(0, live[0] + windowMs - at) } : { ok: true, retryAfterMs: 0 };
+    },
+
     async limit(key: string, rule: Rule): Promise<LimitResult> {
       const id = `${rule.name}:${key}`;
       const at = now();

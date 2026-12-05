@@ -29,7 +29,7 @@ const auth = createAuth({
     mode: "outbox",
     send: async (mail) => (mails.push(mail), { sent: true }),
   },
-  limiter: { limit: async () => ({ ok: true, retryAfterMs: 0 }) },
+  limiter: { limit: async () => ({ ok: true, retryAfterMs: 0 }), peek: async () => ({ ok: true, retryAfterMs: 0 }) },
   user: { additionalFields: {} },
   session: { additionalFields: {} },
 });
