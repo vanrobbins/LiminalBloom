@@ -35,7 +35,7 @@ describe("SoldOutCard parts", () => {
     render(<SoldOutCard soldOut={{ list: { count: 2, rows: [{ id: "p1", name: "Denim", color: "Blue" }] } }} />);
     expect(screen.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["2 products sold out", "/products?status=sold_out"],
-      ["Denim · Blue", "/products?open=p1"],
+      ["Denim · Blue", "/products?status=sold_out&sort=updated&open=p1"],
     ]);
     expect(screen.queryByText(/still on display/)).toBeNull();
   });

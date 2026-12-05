@@ -25,7 +25,7 @@ export function OnSaleCard({ onSale }: { onSale: OnSale }) {
         </li>
         {rows.map((p) => (
           <li key={p.id}>
-            <Link href={`/products?open=${p.id}`} className={`${LINK} text-sm`}>
+            <Link href={`/products?status=on_sale&sort=updated&open=${p.id}`} className={`${LINK} text-sm`}>
               {p.color ? `${p.name} · ${p.color}` : p.name}
               <RowChevron />
             </Link>

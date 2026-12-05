@@ -17,8 +17,8 @@ describe("OnSaleCard", () => {
     expect(screen.getByRole("heading", { level: 2, name: "On sale" })).toBeInTheDocument();
     expect(screen.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["2 products on sale", "/products?status=on_sale"],
-      ["Denim · Blue", "/products?open=p1"],
-      ["Linen", "/products?open=p2"],
+      ["Denim · Blue", "/products?status=on_sale&sort=updated&open=p1"],
+      ["Linen", "/products?status=on_sale&sort=updated&open=p2"],
     ]);
   });
 
