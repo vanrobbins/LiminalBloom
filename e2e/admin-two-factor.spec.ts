@@ -16,6 +16,9 @@ test.setTimeout(90_000);
 test.afterEach(clearAdmins);
 
 const WRONG = "That code didn't work. Try the newest one.";
+// A code works once, and the setup (or an earlier sign-in in this test) may have used this step's code. The next
+// step's code is always unused, and the server accepts one step either side of now.
+const nextStepCode = (secret: string) => totp(secret, { at: Date.now() + 30_000 });
 const overview = (page: Page) => expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
 const verify = (page: Page, code: string) => page.getByLabel("Code from your authenticator app").fill(code).then(() => page.getByRole("button", { name: "Verify", exact: true }).click());
 
@@ -69,7 +72,7 @@ test("setup through the screens, then a new sign-in asks for the code: a wrong o
     await submitCode(admin.page, wrongCode(admin.secret));
     await expect(admin.page.locator('p[role="alert"]')).toHaveText(WRONG);
     await expect(admin.page).toHaveURL(/\/sign-in\/two-factor/);
-    await submitCode(admin.page, totp(admin.secret));
+    await submitCode(admin.page, nextStepCode(admin.secret));
     await admin.page.waitForURL("**/admin");
     await overview(admin.page);
   } finally {
@@ -110,7 +113,7 @@ test("after 12 hours /admin asks for a code again: a wrong one is refused, the r
 
     await verify(page, wrongCode(secret));
     await expect(page.locator('p[role="alert"]')).toHaveText(WRONG);
-    await verify(page, totp(secret));
+    await verify(page, nextStepCode(secret));
     await page.waitForURL("**/admin");
     await overview(page);
 
