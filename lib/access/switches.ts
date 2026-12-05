@@ -10,6 +10,7 @@ export const SWITCHES = [
   "planograms.draft",
   "planograms.publish",
   "tasks.manage",
+  "schedule.edit",
   "layout.edit",
   "products.edit",
   "people.manage",
@@ -49,6 +50,10 @@ export const SWITCH_TEXT: Record<Switch, { label: string; can: string }> = {
   "tasks.manage": {
     label: "Manage tasks",
     can: "Create tasks, assign them, change or delete them, and complete anyone's",
+  },
+  "schedule.edit": {
+    label: "Build the VM schedule",
+    can: "Build and change the VM schedule: days, times, people, blocks and colours, and link tasks to blocks",
   },
   "layout.edit": {
     label: "Edit the map",

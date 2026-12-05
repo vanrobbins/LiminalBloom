@@ -67,7 +67,7 @@ describe("addWideRole", { timeout: 60_000 }, () => {
     const c = await makeWideCompany("wa-2fa", 2);
     const stamps = () => Promise.all(c.stores.map(async (s) => (await storeRoles(s.id))[0].updatedAt.getTime()));
     const before = await stamps();
-    const manager: Switch[] = ["view", "products.stock", "products.sale", "planograms.draft", "planograms.publish", "tasks.manage", "layout.edit", "products.edit", "people.manage"];
+    const manager: Switch[] = ["view", "products.stock", "products.sale", "planograms.draft", "planograms.publish", "tasks.manage", "schedule.edit", "layout.edit", "products.edit", "people.manage"];
     expect(await addWideRole(c.company.id, c.owner, { name: "Floor Lead", below: { kind: "builtin", key: "assistant_manager" }, switches: manager })).toMatchObject({ status: "added" });
     expect(await addWideRole(c.company.id, c.owner, educator)).toMatchObject({ status: "added" });
     expect((await definitionsOf(c.company.id)).map((d) => [d.name, d.requiresTwoFactor])).toEqual([["Floor Lead", true], ["Educator", false]]);

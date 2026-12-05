@@ -85,6 +85,7 @@ const CAN_PHRASE: Record<Switch, string> = {
   "planograms.draft": "draft planograms",
   "planograms.publish": "publish planograms",
   "tasks.manage": "manage tasks",
+  "schedule.edit": "build the VM schedule",
   "layout.edit": "edit the map",
   "products.edit": "edit products",
   "people.manage": "manage people",
