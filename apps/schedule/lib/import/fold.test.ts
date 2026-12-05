@@ -78,6 +78,40 @@ describe("fold", () => {
   });
 });
 
+describe("hostile ids and caps", () => {
+  const row = (label: string) => ({ label, span: 1 });
+  it("treats slot and employee ids named like built-ins as plain ids", () => {
+    const r = ok(run({
+      slots: [{ id: "constructor", start: "09:00", end: "10:00" }, { id: "toString", start: "10:00", end: "11:00" }],
+      employees: [{ id: "constructor", name: "Avery", role: "", startSlotId: "constructor" }, { id: "__proto__", name: "Blake", role: "", startSlotId: null }],
+      cells: { constructor: { constructor: row("A") }, toString: { toString: row("B") } },
+      groupCells: { toString: row("All") }, vmLeaderId: null,
+    }));
+    expect(r.day.blocks.map((b) => b.label).sort()).toEqual(["A", "All"]);
+    expect(r.stats.dropped).toBeGreaterThanOrEqual(1);
+  });
+
+  it("refuses a file over the slot, people and block caps, and caps a span", () => {
+    const many = (n: number, f: (i: number) => object) => Array.from({ length: n }, (_, i) => f(i));
+    const slots = many(49, (i) => ({ id: `s${i}`, start: "09:00", end: "10:00" }));
+    expect(parseElectron(JSON.stringify(sampleDay({ slots })))).toMatchObject({ ok: false });
+    expect(parseElectron(JSON.stringify(sampleDay({ employees: many(101, (i) => ({ id: `e${i}`, name: `P${i}` })) })))).toMatchObject({ ok: false });
+    const p = parseElectron(JSON.stringify(sampleDay({ cells: { e1: { s1: { label: "x", span: 1e9 } } } })));
+    expect(p.ok && p.file.cells.e1.s1.span).toBe(48);
+    const wide = many(48, (i) => ({ id: `t${i}`, start: `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`, end: `${String(Math.floor((i + 1) / 2)).padStart(2, "0")}:${(i + 1) % 2 ? "30" : "00"}` }));
+    const people = many(9, (i) => ({ id: `p${i}`, name: `P${i}` }));
+    const cells = Object.fromEntries(people.map((x, pi) => [(x as { id: string }).id, Object.fromEntries(wide.map((w, si) => [(w as { id: string }).id, row(`L${pi}-${si}`)]))]));
+    const big = run({ slots: wide, employees: people, cells, groupCells: {}, vmLeaderId: null });
+    expect(big).toEqual({ ok: false, error: expect.stringContaining("more than 400 blocks") });
+  });
+
+  it("counts a cell for an unknown id and an unknown category", () => {
+    const r = ok(run({ cells: { ghost: { s1: row("Lost") }, e1: { s3: { label: "Odd", cat: "nope", span: 1 } } }, groupCells: {} }));
+    expect(r.stats.dropped).toBe(2);
+    expect(r.stats.uncoloured).toBe(1);
+  });
+});
+
 describe("planColours", () => {
   const files = [parseElectron(JSON.stringify(sampleDay()))].flatMap((p) => (p.ok ? [p.file] : []));
 

@@ -3,6 +3,8 @@
 
 import { z } from "zod";
 
+import { MAX_PEOPLE, MAX_SLOTS, MAX_SPAN } from "@liminal-bloom/scheduler/limits";
+
 export const MAX_FILES = 40;
 export const MAX_FILE_BYTES = 256 * 1024;
 export const MAX_TOTAL_BYTES = 2 * 1024 * 1024;
@@ -54,7 +56,7 @@ function readCell(raw: z.infer<typeof cell>): ElectronCell | null {
   if (!raw) return null;
   const label = (raw.label ?? raw.text ?? "").trim();
   if (label === "") return null;
-  const span = typeof raw.span === "number" && Number.isFinite(raw.span) ? Math.max(1, Math.floor(raw.span)) : 1;
+  const span = typeof raw.span === "number" && Number.isFinite(raw.span) ? Math.min(MAX_SPAN, Math.max(1, Math.floor(raw.span))) : 1;
   return { label, cat: raw.cat ?? null, span, note: (raw.note ?? "").trim() };
 }
 
@@ -75,11 +77,14 @@ export function parseElectron(source: string): { ok: true; file: ElectronFile } 
   const parsed = electronFile.safeParse(json);
   if (!parsed.success) return { ok: false, error: NOT_FROM_APP };
   const f = parsed.data;
-  const cells: ElectronFile["cells"] = {};
-  for (const [who, row] of Object.entries(f.cells ?? {})) {
-    cells[who] = Object.fromEntries(Object.entries(row).flatMap(([slot, c]) => { const r = readCell(c); return r ? [[slot, r] as const] : []; }));
-  }
-  const groupCells = Object.fromEntries(Object.entries(f.groupCells).flatMap(([slot, c]) => { const r = readCell(c); return r ? [[slot, r] as const] : []; }));
+  if (f.slots.length > MAX_SLOTS) return { ok: false, error: `This file has more than ${MAX_SLOTS} time columns.` };
+  if (f.employees.length > MAX_PEOPLE) return { ok: false, error: `This file has more than ${MAX_PEOPLE} people.` };
+  // Keyed by ids from the file, so null-prototype objects: an id like "constructor" must not find a built-in.
+  const row = (entries: [string, ElectronCell][]) => Object.assign(Object.create(null) as Record<string, ElectronCell>, Object.fromEntries(entries));
+  const read = (r: Record<string, z.infer<typeof cell>>) => row(Object.entries(r).flatMap(([slot, c]) => { const v = readCell(c); return v ? [[slot, v] as [string, ElectronCell]] : []; }));
+  const cells = Object.create(null) as ElectronFile["cells"];
+  for (const [who, r] of Object.entries(f.cells ?? {})) cells[who] = read(r);
+  const groupCells = read(f.groupCells);
   const line = readLine(f.priorities);
   const week = typeof f.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f.week) ? f.week : null;
   return {

@@ -127,7 +127,7 @@ function Outcome({ result }: { result: ImportResult }) {
       <ul className="flex flex-col gap-1 text-sm text-ink">
         {result.results.map((r, i) => <li key={i}><span className="font-medium">{mark[r.status]}:</span> {r.name}. {r.message}</li>)}
       </ul>
-      <Link href={`/s/${result.planId}`} className="inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4">Open the schedule</Link>
+      {result.planId !== "" && <Link href={`/s/${result.planId}`} className="inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4">Open the schedule</Link>}
     </section>
   );
 }

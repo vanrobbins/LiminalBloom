@@ -1,7 +1,7 @@
 // One Electron file -> one schedule day (0.8.4 spec §7.4). Pure. Every id is new: nothing from the file is kept as an
 // id. The result runs through the package's `validate`; a day that breaks a rule is refused with the first issue named.
 
-import { MAX_PRIORITIES } from "@liminal-bloom/scheduler/limits";
+import { MAX_BLOCKS, MAX_PRIORITIES } from "@liminal-bloom/scheduler/limits";
 import type { Block, Day, Person, Slot } from "@liminal-bloom/scheduler/model";
 import { formatRange } from "@liminal-bloom/scheduler/time";
 import { validate } from "@liminal-bloom/scheduler/validate";
@@ -44,7 +44,8 @@ export function fold(file: ElectronFile, colours: ReadonlyMap<string, string>): 
   const labels = new Map(file.categories.map((c) => [c.id, c.label.toLowerCase()]));
   let uncoloured = 0;
   const colourOf = (cat: string | null): string | null => {
-    if (cat === null || !labels.has(cat)) return null;
+    if (cat === null) return null;
+    if (!labels.has(cat)) { uncoloured++; return null; }
     const id = colours.get(labels.get(cat) as string) ?? null;
     if (id === null) uncoloured++;
     return id;
@@ -78,6 +79,15 @@ export function fold(file: ElectronFile, colours: ReadonlyMap<string, string>): 
     close();
   });
 
+  if (blocks.length > MAX_BLOCKS) return { ok: false, error: `This file makes more than ${MAX_BLOCKS} blocks.` };
+
+  // Cells the day has no place for: in an OPEN column, or on an id the file never listed.
+  const people = new Set(file.employees.map((e) => e.id));
+  const placed = new Set(columns.flatMap((c) => (c.slot ? [c.fileId] : [])));
+  const total = Object.keys(file.groupCells).length + Object.values(file.cells).reduce((n, row) => n + Object.keys(row).length, 0);
+  const kept = Object.keys(file.groupCells).filter((k) => placed.has(k)).length
+    + Object.entries(file.cells).reduce((n, [who, row]) => n + (people.has(who) ? Object.keys(row).filter((k) => placed.has(k)).length : 0), 0);
+
   const priorities = file.priorities !== null && file.priorities.length > MAX_PRIORITIES ? null : file.priorities;
   const day: Day = { id: "", day: "", version: 0, priorities, slots, people: sorted.map((p) => p.person), blocks, links: [] };
   const issue = validate(day)[0];
@@ -86,6 +96,6 @@ export function fold(file: ElectronFile, colours: ReadonlyMap<string, string>): 
     return { ok: false, error: slot ? `${issue.message} (${formatRange(slot.startsAt, slot.endsAt)})` : issue.message };
   }
   const openColumns = columns.length - slots.length;
-  const dropped = file.dropped + (priorities !== file.priorities ? 1 : 0);
+  const dropped = file.dropped + (total - kept) + (priorities !== file.priorities ? 1 : 0);
   return { ok: true, day, stats: { times: slots.length, people: day.people.length, blocks: blocks.length, openColumns, dropped, uncoloured } };
 }
