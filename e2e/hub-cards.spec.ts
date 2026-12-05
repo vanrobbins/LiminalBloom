@@ -17,8 +17,11 @@ async function restoreSalesAssociate() {
   await sql()`update role_definitions set switches = ${[...sa.switches]}, version = version + 1, updated_at = now() where store_id = ${(await hubStoreId())!} and builtin = 'sales_associate'`;
 }
 
-test.skip(({}, testInfo) => testInfo.project.name !== "desktop-light", "One project at a time in the Hub store");
-test.afterAll(restoreSalesAssociate);
+const ONLY = "desktop-light";
+test.beforeEach(({}, testInfo) => test.skip(testInfo.project.name !== ONLY, "One project at a time in the Hub store"));
+test.afterAll(async ({}, testInfo) => {
+  if (testInfo.project.name === ONLY) await restoreSalesAssociate();
+});
 
 test("turning on sale on for the Sales Associate adds On sale to the editor's line and to their Hub, and off removes it", async ({ page, browser }) => {
   const associate = await browser.newContext({ viewport: page.viewportSize()!, storageState: hubAuthFile("sales_associate"), extraHTTPHeaders: { "x-forwarded-for": hubIp("sales_associate") } });
