@@ -44,6 +44,9 @@ export async function POST(request: Request) {
     // Liminal Bloom unreachable: fall through to the local expiry below.
   }
 
+  // The session row stays valid when Liminal Bloom refused (a 403 here usually means SCHEDULE_APP_URL is missing on this project).
+  if (!upstreamOk) console.error("schedule-app sign-out: Liminal Bloom did not end the session; only this app's cookies were cleared");
+
   const response = new Response(null, { status: 303, headers: { Location: new URL("/sign-in", base).toString() } });
   for (const setCookie of setCookies) response.headers.append("Set-Cookie", setCookie);
   if (!upstreamOk) for (const setCookie of localExpiries(getServices().cookieDomain)) response.headers.append("Set-Cookie", setCookie);
