@@ -7,8 +7,10 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { planogramVersions, planograms, productLocations, storeProducts } from "@/db/schema";
+import { planogramVersions, planograms, productLocations, products, productStyles, storeProducts } from "@/db/schema";
 import { addFixture, addProduct } from "@/lib/planograms/test-planograms";
+import { search } from "@/lib/products/queries";
+import { searchInput } from "@/lib/products/schemas";
 import { dropStores, makeStore, seedStoreFixtures } from "@/lib/products/test-stores";
 
 import { homeReads } from "./queries";
@@ -66,7 +68,7 @@ describe("homeReads counts", () => {
     const inBin = await addProduct(store, categoryId, "Bin Tee");
     await db.insert(productLocations).values({ storeId: store, productId: inBin, presentation: "folded", binId });
     await addProduct(store, categoryId, "Loose Tee");
-    expect(await homeReads(store)).toMatchObject({ productCount: 3, unplacedCount: 1 });
+    expect(await homeReads(store, { soldOut: false, unplaced: true })).toMatchObject({ productCount: 3, unplacedCount: 1 });
   });
 
   it("does not count another store's products", async () => {
@@ -74,8 +76,9 @@ describe("homeReads counts", () => {
     const other = await makeStore("home-count-b");
     const { categoryId } = await seedStoreFixtures(other);
     await addProduct(other, categoryId, "Theirs");
-    expect(await homeReads(store)).toMatchObject({ productCount: 0, unplacedCount: 0 });
-    expect(await homeReads(other)).toMatchObject({ productCount: 2, unplacedCount: 1 });
+    expect(await homeReads(store, { soldOut: false, unplaced: true })).toMatchObject({ productCount: 0, unplacedCount: 0 });
+    expect(await homeReads(other, { soldOut: false, unplaced: true })).toMatchObject({ productCount: 2, unplacedCount: 1 });
+    expect((await homeReads(other)).unplacedCount).toBeNull();
   });
 });
 
@@ -142,5 +145,20 @@ describe("homeReads soldOutList and onSale (0.8.5)", () => {
     expect(read.soldOutList).toBeNull();
     const none = await homeReads(store);
     expect([none.onSale, none.soldOutList]).toEqual([null, null]);
+  });
+
+  it("counts one per style, as the Products list does, when a style has several colorways", async () => {
+    const store = await makeStore("home-styles");
+    const { categoryId } = await seedStoreFixtures(store);
+    const [{ catalogId }] = await db.select({ catalogId: storeProducts.catalogId }).from(storeProducts).where(eq(storeProducts.storeId, store)).limit(1);
+    const [style] = await db.insert(productStyles).values({ catalogId, name: "Linen tee", styleNumber: "L-1" }).returning({ id: productStyles.id });
+    for (const [i, color] of ["Navy", "Sand"].entries()) {
+      const [row] = await db.insert(products).values({ catalogId, categoryId, name: "Linen tee", color, styleId: style.id, colorwayPosition: i }).returning({ id: products.id });
+      await db.insert(storeProducts).values({ storeId: store, catalogId, productId: row.id, status: "sold_out" });
+    }
+    const read = await homeReads(store, { soldOut: false, soldOutList: true });
+    const listed = await search(store, searchInput.parse({ statuses: ["sold_out"] }));
+    expect(listed.total).toBe(1);
+    expect(read.soldOutList?.count).toBe(listed.total);
   });
 });

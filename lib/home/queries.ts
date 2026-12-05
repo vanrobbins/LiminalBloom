@@ -13,6 +13,7 @@ import { withStore } from "@/lib/db/with-store";
 import { frameRunJoin, planogramNameSql } from "@/lib/layout/run-names-sql";
 import { toWaiting, waitingQuery, type WaitingReview } from "@/lib/planograms/review";
 import { placeCondition } from "@/lib/products/queries";
+import { styleKey } from "@/lib/products/style-search";
 
 import type { OnSale, ProductLine, PublishRow } from "./types";
 import { draftsCutoff, type OwnRound } from "./your-drafts";
@@ -22,13 +23,14 @@ export const REVIEW_SHOWN = 5;
 export const PRODUCTS_SHOWN = 5;
 
 /** What the caller asks for beyond the always-read counts; each is null in the result unless asked, so a viewer who may not see it never has it read. `ownRoundsOf` is the viewer's user id. */
-export type HomeWants = { soldOut: boolean; soldOutList?: boolean; onSale?: boolean; review?: boolean; ownRoundsOf?: string | null; now?: Date };
+export type HomeWants = { soldOut: boolean; unplaced?: boolean; soldOutList?: boolean; onSale?: boolean; review?: boolean; ownRoundsOf?: string | null; now?: Date };
 
 /** `soldOutCount` is null unless the caller asked (readsFor.soldOut): a viewer who may not see it never has it read. */
 export type HomeReads = {
   recentPublishes: PublishRow[];
   productCount: number;
-  unplacedCount: number;
+  /** Null unless asked (Not placed yet's product part): a viewer who may not see it never has it read. */
+  unplacedCount: number | null;
   soldOutCount: number | null;
   /** All carried sold-out products and the latest few (0.8.5, products.stock); null unless asked. */
   soldOutList: { count: number; rows: ProductLine[] } | null;
@@ -38,6 +40,8 @@ export type HomeReads = {
 };
 
 const count = sql<number>`count(*)::int`;
+/** One per style, as the Products list counts (a style's colorways are one row there; search-rows.ts byStyle). */
+const styles = sql<number>`count(distinct ${styleKey})::int`;
 
 /** The latest few carried products with this status, most recently changed first, through the same carried join the Products filter uses. */
 function statusRows(storeId: string, status: "sold_out" | "on_sale") {
@@ -46,13 +50,13 @@ function statusRows(storeId: string, status: "sold_out" | "on_sale") {
     .from(products)
     .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
     .where(and(eq(storeProducts.storeId, storeId), eq(storeProducts.status, status)))
-    .orderBy(desc(storeProducts.updatedAt), asc(products.name))
+    .orderBy(desc(storeProducts.updatedAt), asc(products.name), asc(products.id))
     .limit(PRODUCTS_SHOWN);
 }
 
 function statusCount(storeId: string, status: "sold_out" | "on_sale") {
   return db
-    .select({ n: count })
+    .select({ n: styles })
     .from(products)
     .innerJoin(storeProducts, and(eq(storeProducts.productId, products.id), eq(storeProducts.storeId, storeId)))
     .where(and(eq(storeProducts.storeId, storeId), eq(storeProducts.status, status)));
@@ -85,7 +89,7 @@ export async function homeReads(storeId: string, wants: HomeWants = { soldOut: f
           .orderBy(desc(reviews.createdAt)),
       ] as const)
     : ([] as const);
-  const [publishes, all, unplaced, ...optional] = await withStore(storeId, [
+  const [publishes, all, ...optional] = await withStore(storeId, [
     db
       .select({
         fixtureId: fixtures.id,
@@ -101,10 +105,10 @@ export async function homeReads(storeId: string, wants: HomeWants = { soldOut: f
       .where(eq(planogramVersions.storeId, storeId))
       .orderBy(desc(planogramVersions.publishedAt), desc(planogramVersions.number))
       .limit(RECENT_PUBLISHES),
-    db.select({ n: count }).from(products).innerJoin(storeProducts, carried),
-    db.select({ n: count }).from(products).innerJoin(storeProducts, carried).where(placeCondition("unplaced")),
+    db.select({ n: styles }).from(products).innerJoin(storeProducts, carried),
+    ...(wants.unplaced ? [db.select({ n: styles }).from(products).innerJoin(storeProducts, carried).where(placeCondition("unplaced"))] : ([] as const)),
     // Sold out and still on a display (a floor location; a bin is not one), through the Products filter's own SQL.
-    ...(wants.soldOut ? [db.select({ n: count }).from(products).innerJoin(storeProducts, carried).where(and(eq(storeProducts.status, "sold_out"), placeCondition("floor")))] : ([] as const)),
+    ...(wants.soldOut ? [db.select({ n: styles }).from(products).innerJoin(storeProducts, carried).where(and(eq(storeProducts.status, "sold_out"), placeCondition("floor")))] : ([] as const)),
     ...(wants.soldOutList ? [statusCount(storeId, "sold_out"), statusRows(storeId, "sold_out")] : ([] as const)),
     ...(wants.onSale ? [statusCount(storeId, "on_sale"), statusRows(storeId, "on_sale")] : ([] as const)),
     ...(wants.review ? [waitingQuery(storeId).limit(REVIEW_SHOWN), db.select({ n: count }).from(reviews).where(and(eq(reviews.storeId, storeId), eq(reviews.state, "waiting")))] : ([] as const)),
@@ -113,6 +117,7 @@ export async function homeReads(storeId: string, wants: HomeWants = { soldOut: f
   // The optional reads come back in the order they were asked, so each is taken in turn.
   let next = 0;
   const take = <T>(asked: boolean): T | null => (asked ? (optional[next++] as T) : null);
+  const unplaced = take<{ n: number }[]>(!!wants.unplaced);
   const soldOut = take<{ n: number }[]>(wants.soldOut);
   const soldList = take<{ n: number }[]>(!!wants.soldOutList);
   const soldRows = take<ProductLine[]>(!!wants.soldOutList);
@@ -124,7 +129,7 @@ export async function homeReads(storeId: string, wants: HomeWants = { soldOut: f
   return {
     recentPublishes: publishes,
     productCount: all[0]?.n ?? 0,
-    unplacedCount: unplaced[0]?.n ?? 0,
+    unplacedCount: unplaced ? (unplaced[0]?.n ?? 0) : null,
     soldOutCount: soldOut ? (soldOut[0]?.n ?? 0) : null,
     soldOutList: soldList && soldRows ? { count: soldList[0]?.n ?? 0, rows: soldRows } : null,
     onSale: saleCount && saleRows ? { count: saleCount[0]?.n ?? 0, rows: saleRows } : null,

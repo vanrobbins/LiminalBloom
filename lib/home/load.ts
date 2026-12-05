@@ -38,7 +38,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.summaries ? zoneRead : null,
-    reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, soldOutList: reads.soldOutList, onSale: reads.onSale, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
+    reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, unplaced: partAllowed(member, "notPlaced.products"), soldOutList: reads.soldOutList, onSale: reads.onSale, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
     reads.invitations ? invitationRowsFor(member, now) : null,
     reads.invitations ? memberCount(storeId) : null,
     reads.activity ? readActivity(member, CHANGES_SHOWN) : null,
@@ -74,7 +74,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   if (invitationRows && cardAllowed(member, "invitations")) data.invitations = invitationRows;
   if (batch && cardAllowed(member, "notPlaced")) {
     const parts: NotPlaced = {};
-    if (partAllowed(member, "notPlaced.products")) parts.products = batch.unplacedCount;
+    if (partAllowed(member, "notPlaced.products")) parts.products = batch.unplacedCount ?? 0;
     if (groups && partAllowed(member, "notPlaced.fixtures")) parts.fixtures = fixturesWithoutPlanogram(groups);
     data.notPlaced = parts;
   }
