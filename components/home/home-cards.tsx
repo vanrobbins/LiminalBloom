@@ -17,12 +17,14 @@ import type { MyDayHub } from "@/lib/my-day/queries";
 import { ForMeCard } from "./for-me-card";
 import { MyDayCard } from "./my-day-card";
 import { NotPlacedCard } from "./not-placed-card";
+import { OnSaleCard } from "./on-sale-card";
 import { PlanogramWorkCard } from "./planogram-work-card";
 import { RecentChangesCard } from "./recent-changes-card";
 import { RecentPublishesCard } from "./recent-publishes-card";
 import { ReviewCard } from "./review-card";
 import { SetupCard } from "./setup-card";
 import { SoldOutCard } from "./sold-out-card";
+import { StockLogCard } from "./stock-log-card";
 import { TeamTasksCard } from "./team-tasks-card";
 import { VmTimeCard } from "./vm-time-card";
 import { WaitingInvitationsCard } from "./waiting-invitations-card";
@@ -57,6 +59,10 @@ function Card({ cardKey, data, canDraft, canTask }: { cardKey: CardKey; data: Ho
       return data.drafts ? <YourDraftsCard rows={data.drafts} /> : null;
     case "published":
       return data.published ? <RecentPublishesCard rows={data.published} /> : null;
+    case "onSale":
+      return data.onSale ? <OnSaleCard onSale={data.onSale} /> : null;
+    case "stockLog":
+      return data.stockLog ? <StockLogCard stockLog={data.stockLog} /> : null;
   }
 }
 

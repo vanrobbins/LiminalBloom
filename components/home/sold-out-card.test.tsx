@@ -29,3 +29,19 @@ describe("SoldOutCard", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 });
+
+describe("SoldOutCard parts", () => {
+  it("list only: the count and its rows, no on-display line", () => {
+    render(<SoldOutCard soldOut={{ list: { count: 2, rows: [{ id: "p1", name: "Denim", color: "Blue" }] } }} />);
+    expect(screen.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["2 products sold out", "/products?status=sold_out"],
+      ["Denim · Blue", "/products?open=p1"],
+    ]);
+    expect(screen.queryByText(/still on display/)).toBeNull();
+  });
+
+  it("both parts: the list first, then the on-display line", () => {
+    render(<SoldOutCard soldOut={{ list: { count: 1, rows: [] }, onDisplay: 3 }} />);
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["1 product sold out", "3 sold-out products still on display"]);
+  });
+});
