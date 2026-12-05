@@ -4,15 +4,11 @@
 import type { CSSProperties } from "react";
 
 import type { MyDayBlock } from "@/lib/my-day/types";
+import { withWords } from "@/lib/my-day/words";
 import { colorsFor, TEXT_CLASS } from "@liminal-bloom/scheduler/colors";
 import { formatRange } from "@liminal-bloom/scheduler/time";
 
 import { TaskCheck } from "./task-check";
-
-export const andList = (names: string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
-
-export const withWords = (b: Pick<MyDayBlock, "wholeTeam" | "others">): string =>
-  b.wholeTeam ? "With the whole team" : b.others.length > 0 ? `With ${andList(b.others)}` : "On your own";
 
 export function BlockCard({ block, today, viewerId, canManage }: { block: MyDayBlock; today: string; viewerId: string; canManage: boolean }) {
   const who = withWords(block);

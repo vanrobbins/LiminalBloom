@@ -15,7 +15,12 @@ export function NextDayLine({ next, today }: { next: NextVmDay | null; today: st
       <Link href={myDayHref(next.day, today)} className="text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ink">
         {dayLabel(next.day)}
       </Link>
-      {next.startsAt !== null ? `, starting at ${formatMinutes(next.startsAt)}` : ""}.
+      {next.startsAt !== null ? (
+        <>
+          , starting at <span className="whitespace-nowrap">{formatMinutes(next.startsAt)}</span>
+        </>
+      ) : null}
+      .
     </p>
   );
 }

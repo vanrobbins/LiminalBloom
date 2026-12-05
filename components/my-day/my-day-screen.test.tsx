@@ -64,7 +64,7 @@ describe("MyDayScreen", () => {
     render(<MyDayScreen viewerId="u1" canManage={false} view={view({ onDay: false, blocks: [], next: { day: "2026-12-11", startsAt: 420 } })} />);
     expect(screen.getByText("You're not on the VM schedule today.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Fri, Dec 11" })).toHaveAttribute("href", "/my-day?day=2026-12-11");
-    expect(screen.getByText(/starting at 7:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Your next day is/)).toHaveTextContent("starting at 7:00");
   });
 
   it("off the day with no next day", () => {

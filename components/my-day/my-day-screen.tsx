@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { Fragment } from "react";
 
+import { andList } from "@/lib/my-day/words";
 import type { MyDayView } from "@/lib/my-day/types";
 import { formatMinutes } from "@liminal-bloom/scheduler/time";
 
-import { andList, BlockCard } from "./block-card";
+import { BlockCard } from "./block-card";
 import { DayNav } from "./day-nav";
 import { NextDayLine } from "./next-day-line";
 import { NotScheduledList } from "./not-scheduled-list";

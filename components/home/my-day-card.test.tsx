@@ -15,9 +15,9 @@ describe("MyDayCard", () => {
     render(<MyDayCard hub={hub([block(0, { now: true, others: ["Jo"], openTasks: 2 }), block(1, { wholeTeam: true, openTasks: 1 }), block(2)])} />);
     expect(screen.getByText(/6:00–7:00 AM · Block 0/)).toBeInTheDocument();
     expect(screen.getByText("Now")).toBeInTheDocument();
-    expect(screen.getByText("with Jo · 2 tasks")).toBeInTheDocument();
-    expect(screen.getByText("with the whole team · 1 task")).toBeInTheDocument();
-    expect(screen.getByText("on your own")).toBeInTheDocument();
+    expect(screen.getByText("With Jo · 2 tasks")).toBeInTheDocument();
+    expect(screen.getByText("With the whole team · 1 task")).toBeInTheDocument();
+    expect(screen.getByText("On your own")).toBeInTheDocument();
   });
 
   it("caps at five, counts the rest and the unscheduled, and only links out", () => {

@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import type { MyDayHub } from "@/lib/my-day/queries";
+import { withWords } from "@/lib/my-day/words";
 
 import { HomeCard } from "./home-card";
 
@@ -24,7 +25,7 @@ export function MyDayCard({ hub }: { hub: MyDayHub }) {
               {b.now ? <span className="ml-2 rounded-sm border border-line-strong px-1.5 text-xs font-normal text-ink-muted">Now</span> : null}
             </span>
             <span className="text-sm text-ink-muted wrap-break-word">
-              {[b.wholeTeam ? "with the whole team" : b.others.length > 0 ? `with ${b.others.join(", ")}` : "on your own", b.openTasks > 0 ? `${b.openTasks} ${b.openTasks === 1 ? "task" : "tasks"}` : null].filter(Boolean).join(" · ")}
+              {[withWords(b), b.openTasks > 0 ? `${b.openTasks} ${b.openTasks === 1 ? "task" : "tasks"}` : null].filter(Boolean).join(" · ")}
             </span>
           </li>
         ))}

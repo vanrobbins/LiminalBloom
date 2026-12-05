@@ -3,6 +3,7 @@
 
 "use client";
 
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
@@ -24,17 +25,24 @@ export function TaskCheck({ item, today, viewerId, canManage }: TaskCheckProps) 
   const reason = done || allowed ? null : who === "Unassigned" ? who : `${who.split(" ")[0]}'s task`;
 
   return (
-    <div className="flex items-start">
-      <label className="flex min-h-11 min-w-11 items-center justify-center">
+    <div className="flex items-stretch">
+      {/* The real checkbox covers the whole label (a 44 px-wide column the height of the row); the box beside it is only the picture. */}
+      <label className="group relative flex min-h-11 min-w-11 shrink-0 items-center justify-center">
         <input
           type="checkbox"
-          className="size-5 accent-brand"
+          className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
           checked={done}
           disabled={done || !allowed}
           aria-label={`Mark ${task.title} complete`}
           aria-describedby={reason ? reasonId : undefined}
           onChange={() => setAsking(true)}
         />
+        <span
+          aria-hidden="true"
+          className="flex size-5 items-center justify-center rounded border border-line-strong bg-raised group-has-checked:border-brand group-has-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
+        >
+          <Check strokeWidth={2.5} className="size-3.5 text-on-brand opacity-0 group-has-checked:opacity-100" />
+        </span>
       </label>
       <div className="min-w-0 flex-1">
         <TaskLine item={item} today={today} />
