@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { requirePlatformAdmin } from "@/lib/admin/guard";
 import { listStores } from "@/lib/admin/reads";
 import { storePage, storeQuery } from "@/lib/admin/store-search";
+import { stuckStoreLeftovers } from "@/lib/stores/sweep";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function AdminStoresPage({ searchParams }: { searchParams: 
   await requirePlatformAdmin();
   const raw = await searchParams;
   const q = storeQuery(raw);
-  const { stores, page, pages } = await listStores(q, storePage(raw));
+  const [{ stores, page, pages }, stuck] = await Promise.all([listStores(q, storePage(raw)), stuckStoreLeftovers()]);
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight text-ink md:text-3xl">Stores</h1>
@@ -28,6 +29,7 @@ export default async function AdminStoresPage({ searchParams }: { searchParams: 
           Search
         </Button>
       </form>
+      {stuck > 0 ? <p className="text-sm text-ink-muted">{stuck} deleted {stuck === 1 ? "store still has" : "stores still have"} leftovers (files or live drafts that did not clean up after 10 tries). Run npm run stores:sweep.</p> : null}
       {stores.length === 0 && q ? <p className="text-ink-muted">No store has that name.</p> : <StoreList stores={stores} />}
       <Pager base="/admin/stores" q={q} page={page} pages={pages} />
     </>
