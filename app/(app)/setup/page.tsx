@@ -18,7 +18,7 @@ export default async function SetupPage() {
   return (
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader title={`Set up ${storeName}`} />
-      {progress.steps.length > 0 ? (
+      {progress.required > 0 ? (
         <p className="mb-4 text-ink-muted">
           {COUNT[progress.steps.length]} {progress.steps.length === 1 ? "step" : "steps"} to a working store. Skip any of them and come back from the Hub.
         </p>

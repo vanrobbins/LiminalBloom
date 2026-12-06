@@ -17,7 +17,7 @@ import { setupProgress, type SetupFacts, type SetupAi } from "@/lib/setup/steps"
 
 import { SetupList } from "./setup-list";
 
-const NEW: SetupFacts = { hasOutline: false, zoneCount: 0, fixtureCount: 0, productCount: 0, anyPublished: false, publishedCount: 0, firstPublishedName: null, firstUnpublished: null, memberCount: 1, pendingInvitations: 0, isCompanyStore: false };
+const NEW: SetupFacts = { hasOutline: false, zoneCount: 0, fixtureCount: 0, productCount: 0, anyPublished: false, publishedCount: 0, firstPublishedName: null, firstUnpublished: null, memberCount: 0, pendingInvitations: 0, isCompanyStore: false };
 const progress = (facts: Partial<SetupFacts> = {}, skips: { step: string; name: string }[] = [], ai: SetupAi = null, role: Parameters<typeof builtinRole>[0] = "store_manager") =>
   setupProgress({ ...NEW, ...facts }, builtinRole(role), skips, ai);
 const view = (p = progress()) => render(<SetupList progress={p} storeName="Pioneer Place" />);
@@ -52,6 +52,15 @@ describe("SetupList", () => {
     await userEvent.click(screen.getByRole("button", { name: /3\. Bring in your products/ }));
     expect(screen.getByRole("link", { name: "Import a spreadsheet" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Draw the map" })).not.toBeInTheDocument();
+  });
+
+  it("falls back to the first open step when the expanded one is skipped", () => {
+    const { rerender } = view();
+    expect(screen.getAllByRole("button", { expanded: true })[0]).toHaveTextContent("1. Draw the store");
+    rerender(<SetupList progress={progress({}, [{ step: "map", name: "Sam" }])} storeName="Pioneer Place" />);
+    const open = screen.getAllByRole("button", { expanded: true });
+    expect(open).toHaveLength(1);
+    expect(open[0]).toHaveTextContent("2. Add fixtures");
   });
 
   it("shows done as one line with Done, its count and an Open link", () => {
@@ -123,7 +132,7 @@ describe("Skip the rest", () => {
 
 describe("the ends of the list", () => {
   it("says the store is set up and offers the Hub when nothing is left", () => {
-    view(progress({ hasOutline: true, zoneCount: 1, fixtureCount: 1, productCount: 1, anyPublished: true, publishedCount: 1, memberCount: 2 }));
+    view(progress({ hasOutline: true, zoneCount: 1, fixtureCount: 1, productCount: 1, anyPublished: true, publishedCount: 1, memberCount: 1 }));
     expect(screen.getByText("Pioneer Place is set up.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Go to Hub" })).toHaveAttribute("href", "/home");
   });

@@ -22,6 +22,13 @@ describe("InviteControl", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("with defaultOpen, Escape puts focus on the button", async () => {
+    const user = userEvent.setup();
+    render(<InviteControl roles={ROLES} defaultOpen />);
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: "Invite someone" })).toHaveFocus();
+  });
+
   it("opens the invite dialog, and Escape closes it with focus back on the button", async () => {
     const user = userEvent.setup();
     render(<InviteControl roles={ROLES} />);

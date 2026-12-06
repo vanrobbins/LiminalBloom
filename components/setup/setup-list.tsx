@@ -17,7 +17,10 @@ import { SetupBody, SetupLine } from "./setup-step";
 export function SetupList({ progress, storeName }: { progress: SetupProgress; storeName: string }) {
   const { steps, remaining } = progress;
   const firstOpen = steps.find((s) => s.state === "open" || s.state === "waiting")?.key ?? null;
-  const [expanded, setExpanded] = useState<string | null>(firstOpen);
+  const [picked, setExpanded] = useState<string | null>(firstOpen);
+  // The step just skipped is now a line, so nothing would be open: fall back to the first open one. null is "all folded" by choice.
+  const expanded = picked !== null && !steps.some((s) => s.key === picked && (s.state === "open" || s.state === "waiting")) ? firstOpen : picked;
+  const skippable = steps.filter((s) => !s.optional && s.canSkip && (s.state === "open" || s.state === "waiting")).length;
 
   // A link from the Hub names a step in the hash; it opens that one (and wins over the default).
   useEffect(() => {
@@ -65,9 +68,9 @@ export function SetupList({ progress, storeName }: { progress: SetupProgress; st
         ))}
       </ol>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-        {remaining === 0 ? <p className="text-ink sm:mr-auto">{storeName} is set up.</p> : null}
-        {remaining >= 2 ? <SkipRestDialog count={remaining} /> : null}
-        <Button asChild variant={remaining === 0 ? "primary" : "secondary"} className="max-sm:w-full">
+        {remaining === 0 && progress.required > 0 ? <p className="text-ink sm:mr-auto">{storeName} is set up.</p> : null}
+        {skippable >= 2 ? <SkipRestDialog count={skippable} /> : null}
+        <Button asChild variant={remaining === 0 && progress.required > 0 ? "primary" : "secondary"} className="max-sm:w-full">
           <Link href="/home">Go to Hub</Link>
         </Button>
       </div>
