@@ -1,6 +1,7 @@
 // Paused stores at the guards (spec 0.7.1 7.4), with Better Auth, resolveAccess and the paused read stood in for
 // (the real chain is lib/paused.db.test.ts and lib/admin/actions-pause.db.test.ts).
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -24,7 +25,7 @@ vi.mock("@/lib/paused", () => ({ pausedAmong: mocks.pausedAmong, pausedStoresOf:
 
 import { getCurrentMember, requireAccountPerson, requireMember } from "./current-member";
 
-const SESSION = { user: { id: "user-1", name: "Van", email: "van@example.com", image: null }, session: { activeStoreId: "store-b", activeOrganizationId: null } };
+const SESSION = { user: { id: "user-1", name: "Van", email: "van@example.com", image: null, termsVersion: TERMS_VERSION }, session: { activeStoreId: "store-b", activeOrganizationId: null } };
 const USER = { id: "user-1", name: "Van", email: "van@example.com" };
 const PAUSED = [{ id: "store-a", name: "Pioneer Place", kind: "store" as const }];
 const PAUSED_COMPANY = [{ id: "co-1", name: "Acme", kind: "company" as const }];

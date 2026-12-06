@@ -2,6 +2,7 @@
 // time zone write running against the dev database (like lib/store-settings.test.ts).
 // The creator is a Store Manager, as the store-creation hook makes them.
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -74,7 +75,7 @@ async function createdStore(role: "store_manager" | "sales_associate" = "store_m
   await db.insert(storeSettings).values({ storeId, timezone: "America/Los_Angeles" });
   // The session works in no store yet: the action must move it to the new one.
   const sessionId = await makeSession(userId);
-  mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com` }, session: { id: sessionId, activeStoreId: null } });
+  mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { id: sessionId, activeStoreId: null } });
   mocks.createOrganization.mockResolvedValue({ id: storeId });
   return { storeId, userId, sessionId };
 }

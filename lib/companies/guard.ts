@@ -23,6 +23,7 @@ export async function requireCompanyPerson(): Promise<CompanyPerson> {
   const current = await getCurrentMember();
   if (current.kind === "signed-out") redirect("/sign-in");
   if (current.kind === "unconfirmed") redirect("/verify-email");
+  if (current.kind === "needs-terms") redirect("/agree");
   if (current.kind === "needs-two-factor") redirect("/account");
   if (current.kind === "paused") redirect("/paused");
   if (current.kind === "no-store") redirect("/welcome");

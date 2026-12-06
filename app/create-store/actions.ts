@@ -30,6 +30,7 @@ export async function createStore(
   const current = await getCurrentMember();
   if (current.kind === "signed-out") redirect("/sign-in");
   if (current.kind === "unconfirmed") return { error: "Confirm your email first. Open the link we sent you." };
+  if (current.kind === "needs-terms") return { error: "Agree to the terms first. Reload the page." };
   if (current.kind === "needs-two-factor") return { error: "Set up two-step sign-in on Account first." };
 
   const requestHeaders = await headers();

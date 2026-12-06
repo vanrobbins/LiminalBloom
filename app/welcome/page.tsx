@@ -32,6 +32,7 @@ export default async function WelcomePage() {
   const current = await getCurrentMember();
   if (current.kind === "signed-out") redirect("/sign-in");
   if (current.kind === "unconfirmed") redirect("/verify-email");
+  if (current.kind === "needs-terms") redirect("/agree");
   if (current.kind === "member") redirect("/home");
   // A role in the store they belong to asks for two-step sign-in first; Account is where it is set up.
   if (current.kind === "needs-two-factor") redirect("/account");

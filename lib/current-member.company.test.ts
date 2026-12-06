@@ -2,6 +2,7 @@
 // region names reach the member, and with no store that resolves they are company-only and sent to /company.
 // Better Auth and resolveAccess are stood in for; the merge itself is in lib/access/resolve-company.db.test.ts.
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ vi.mock("@/lib/paused", () => ({ pausedStoresOf: async () => [] }));
 import { getCurrentMember, requireAccountPerson, requireMember, requireSignedIn } from "./current-member";
 
 const SESSION = {
-  user: { id: "user-1", name: "Van", email: "van@example.com", image: null },
+  user: { id: "user-1", name: "Van", email: "van@example.com", image: null, termsVersion: TERMS_VERSION },
   session: { activeStoreId: "store-b", activeOrganizationId: null },
 };
 

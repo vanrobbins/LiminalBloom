@@ -24,6 +24,9 @@ export default async function CreateStorePage() {
   if (member.kind === "unconfirmed") {
     redirect("/verify-email");
   }
+  if (member.kind === "needs-terms") {
+    redirect("/agree");
+  }
   if (member.kind === "needs-two-factor") {
     redirect("/account");
   }

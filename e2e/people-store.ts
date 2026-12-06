@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 
 import { HOME_STORE, TEST_ACCOUNT } from "./test-account";
 import { sql, storeId } from "./map-store";
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 
 export type Builtin = "store_manager" | "assistant_manager" | "vm_manager" | "vm_worker" | "sales_associate";
 
@@ -57,7 +58,7 @@ export async function seedTeam(team = TEAM): Promise<void> {
   const roles = await roleIds(store);
   for (const { name, role } of team) {
     const id = `${PREFIX}${slug(name)}`;
-    await db`insert into "user" (id, name, email, email_verified) values (${id}, ${name}, ${emailOf(name)}, false)`;
+    await db`insert into "user" (id, name, email, email_verified, terms_version) values (${id}, ${name}, ${emailOf(name)}, false, ${TERMS_VERSION})`;
     await db`insert into member (id, organization_id, user_id, role, created_at, role_id) values (${randomUUID()}, ${store}, ${id}, 'member', now(), ${roles[role]})`;
   }
 }

@@ -1,6 +1,7 @@
 // Signs every worker's account in once and saves its session. Creates an
 // account the first time, gives it both stores, and ends on the home store.
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { neon } from "@neondatabase/serverless";
 import { config } from "dotenv";
 import type { Page } from "@playwright/test";
@@ -53,6 +54,10 @@ async function signInOrUp(page: Page, account: { email: string; password: string
 setup("sign in every worker's account, each with two stores, in the home store", async ({ browser }) => {
   setup.setTimeout(60_000 * E2E_WORKERS);
   const db = neon(process.env.DATABASE_URL!);
+  // Accounts from earlier runs signed up before the terms existed (or under an older version): without this they would
+  // sign in to /agree. Dev database, e2e accounts only (the shared ones below and the disposable `@example.test` ones).
+  await db`update "user" set terms_version = ${TERMS_VERSION}, terms_accepted_at = now()
+    where terms_version is distinct from ${TERMS_VERSION} and (email like 'e2e.%@example.com' or email = 'test.associate@example.com' or email like '%@example.test')`;
   // Stores that already exist have the role requirement on (migration 0020 backfilled it): off before anyone signs in.
   await relaxTwoFactor([...Array.from({ length: E2E_WORKERS }, (_, worker) => accountFor(worker).email), ...ROLE_KEYS.map((key) => roleAccount(key).email)]);
   for (let worker = 0; worker < E2E_WORKERS; worker++) {

@@ -10,6 +10,7 @@ import { BUILTIN_ROLES } from "../lib/access/roles";
 import { HOME_STORE, TEST_ACCOUNT } from "./test-account";
 import { sql, storeId } from "./map-store";
 import { clearPeople } from "./people-store";
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 
 const worker = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 
@@ -56,7 +57,7 @@ export async function seedHolder(name: string, roleId: string): Promise<void> {
   const db = sql();
   const store = await storeId(HOME_STORE);
   const id = `e2e_people_${worker}_${name.toLowerCase().replace(/\s+/g, ".")}`;
-  await db`insert into "user" (id, name, email, email_verified) values (${id}, ${name}, ${`${id}@example.com`}, false)`;
+  await db`insert into "user" (id, name, email, email_verified, terms_version) values (${id}, ${name}, ${`${id}@example.com`}, false, ${TERMS_VERSION})`;
   await db`insert into member (id, organization_id, user_id, role, created_at, role_id) values (${randomUUID()}, ${store}, ${id}, 'member', now(), ${roleId})`;
 }
 

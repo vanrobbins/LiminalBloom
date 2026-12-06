@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 
 import { sql } from "./map-store";
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 
 /** Every reason the specs type starts with this, so their log rows can be found and removed. */
 export const REASON = "e2e admin actions";
@@ -21,7 +22,7 @@ export async function storeOf(email: string): Promise<string> {
 export async function seedWorker(store: string, name: string): Promise<string> {
   const db = sql();
   const id = `${PREFIX}${randomUUID().slice(0, 8)}`;
-  await db`insert into "user" (id, name, email, email_verified) values (${id}, ${name}, ${`${id}@example.test`}, false)`;
+  await db`insert into "user" (id, name, email, email_verified, terms_version) values (${id}, ${name}, ${`${id}@example.test`}, false, ${TERMS_VERSION})`;
   await db`insert into member (id, organization_id, user_id, role, created_at, role_id)
     values (${randomUUID()}, ${store}, ${id}, 'member', now(), (select id from role_definitions where store_id = ${store} and builtin = 'sales_associate'))`;
   return id;

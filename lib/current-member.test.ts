@@ -3,6 +3,7 @@
 // in lib/access/resolve.db.test.ts; here Better Auth and resolveAccess are stood
 // in for, to pin down what each kind of visitor gets.
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -39,7 +40,7 @@ vi.mock("@/lib/paused", () => ({ pausedAmong: async () => new Set<string>(), pau
 import { can, getCurrentMember, requireMember, requireSignedIn, requireSwitch, requireSwitchForAction } from "./current-member";
 
 const SESSION = {
-  user: { id: "user-1", name: "Van", email: "van@example.com", image: null },
+  user: { id: "user-1", name: "Van", email: "van@example.com", image: null, termsVersion: TERMS_VERSION },
   session: { activeStoreId: "store-b", activeOrganizationId: null },
 };
 

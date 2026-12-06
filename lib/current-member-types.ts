@@ -63,4 +63,10 @@ export type CompanyOnly = { kind: "company-only"; user: Member["user"]; company:
  */
 export type Unconfirmed = { kind: "unconfirmed"; user: Member["user"] };
 
-export type CurrentMember = { kind: "signed-out" } | Unconfirmed | NoStore | NeedsTwoFactor | Paused | CompanyOnly | Member;
+/**
+ * Signed in and confirmed, but the terms version they agreed to is not the current one (or they never agreed): 0.8.10.5.
+ * Nothing is read; the guards send everyone to /agree, which stays open to them.
+ */
+export type NeedsTerms = { kind: "needs-terms"; user: Member["user"] };
+
+export type CurrentMember = { kind: "signed-out" } | Unconfirmed | NeedsTerms | NoStore | NeedsTwoFactor | Paused | CompanyOnly | Member;

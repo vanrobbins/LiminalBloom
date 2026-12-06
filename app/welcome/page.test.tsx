@@ -111,7 +111,7 @@ describe("WelcomePage", () => {
     expect(screen.queryAllByRole("button", { name: /accept/i })).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Open link" })).toBeInTheDocument();
     expect(screen.getByLabelText("Invite link or code")).toHaveValue("");
-    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/create-store", "/request-company", "/help/new?kind=account&from=%2Fwelcome"]);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/create-store", "/request-company", "/help/new?kind=account&from=%2Fwelcome", "/privacy", "/terms", "/security"]);
   });
 
   it("says nothing is waiting, and still offers Create a store, when there are no invitations", async () => {
