@@ -17,6 +17,8 @@ describe("upgrade request words", () => {
   it("says the other refusals", () => {
     expect(upgradeBlockText({ reason: "owner" })).toBe("You already own a company.");
     expect(upgradeBlockText({ reason: "not-top" })).toMatch(/Store Manager/);
+    expect(upgradeBlockText({ reason: "paused" })).toMatch(/paused/);
+    expect(upgradeBlockText({ reason: "two-factor" })).toMatch(/two-step/);
     expect(upgradeBlockText({ reason: "store-gone" })).toMatch(/standalone store/);
   });
 });

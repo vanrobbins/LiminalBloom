@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { member } from "@/db/auth-schema";
-import { accessEvents, catalogs, companies, companyEvents, companyRequests, companyWideRoles, platformEvents, roleDefinitions, storeCatalogs, storeProducts, storeProfiles } from "@/db/schema";
+import { accessEvents, catalogs, companies, companyEvents, companyRequests, companyWideRoles, platformEvents, roleDefinitions, storeCatalogs, storeProducts, storeProfiles, storeSuspensions } from "@/db/schema";
 import { builtinRole } from "@/lib/access/roles";
 import { dropPeople, makePerson, makeStoreWithRoles } from "@/lib/access/test-roles";
 import { dropStores, seedStoreFixtures } from "@/lib/products/test-stores";
@@ -120,6 +120,15 @@ describe("approveRequest for an upgrade", () => {
     await db.update(member).set({ roleId: demoted.roles.assistant_manager }).where(eq(member.id, demoted.requester.memberId));
     expect(await approveRequest(demoted.admin, demoted.input, REASON)).toEqual({ status: "store-changed" });
     await untouched(demoted);
+  });
+
+  it("refuses a store paused since the request, changes nothing, and approves once it is restored", async () => {
+    const t = await setup("upg-paused");
+    await db.insert(storeSuspensions).values({ storeId: t.store, reason: "Testing", suspendedByName: "Liminal Bloom" });
+    expect(await approveRequest(t.admin, t.input, REASON)).toEqual({ status: "store-paused" });
+    await untouched(t);
+    await db.delete(storeSuspensions).where(eq(storeSuspensions.storeId, t.store));
+    expect(await approveRequest(t.admin, t.input, REASON)).toMatchObject({ status: "done" });
   });
 
   it("refuses when the requester became an owner, or another member is in another company now", async () => {

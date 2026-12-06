@@ -9,10 +9,13 @@ const mocks = vi.hoisted(() => ({
   withdraw: vi.fn(),
   sendUpgrade: vi.fn(),
 }));
+vi.mock("@/lib/auth", () => ({ limiter: { limit: vi.fn(async () => ({ ok: true, retryAfterMs: 0 })) } }));
 vi.mock("@/lib/current-member", () => ({ requireSignedIn: mocks.requireSignedIn }));
 vi.mock("@/lib/companies/request", () => ({ sendRequest: mocks.send, withdrawRequest: mocks.withdraw }));
 
 vi.mock("@/lib/companies/request-upgrade", () => ({ sendUpgradeRequest: mocks.sendUpgrade }));
+
+import { limiter } from "@/lib/auth";
 
 import { sendCompanyRequestAction, sendUpgradeRequestAction, withdrawCompanyRequestAction } from "./actions";
 
@@ -71,5 +74,33 @@ describe("sendUpgradeRequestAction", () => {
     mocks.requireSignedIn.mockRejectedValue(new Error("redirect:/sign-in"));
     await expect(sendUpgradeRequestAction("s1", "Downtown")).rejects.toThrow("redirect:/sign-in");
     expect(mocks.sendUpgrade).not.toHaveBeenCalled();
+  });
+
+  it("refuses a paused person and one who still needs two-step sign-in, before the limit and the write", async () => {
+    mocks.requireSignedIn.mockResolvedValue({ kind: "paused", user: { id: "u1" }, stores: [] });
+    expect(await sendUpgradeRequestAction("s1", "Downtown")).toEqual({ status: "refused", reason: "paused" });
+    mocks.requireSignedIn.mockResolvedValue({ kind: "needs-two-factor", user: { id: "u1" } });
+    expect(await sendUpgradeRequestAction("s1", "Downtown")).toEqual({ status: "refused", reason: "two-factor" });
+    expect(mocks.sendUpgrade).not.toHaveBeenCalled();
+    expect(limiter.limit).not.toHaveBeenCalled();
+  });
+});
+
+describe("the hourly limit on requests (0.8.11)", () => {
+  it("counts sends, upgrade sends and withdrawals under one key, 5 an hour, and writes nothing past it", async () => {
+    await sendCompanyRequestAction("Acme");
+    await withdrawCompanyRequestAction("r1");
+    await sendUpgradeRequestAction("s1", "Downtown");
+    expect(limiter.limit).toHaveBeenCalledTimes(3);
+    for (const call of vi.mocked(limiter.limit).mock.calls) expect(call).toEqual(["company-request:u1", expect.objectContaining({ max: 5, windowSec: 3600 })]);
+    vi.mocked(limiter.limit).mockResolvedValue({ ok: false, retryAfterMs: 1000 });
+    vi.clearAllMocks();
+    expect(await sendCompanyRequestAction("Acme")).toEqual({ status: "too-many" });
+    expect(await withdrawCompanyRequestAction("r1")).toEqual({ status: "too-many" });
+    expect(await sendUpgradeRequestAction("s1", "Downtown")).toEqual({ status: "too-many" });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.withdraw).not.toHaveBeenCalled();
+    expect(mocks.sendUpgrade).not.toHaveBeenCalled();
+    vi.mocked(limiter.limit).mockResolvedValue({ ok: true, retryAfterMs: 0 });
   });
 });

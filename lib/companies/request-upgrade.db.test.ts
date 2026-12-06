@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { companyRequests } from "@/db/schema";
 import { dropPeople, makePerson, makeStoreWithRoles } from "@/lib/access/test-roles";
+import { storeSuspensions } from "@/db/schema";
 import { dropStores } from "@/lib/products/test-stores";
 
 import { sendUpgradeRequest, upgradeBlock } from "./request-upgrade";
@@ -75,6 +76,16 @@ describe("sendUpgradeRequest", () => {
     const out = await sendUpgradeRequest(s.manager, s.store, "T-up Name");
     expect(out).toEqual({ status: "refused", reason: "member-elsewhere", names: ["Al Park", "Bo Park", "Cy Park"], more: 1 });
     expect(await upgradeBlock(s.manager, s.store)).toMatchObject({ reason: "member-elsewhere", more: 1 });
+  });
+
+  it("refuses a paused store, in the send and in the read the page uses, and lets it through once restored", async () => {
+    const s = await standalone("up-paused");
+    await db.insert(storeSuspensions).values({ storeId: s.store, reason: "Testing", suspendedByName: "Liminal Bloom" });
+    expect(await sendUpgradeRequest(s.manager, s.store, "T-up Paused")).toEqual({ status: "refused", reason: "paused" });
+    expect(await upgradeBlock(s.manager, s.store)).toEqual({ reason: "paused" });
+    expect(await db.select().from(companyRequests).where(eq(companyRequests.requesterId, s.manager))).toEqual([]);
+    await db.delete(storeSuspensions).where(eq(storeSuspensions.storeId, s.store));
+    expect((await sendUpgradeRequest(s.manager, s.store, "T-up Paused")).status).toBe("done");
   });
 
   it("allows one waiting request per person and per store", async () => {

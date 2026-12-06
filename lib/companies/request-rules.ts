@@ -34,4 +34,8 @@ export const SEND_REFUSAL_TEXT = {
   "invalid-name": `Use ${MIN_COMPANY_NAME} to ${MAX_COMPANY_NAME} characters.`,
   pending: "You already have a request waiting. Withdraw it first to send a new one.",
   owner: "You own a company. Hand it to a corporate admin first.",
+  "too-many": "You have sent a lot of requests this hour. Try again in a while.",
 } as const;
+
+/** Sending and withdrawing share 5 an hour per person (0.8.11); this is the answer past it. */
+export type TooMany = { status: "too-many" };

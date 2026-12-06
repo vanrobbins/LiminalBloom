@@ -10,15 +10,18 @@ import { withdrawCompanyRequestAction } from "@/app/(app)/request-company/action
 import { useHelpCall } from "@/components/help/use-help-call";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
+import { SEND_REFUSAL_TEXT } from "@/lib/companies/request-rules";
 
 export function WithdrawButton({ id, name }: { id: string; name: string }) {
   const router = useRouter();
   const { isBusy, call } = useHelpCall();
   const [isOpen, setIsOpen] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function withdraw() {
     const reply = await call(() => withdrawCompanyRequestAction(id));
     if (!reply) return;
+    if (reply.status === "too-many") return setProblem(SEND_REFUSAL_TEXT["too-many"]);
     setIsOpen(false);
     router.refresh();
   }
@@ -29,7 +32,7 @@ export function WithdrawButton({ id, name }: { id: string; name: string }) {
         Withdraw
       </Button>
       {isOpen ? (
-        <Dialog open onOpenChange={(open) => !open && setIsOpen(false)} title="Withdraw this request?" description={`Liminal Bloom will no longer look at your request for ${name}. You can ask again later.`}>
+        <Dialog open onOpenChange={(open) => !open && setIsOpen(false)} title="Withdraw this request?" description={problem ?? `Liminal Bloom will no longer look at your request for ${name}. You can ask again later.`}>
           <DialogFooter>
             <Button variant="secondary" autoFocus disabled={isBusy} onClick={() => setIsOpen(false)}>
               Cancel

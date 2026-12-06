@@ -37,7 +37,7 @@ const detail = (over = {}) => ({
   decidedAt: at,
   decidedByName: null,
   reason: null,
-  requester: { name: "Rita Requester", email: "rita@example.test", createdAt: at, stores: [{ id: "s1", name: "Pioneer Place", roleName: "Store Manager" }], company: null },
+  requester: { name: "Rita Requester", email: "rita@example.test", createdAt: at, stores: [{ id: "s1", name: "Pioneer Place", roleName: "Store Manager", paused: false }], company: null },
   thread: null,
   ...over,
 });
@@ -91,6 +91,12 @@ describe("/admin/requests/[id]", () => {
     expect(screen.getByText("rita@example.test")).toBeInTheDocument();
     expect(screen.getByText("Pioneer Place (Store Manager)")).toBeInTheDocument();
     expect(screen.getByText("None", { selector: "dd" })).toBeInTheDocument();
+  });
+
+  it("shows Paused beside a store of the requester that is paused", async () => {
+    mocks.detail.mockResolvedValue(detail({ requester: { ...detail().requester, stores: [{ id: "s1", name: "Pioneer Place", roleName: "Store Manager", paused: true }] } }));
+    render(await RequestPage(params()));
+    expect(screen.getByText("Pioneer Place (Store Manager, Paused)")).toBeInTheDocument();
   });
 
   it("shows the thread and a link to it in Help when there is one", async () => {
