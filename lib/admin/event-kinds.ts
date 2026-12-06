@@ -24,6 +24,7 @@ const PART_B: EventKind[] = [
   { action: "ownership_handed_off", label: "Ownership handed off" },
   { action: "company_approved", label: "Company approved" },
   { action: "company_rejected", label: "Company rejected" },
+  { action: "store_deleted", label: "Store deleted" },
 ];
 
 /** The kinds the activity filter offers. */
