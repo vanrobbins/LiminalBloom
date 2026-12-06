@@ -20,6 +20,7 @@ vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession, verifyPassword: mocks.verifyPassword } }, limiter: { limit: mocks.limit } }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
 import { storeDeletions } from "@/db/schema";
@@ -50,7 +51,7 @@ describe("deleteStoreAction", () => {
 
   async function signInAs(role: keyof StoreRoles) {
     const { userId } = await makePerson(store, roles[role]);
-    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com` }, session: { activeStoreId: store, activeOrganizationId: null } });
+    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { activeStoreId: store, activeOrganizationId: null } });
     return userId;
   }
 

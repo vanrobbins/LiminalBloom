@@ -20,6 +20,7 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } }, mailer: mocks.mailer, limiter: mocks.limiter }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { companies, companyInvitations, roleAssignments } from "@/db/schema";
 import { dropPeople, makePerson } from "@/lib/access/test-roles";
@@ -42,7 +43,7 @@ beforeEach(() => {
   mocks.limiter.limit.mockReset().mockResolvedValue({ ok: true, retryAfterMs: 0 });
 });
 
-const signedInAs = (userId: string) => mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com` }, session: { id: "s", activeStoreId: null, activeOrganizationId: null } });
+const signedInAs = (userId: string) => mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { id: "s", activeStoreId: null, activeOrganizationId: null } });
 const assignment = async (userId: string) => (await db.select().from(roleAssignments).where(eq(roleAssignments.userId, userId)))[0];
 const pending = async (companyId: string) => (await db.select().from(companyInvitations).where(eq(companyInvitations.companyId, companyId))).filter((i) => i.status === "pending");
 

@@ -16,6 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { verification } from "@/db/auth-schema";
 import { accessEvents, storeAiConnections } from "@/db/schema";
@@ -51,7 +52,7 @@ describe("AI connection actions", () => {
 
   async function signInAs(role: keyof StoreRoles | null) {
     ({ userId } = await makePerson(store, role ? roles[role] : null));
-    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com` }, session: { activeStoreId: store, activeOrganizationId: null } });
+    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { activeStoreId: store, activeOrganizationId: null } });
   }
   const keep = <T,>(reply: T): T => {
     replies.push(reply);

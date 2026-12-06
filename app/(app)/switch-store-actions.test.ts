@@ -16,6 +16,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { member, user } from "@/db/auth-schema";
 import { storeSuspensions } from "@/db/schema";
@@ -35,7 +36,7 @@ afterAll(async () => {
 /** A real session row and the mocked Better Auth answer for it. */
 async function signIn(userId: string, active: string | null) {
   const id = await makeSession(userId, active);
-  mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com` }, session: { id, activeStoreId: active, activeOrganizationId: null } });
+  mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { id, activeStoreId: active, activeOrganizationId: null } });
   return id;
 }
 
@@ -80,7 +81,7 @@ describe("switchStore", () => {
   it("changes only this person's session: another person's session with the same id is not touched", async () => {
     const id = await signIn(userId, a.store);
     const stranger = await makePerson(b.store, b.roles.vm_worker);
-    mocks.getSession.mockResolvedValue({ user: { id: stranger.userId, name: "S", email: "s@example.com" }, session: { id, activeStoreId: b.store, activeOrganizationId: null } });
+    mocks.getSession.mockResolvedValue({ user: { id: stranger.userId, name: "S", email: "s@example.com", termsVersion: TERMS_VERSION }, session: { id, activeStoreId: b.store, activeOrganizationId: null } });
     expect(await switchStore(b.store)).toEqual({ status: "switched" });
     expect(await stored(id)).toBe(a.store);
   });

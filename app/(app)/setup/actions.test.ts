@@ -16,6 +16,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { storeSetupSkips } from "@/db/schema";
 import { dropPeople, makePerson, makeStoreWithRoles, type StoreRoles } from "@/lib/access/test-roles";
@@ -39,7 +40,7 @@ describe("setup skip actions", () => {
 
   async function signInAs(role: keyof StoreRoles) {
     const { userId } = await makePerson(store, roles[role]);
-    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Sam Lee", email: `${userId}@example.com` }, session: { activeStoreId: store, activeOrganizationId: null } });
+    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Sam Lee", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { activeStoreId: store, activeOrganizationId: null } });
   }
   const skipped = async () => (await db.select().from(storeSetupSkips).where(eq(storeSetupSkips.storeId, store))).map((r) => r.step).sort();
 

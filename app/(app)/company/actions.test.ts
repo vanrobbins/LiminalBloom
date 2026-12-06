@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { companies, companyEvents, regions, storeProfiles } from "@/db/schema";
 import { dropPeople, makePerson } from "@/lib/access/test-roles";
@@ -33,7 +34,7 @@ afterAll(async () => {
 
 beforeEach(() => vi.clearAllMocks());
 
-const signedInAs = (userId: string) => mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com` }, session: { id: "s", activeStoreId: null, activeOrganizationId: null } });
+const signedInAs = (userId: string) => mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { id: "s", activeStoreId: null, activeOrganizationId: null } });
 const regionsOf = async (companyId: string) => (await db.select({ name: regions.name }).from(regions).where(eq(regions.companyId, companyId))).map((r) => r.name).sort();
 const nameOf = async (companyId: string) => (await db.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId)))[0].name;
 

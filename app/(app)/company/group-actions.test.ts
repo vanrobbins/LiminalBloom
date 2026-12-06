@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { regions, storeProfiles, volumeGroups } from "@/db/schema";
 import { dropPeople } from "@/lib/access/test-roles";
@@ -32,7 +33,7 @@ afterAll(async () => {
 
 beforeEach(() => vi.clearAllMocks());
 
-const signedInAs = (userId: string) => mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com` }, session: { id: "s", activeStoreId: null, activeOrganizationId: null } });
+const signedInAs = (userId: string) => mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { id: "s", activeStoreId: null, activeOrganizationId: null } });
 
 async function acme(label: string) {
   const company = await makeCompany(label, await makeBareAccount(`${label}-owner`));
