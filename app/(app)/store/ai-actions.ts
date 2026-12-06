@@ -89,6 +89,8 @@ export async function listAiModelsAction(): Promise<AiTestReply> {
   if (!aiEnabled()) return { status: "refused", message: failureText("off") };
   const stored = await readStoredKey(actor.storeId);
   if (!stored.ok) return { status: "refused", message: stored.reason === "none" ? failureText("not_connected") : "Replace the key and try again." };
+  // Every listing is an outbound call with the store's own key, so it counts against the same 10 per 10 minutes as Test and Save.
+  if (!(await claimAiTest(actor.userId))) return { status: "refused", message: TOO_MANY };
   const listed = await listFor(stored.provider, stored.key);
   if (!listed.ok) return { status: "refused", message: listed.message };
   return { status: "ok", models: listed.models, model: stored.model };
@@ -104,6 +106,7 @@ export async function changeAiModelAction(modelIn: unknown, expectedVersion: unk
   if (!m.success || !v.success) return { status: "refused", message: RELOAD };
   const stored = await readStoredKey(actor.storeId);
   if (!stored.ok) return { status: "refused", message: stored.reason === "none" ? failureText("not_connected") : "Replace the key and try again." };
+  if (!(await claimAiTest(actor.userId))) return { status: "refused", message: TOO_MANY };
   const listed = await listFor(stored.provider, stored.key);
   if (!listed.ok) return { status: "refused", message: listed.message };
   if (!listed.models.some((x) => x.id === m.data)) return { status: "refused", message: failureText("model_unavailable") };

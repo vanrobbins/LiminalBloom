@@ -106,6 +106,19 @@ describe("AI connection actions", () => {
     await db.delete(verification).where(eq(verification.id, `ai-test:${userId}`));
   });
 
+  it("counts model listings and model changes against the same ten, so the stored key is not hammered", async () => {
+    await signInAs("store_manager");
+    await connect();
+    await db.delete(verification).where(eq(verification.id, `ai-test:${userId}`));
+    const tooMany = { status: "refused", message: "Too many tests. Wait a few minutes." };
+    for (let i = 0; i < 5; i++) expect(keep(await listAiModelsAction())).toMatchObject({ status: "ok" });
+    for (let i = 0; i < 5; i++) expect(keep(await changeAiModelAction("claude-nope", 1))).toMatchObject({ message: expect.stringContaining("isn't offered") });
+    expect(keep(await listAiModelsAction())).toEqual(tooMany);
+    expect(keep(await changeAiModelAction("claude-haiku-5-5", 1))).toEqual(tooMany);
+    expect(await readConnection(store)).toMatchObject({ model: "claude-sonnet-5-5", version: 1 });
+    await db.delete(verification).where(eq(verification.id, `ai-test:${userId}`));
+  });
+
   it("refuses everything while AI is off, except removing and the limit", async () => {
     await signInAs("store_manager");
     vi.stubEnv("AI_ENABLED", "");
