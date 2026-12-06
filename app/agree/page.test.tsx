@@ -13,6 +13,7 @@ vi.mock("@/lib/current-member", () => ({ getCurrentMember: async () => mocks.cur
 vi.mock("@/components/paused/sign-out-button", () => ({ SignOutButton: () => <button type="button">Sign out</button> }));
 vi.mock("./actions", () => ({ agreeAction: async () => undefined }));
 vi.mock("@/app/(app)/account/delete-actions", () => ({ deleteAccountAction: async () => ({ status: "deleted" }) }));
+vi.mock("@/app/(app)/account/export-actions", () => ({ downloadMyDataAction: async () => ({ status: "refused", message: "no" }) }));
 vi.mock("@/lib/two-factor/has-second-factor", () => ({ hasAuthenticatorApp: async () => false }));
 
 import AgreePage from "./page";

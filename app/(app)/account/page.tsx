@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AccountCompanyCard } from "@/components/company-request/account-company-card";
 import { DeleteAccountCard } from "@/components/account/delete-account-card";
+import { DownloadDataCard } from "@/components/account/download-data-card";
 import { PasskeyCard } from "@/components/passkeys/passkey-card";
 import { SignOutButton } from "@/components/paused/sign-out-button";
 import { RequiredTwoFactor } from "@/components/two-factor/required-setup";
@@ -32,6 +33,7 @@ import { twoFactorStatus } from "@/lib/two-factor/status";
 
 import { ChangePasswordForm } from "./change-password-form";
 import { deleteAccountAction } from "./delete-actions";
+import { downloadMyDataAction } from "./export-actions";
 import { EmailRow } from "./email-row";
 import { allowPasskeyAddAction, removePasskeyAction, renamePasskeyAction } from "./passkey-actions";
 import { confirmTwoFactorAction, disableTwoFactorAction, newBackupCodesAction, startTwoFactorAction } from "./two-factor-actions";
@@ -79,6 +81,8 @@ function AccountCards({ user, two, emailStatus, scheduleAppUrl }: { user: { name
 
       <TwoFactorCard status={two} start={startTwoFactorAction} confirm={confirmTwoFactorAction} makeCodes={newBackupCodesAction} disable={disableTwoFactorAction} />
 
+      <DownloadDataCard action={downloadMyDataAction} />
+
       <DeleteAccountCard email={user.email} askCode={two.on} action={deleteAccountAction} />
 
       <LegalLinks />
@@ -101,7 +105,12 @@ export default async function AccountPage() {
         confirm={confirmTwoFactorAction}
         allow={allowPasskeyAddAction}
         rename={renamePasskeyAction}
-        footer={<DeleteAccountCard bare email={person.user.email} askCode={false} action={deleteAccountAction} />}
+        footer={
+          <>
+            <DownloadDataCard bare action={downloadMyDataAction} />
+            <DeleteAccountCard bare email={person.user.email} askCode={false} action={deleteAccountAction} />
+          </>
+        }
       />
     );
   }
