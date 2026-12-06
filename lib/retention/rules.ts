@@ -18,8 +18,8 @@ export type RetentionRule = {
 export const RETENTION_RULES: readonly RetentionRule[] = [
   { id: "sessions", table: "session", where: `"expires_at" < now() - interval '30 days'`, guarded: false },
   { id: "verifications", table: "verification", where: `"expires_at" < now()`, guarded: false },
-  { id: "invitations", table: "invitation", where: `"expires_at" < now() - interval '30 days'`, guarded: false },
-  { id: "company-invitations", table: "company_invitations", where: `"expires_at" < now() - interval '30 days'`, guarded: false },
+  { id: "invitations", table: "invitation", where: `("expires_at" < now() - interval '30 days' or ("status" <> 'pending' and "created_at" < now() - interval '30 days'))`, guarded: false },
+  { id: "company-invitations", table: "company_invitations", where: `("expires_at" < now() - interval '30 days' or ("status" <> 'pending' and "created_at" < now() - interval '30 days'))`, guarded: false },
   { id: "plan-shares", table: "schedule_plan_shares", where: `"user_id" is null and "created_at" < now() - interval '90 days'`, guarded: false },
   { id: "access-events", table: "access_events", where: `"created_at" < now() - interval '24 months'`, guarded: false },
   { id: "company-events", table: "company_events", where: `"created_at" < now() - interval '24 months'`, guarded: true },

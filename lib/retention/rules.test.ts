@@ -29,6 +29,8 @@ describe("retention rules", () => {
     expect(byId("verifications").where).toBe(`"expires_at" < now()`);
     expect(byId("invitations").where).toContain("interval '30 days'");
     expect(byId("company-invitations").where).toContain("interval '30 days'");
+    // A decided invitation goes 30 days after it was made (it is decided within 48 hours), so never longer than 30 days after the decision.
+    for (const id of ["invitations", "company-invitations"]) expect(byId(id).where).toContain(`"status" <> 'pending' and "created_at" < now() - interval '30 days'`);
     expect(byId("plan-shares").where).toContain("interval '90 days'");
     expect(byId("plan-shares").where).toContain(`"user_id" is null`);
     for (const id of ["access-events", "company-events", "platform-events", "key-events"]) expect(byId(id).where).toContain("interval '24 months'");
