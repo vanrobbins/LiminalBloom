@@ -1,7 +1,7 @@
 // What Delete account may say and when the typed email counts (0.8.10.5 spec). Pure, so the dialog, the actions and the tests share it.
 
 export type Blockers = {
-  /** Companies this person owns (no handover exists yet: they ask us on Help). */
+  /** Companies this person owns: they hand ownership to a corporate admin on the Company page first. */
   owns: string[];
   /** Standalone stores where they are the only Store Manager and other people work there. */
   onlyManager: string[];
@@ -25,7 +25,7 @@ const list = (names: string[]) => names.join(", ");
 /** One sentence per blocker, naming up to three of each. */
 export function blockerLines(b: Blockers): string[] {
   const lines: string[] = [];
-  if (b.owns.length > 0) lines.push(`You own ${list(b.owns)}. Ask us on Help to hand it to someone else or close it first.`);
+  if (b.owns.length > 0) lines.push(`You own ${list(b.owns)}. Hand ownership to a corporate admin on the Company page first.`);
   if (b.onlyManager.length > 0) lines.push(`You are the only Store Manager of ${list(b.onlyManager)}, and other people work there. Make someone else a Store Manager first.`);
   if (b.onlyMember.length > 0) lines.push(`You are the only person in ${list(b.onlyMember)}. Delete the store first, or invite someone to take it over.`);
   if (b.lastAdmin) lines.push("You are the last Liminal Bloom admin. Add another admin first.");

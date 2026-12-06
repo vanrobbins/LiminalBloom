@@ -26,7 +26,7 @@ describe("blockers", () => {
     const lines = blockerLines({ owns: ["Acme"], onlyManager: ["Downtown", "Uptown"], onlyMember: ["Mall"], lastAdmin: true });
     expect(lines).toHaveLength(4);
     expect(lines[0]).toContain("Acme");
-    expect(lines[0]).toContain("Help");
+    expect(lines[0]).toContain("Company page");
     expect(lines[1]).toContain("Downtown, Uptown");
     expect(lines[2]).toContain("Delete the store");
     expect(lines[3]).toContain("last Liminal Bloom admin");

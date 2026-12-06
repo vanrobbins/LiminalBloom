@@ -83,7 +83,7 @@ describe("DeleteAccountDialog", () => {
     await user.click(screen.getByRole("button", { name: "Delete account" }));
     expect(await screen.findByText(/You own Acme/)).toBeInTheDocument();
     expect(screen.getByText(/only Store Manager of Downtown/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ask on Help" })).toHaveAttribute("href", expect.stringContaining("/help/new"));
+    expect(screen.getByRole("link", { name: "Open Company" })).toHaveAttribute("href", "/company");
     expect(screen.getByRole("link", { name: "Open Store" })).toHaveAttribute("href", "/store");
     expect(onDeleted).not.toHaveBeenCalled();
   });

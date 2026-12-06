@@ -28,7 +28,7 @@ const WHAT_STAYS = "work you did in a store stays with the store, under your nam
 function BlockerList({ blockers }: { blockers: Blockers }) {
   const lines = blockerLines(blockers);
   const links = [
-    blockers.owns.length > 0 ? { href: "/help/new?kind=account&from=%2Faccount", label: "Ask on Help" } : null,
+    blockers.owns.length > 0 ? { href: "/company", label: "Open Company" } : null,
     blockers.onlyManager.length + blockers.onlyMember.length > 0 ? { href: "/store", label: "Open Store" } : null,
   ].filter((link): link is { href: string; label: string } => link !== null);
   return (
