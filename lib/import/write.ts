@@ -17,13 +17,14 @@ import { withStore } from "@/lib/db/with-store";
 
 import { checkRows, existingOf, type ImportCells, type ImportExisting, type SkippedRow } from "./check";
 import type { CatalogCategory } from "./fields";
+import { MAX_CATALOG_PRODUCTS } from "./limits";
 import { alreadyInCatalog } from "./text";
 
 /** Where the products land: a standalone store's own catalog (and carried by the store), or a company's catalog (carried by nobody). */
 export type ImportTarget = { kind: "store"; storeId: string; catalogId: string } | { kind: "company"; catalogId: string };
 
 export type ImportSetup = { status: "ok"; categories: CatalogCategory[]; existing: ImportExisting } | { status: "set-by-company" };
-export type ImportOutcome = { status: "saved"; imported: number; skipped: SkippedRow[] } | { status: "set-by-company" };
+export type ImportOutcome = { status: "saved"; imported: number; skipped: SkippedRow[] } | { status: "set-by-company" } | { status: "over-cap"; cap: number };
 
 /** The advisory lock two imports into one catalog queue on. */
 export const importLockKey = (catalogId: string) => `product-import:${catalogId}`;
@@ -44,8 +45,11 @@ export async function importSetup(target: ImportTarget): Promise<ImportSetup> {
   return { status: "ok", categories, existing: existingOf(existing) };
 }
 
-/** Adds the rows that pass the check; those the catalog gained meanwhile come back as skipped. */
-export async function importProducts(target: ImportTarget, rows: ImportCells[]): Promise<ImportOutcome> {
+/**
+ * Adds the rows that pass the check; those the catalog gained meanwhile come back as skipped. The catalog cap is decided in the
+ * insert statement itself (under the catalog lock): a batch that would take the catalog past `cap` writes nothing.
+ */
+export async function importProducts(target: ImportTarget, rows: ImportCells[], cap = MAX_CATALOG_PRODUCTS): Promise<ImportOutcome> {
   const setup = await importSetup(target);
   if (setup.status !== "ok") return setup;
   const checked = checkRows(rows, setup.categories, setup.existing);
@@ -65,11 +69,14 @@ export async function importProducts(target: ImportTarget, rows: ImportCells[]):
     db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${importLockKey(catalogId)}, 0))`),
     db.execute(sql`
       with v as (select * from jsonb_to_recordset(${JSON.stringify(items)}::jsonb) as t(id uuid, row int, name text, style text, brand text, color text, price int, cat text)),
-      fresh as (
+      fresh0 as (
         select v.* from v
         where not exists (select 1 from products p where p.catalog_id = ${catalogId}
           and ((v.style is not null and lower(p.style_number) = lower(v.style))
             or (v.style is null and lower(btrim(p.name)) = lower(btrim(v.name)) and lower(btrim(p.color)) = lower(btrim(v.color)))))),
+      fresh as (
+        select * from fresh0
+        where (select count(*) from products where catalog_id = ${catalogId}) + (select count(*) from fresh0) <= ${cap}),
       newcat as (
         insert into product_categories (id, catalog_id, name)
         select c.id, ${catalogId}, c.name from jsonb_to_recordset(${JSON.stringify(newCategories)}::jsonb) as c(id uuid, name text)
@@ -83,10 +90,13 @@ export async function importProducts(target: ImportTarget, rows: ImportCells[]):
         from fresh join cats c on lower(c.name) = lower(fresh.cat)
         on conflict do nothing returning id)
       ${carry}
-      select id from ins`),
+      select id, false as capped from ins
+      union all select null, true where exists (select 1 from fresh0) and not exists (select 1 from fresh)`),
   ] as const;
   const results = target.kind === "store" ? await withStore(target.storeId, batch) : await withCatalog(catalogId, batch);
-  const inserted = new Set((results[1].rows as { id: string }[]).map((r) => r.id));
+  const out = results[1].rows as { id: string | null; capped: boolean }[];
+  if (out.some((r) => r.capped)) return { status: "over-cap", cap };
+  const inserted = new Set(out.map((r) => r.id));
   const late = checked.ready.flatMap((r, i) => (inserted.has(items[i].id) ? [] : [{ row: r.row, name: r.name, reason: alreadyInCatalog }]));
   return { status: "saved", imported: inserted.size, skipped: [...checked.skipped, ...late].sort((a, b) => a.row - b.row) };
 }

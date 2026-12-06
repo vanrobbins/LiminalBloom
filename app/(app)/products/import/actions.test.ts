@@ -6,12 +6,14 @@ const mocks = vi.hoisted(() => ({
   importProducts: vi.fn(async () => ({ status: "saved", imported: 1, skipped: [] })),
   importSetup: vi.fn(async () => ({ status: "ok", categories: [], existing: { styles: [], nameColors: [] } })),
 }));
+vi.mock("@/lib/auth", () => ({ limiter: { limit: vi.fn(async () => ({ ok: true, retryAfterMs: 0 })) } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/current-member");
 vi.mock("@/lib/db/with-catalog", () => ({ catalogIdFor: async () => "catalog_a" }));
 vi.mock("@/lib/import/write", () => ({ importProducts: mocks.importProducts, importSetup: mocks.importSetup }));
 
 import { guardFor, memberWith } from "@/lib/access/test-guard";
+import { limiter } from "@/lib/auth";
 import * as currentMember from "@/lib/current-member";
 
 import { importProductsAction, importSetupAction } from "./actions";
@@ -40,6 +42,18 @@ describe("importProductsAction", () => {
       expect(await importProductsAction(raw)).toMatchObject({ status: "invalid" });
     }
     expect(mocks.importProducts).not.toHaveBeenCalled();
+  });
+  it("counts one import an hour per person (10) and refuses past it without writing", async () => {
+    await importProductsAction([row]);
+    expect(limiter.limit).toHaveBeenCalledWith("import:member-123", expect.objectContaining({ max: 10, windowSec: 3600 }));
+    vi.mocked(limiter.limit).mockResolvedValueOnce({ ok: false, retryAfterMs: 1000 });
+    mocks.importProducts.mockClear();
+    expect(await importProductsAction([row])).toMatchObject({ status: "invalid", message: expect.stringContaining("imported a lot") });
+    expect(mocks.importProducts).not.toHaveBeenCalled();
+  });
+  it("tells the person when the catalog cap would be passed", async () => {
+    mocks.importProducts.mockResolvedValueOnce({ status: "over-cap", cap: 10000 } as never);
+    expect(await importProductsAction([row])).toMatchObject({ status: "invalid", message: expect.stringContaining("10,000") });
   });
   it("passes a company store's refusal on", async () => {
     mocks.importProducts.mockResolvedValueOnce({ status: "set-by-company" } as never);

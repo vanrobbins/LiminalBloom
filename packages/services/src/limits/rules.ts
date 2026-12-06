@@ -81,6 +81,10 @@ export const appRules = {
   accountDeleteHour: { name: "account-delete", max: 5, windowSec: HOUR },
   /** Download my data (0.8.10.5): 3 a day per person, counted after the password passes so a typo spends nothing. */
   dataExportDay: { name: "data-export", max: 3, windowSec: DAY },
+  /** Importing products (0.8.11): 10 an hour per person across both import actions (one hit per Import). Fail-open like the other non-auth rules. */
+  importHour: { name: "import", max: 10, windowSec: HOUR },
+  /** Company and upgrade requests (0.8.11): 5 sends an hour per person; send and withdraw share it. Fail-open like the other non-auth rules. */
+  companyRequestHour: { name: "company-request", max: 5, windowSec: HOUR },
   /** One use per authenticator code: `<userId>:<code>`, max 1 in 90 s. A second hit means the code was already used. */
   totpUsed: { name: "totp-used", max: 1, windowSec: TOTP_USED_SECONDS, failClosed: true },
 } satisfies Record<string, Rule>;
