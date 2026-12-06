@@ -69,7 +69,8 @@ test("the owner adds a region, then a store into it, and lands on the store's Ho
   await dialog.getByLabel("Store name").fill("Company Added Store");
   await dialog.getByLabel("Region").selectOption({ label: "South" });
   await dialog.getByRole("button", { name: "Add store" }).click();
-  await page.waitForURL("**/home");
+  await page.waitForURL("**/setup");
+  await expect(page.getByRole("heading", { name: /^Set up / })).toBeVisible();
   // Its name is on the page for every size (visible in the header or sidebar, or read by the rail).
   await expect(page.getByText("Company Added Store").first()).toBeAttached();
 });

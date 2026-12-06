@@ -48,7 +48,7 @@ export async function signUpWithStore(page: Page, email: string, storeName: stri
   await page.getByLabel("Store name").fill(storeName);
   await page.getByRole("button", { name: "Create store" }).click();
   // The new Store Manager is sent to Account until two-factor is on; these specs are not about that (relax-two-factor.ts).
-  await page.waitForURL(/\/(home|account)$/);
+  await page.waitForURL(/\/(home|setup|account)$/);
   await relaxTwoFactor([email]);
   await page.goto("/home");
   await page.waitForURL("**/home");

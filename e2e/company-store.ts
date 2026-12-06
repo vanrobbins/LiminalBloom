@@ -111,5 +111,8 @@ export async function addRegionAndStore(page: Page, region: string, store: strin
   await dialog.getByLabel("Store name").fill(store);
   await dialog.getByLabel("Region").selectOption({ label: region });
   await dialog.getByRole("button", { name: "Add store" }).click();
+  // Adding a store lands on its setup list (0.8.9); these specs start from the Hub.
+  await page.waitForURL("**/setup");
+  await page.goto("/home");
   await page.waitForURL("**/home");
 }

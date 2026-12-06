@@ -23,7 +23,7 @@ async function createStore(page: Page, name: string, email: string) {
   await page.getByRole("button", { name: "Create store" }).click();
   // A new Store Manager is sent to Account until two-factor is on (the role requires it by default): turn that off for this
   // store, as the owner, then carry on to Home. relax-two-factor.ts says why.
-  await page.waitForURL(/\/(home|account)$/);
+  await page.waitForURL(/\/(home|setup|account)$/);
   await relaxTwoFactor([email]);
   await page.goto("/home");
   await page.waitForURL("**/home");

@@ -17,7 +17,7 @@ const CARDS: Record<BuiltinRoleKey, string[]> = {
   store_manager: ["Set up the store", "VM time", "Sold out", "Weekly stock log", "Invitations waiting", "Not placed yet", "On sale", "Recent changes"],
   assistant_manager: ["Set up the store", "VM time", "Sold out", "Weekly stock log", "Invitations waiting", "Not placed yet", "On sale", "Recent changes"],
   vm_manager: ["Set up the store", "VM time", "Sold out", "Invitations waiting", "Not placed yet", "On sale"],
-  vm_worker: ["Sold out", "Not placed yet", "On sale"],
+  vm_worker: ["Set up the store", "Sold out", "Not placed yet", "On sale"],
   sales_associate: ["Sold out"],
 };
 
@@ -44,9 +44,9 @@ async function expectNotPlaced(page: Page) {
 async function expectManagersCards(page: Page) {
   await expect(card(page, "Invitations waiting").getByRole("listitem").filter({ hasText: INVITED })).toContainText("Sales Associate role · Expires");
   await expect(card(page, "Invitations waiting").getByRole("link", { name: "All invitations", exact: true })).toHaveAttribute("href", "/store");
-  await expect(card(page, "Set up the store").getByRole("link", { name: "Draw the store layout" })).toHaveAttribute("href", "/layout/edit");
-  // The role store has products and five people: those two steps are done.
-  await expect(card(page, "Set up the store").getByRole("listitem")).toHaveCount(1);
+  await expect(card(page, "Set up the store").getByRole("link", { name: "Draw the store and its zones" })).toHaveAttribute("href", "/setup#map");
+  // The role store has products and five people: those two steps are done; the map, the fixtures and the first planogram are left.
+  await expect(card(page, "Set up the store").getByRole("listitem")).toHaveCount(3);
 }
 
 async function expectChanges(page: Page) {
@@ -100,7 +100,7 @@ test.describe("Visual Merchandising Worker", () => {
     await openHome(page, "vm_worker");
     await expectNotPlaced(page);
     await expect(card(page, "On sale").getByRole("link", { name: /^\d+ products? on sale$/ })).toHaveAttribute("href", "/products?status=on_sale");
-    await expect(card(page, "Set up the store")).toHaveCount(0);
+    await expect(card(page, "Set up the store").getByRole("listitem")).toHaveCount(1);
     await expectNoEmails(page);
   });
 });
