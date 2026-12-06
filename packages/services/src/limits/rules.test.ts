@@ -51,3 +51,10 @@ describe("rules", () => {
     for (const rule of [appRules.inviteEmailsDay, appRules.planShareMailDay, appRules.scheduleSaveMinute, appRules.autoBuildMinute]) expect(rule).not.toHaveProperty("failClosed");
   });
 });
+
+describe("account rules (0.8.10.5)", () => {
+  it("pins Delete account at 5 an hour and Download my data at 3 a day", () => {
+    expect(appRules.accountDeleteHour).toMatchObject({ max: 5, windowSec: 3600 });
+    expect(appRules.dataExportDay).toMatchObject({ max: 3, windowSec: 86_400 });
+  });
+});
