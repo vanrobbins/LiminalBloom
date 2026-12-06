@@ -64,6 +64,15 @@ describe("importProducts", () => {
     expect((await productsOf(t.catalogId)).map((p) => p.name).sort()).toEqual(["Fresh", "Item 2", "Tee"]);
   });
 
+  it("a skipped row's new category is not created", async () => {
+    const t = await standalone("imp-latecat");
+    await importProducts(t, [cells(2, { styleNumber: "L-1" })]);
+    const out = await importProducts(t, [cells(2, { styleNumber: "l-1", category: "Ghosts" }), cells(3, { category: "Hats", name: "Other" })]);
+    expect(out).toMatchObject({ imported: 1 });
+    const cats = await db.select().from(productCategories).where(eq(productCategories.catalogId, t.catalogId));
+    expect(cats.map((c) => c.name)).toEqual(["Hats"]);
+  });
+
   it("waits for another import of the same catalog to finish (the lock)", async () => {
     const t = await standalone("imp-lock");
     // Stands in for a long import: holds the catalog's lock for 4 s.

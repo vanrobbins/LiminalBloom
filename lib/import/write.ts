@@ -1,6 +1,6 @@
 // Product import, server side (0.8.6 spec §4.4). Reads the catalog, checks the rows again with the same
 // checkRows the preview used, and writes the ones that pass in one all-or-nothing batch: a per-catalog
-// advisory lock, the new categories, then the products (and a standalone store's carried rows) in one
+// advisory lock, then the new categories (only those a surviving row uses) and the products (and a standalone store's carried rows) in one
 // statement that decides duplicates in SQL too. Rows travel as one JSON parameter (0.8.6 I0 spike).
 
 import "server-only";
@@ -63,24 +63,30 @@ export async function importProducts(target: ImportTarget, rows: ImportCells[]):
     : sql``;
   const batch = [
     db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${importLockKey(catalogId)}, 0))`),
-    db.execute(sql`insert into product_categories (id, catalog_id, name)
-      select c.id, ${catalogId}, c.name from jsonb_to_recordset(${JSON.stringify(newCategories)}::jsonb) as c(id uuid, name text)
-      on conflict do nothing`),
     db.execute(sql`
       with v as (select * from jsonb_to_recordset(${JSON.stringify(items)}::jsonb) as t(id uuid, row int, name text, style text, brand text, color text, price int, cat text)),
-      ins as (
-        insert into products (id, catalog_id, name, style_number, brand, category_id, color, price_cents)
-        select v.id, ${catalogId}, v.name, v.style, v.brand, c.id, v.color, v.price
-        from v join product_categories c on c.catalog_id = ${catalogId} and lower(c.name) = lower(v.cat)
+      fresh as (
+        select v.* from v
         where not exists (select 1 from products p where p.catalog_id = ${catalogId}
           and ((v.style is not null and lower(p.style_number) = lower(v.style))
-            or (v.style is null and lower(btrim(p.name)) = lower(btrim(v.name)) and lower(btrim(p.color)) = lower(btrim(v.color)))))
+            or (v.style is null and lower(btrim(p.name)) = lower(btrim(v.name)) and lower(btrim(p.color)) = lower(btrim(v.color)))))),
+      newcat as (
+        insert into product_categories (id, catalog_id, name)
+        select c.id, ${catalogId}, c.name from jsonb_to_recordset(${JSON.stringify(newCategories)}::jsonb) as c(id uuid, name text)
+        where exists (select 1 from fresh where lower(fresh.cat) = lower(c.name))
+          and not exists (select 1 from product_categories e where e.catalog_id = ${catalogId} and lower(e.name) = lower(c.name))
+        on conflict do nothing returning id, name),
+      cats as (select id, name from product_categories where catalog_id = ${catalogId} union all select id, name from newcat),
+      ins as (
+        insert into products (id, catalog_id, name, style_number, brand, category_id, color, price_cents)
+        select fresh.id, ${catalogId}, fresh.name, fresh.style, fresh.brand, c.id, fresh.color, fresh.price
+        from fresh join cats c on lower(c.name) = lower(fresh.cat)
         on conflict do nothing returning id)
       ${carry}
       select id from ins`),
   ] as const;
   const results = target.kind === "store" ? await withStore(target.storeId, batch) : await withCatalog(catalogId, batch);
-  const inserted = new Set((results[2].rows as { id: string }[]).map((r) => r.id));
+  const inserted = new Set((results[1].rows as { id: string }[]).map((r) => r.id));
   const late = checked.ready.flatMap((r, i) => (inserted.has(items[i].id) ? [] : [{ row: r.row, name: r.name, reason: alreadyInCatalog }]));
   return { status: "saved", imported: inserted.size, skipped: [...checked.skipped, ...late].sort((a, b) => a.row - b.row) };
 }
