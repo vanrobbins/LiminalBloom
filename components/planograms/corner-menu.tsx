@@ -4,7 +4,7 @@
 
 "use client";
 
-import { CalendarDays, ClipboardCheck, ClipboardList, Ellipsis, History, Keyboard } from "lucide-react";
+import { CalendarDays, ClipboardCheck, ClipboardList, Ellipsis, History, Keyboard, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -31,13 +31,15 @@ type CornerMenuProps = {
   onShortcuts?: () => void;
   /** tasks.manage: Add task, to /tasks/new with this planogram prefilled. */
   addTaskHref?: string | null;
+  /** Auto-Build, in the menu only under 375 px wide, where the bar has no room for its button. */
+  onAutoBuild?: () => void;
 };
 
-export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasReviews = false, onShortcuts, addTaskHref = null }: CornerMenuProps) {
+export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasReviews = false, onShortcuts, addTaskHref = null, onAutoBuild }: CornerMenuProps) {
   const [editing, setEditing] = useState(false);
   const [reviews, setReviews] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  if (!canSetDueDate && !hasHistory && !hasReviews && !onShortcuts && !addTaskHref) return null;
+  if (!canSetDueDate && !hasHistory && !hasReviews && !onShortcuts && !addTaskHref && !onAutoBuild) return null;
   return (
     <>
       <DropdownMenu>
@@ -47,6 +49,12 @@ export function CornerMenu({ fixtureId, dueDate, canSetDueDate, hasHistory, hasR
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="bottom" align="end">
+          {onAutoBuild ? (
+            <DropdownMenuItem className="min-[375px]:hidden" onSelect={onAutoBuild}>
+              <WandSparkles {...ICON} />
+              Auto-Build
+            </DropdownMenuItem>
+          ) : null}
           {canSetDueDate ? (
             <DropdownMenuItem onSelect={() => setEditing(true)}>
               <CalendarDays {...ICON} />
