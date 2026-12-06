@@ -11,6 +11,8 @@ import { SkipButton } from "./skip-button";
 
 const ICON = { "aria-hidden": true, strokeWidth: 1.75, className: "size-5 shrink-0" } as const;
 const LINE = "flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 py-1";
+// Below sm the status drops under the title, full width; words never break mid-word.
+const STATUS = "order-last w-full sm:order-none text-sm text-ink-muted [overflow-wrap:normal] [word-break:normal] sm:w-auto sm:min-w-0 sm:flex-1";
 
 /** A finished or skipped step: one line. */
 export function SetupLine({ step, number }: { step: SetupStep; number: number }) {
@@ -18,10 +20,10 @@ export function SetupLine({ step, number }: { step: SetupStep; number: number })
     return (
       <div className={LINE}>
         <SkipForward {...ICON} className="size-5 shrink-0 text-ink-muted" />
-        <span className="font-medium text-ink">
+        <span className="min-w-0 flex-1 font-medium text-ink sm:flex-none">
           {number}. {step.title}
         </span>
-        <span className="min-w-0 flex-1 text-sm text-ink-muted wrap-break-word">Skipped by {step.skippedByName}</span>
+        <span className={STATUS}>Skipped by {step.skippedByName}</span>
         <SkipButton step={step.key} undo />
       </div>
     );
@@ -29,10 +31,10 @@ export function SetupLine({ step, number }: { step: SetupStep; number: number })
   return (
     <div className={LINE}>
       <CircleCheck {...ICON} className="size-5 shrink-0 text-ink" />
-      <span className="font-medium text-ink">
+      <span className="min-w-0 flex-1 font-medium text-ink sm:flex-none">
         {number}. {step.title}
       </span>
-      <span className="min-w-0 flex-1 text-sm text-ink-muted wrap-break-word">Done{step.detail ? ` · ${step.detail}` : ""}</span>
+      <span className={STATUS}>Done{step.detail ? ` · ${step.detail}` : ""}</span>
       <Link href={step.openHref} aria-label={`Open ${step.title}`} className="inline-flex min-h-11 items-center text-sm text-ink underline">
         Open
       </Link>

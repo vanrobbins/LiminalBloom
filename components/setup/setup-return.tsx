@@ -11,7 +11,7 @@ export const fromSetup = (flag: Flag): boolean => flag === "1";
 export function SetupReturn({ flag }: { flag: Flag }) {
   if (!fromSetup(flag)) return null;
   return (
-    <nav aria-label="Store setup" className="mb-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+    <nav aria-label="Store setup" className="mt-3 mb-3 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line-subtle bg-raised px-3 text-sm text-ink-muted md:mt-0">
       <span>Store setup</span>
       <Link href="/setup" className="inline-flex min-h-11 items-center text-ink underline">
         Back to setup
