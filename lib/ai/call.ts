@@ -25,11 +25,15 @@ const requestShape = z.object({
   maxTokens: z.number().int().min(1).max(8192),
 });
 
+/** The log's outcome for a failure that reached the provider; out of credit has no outcome of its own (no migration) and logs as `provider_error`. */
+const outcomeFor = (reason: AiFailure): Exclude<AiFailure, "off" | "not_connected" | "capped" | "out_of_credit" | "key_unreadable"> =>
+  reason === "out_of_credit" || reason === "off" || reason === "not_connected" || reason === "capped" || reason === "key_unreadable" ? "provider_error" : reason;
+
 const refuse = (reason: AiFailure, message: string, requestId: string | null = null): AiResult => ({ ok: false, reason, message, requestId });
 
 export async function callAi(
   storeId: string,
-  person: { userId: string; name: string },
+  person: { userId: string; name: string; canConnect?: boolean },
   request: AiRequest,
   deps: { fetch?: typeof fetch; now?: Date } = {},
 ): Promise<AiResult> {
@@ -37,7 +41,7 @@ export async function callAi(
   if (!aiEnabled()) return refuse("off", failureText("off"));
 
   const stored = await readStoredKey(storeId);
-  if (!stored.ok) return stored.reason === "none" ? refuse("not_connected", failureText("not_connected")) : refuse("not_connected", "Reconnect AI on the Store page.");
+  if (!stored.ok) return stored.reason === "none" ? refuse("not_connected", failureText("not_connected")) : refuse("key_unreadable", failureText("key_unreadable", "anthropic", person.canConnect === true));
 
   const now = deps.now ?? new Date();
   const slot = await reserve({ storeId, userId: person.userId, name: person.name, provider: stored.provider, model: stored.model, purpose: request.purpose, dailyCap: stored.dailyCap, zone: await storeTimezone(storeId), now });
@@ -51,7 +55,7 @@ export async function callAi(
     // An adapter should not throw; if it does, the row still closes and the error text (which could name the key) is dropped.
     sent = { ok: false as const, reason: "provider_error" as const, tokensIn: 0, tokensOut: 0 };
   }
-  await finish(storeId, slot.id, { outcome: sent.ok ? "ok" : sent.reason as Exclude<AiFailure, "off" | "not_connected" | "capped">, tokensIn: sent.tokensIn, tokensOut: sent.tokensOut });
+  await finish(storeId, slot.id, { outcome: sent.ok ? "ok" : outcomeFor(sent.reason), tokensIn: sent.tokensIn, tokensOut: sent.tokensOut });
   if (!sent.ok) return refuse(sent.reason, failureText(sent.reason, stored.provider), slot.id);
   return { ok: true, text: sent.text, truncated: sent.truncated, tokensIn: sent.tokensIn, tokensOut: sent.tokensOut, requestId: slot.id };
 }

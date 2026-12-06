@@ -59,6 +59,9 @@ describe("send", () => {
   it("reads a 400 as model_unavailable only when it names the model", async () => {
     expect(await send(fetching(reply(400, { error: { message: "model: claude-x is not available" } })) as never)).toMatchObject({ reason: "model_unavailable" });
     expect(await send(fetching(reply(400, { error: { message: "messages: too long" } })) as never)).toMatchObject({ reason: "provider_error" });
+    expect(await send(fetching(reply(400, { error: { message: "max_tokens: 9000 is too large for model claude-x" } })) as never)).toMatchObject({ reason: "provider_error" });
+    expect(await send(fetching(reply(400, { error: { type: "not_found_error", message: "gone" } })) as never)).toMatchObject({ reason: "model_unavailable" });
+    expect(await send(fetching(reply(400, { error: { type: "invalid_request_error", message: "Your credit balance is too low to access the API." } })) as never)).toMatchObject({ reason: "out_of_credit" });
     expect(await send(fetching(reply(400, "<html>")) as never)).toMatchObject({ reason: "provider_error" });
   });
 

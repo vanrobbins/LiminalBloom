@@ -24,15 +24,17 @@ const messageBody = z.object({
 
 const headers = (key: string) => ({ "x-api-key": key, "anthropic-version": VERSION, "content-type": "application/json" });
 
-/** A failed status as a reason. A 400 only counts as a missing model when the body names the model. */
+/** A failed status as a reason. A 400 is read from its body: billing is `out_of_credit`; a missing model is `not_found_error` or a message that starts `model:`. */
 async function reasonFor(res: Response): Promise<AiFailure> {
   if (res.status === 401 || res.status === 403) return "key_rejected";
   if (res.status === 404) return "model_unavailable";
   if (res.status === 429) return "rate_limited";
   if (res.status === 400) {
     try {
-      const body = (await res.json()) as { error?: { message?: unknown } };
-      return typeof body.error?.message === "string" && /model/i.test(body.error.message) ? "model_unavailable" : "provider_error";
+      const { error } = (await res.json()) as { error?: { type?: unknown; message?: unknown } };
+      const message = typeof error?.message === "string" ? error.message : "";
+      if (/credit|billing/i.test(message)) return "out_of_credit";
+      return error?.type === "not_found_error" || /^model:/i.test(message) ? "model_unavailable" : "provider_error";
     } catch {
       return "provider_error";
     }

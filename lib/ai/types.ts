@@ -6,8 +6,8 @@ export type AiMessage = { role: "user" | "assistant"; content: string };
 /** `maxTokens` is 1..8192; `purpose` names the feature in the log (`auto_build`). */
 export type AiRequest = { purpose: string; system?: string; messages: AiMessage[]; maxTokens: number };
 
-/** Why a request did not produce text. The first two never reach a provider; the rest are the log's outcomes. */
-export type AiFailure = "off" | "not_connected" | "capped" | "key_rejected" | "rate_limited" | "model_unavailable" | "provider_error" | "timeout" | "bad_response";
+/** Why a request did not produce text. `off`, `not_connected` and `key_unreadable` never reach a provider; the rest are the log's outcomes (`out_of_credit` is logged as `provider_error`). */
+export type AiFailure = "off" | "not_connected" | "capped" | "key_rejected" | "rate_limited" | "model_unavailable" | "provider_error" | "timeout" | "bad_response" | "out_of_credit" | "key_unreadable";
 
 export type AiResult =
   | { ok: true; text: string; truncated: boolean; tokensIn: number; tokensOut: number; requestId: string }

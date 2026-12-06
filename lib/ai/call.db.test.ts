@@ -56,7 +56,7 @@ describe("before any row", () => {
     const { storeAiConnections } = await import("@/db/schema");
     await db.update(storeAiConnections).set({ sealedKey: "k9.damaged" }).where(eq(storeAiConnections.storeId, a.storeId));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await call(a, f)).toMatchObject({ ok: false, reason: "not_connected", message: "Reconnect AI on the Store page." });
+    expect(await call(a, f)).toMatchObject({ ok: false, reason: "key_unreadable", message: "Ask your Store Manager to reconnect AI." });
     log.mockRestore();
     expect(f).not.toHaveBeenCalled();
     expect(await rowsOf(a)).toEqual([]);

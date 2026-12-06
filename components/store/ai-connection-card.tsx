@@ -193,6 +193,12 @@ function ModelPicker({ connection, enabled }: { connection: ConnectionView; enab
       </Label.Root>
       {models ? (
         <select id={id} value={connection.model} disabled={busy} onChange={(event) => void pick(event.target.value)} className={FIELD_CLASSES}>
+          {/* A retired model is not in the list: a disabled option holds its place so the select shows it, not the first model. */}
+          {models.some((m) => m.id === connection.model) ? null : (
+            <option value={connection.model} disabled>
+              {modelLabel(connection.model)} (no longer offered)
+            </option>
+          )}
           {models.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -209,8 +215,8 @@ function ModelPicker({ connection, enabled }: { connection: ConnectionView; enab
           </Button>
         </div>
       )}
-      {problem ? <p className="text-sm text-danger">{problem}</p> : null}
-      <PanelSaveLine status={status} />
+      {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
+      {status.kind !== "idle" ? <PanelSaveLine status={status} /> : null}
     </div>
   );
 }
@@ -237,7 +243,7 @@ function DailyLimit({ connection }: { connection: ConnectionView }) {
     <div className="flex flex-col gap-1">
       <Input
         label="Daily limit per person"
-        hint="Requests each person can make in a day, in the store's time zone. Leave blank for no limit."
+        hint={`Requests each person can make in a day, in the store's time zone. Leave blank for no limit.${connection.dailyCap === null ? " With no limit, anyone allowed to use AI can spend this key without bound. A limit such as 20 a day is a common start." : ""}`}
         inputMode="numeric"
         value={text}
         disabled={busy}
@@ -251,7 +257,7 @@ function DailyLimit({ connection }: { connection: ConnectionView }) {
           }
         }}
       />
-      <PanelSaveLine status={status} />
+      {status.kind !== "idle" ? <PanelSaveLine status={status} /> : null}
     </div>
   );
 }

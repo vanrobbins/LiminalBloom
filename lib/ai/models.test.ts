@@ -25,9 +25,12 @@ describe("pickDefaultModel", () => {
 });
 
 describe("failureText", () => {
-  const reasons: AiFailure[] = ["off", "not_connected", "capped", "key_rejected", "rate_limited", "model_unavailable", "provider_error", "timeout", "bad_response"];
+  const reasons: AiFailure[] = ["off", "not_connected", "capped", "key_rejected", "rate_limited", "model_unavailable", "provider_error", "timeout", "bad_response", "out_of_credit", "key_unreadable"];
   it("words every reason in plain language with no jargon", () => {
     for (const r of reasons) expect(failureText(r)).toMatch(/^[A-Z].*\.$/);
+    expect(failureText("key_unreadable")).toBe("Ask your Store Manager to reconnect AI.");
+    expect(failureText("key_unreadable", "anthropic", true)).toBe("Reconnect AI on the Store page.");
+    expect(failureText("out_of_credit")).toBe("Anthropic says this account is out of credit. Add credit in Anthropic's console.");
     expect(failureText("key_rejected")).toBe("Anthropic didn't accept this key. Check it and try again.");
     expect(reasons.map((r) => failureText(r)).join(" ")).not.toMatch(/token|adapter|seal|encrypt|callAi|outcome/i);
   });
