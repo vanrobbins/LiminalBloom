@@ -28,6 +28,11 @@ export function RequestStatusWord({ status }: { status: RequestStatus }) {
   );
 }
 
+/** An upgrade of a standalone store, beside the company's name: a word, not colour alone. */
+export function UpgradeBadge() {
+  return <span className="rounded-sm border border-line-strong px-1.5 text-sm text-ink-muted">Upgrade</span>;
+}
+
 function Section({ id, title, items, empty }: { id: string; title: string; items: AdminRequestItem[]; empty: string }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
@@ -43,6 +48,7 @@ function Section({ id, title, items, empty }: { id: string; title: string; items
               <Link href={`/admin/requests/${item.id}`} className={LINK}>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="font-medium text-ink wrap-break-word">{item.name}</span>
+                  {item.kind === "upgrade" ? <UpgradeBadge /> : null}
                   <RequestStatusWord status={item.status} />
                 </span>
                 <span className="text-ink wrap-break-word">{item.requesterName}</span>

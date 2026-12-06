@@ -7,11 +7,14 @@ const mocks = vi.hoisted(() => ({
   requireSignedIn: vi.fn(),
   send: vi.fn(),
   withdraw: vi.fn(),
+  sendUpgrade: vi.fn(),
 }));
 vi.mock("@/lib/current-member", () => ({ requireSignedIn: mocks.requireSignedIn }));
 vi.mock("@/lib/companies/request", () => ({ sendRequest: mocks.send, withdrawRequest: mocks.withdraw }));
 
-import { sendCompanyRequestAction, withdrawCompanyRequestAction } from "./actions";
+vi.mock("@/lib/companies/request-upgrade", () => ({ sendUpgradeRequest: mocks.sendUpgrade }));
+
+import { sendCompanyRequestAction, sendUpgradeRequestAction, withdrawCompanyRequestAction } from "./actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -53,5 +56,20 @@ describe("withdrawCompanyRequestAction", () => {
     mocks.requireSignedIn.mockRejectedValue(new Error("redirect:/sign-in"));
     await expect(withdrawCompanyRequestAction("r1")).rejects.toThrow("redirect:/sign-in");
     expect(mocks.withdraw).not.toHaveBeenCalled();
+  });
+});
+
+describe("sendUpgradeRequestAction", () => {
+  it("asks for the session's person and the named store, and passes the outcome on", async () => {
+    mocks.sendUpgrade.mockResolvedValue({ status: "done", id: "r2" });
+    expect(await sendUpgradeRequestAction("s1", "Downtown")).toEqual({ status: "done", id: "r2" });
+    expect(mocks.sendUpgrade).toHaveBeenCalledWith("u1", "s1", "Downtown");
+  });
+
+  it("sends nothing for a signed-out visitor, or for a store id that is not text", async () => {
+    expect(await sendUpgradeRequestAction(5, "Downtown")).toEqual({ status: "refused", reason: "store-gone" });
+    mocks.requireSignedIn.mockRejectedValue(new Error("redirect:/sign-in"));
+    await expect(sendUpgradeRequestAction("s1", "Downtown")).rejects.toThrow("redirect:/sign-in");
+    expect(mocks.sendUpgrade).not.toHaveBeenCalled();
   });
 });

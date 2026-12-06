@@ -69,7 +69,7 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
         />
       ) : null}
       {can(member, "roles.manage") ? <RolesLink /> : null}
-      {deletable ? <DeleteStoreCard storeName={storeName} counts={deletable.counts} /> : null}
+      {deletable ? <DeleteStoreCard storeId={member.activeStoreId} storeName={storeName} counts={deletable.counts} /> : null}
       <PeopleScreen view={view} storeName={storeName} storeId={member.activeStoreId} lastSeen={Object.fromEntries([...lastSeen].map(([id, at]) => [id, at.toISOString()]))} />
     </div>
   );

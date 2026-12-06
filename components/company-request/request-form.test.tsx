@@ -5,8 +5,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ send: vi.fn(), refresh: vi.fn(), toast: vi.fn() }));
-vi.mock("@/app/(app)/request-company/actions", () => ({ sendCompanyRequestAction: mocks.send, withdrawCompanyRequestAction: vi.fn() }));
+const mocks = vi.hoisted(() => ({ send: vi.fn(), upgrade: vi.fn(), refresh: vi.fn(), toast: vi.fn() }));
+vi.mock("@/app/(app)/request-company/actions", () => ({ sendCompanyRequestAction: mocks.send, sendUpgradeRequestAction: mocks.upgrade, withdrawCompanyRequestAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: mocks.refresh }) }));
 vi.mock("@/lib/toast", () => ({ toast: mocks.toast }));
 
@@ -107,5 +107,33 @@ describe("RequestForm for a person in a company", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("RequestForm for an upgrade", () => {
+  const upgrade = { storeId: "s1", storeName: "Downtown" };
+
+  it("starts with the store's name, and sends the store with the name", async () => {
+    mocks.upgrade.mockResolvedValue({ status: "done", id: "r1" });
+    render(<RequestForm currentCompany={null} upgrade={upgrade} />);
+    expect(screen.getByLabelText("Company name")).toHaveValue("Downtown");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Send request" }));
+    expect(mocks.upgrade).toHaveBeenCalledWith("s1", "Downtown");
+    expect(mocks.send).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalled());
+  });
+
+  it("says who is in another company, and why it cannot be sent", async () => {
+    mocks.upgrade.mockResolvedValue({ status: "refused", reason: "member-elsewhere", names: ["Sam Lee", "Jo Park"], more: 0 });
+    render(<RequestForm currentCompany={null} upgrade={upgrade} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Send request" }));
+    expect(await screen.findByText("2 people in this store belong to another company: Sam Lee and Jo Park. Remove them first.")).toBeInTheDocument();
+  });
+
+  it("says a request is already waiting", async () => {
+    mocks.upgrade.mockResolvedValue({ status: "pending" });
+    render(<RequestForm currentCompany={null} upgrade={upgrade} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Send request" }));
+    expect(await screen.findByText(/You already have a request waiting/)).toBeInTheDocument();
   });
 });
