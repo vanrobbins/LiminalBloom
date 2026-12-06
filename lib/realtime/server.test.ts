@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { publicKey, verifyToken } from "../../workers/realtime/src/token";
 import { makeKeyPair } from "../../workers/realtime/test/sign";
 
-import { issueToken, TOKEN_TTL_SECONDS } from "./server";
+import { issuePurgeToken, issueToken, PURGE_TTL_SECONDS, TOKEN_TTL_SECONDS } from "./server";
 
 const person = { userId: "u1", name: "Ada Lovelace", initials: "AL" };
 const NOW = 1_800_000_000;
@@ -45,5 +45,19 @@ describe("issueToken", () => {
     const other = await makeKeyPair();
     const { token } = JSON.parse((await issueToken(person, "store:x", "write", NOW)).body) as { token: string };
     expect(await verifyToken(token, await publicKey(other.publicKey), NOW)).toBeNull();
+  });
+});
+
+describe("issuePurgeToken", () => {
+  beforeEach(() => {
+    vi.stubEnv("REALTIME_SIGNING_KEY", pair.privateKey);
+  });
+
+  it("signs a minute-long purge token for one room that the Worker's verifier accepts", async () => {
+    const token = await issuePurgeToken("store:x", NOW);
+    const claims = await verifyToken(token ?? "", await publicKey(pair.publicKey), NOW);
+    expect(claims).toMatchObject({ sub: "system", room: "store:x", access: "purge", aud: "realtime", exp: NOW + PURGE_TTL_SECONDS });
+    expect(PURGE_TTL_SECONDS).toBe(60);
+    expect(await verifyToken(token ?? "", await publicKey(pair.publicKey), NOW + PURGE_TTL_SECONDS)).toBeNull();
   });
 });

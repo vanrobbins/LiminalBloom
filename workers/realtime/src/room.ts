@@ -85,7 +85,11 @@ export class Room extends YServer<Env> {
   private oversizeLogged = false;
   private rate = new Map<string, { tokens: number; at: number; strikes: number }>();
 
+  /** Set by a purge: the room is being deleted, so nothing may write its storage again. */
+  private purged = false;
+
   async onSave() {
+    if (this.purged) return;
     const update = Y.encodeStateAsUpdate(this.document);
     if (update.byteLength > MAX_DOC_BYTES) {
       // Keep serving the live room, but never write a draft this big; the last good save stays.
@@ -118,6 +122,30 @@ export class Room extends YServer<Env> {
     });
   }
 
+  /**
+   * The one plain request a room answers (0.8.10): a signed purge, forwarded by the Worker with its claims. Closes every socket,
+   * empties the live doc and deletes the room's storage, so a deleted store's drafts are gone. Anything else is a bare 404/403.
+   */
+  async onRequest(request: Request): Promise<Response> {
+    const claims = forwardedClaims(request);
+    if (request.method !== "POST" || !claims || claims.access !== "purge" || claims.room !== this.name) return new Response(null, { status: 403 });
+    this.purged = true;
+    for (const socket of this.getConnections()) socket.close(CLOSE_REFUSED, "room deleted");
+    // The planogram drafts are one Y.Map per room (lib/planograms/live-doc.ts). A type that arrived only as an update is still generic
+    // here, and getMap turns it into the map it is; anything that is not a map is left, since the storage below is deleted anyway.
+    this.document.transact(() => {
+      for (const name of [...this.document.share.keys()]) {
+        try {
+          this.document.getMap(name).clear();
+        } catch {
+          // Not a map: nothing to clear.
+        }
+      }
+    });
+    await this.ctx.storage.deleteAll();
+    return new Response(null, { status: 204 });
+  }
+
   /** Only a socket whose token said "write" may change the doc; awareness flows for everyone. */
   isReadOnly(connection: Connection): boolean {
     return (connection as Socket).state?.access !== "write";
@@ -126,13 +154,14 @@ export class Room extends YServer<Env> {
   async onConnect(connection: Connection, ctx: ConnectionContext) {
     const socket = connection as Socket;
     const claims = forwardedClaims(ctx.request);
-    if (!claims || claims.room !== this.name) {
+    if (!claims || claims.room !== this.name || claims.access === "purge") {
       socket.close(CLOSE_REFUSED, "refused");
       return;
     }
-    socket.setState((prev) => ({ ...prev, identity: { userId: claims.sub, name: claims.name, initials: claims.initials }, access: claims.access, exp: claims.exp }));
+    const { access } = claims;
+    socket.setState((prev) => ({ ...prev, identity: { userId: claims.sub, name: claims.name, initials: claims.initials }, access, exp: claims.exp }));
     super.onConnect(connection, ctx);
-    this.sendCustomMessage(socket, JSON.stringify({ t: "hello", access: claims.access }));
+    this.sendCustomMessage(socket, JSON.stringify({ t: "hello", access }));
     this.sendCustomMessage(socket, JSON.stringify({ t: "peers", peers: this.peers() }));
     await this.scheduleExpiry(claims.exp * 1000);
   }

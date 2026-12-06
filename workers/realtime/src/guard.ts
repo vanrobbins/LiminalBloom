@@ -10,12 +10,8 @@ export const refuse = () => new Response(null, { status: 403 });
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-/**
- * The claims for this socket, or null. `room` is the name exactly as the URL carries it (partyserver
- * does not decode it), and our room ids never need encoding, so an encoded variant simply mismatches.
- */
-export async function checkToken(request: Request, room: string, env: GuardEnv, now = nowSeconds()): Promise<Claims | null> {
-  const token = new URL(request.url).searchParams.get("token");
+/** The claims of a token we signed, well-formed and unexpired, for the room named; null for anything else. */
+async function claimsFor(token: string | null, room: string, env: GuardEnv, now: number): Promise<Claims | null> {
   if (!token || !env.REALTIME_PUBLIC_KEY) return null;
   // A key that will not import (misconfigured env) is skipped, so a bad key refuses its tokens rather than throwing a 500.
   for (const text of [env.REALTIME_PUBLIC_KEY, env.REALTIME_PUBLIC_KEY_PREVIOUS]) {
@@ -24,6 +20,16 @@ export async function checkToken(request: Request, room: string, env: GuardEnv, 
     if (claims) return claims.room === room ? claims : null;
   }
   return null;
+}
+
+/**
+ * The claims for this socket, or null. `room` is the name exactly as the URL carries it (partyserver
+ * does not decode it), and our room ids never need encoding, so an encoded variant simply mismatches.
+ * A purge token (0.8.10) is never a socket's: it deletes a room, it cannot join one.
+ */
+export async function checkToken(request: Request, room: string, env: GuardEnv, now = nowSeconds()): Promise<Claims | null> {
+  const claims = await claimsFor(new URL(request.url).searchParams.get("token"), room, env, now);
+  return claims && claims.access !== "purge" ? claims : null;
 }
 
 /** One allowlist entry as a whole-string match. A `*` stands for one or more of [a-z0-9-] (never a dot or slash), for Vercel Preview hosts. */
@@ -51,6 +57,19 @@ export async function checkConnect(request: Request, room: string, env: GuardEnv
   if (!originAllowed(request, env)) return refuse();
   const claims = await checkToken(request, room, env);
   if (!claims) return refuse();
+  const forwarded = new Request(request);
+  forwarded.headers.set(CLAIMS_HEADER, JSON.stringify(claims));
+  return forwarded;
+}
+
+/**
+ * The Worker-side check for a room purge (0.8.10): a POST with `Authorization: Bearer <token>` whose claims are `access: "purge"` for
+ * exactly this room. A read or write token, a missing or expired one, or another room's, is a 403. No Origin check: only our server calls.
+ */
+export async function checkPurge(request: Request, room: string, env: GuardEnv, now = nowSeconds()): Promise<Response | Request> {
+  const match = /^Bearer (\S+)$/.exec(request.headers.get("Authorization") ?? "");
+  const claims = await claimsFor(match?.[1] ?? null, room, env, now);
+  if (!claims || claims.access !== "purge") return refuse();
   const forwarded = new Request(request);
   forwarded.headers.set(CLAIMS_HEADER, JSON.stringify(claims));
   return forwarded;

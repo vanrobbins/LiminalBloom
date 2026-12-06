@@ -1,5 +1,7 @@
 // Smoke test against a running Worker (spec realtime-cloudflare 5).
 //   node scripts/smoke.mjs                 all live checks against wrangler dev (localhost:8787)
+//   node scripts/smoke.mjs purge           the signed room purge the app uses when a store is deleted (0.8.10)
+//   node scripts/smoke.mjs purge           the signed room purge the app uses when a store is deleted (0.8.10)
 //   node scripts/smoke.mjs persist-write   then restart wrangler dev, then:
 //   node scripts/smoke.mjs persist-check
 // Signs tokens with SMOKE_SIGNING_KEY from .smoke.vars (a throwaway pair; see dev-keys.mjs).
@@ -152,6 +154,28 @@ if (mode === "persist-check") {
   a.doc.getMap("m").delete("stamp");
   await wait(3000);
   a.provider.destroy();
+}
+
+if (mode === "purge") {
+  const r = room();
+  const base = `http://${host}/parties/room/${r}`;
+  const post = async (bearer) => (await fetch(base, { method: "POST", headers: bearer ? { Authorization: `Bearer ${bearer}` } : {} }).catch(() => null))?.status;
+  const a = join(r);
+  check(await until(() => a.provider.wsconnected), "writer connects");
+  a.doc.getMap("m").set("draft", "kept");
+  await wait(3000); // past the 2 s save debounce
+  check((await post(null)) === 403, "unsigned POST is a 403");
+  check((await post(await token(r, { access: "write" }))) === 403, "a write token cannot purge");
+  check((await post(await token(room(), { access: "purge", ttl: 60 }))) === 403, "a purge token for another room is a 403");
+  check(!(await opens(`${protocol}://${host}/parties/room/${r}?token=${await token(r, { access: "purge", ttl: 60 })}`)), "a purge token opens no socket");
+  check((await post(await token(r, { access: "purge", ttl: 60, sub: "system" }))) === 204, "a signed purge is a 204");
+  check(await until(() => a.seen.closes.includes(4003)), "the open socket is closed (4003)");
+  a.provider.destroy();
+  const b = join(r);
+  check(await until(() => b.provider.wsconnected), "a new peer joins the purged room");
+  await wait(1000);
+  check(b.doc.getMap("m").get("draft") === undefined, "the room reloads empty");
+  b.provider.destroy();
 }
 
 console.log(failures.length ? `\n${failures.length} failed` : "\nall ok");

@@ -11,6 +11,8 @@ const listImages = vi.fn<(prefix: string) => Promise<string[]>>();
 const deleteImages = vi.fn<(paths: readonly string[]) => Promise<void>>();
 vi.mock("@/lib/products/images", () => ({ listImages: (p: string) => listImages(p), deleteImages: (p: readonly string[]) => deleteImages(p), withoutSeedImages: (p: string[]) => p.filter((x) => !x.split("/").pop()!.startsWith("seed-")) }));
 
+vi.mock("./purge-rooms", () => ({ purgeRooms: async () => true }));
+
 import { cleanStoreLeftovers } from "./leftovers";
 import { MAX_CLEANUP_TRIES, stuckStoreLeftovers, sweepStoreLeftovers } from "./sweep";
 

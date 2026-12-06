@@ -3,7 +3,7 @@
 
 import { fromBase64, fromBase64url } from "./base64url";
 
-export type Claims = { sub: string; name: string; initials: string; room: string; access: "read" | "write"; aud: "realtime"; iat: number; exp: number };
+export type Claims = { sub: string; name: string; initials: string; room: string; access: "read" | "write" | "purge"; aud: "realtime"; iat: number; exp: number };
 
 const decoder = new TextDecoder();
 const keys = new Map<string, Promise<CryptoKey>>();
@@ -38,7 +38,7 @@ function toClaims(v: unknown): Claims | null {
   if (!isText(c.sub, 200) || c.sub === "") return null;
   if (!isText(c.name, 200) || !isText(c.initials, 8)) return null;
   if (!isText(c.room, 120) || c.room === "") return null;
-  if (c.access !== "read" && c.access !== "write") return null;
+  if (c.access !== "read" && c.access !== "write" && c.access !== "purge") return null;
   if (c.aud !== "realtime") return null;
   if (!Number.isInteger(c.iat) || !Number.isInteger(c.exp)) return null;
   return c as Claims;
