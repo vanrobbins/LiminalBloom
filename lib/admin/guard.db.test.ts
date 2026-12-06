@@ -41,6 +41,17 @@ async function asking(options: { admin: boolean; twoFactor: boolean; enteredAgo:
 
 const refusal = (work: Promise<unknown>) => work.then(() => "passed", (e: Error) => e.message);
 
+describe("terms (0.8.10.5)", () => {
+  it("sends an admin who has not agreed to /agree from every page guard, and answers forbidden to every action guard", async () => {
+    const { userId } = await asking({ admin: true, twoFactor: true, enteredAgo: 0 });
+    await db.update(user).set({ termsVersion: null }).where(eq(user.id, userId));
+    expect(await refusal(requirePlatformAdmin())).toBe("redirect:/agree?next=/admin");
+    expect(await refusal(requirePlatformAdminAccount())).toBe("redirect:/agree?next=/admin");
+    expect(await requirePlatformAdminForAction()).toEqual({ status: "forbidden" });
+    expect(await requirePlatformAdminAccountForAction()).toEqual({ status: "forbidden" });
+  });
+});
+
 describe("requirePlatformAdminAccount", () => {
   it("sends a signed-out visitor to sign in and back to /admin", async () => {
     expect(await refusal(requirePlatformAdminAccount())).toBe("redirect:/sign-in?next=/admin");
