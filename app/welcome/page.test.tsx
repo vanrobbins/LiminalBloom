@@ -23,6 +23,9 @@ vi.mock("@/lib/help/badge", () => ({ helpRepliesFor: mocks.replies }));
 vi.mock("@/lib/access/invitation-look", () => ({ pendingInvitationsFor: mocks.waiting }));
 vi.mock("@/lib/invitations/for-me", () => ({ invitationsForMe: mocks.forMe }));
 vi.mock("@/lib/invitations/settings", () => ({ inAppInvitationsOn: mocks.on }));
+vi.mock("@/app/(app)/account/delete-actions", () => ({ deleteAccountAction: vi.fn() }));
+vi.mock("@/app/(app)/account/export-actions", () => ({ downloadMyDataAction: vi.fn() }));
+vi.mock("@/lib/two-factor/has-second-factor", () => ({ hasAuthenticatorApp: async () => false }));
 vi.mock("@/app/(app)/account/invitations-actions", () => ({ setInAppInvitationsAction: vi.fn() }));
 vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn(), declineInvitationAction: vi.fn() }));
 

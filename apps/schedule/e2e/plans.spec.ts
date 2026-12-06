@@ -4,6 +4,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { setTermsVersion } from "../../../e2e/account-data-store";
 import { clearAccounts, clearMail, fillSignUp, hydrated, LIMINAL_BLOOM, newEmail, newPerson, SCHEDULE_APP } from "./accounts";
 
 test.describe.configure({ mode: "serial", timeout: 90_000 });
@@ -41,6 +42,17 @@ test("signed out, the schedule app sends you to Liminal Bloom and back after sig
   await expect(page.getByText("You have no schedules yet.")).toBeVisible();
   // The footer points at Liminal Bloom's own pages (this app has none).
   await expect(page.getByRole("link", { name: "Privacy", exact: true })).toHaveAttribute("href", `${LIMINAL_BLOOM}/privacy`);
+});
+
+test("an account whose terms are out of date is sent to Liminal Bloom's /agree and back to the same page after agreeing", async () => {
+  await setTermsVersion(email, "2020-01-01");
+  await page.goto("/");
+  await page.waitForURL(`${LIMINAL_BLOOM}/agree?**`);
+  expect(new URL(page.url()).searchParams.get("next")).toBe(`${SCHEDULE_APP}/`);
+  await hydrated(page);
+  await page.getByRole("button", { name: "Agree and continue" }).click();
+  await page.waitForURL(`${SCHEDULE_APP}/`);
+  await expect(page.getByRole("heading", { level: 1, name: "Schedules" })).toBeVisible();
 });
 
 test("a new schedule is renamed, gets a day and a block, and a reload keeps them", async () => {
