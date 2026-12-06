@@ -14,6 +14,7 @@ import { invitationsForMe } from "@/lib/invitations/for-me";
 import type { CardKey, HomeData } from "@/lib/home/types";
 import type { MyDayHub } from "@/lib/my-day/queries";
 
+import { AiWeekCard } from "./ai-week-card";
 import { ForMeCard } from "./for-me-card";
 import { MyDayCard } from "./my-day-card";
 import { NotPlacedCard } from "./not-placed-card";
@@ -61,6 +62,8 @@ function Card({ cardKey, data, canDraft, canTask }: { cardKey: CardKey; data: Ho
       return data.published ? <RecentPublishesCard rows={data.published} /> : null;
     case "onSale":
       return data.onSale ? <OnSaleCard onSale={data.onSale} /> : null;
+    case "ai":
+      return data.ai ? <AiWeekCard week={data.ai} /> : null;
     case "stockLog":
       return data.stockLog ? <StockLogCard stockLog={data.stockLog} /> : null;
   }

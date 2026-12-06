@@ -14,7 +14,7 @@ const allowed = (h: { switches: readonly Switch[] }) => CARD_ORDER.filter((k) =>
 
 // Spec 0.8.5 section 4.4 (corrected in H0): every card each built-in role can see, in order.
 const TABLE: Record<BuiltinRoleKey, CardKey[]> = {
-  store_manager: ["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog", "invitations", "notPlaced", "onSale", "published", "changes"],
+  store_manager: ["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog", "invitations", "notPlaced", "onSale", "ai", "published", "changes"],
   assistant_manager: ["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog", "invitations", "notPlaced", "onSale", "published", "changes"],
   vm_manager: ["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "invitations", "notPlaced", "onSale", "published"],
   vm_worker: ["myDay", "yourTasks", "drafts", "planograms", "soldOut", "notPlaced", "onSale", "published"],
@@ -22,7 +22,7 @@ const TABLE: Record<BuiltinRoleKey, CardKey[]> = {
 };
 
 // The gates before 0.8.5 (card -> any-of switches); only soldOut and notPlaced widened.
-const OLD_GATES: Record<Exclude<CardKey, "onSale" | "stockLog">, Switch[]> = {
+const OLD_GATES: Record<Exclude<CardKey, "onSale" | "ai" | "stockLog">, Switch[]> = {
   setup: ["layout.edit", "products.edit", "people.manage"],
   myDay: ["view"],
   yourTasks: ["view"],
@@ -41,7 +41,7 @@ const OLD_GATES: Record<Exclude<CardKey, "onSale" | "stockLog">, Switch[]> = {
 describe("HUB_BY_SWITCH", () => {
   it("has an entry for every switch, and only store.settings brings nothing", () => {
     expect(Object.keys(HUB_BY_SWITCH).sort()).toEqual([...SWITCHES].sort());
-    expect(SWITCHES.filter((s) => HUB_BY_SWITCH[s].length === 0)).toEqual(["store.settings", "ai.connect"]);
+    expect(SWITCHES.filter((s) => HUB_BY_SWITCH[s].length === 0)).toEqual(["store.settings"]);
   });
   it("lists every card under some switch, and CARD_ORDER holds each card once", () => {
     const named = new Set(Object.values(HUB_BY_SWITCH).flat());
@@ -77,7 +77,7 @@ describe("partAllowed", () => {
 describe("cardAllowed", () => {
   it("has the fixed card order", () => {
     // 0.8.5 spec 4.3: four bands; drafts beside yourTasks, review before planograms, stockLog and onSale new.
-    expect(CARD_ORDER).toEqual(["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog", "invitations", "notPlaced", "onSale", "published", "changes"]);
+    expect(CARD_ORDER).toEqual(["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog", "invitations", "notPlaced", "onSale", "ai", "published", "changes"]);
   });
 
   for (const [key, cards] of Object.entries(TABLE)) {
@@ -112,7 +112,7 @@ describe("cardAllowed", () => {
 
 describe("readsFor", () => {
   it("gives a Sales Associate only the home batch", () => {
-    expect(readsFor(roleHolder("sales_associate"))).toEqual({ tasks: true, teamTasks: false, vmTime: false, planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, soldOutList: true, onSale: false, stockLog: false, review: false, drafts: false, batch: true });
+    expect(readsFor(roleHolder("sales_associate"))).toEqual({ tasks: true, teamTasks: false, vmTime: false, planograms: false, summaries: false, invitations: false, activity: false, soldOut: false, soldOutList: true, onSale: false, ai: false, stockLog: false, review: false, drafts: false, batch: true });
   });
   it("counts sold-out products on display only for planograms.draft, never for publish alone", () => {
     expect(readsFor(holder(["view", "planograms.draft"])).soldOut).toBe(true);
@@ -172,6 +172,7 @@ describe("shownCards", () => {
     invitations: [{ id: "i", email: "a@b.c", roleName: "VM Worker", state: "pending", expiresAt: new Date(0) }],
     soldOut: { list: { count: 3, rows: [] }, onDisplay: 3 },
     onSale: { count: 2, rows: [] },
+    ai: { requests: 3, stopped: 0, top: null },
     stockLog: { week: "2026-11-09" },
     review: { rows: [{ id: "r", fixtureId: "a", fixtureName: "A", kind: "planogram" as const, sentByName: "Jo", sentNote: null, createdAt: new Date(0) }], total: 1, now: new Date(0) },
     drafts: [{ id: "r2", fixtureId: "a", fixtureName: "A", kind: "planogram" as const, status: "Waiting for review" }],
@@ -191,7 +192,7 @@ describe("shownCards", () => {
     expect(shownCards(roleHolder("vm_worker"), { ...full, myDay: undefined })).not.toContain("myDay");
   });
   it("hides empty cards and cards with no data", () => {
-    const data: HomeData = { ...full, vmTime: undefined, myDay: undefined, setup: [], planograms: { rows: [], total: 0, today: "2026-11-16" }, invitations: undefined, soldOut: { list: { count: 0, rows: [] }, onDisplay: 0 }, onSale: { count: 0, rows: [] }, stockLog: undefined, notPlaced: { products: 0, fixtures: 0 }, changes: [], review: { rows: [], total: 0, now: new Date(0) }, drafts: [] };
+    const data: HomeData = { ...full, vmTime: undefined, myDay: undefined, setup: [], planograms: { rows: [], total: 0, today: "2026-11-16" }, invitations: undefined, soldOut: { list: { count: 0, rows: [] }, onDisplay: 0 }, onSale: { count: 0, rows: [] }, ai: undefined, stockLog: undefined, notPlaced: { products: 0, fixtures: 0 }, changes: [], review: { rows: [], total: 0, now: new Date(0) }, drafts: [] };
     expect(shownCards(roleHolder("store_manager"), { ...data, yourTasks: { rows: [], total: 0, today: "2026-11-16" }, teamTasks: { rows: [], total: 0, overdue: 0, unassigned: 0, today: "2026-11-16" } })).toEqual(["published"]);
   });
   it("shows VM time with rows, or with nothing due but no schedule day this week, and hides it when nothing is due and a day exists", () => {
@@ -223,5 +224,15 @@ describe("shownCards", () => {
   });
   it("is empty when nothing applies", () => {
     expect(shownCards(roleHolder("sales_associate"), {})).toEqual([]);
+  });
+});
+
+describe("the AI this week card", () => {
+  it("is for ai.connect only, and hides with no data", () => {
+    expect(cardAllowed(holder(["ai.connect"]), "ai")).toBe(true);
+    expect(cardAllowed(holder(["view", "store.settings"]), "ai")).toBe(false);
+    expect(shownCards(holder(["ai.connect"]), {})).toEqual([]);
+    expect(shownCards(holder(["ai.connect"]), { ai: { requests: 1, stopped: 0, top: null } })).toEqual(["ai"]);
+    expect(readsFor(holder(["ai.connect"])).ai).toBe(true);
   });
 });

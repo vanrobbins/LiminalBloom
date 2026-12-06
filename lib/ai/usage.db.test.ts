@@ -60,7 +60,7 @@ describe("usageFor", () => {
     await add(storeId, null, "2026-12-09T19:00:00Z");
     expect((await usageFor(storeId, ZONE, NOW)).people[0]).toMatchObject({ userId: null, name: "Former person", month: 1, share: 100 });
     const empty = await makeStore("use-empty");
-    expect(await usageFor(empty, ZONE, NOW)).toEqual({ week: 0, month: 0, tokensMonth: 0, failedMonth: 0, cappedMonth: 0, people: [] });
+    expect(await usageFor(empty, ZONE, NOW)).toEqual({ week: 0, month: 0, tokensMonth: 0, failedMonth: 0, cappedMonth: 0, cappedWeek: 0, people: [] });
   });
 
   it("shows each store only its own rows", async () => {

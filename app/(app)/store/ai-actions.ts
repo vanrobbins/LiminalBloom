@@ -77,6 +77,18 @@ export async function saveAiConnectionAction(input: unknown): Promise<AiSaveRepl
   return { status: "saved", message: "AI connected" };
 }
 
+/** The models the stored key may use, for the model picker; the key itself stays here. */
+export async function listAiModelsAction(): Promise<AiTestReply> {
+  const actor = await allowed();
+  if (!actor) return { status: "refused", message: NOT_ALLOWED };
+  if (!aiEnabled()) return { status: "refused", message: failureText("off") };
+  const stored = await readStoredKey(actor.storeId);
+  if (!stored.ok) return { status: "refused", message: stored.reason === "none" ? failureText("not_connected") : "Replace the key and try again." };
+  const listed = await listFor(stored.provider, stored.key);
+  if (!listed.ok) return { status: "refused", message: listed.message };
+  return { status: "ok", models: listed.models, model: stored.model };
+}
+
 export async function changeAiModelAction(modelIn: unknown, expectedVersion: unknown): Promise<AiSaveReply> {
   const actor = await allowed();
   if (!actor) return { status: "refused", message: NOT_ALLOWED };

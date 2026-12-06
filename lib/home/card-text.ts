@@ -17,6 +17,7 @@ export const CARD_TITLE: Record<CardKey, string> = {
   invitations: "Invitations waiting",
   notPlaced: "Not placed yet",
   onSale: "On sale",
+  ai: "AI this week",
   published: "Recently published",
   changes: "Recent changes",
 };

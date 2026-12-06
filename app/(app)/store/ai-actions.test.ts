@@ -24,7 +24,7 @@ import { readConnection } from "@/lib/ai/connection";
 import { dropStores } from "@/lib/products/test-stores";
 import { createStoreKey } from "@/lib/store-keys";
 
-import { changeAiModelAction, removeAiConnectionAction, saveAiConnectionAction, setAiDailyCapAction, testAiKeyAction } from "./ai-actions";
+import { changeAiModelAction, listAiModelsAction, removeAiConnectionAction, saveAiConnectionAction, setAiDailyCapAction, testAiKeyAction } from "./ai-actions";
 
 const GOOD = "sk-ant-fake-good-0123456789abcdef";
 const BAD = "sk-ant-fake-bad-0123456789abcdef";
@@ -133,6 +133,15 @@ describe("AI connection actions", () => {
     expect(keep(await changeAiModelAction("claude-opus-5-5", 1))).toMatchObject({ status: "refused", message: expect.stringContaining("Someone else") });
     expect(await readConnection(store)).toMatchObject({ model: "claude-haiku-5-5", version: 2 });
     expect(await events()).toContain("ai_model_changed");
+  });
+
+  it("lists the models for the stored key and says so when nothing is connected", async () => {
+    await signInAs("store_manager");
+    expect(keep(await listAiModelsAction())).toEqual({ status: "refused", message: "AI isn't connected for this store yet." });
+    await connect();
+    const reply = keep(await listAiModelsAction());
+    expect(reply).toMatchObject({ status: "ok", model: "claude-sonnet-5-5" });
+    expect(reply.status === "ok" && reply.models.length).toBeGreaterThan(1);
   });
 
   it("sets and clears the daily limit, 1 to 500 only", async () => {

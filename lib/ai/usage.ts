@@ -12,7 +12,7 @@ import { withStore } from "@/lib/db/with-store";
 import { midnight, windowsAt } from "./windows";
 
 export type PersonUsage = { userId: string | null; name: string; week: number; month: number; tokensMonth: number; share: number };
-export type AiUsage = { week: number; month: number; tokensMonth: number; failedMonth: number; cappedMonth: number; people: PersonUsage[] };
+export type AiUsage = { week: number; month: number; tokensMonth: number; failedMonth: number; cappedMonth: number; cappedWeek: number; people: PersonUsage[] };
 
 const STALE_PENDING_MS = 10 * 60_000;
 
@@ -25,7 +25,7 @@ export async function usageFor(storeId: string, zone: string, now: Date = new Da
     db.execute(sql`select user_id, max(person_name) as name,
         count(*) filter (where started_at >= ${week}) as week, count(*) as month, coalesce(sum(tokens_in + tokens_out), 0) as tokens
       from ai_requests where store_id = ${storeId} and outcome <> 'capped' and started_at >= ${month} group by user_id`),
-    db.execute(sql`select count(*) filter (where outcome = 'capped') as capped,
+    db.execute(sql`select count(*) filter (where outcome = 'capped') as capped, count(*) filter (where outcome = 'capped' and started_at >= ${week}) as capped_week,
         count(*) filter (where outcome not in ('capped', 'ok', 'pending') or (outcome = 'pending' and started_at < ${stale}::timestamptz)) as failed
       from ai_requests where store_id = ${storeId} and started_at >= ${month}`),
   ]);
@@ -40,13 +40,14 @@ export async function usageFor(storeId: string, zone: string, now: Date = new Da
   const list: PersonUsage[] = rows
     .map((r) => ({ ...r, share: total === 0 ? 0 : Math.round((r.month / total) * 100) }))
     .sort((a, b) => b.month - a.month || a.name.localeCompare(b.name));
-  const counts = other.rows[0] as { capped: string; failed: string };
+  const counts = other.rows[0] as { capped: string; capped_week: string; failed: string };
   return {
     week: rows.reduce((n, r) => n + r.week, 0),
     month: total,
     tokensMonth: rows.reduce((n, r) => n + r.tokensMonth, 0),
     failedMonth: Number(counts.failed),
     cappedMonth: Number(counts.capped),
+    cappedWeek: Number(counts.capped_week),
     people: list,
   };
 }

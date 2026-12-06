@@ -32,3 +32,12 @@ describe("failureText", () => {
     expect(reasons.map((r) => failureText(r)).join(" ")).not.toMatch(/token|adapter|seal|encrypt|callAi|outcome/i);
   });
 });
+
+describe("modelLabel", () => {
+  it("names Claude ids, and leaves other ids as they are", async () => {
+    const { modelLabel } = await import("./models");
+    expect(modelLabel("claude-sonnet-5-5")).toBe("Claude Sonnet 5.5");
+    expect(modelLabel("claude-opus-5-5-20261001")).toBe("Claude Opus 5.5");
+    expect(modelLabel("gpt-x")).toBe("gpt-x");
+  });
+});

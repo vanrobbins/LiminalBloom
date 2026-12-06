@@ -14,6 +14,12 @@ export function orderModels(models: readonly AiModel[], known: readonly string[]
   return models.map((m, i) => ({ m, i })).sort((a, b) => rank(a.m.id, known) - rank(b.m.id, known) || a.i - b.i).map(({ m }) => m);
 }
 
+/** "claude-sonnet-5-5" as "Claude Sonnet 5.5"; an id of another shape is shown as it is. */
+export function modelLabel(id: string): string {
+  const m = /^claude-([a-z]+)-(\d+)-(\d+)(?:-|$)/.exec(id);
+  return m ? `Claude ${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}.${m[3]}` : id;
+}
+
 /** Sonnet 5.5 when the key offers it, else the first listed. */
 export function pickDefaultModel(ordered: readonly AiModel[]): string | null {
   return (ordered.find((m) => m.id === DEFAULT_MODEL || m.id.startsWith(`${DEFAULT_MODEL}-`)) ?? ordered[0])?.id ?? null;

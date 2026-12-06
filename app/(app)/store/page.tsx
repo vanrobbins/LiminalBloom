@@ -8,8 +8,12 @@
 import { InviteControl } from "@/components/people/invite-control";
 import { PeopleScreen } from "@/components/people/people-screen";
 import { PageHeader } from "@/components/shell/page-header";
+import { AiConnectionCard } from "@/components/store/ai-connection-card";
 import { EncryptionKeyCard } from "@/components/store/encryption-key-card";
 import { RolesLink } from "@/components/store/roles-link";
+import { readConnection } from "@/lib/ai/connection";
+import { aiEnabled } from "@/lib/ai/enabled";
+import { usageFor } from "@/lib/ai/usage";
 import { peopleViewFor } from "@/lib/access/people";
 import { can, requireMember } from "@/lib/current-member";
 import { peopleInOrder } from "@/lib/access/people-view";
@@ -30,6 +34,8 @@ export default async function StorePage() {
   // The key line is for a store.settings holder only (spec 0.7.8 5.3); anyone else never has it read.
   const zone = settings?.timezone ?? DEFAULT_TIMEZONE;
   const keyLine = can(member, "store.settings") ? await activeKeyLine(member.activeStoreId) : null;
+  // The AI connection card is for an ai.connect holder only; the key itself is never read here (named columns, no sealed_key).
+  const [aiConnection, aiUsage] = can(member, "ai.connect") ? await Promise.all([readConnection(member.activeStoreId), usageFor(member.activeStoreId, zone)]) : [null, null];
   const lastSeen = await readLastSeen(peopleInOrder(view.groups).map((p) => p.userId));
   const active = member.stores.find((store) => store.id === member.activeStoreId);
   const storeName = active?.name ?? "Your store";
@@ -47,6 +53,13 @@ export default async function StorePage() {
       />
       <StoreDetails name={storeName} zone={zone} version={settings?.version ?? 0} canManage={can(member, "store.settings")} partOf={partOf} groups={groups} />
       {can(member, "store.settings") ? <EncryptionKeyCard version={keyLine?.version ?? null} line={keyLine ? keyLineText(keyLine, zone) : null} /> : null}
+      {aiUsage ? (
+        <AiConnectionCard
+          enabled={aiEnabled()}
+          connection={aiConnection && { provider: aiConnection.provider, keyLast4: aiConnection.keyLast4, model: aiConnection.model, dailyCap: aiConnection.dailyCap, connectedByName: aiConnection.connectedByName, version: aiConnection.version }}
+          usage={aiUsage}
+        />
+      ) : null}
       {can(member, "roles.manage") ? <RolesLink /> : null}
       <PeopleScreen view={view} storeName={storeName} storeId={member.activeStoreId} lastSeen={Object.fromEntries([...lastSeen].map(([id, at]) => [id, at.toISOString()]))} />
     </div>

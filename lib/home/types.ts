@@ -8,7 +8,7 @@ import type { TeamTasks, YourTasks } from "@/lib/tasks/hub";
 import type { MyDayHub } from "@/lib/my-day/queries";
 import type { VmTimeHub } from "@/lib/schedule/coverage";
 
-export type CardKey = "setup" | "myDay" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts" | "onSale" | "stockLog";
+export type CardKey = "setup" | "myDay" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts" | "onSale" | "ai" | "stockLog";
 
 /** One missing step on card 1. */
 export type SetupRow = { key: "layout" | "product" | "team"; label: string; href: string };
@@ -29,6 +29,9 @@ export type SoldOut = { list?: { count: number; rows: ProductLine[] }; onDisplay
 
 /** "On sale" (0.8.5, products.sale): the count of carried products on sale and the latest few. */
 export type OnSale = { count: number; rows: ProductLine[] };
+
+/** "AI this week" (0.8.7, ai.connect): the store week's requests, the tries the daily limit stopped, and who used it most. */
+export type AiWeek = { requests: number; stopped: number; top: { name: string; count: number } | null };
 
 /** "Weekly stock log" (0.8.5, stock.report): present only when the last full week has no current log. `week` is its Monday, `YYYY-MM-DD`. */
 export type StockLogDue = { week: string };
@@ -65,6 +68,7 @@ export type HomeData = {
   planograms?: PlanogramWork;
   soldOut?: SoldOut;
   onSale?: OnSale;
+  ai?: AiWeek;
   stockLog?: StockLogDue;
   invitations?: InvitationRow[];
   notPlaced?: NotPlaced;
