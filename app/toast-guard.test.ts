@@ -35,6 +35,7 @@ const ALLOWED: Record<string, Allowed> = {
   "components/planograms/revert-adjustment.tsx": { calls: 2, why: `revert a Quick Adjust (the floor changes out of sight, as a restore does), and ${CONNECTION}` },
   "components/planograms/restore-button.tsx": { calls: 2, why: `restore a version, and ${CONNECTION}` },
   "components/planograms/start-planogram.tsx": { calls: 2, why: `the empty box has no status line, so a refusal and ${CONNECTION} are toasts` },
+  "components/planograms/use-auto-build.ts": { calls: 4, why: `Accept's result with its one-shot Undo (a longer task: the proposal bar is gone by then), the Undo's own result and refusal, and ${CONNECTION}` },
   "components/planograms/use-builder.ts": { calls: 1, why: CONNECTION },
   "components/planograms/use-planogram-draft.ts": { calls: 1, why: CONNECTION },
   "components/products/category-form.tsx": { calls: 1, why: "a category changed on another device, told in the form's dialog" },

@@ -58,6 +58,8 @@ type PlanogramBodyProps = {
   onLanding?: (spot: PresenceDrag | null) => void;
   /** The desktop products panel (library-panel.tsx): a third column on its left. */
   library?: React.ReactNode;
+  /** Auto-Build's proposal: new tiles per face, said in the face switcher. */
+  news?: ReadonlyMap<string, number>;
 };
 
 export function PlanogramBody({
@@ -89,6 +91,7 @@ export function PlanogramBody({
   peers,
   onLanding,
   library = null,
+  news,
 }: PlanogramBodyProps) {
   const orphans = isEditing ? items.filter((i) => !scope.faces.some((f) => f.faceId === i.faceId)) : [];
 
@@ -107,7 +110,7 @@ export function PlanogramBody({
 
   return (
     <>
-      {scope.isSet ? null : <FaceSwitcher faces={scope.faces} value={face.faceId} onChange={onFace} />}
+      {scope.isSet ? null : <FaceSwitcher faces={scope.faces} value={face.faceId} onChange={onFace} news={news} />}
       <div className={`grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]${library ? " lg:grid-cols-[14rem_minmax(0,1fr)_18rem]" : ""}`}>
         {library}
         <PlanogramGrid

@@ -16,6 +16,8 @@ export type CornerBarProps = {
   /** A draft or the latest version is shown, and the person may draft. */
   canAdd: boolean;
   onAdd: () => void;
+  /** Auto-Build (0.8.8): the wand beside Add. Absent when AI is off for the app, on a past version and while the draft waits for review. */
+  onAutoBuild?: () => void;
   /** Desktop with the products panel put away: Show products, beside Add. */
   onShowLibrary?: () => void;
   /** Desktop builder: the ⋯ has Keyboard shortcuts. */

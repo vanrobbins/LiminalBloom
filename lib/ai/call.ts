@@ -23,7 +23,7 @@ const requestShape = z.object({
   system: z.string().max(100_000).optional(),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(200_000) })).min(1).max(100),
   maxTokens: z.number().int().min(1).max(8192),
-});
+}).refine((r) => r.messages[0].role === "user", { message: "the first message must be from the user" });
 
 /** The log's outcome for a failure that reached the provider; out of credit has no outcome of its own (no migration) and logs as `provider_error`. */
 const outcomeFor = (reason: AiFailure): Exclude<AiFailure, "off" | "not_connected" | "capped" | "out_of_credit" | "key_unreadable"> =>

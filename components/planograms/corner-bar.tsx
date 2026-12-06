@@ -6,12 +6,13 @@
 // Publish; ⋯ (corner-menu.tsx) holds the due date and Version history.
 // Add shows while a draft or the latest version is what's on screen (with no
 // draft, the add starts one); the rest wait for a draft being edited.
+// Under 375 px wide the wand would overflow the row, so Auto-Build moves into the ⋯ there.
 // Publish and Discard open the dialogs they always did. A drafter who cannot publish gets Send for review in Publish's place
 // (review-send-dialog.tsx). While the draft waits for review (`locked`) only the ⋯ is left: the review banner has the actions.
 
 "use client";
 
-import { PanelLeftOpen, Plus, Redo2, Send, Trash2, Undo2 } from "lucide-react";
+import { PanelLeftOpen, Plus, Redo2, Send, Trash2, Undo2, WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -35,7 +36,7 @@ const ICON = {
 const GROUP = "flex items-center gap-1";
 const SPACED = `${GROUP} border-l border-line-subtle pl-1.5 sm:pl-3`;
 
-export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAdd, onAdd, onShowLibrary, onShortcuts, canPublish, canUndo, canRedo, onUndo, onRedo, dueDate, canSetDueDate, onLeave, panelOpen = false, locked = false, canSend = false, flush, onSent, hasReviews = false, addTaskHref = null }: CornerBarProps) {
+export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAdd, onAdd, onAutoBuild, onShowLibrary, onShortcuts, canPublish, canUndo, canRedo, onUndo, onRedo, dueDate, canSetDueDate, onLeave, panelOpen = false, locked = false, canSend = false, flush, onSent, hasReviews = false, addTaskHref = null }: CornerBarProps) {
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -74,7 +75,7 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
   }
 
   const hasHistory = row?.publishedVersion != null;
-  const hasMenu = canSetDueDate || hasHistory || hasReviews || onShortcuts !== undefined || addTaskHref !== null;
+  const hasMenu = (canAdd && onAutoBuild !== undefined) || canSetDueDate || hasHistory || hasReviews || onShortcuts !== undefined || addTaskHref !== null;
   // The controls that change the draft: gone while it waits for review.
   const open = editing && !locked;
   if (!open && !canAdd && !hasMenu) return null;
@@ -101,6 +102,11 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
             <Button variant="secondary" icon aria-label="Add product" onClick={onAdd}>
               <Plus {...ICON} />
             </Button>
+            {onAutoBuild ? (
+              <Button variant="secondary" icon aria-label="Auto-Build" className="max-[374px]:hidden" onClick={onAutoBuild}>
+                <WandSparkles {...ICON} />
+              </Button>
+            ) : null}
             {onShowLibrary ? (
               <Button variant="secondary" icon aria-label="Show products" onClick={onShowLibrary}>
                 <PanelLeftOpen {...ICON} />
@@ -143,7 +149,7 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
                 <Trash2 {...ICON} />
               </Button>
             ) : null}
-            <CornerMenu fixtureId={fixtureId} dueDate={dueDate} canSetDueDate={canSetDueDate} hasHistory={hasHistory} hasReviews={hasReviews} onShortcuts={onShortcuts} addTaskHref={addTaskHref} />
+            <CornerMenu fixtureId={fixtureId} dueDate={dueDate} canSetDueDate={canSetDueDate} hasHistory={hasHistory} hasReviews={hasReviews} onShortcuts={onShortcuts} addTaskHref={addTaskHref} onAutoBuild={canAdd ? onAutoBuild : undefined} />
           </div>
         ) : null}
       </div>

@@ -10,10 +10,12 @@
 
 "use client";
 
+import { WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { can, type Holder } from "@/lib/access/can";
+import type { AiStatus } from "@/lib/ai/status";
 import type { PlanogramRow, PublishedVersion } from "@/lib/planograms/queries";
 import type { Round } from "@/lib/planograms/review";
 import type { LatestRound, ReviewSignal } from "@/lib/planograms/review-signal";
@@ -22,8 +24,11 @@ import { combinedBlocks, singleBlock } from "@/lib/planograms/set-grid";
 import type { DraftState, PlanogramScope, ProductLook } from "@/lib/planograms/types";
 import type { PresenceDrag } from "@/lib/presence/merge";
 
+import { Button } from "@/components/ui/button";
 import { AddProductDialog } from "./add-product-dialog";
 import { AlsoHere } from "./also-here";
+import { AutoBuildBar } from "./auto-build-bar";
+import { AutoBuildSheet } from "./auto-build-sheet";
 import { CornerBar } from "./corner-bar";
 import type { Cell } from "./grid-builder";
 import { itemsFromDraft, itemsFromSnapshot, startFace } from "./grid-items";
@@ -36,6 +41,7 @@ import { StartPlanogram } from "./start-planogram";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { StatusRow } from "./status-row";
 import { useAddProduct } from "./use-add-product";
+import { useAutoBuild } from "./use-auto-build";
 import { useBuilder } from "./use-builder";
 import { useBuilderKeys } from "./use-builder-keys";
 import { useDuplicate } from "./use-duplicate";
@@ -77,9 +83,11 @@ type PlanogramScreenProps = {
   now?: string;
   /** Something has been sent for review before: the ⋯ has Review history. */
   hasReviews?: boolean;
+  /** What the AI buttons need (0.8.7): absent or "off" hides Auto-Build. */
+  aiStatus?: AiStatus | null;
 };
 
-export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member, storeId, userId, latestRound = null, review = null, now, hasReviews = false }: PlanogramScreenProps) {
+export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, viewing, looks, highlightProductId, dueDate, today, replacedSpots, afterStatus, member, storeId, userId, latestRound = null, review = null, now, hasReviews = false, aiStatus = null }: PlanogramScreenProps) {
   const router = useRouter();
   const canDraft = can(member, "planograms.draft");
   // A draft is for those who may draft: without the switch the page reads as the published planogram only.
@@ -94,6 +102,8 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   // Publish from the review banner (the corner bar's own Publish is gone while the draft waits).
   const [reviewPublishing, setReviewPublishing] = useState(false);
   const [helping, setHelping] = useState(false);
+  // Auto-Build's sheet (kept mounted so it remembers the last ask) and the proposal laid over the draft.
+  const [autoBuilding, setAutoBuilding] = useState(false);
 
   const shownFaces = scope.isSet ? scope.faces : [face];
   const layout = scope.isSet ? combinedBlocks(scope) : singleBlock(face);
@@ -102,14 +112,17 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   useReportDraftView(isEditing);
   // The latest version is movable too: its first change starts a draft (Part 2 spec §4 "Draft").
   // What the grid lets a person change: nothing while the draft waits for review.
-  const editable = isEditing && !locked;
-  const canMove = canDraft && viewing === null && (editable || (draft === null && latest !== null));
   const placements = draft?.placements ?? [];
   const issues = isEditing ? draftIssues(placements, scope.faces) : new Map<string, string>();
   const items = isEditing ? itemsFromDraft(placements) : itemsFromSnapshot((viewing ?? latest)?.placements ?? [], looks, viewing === null, replacedSpots);
+  const auto = useAutoBuild({ fixtureId: scope.fixtureId, scope, baseItems: items, adopt, onSavedRef, onLeaveRef, onStarted: () => setView("draft"), onInReview: () => router.refresh(), hasDraft: draft !== null });
+  // A proposal is a read-only overlay until it is accepted or discarded (Auto-Build spec §4.4).
+  const proposing = auto.proposal !== null;
+  const editable = isEditing && !locked && !proposing;
+  const canMove = canDraft && viewing === null && !proposing && (editable || (draft === null && latest !== null));
   const plainItems = !isEditing && !viewing && plain ? itemsFromSnapshot(plain.placements, looks) : undefined;
   const busy = status.kind === "saving";
-  const isEmpty = !latest && !draft;
+  const isEmpty = !latest && !draft && !proposing;
   const { selectedId, setSelectedId, sheetId, openSheet, select, onTile, editNumbers } = useSelection(editable, items);
   // Where this device's drag would land (from the grid); with the selection it is what the room's others see.
   const [landing, setLanding] = useState<PresenceDrag | null>(null);
@@ -177,11 +190,11 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       face={face}
       shownFaces={shownFaces}
       layout={layout}
-      items={items}
+      items={auto.items ?? items}
       issues={issues}
       isEditing={editable}
       pastVersion={viewing !== null}
-      selectedId={selectedId}
+      selectedId={proposing ? auto.selectedKey : selectedId}
       setSelectedId={select}
       sheetId={sheetId}
       openSheet={openSheet}
@@ -190,8 +203,9 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       busy={busy}
       slideFrom={slideFrom}
       builder={actions.gridBuilder}
-      onTile={(id) => void (library.disarm(), onTile(id))}
-      library={library.panel}
+      onTile={(id) => (proposing ? auto.onTile(id) : void (library.disarm(), onTile(id)))}
+      news={proposing ? auto.news : undefined}
+      library={proposing ? null : library.panel}
       onSwipe={onSwipe}
       onFace={showFace}
       onEdit={actions.edit}
@@ -224,7 +238,25 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   // A publisher without the draft switch still gets the ⋯ (the due date).
   // tasks.manage alone still gets the ⋯ (Add task): a planogram to link needs a row.
   const addTaskHref = row && can(member, "tasks.manage") ? `/tasks/new?fixture=${scope.fixtureId}` : null;
-  const cornerBar = canDraft || canPublish || addTaskHref ? (
+  // Auto-Build: hidden while the AI is off for the app, on a past version and while the draft waits for review (spec §4.1).
+  const aiOn = aiStatus !== null && aiStatus.state !== "off" && canDraft && !locked;
+  const canAutoBuild = aiOn && canMove;
+  const cornerBar = auto.proposal ? (
+    <AutoBuildBar
+      placed={auto.placed}
+      leftOut={auto.leftOut}
+      unmatched={auto.unmatched}
+      note={auto.proposal.note}
+      floorBase={!latest && !draft}
+      message={auto.message}
+      canAccept={auto.canAccept}
+      accepting={auto.accepting}
+      selectedName={auto.selectedName}
+      onLeaveOut={() => auto.selectedKey && auto.leaveOut(auto.selectedKey)}
+      onDiscard={auto.discard}
+      onAccept={() => void auto.accept()}
+    />
+  ) : canDraft || canPublish || addTaskHref ? (
     <CornerBar
       fixtureId={scope.fixtureId}
       row={row}
@@ -233,6 +265,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       status={isEditing ? status : null}
       canAdd={canMove}
       onAdd={() => library.openAdd()}
+      onAutoBuild={canAutoBuild ? () => setAutoBuilding(true) : undefined}
       onShortcuts={library.extras ? () => setHelping(true) : undefined}
       onShowLibrary={library.hidden ? library.show : undefined}
       canPublish={canPublish}
@@ -260,7 +293,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   return (
     <div className="flex flex-col gap-4">
       {isEmpty ? null : (
-        <StatusRow fixtureId={scope.fixtureId} latest={latest} hasDraft={draft !== null} view={view} onView={showView} dueDate={dueDate} canSetDueDate={canPublish} today={today} status={isEditing ? status : null} floorSet={floorSet}>
+        <StatusRow fixtureId={scope.fixtureId} latest={latest} hasDraft={draft !== null} view={proposing ? "draft" : view} onView={(next) => (proposing ? undefined : showView(next))} dueDate={dueDate} canSetDueDate={canPublish} today={today} status={isEditing ? status : null} floorSet={floorSet}>
           {cornerBar}
         </StatusRow>
       )}
@@ -285,12 +318,39 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
         <div data-empty className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-line p-8">
           <p className="text-lg font-semibold text-ink">No planogram yet</p>
           {canDraft ? <p className="text-sm text-ink-muted">A draft starts from what&apos;s on the floor now.</p> : null}
-          {canDraft ? <StartPlanogram fixtureId={scope.fixtureId} row={row} /> : null}
+          {canDraft ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <StartPlanogram fixtureId={scope.fixtureId} row={row} />
+              {aiOn ? (
+                <Button variant="secondary" icon aria-label="Auto-Build" onClick={() => setAutoBuilding(true)}>
+                  <WandSparkles aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : (
         body
       )}
       {canMove ? <AddProductDialog open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} onPick={(product) => add.addProduct(product, adding?.cell)} tapped={adding?.cell != null} onCloseAutoFocus={add.focusAdded} /> : null}
+      {aiOn && aiStatus ? (
+        <AutoBuildSheet
+          open={autoBuilding}
+          onOpenChange={setAutoBuilding}
+          fixtureId={scope.fixtureId}
+          faces={scope.faces}
+          isSet={scope.isSet}
+          currentFaceId={face.faceId}
+          baseItems={items}
+          status={aiStatus}
+          onBuilt={(proposal, picks) => {
+            setAutoBuilding(false);
+            setView("draft");
+            auto.begin(proposal, picks);
+          }}
+          onInReview={() => router.refresh()}
+        />
+      ) : null}
       {library.extras ? <ShortcutsDialog open={helping} onOpenChange={setHelping} /> : null}
       <PublishDialog open={reviewPublishing} onOpenChange={setReviewPublishing} fixtureId={scope.fixtureId} initialSummary={review?.sentNote ?? ""} onPublished={leaveDraft} />
       <p aria-live="polite" className="sr-only">

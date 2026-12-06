@@ -28,10 +28,14 @@ const created: string[] = [];
 /** A store with its own catalog and its five built-in roles, as the creation hook leaves one; `roles: false` for a test that needs it bare (backfill, first-use seeding). */
 export async function makeStore(label: string, { roles = true }: { roles?: boolean } = {}): Promise<string> {
   const id = `test_${label}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  await db.insert(organization).values({ id, name: `Test store ${label}`, slug: id, createdAt: new Date() });
+  // One batch (one transaction): a run killed midway leaves no store without its catalog for the 0026 check to trip on.
+  const catalogId = randomUUID();
   created.push(id);
-  const [catalog] = await db.insert(catalogs).values({ storeId: id }).returning({ id: catalogs.id });
-  await db.insert(storeCatalogs).values({ storeId: id, catalogId: catalog.id });
+  await db.batch([
+    db.insert(organization).values({ id, name: `Test store ${label}`, slug: id, createdAt: new Date() }),
+    db.insert(catalogs).values({ id: catalogId, storeId: id }),
+    db.insert(storeCatalogs).values({ storeId: id, catalogId }),
+  ]);
   if (roles) await giveStoreItsRoles(id);
   return id;
 }
