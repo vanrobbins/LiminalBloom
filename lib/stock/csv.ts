@@ -22,10 +22,16 @@ export function fileSizeRefusal(bytes: number): string | null {
 
 /** Rows of cells (from CSV or .xlsx) to a table: trims, drops blank rows, first row is the header, applies the row cap. */
 export function toStockTable(raw: string[][]): TableResult {
-  return toTable(raw, STOCK_SHEET);
+  return withoutRowNumbers(toTable(raw, STOCK_SHEET));
 }
 
 /** CSV text (and its size in bytes) to a table, or the refusal to show. */
 export function parseStockCsv(text: string, bytes?: number): TableResult {
-  return parseCsv(text, STOCK_SHEET, bytes);
+  return withoutRowNumbers(parseCsv(text, STOCK_SHEET, bytes));
+}
+
+/** The stock log has no use for the spreadsheet's row numbers (the import does), so its table stays header and rows only. */
+function withoutRowNumbers(r: TableResult): TableResult {
+  if (!r.ok) return r;
+  return { ok: true, table: { header: r.table.header, rows: r.table.rows } };
 }

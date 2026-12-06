@@ -9,23 +9,22 @@ import { requireCompanyForAction } from "@/lib/companies/guard";
 import { catalogIdForCompany } from "@/lib/db/with-catalog";
 import { importReply, setupReply, type ImportReply, type SetupReply } from "@/lib/import/run";
 
-async function target() {
-  const check = await requireCompanyForAction("company.catalog");
-  if (check.status === "forbidden") return null;
+async function target(check: Extract<Awaited<ReturnType<typeof requireCompanyForAction>>, { status: "ok" }>) {
   return { kind: "company" as const, catalogId: await catalogIdForCompany(check.person.company.id) };
 }
 
 /** The catalog's categories and keys, for the preview. */
 export async function importSetupAction(): Promise<SetupReply> {
-  const t = await target();
-  return t ? setupReply(t) : { status: "forbidden" };
+  const check = await requireCompanyForAction("company.catalog");
+  if (check.status === "forbidden") return { status: "forbidden" };
+  return setupReply(await target(check));
 }
 
 /** Adds the rows the browser sent (mapped cell text only), after checking them again. */
 export async function importProductsAction(raw: unknown): Promise<ImportReply> {
-  const t = await target();
-  if (!t) return { status: "forbidden" };
-  const reply = await importReply(t, raw);
+  const check = await requireCompanyForAction("company.catalog");
+  if (check.status === "forbidden") return { status: "forbidden" };
+  const reply = await importReply(await target(check), raw);
   if (reply.status === "saved" && reply.imported > 0) revalidatePath("/company/catalog");
   return reply;
 }

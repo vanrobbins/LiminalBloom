@@ -47,7 +47,7 @@ export function ImportSteps({ kind, setupAction, importAction }: ImportStepsProp
   const [done, setDone] = useState<{ imported: number; serverSkipped: SkippedRow[] } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const stepLine = useRef<HTMLHeadingElement>(null);
-  const firstStep = useRef(true);
+  const pendingFocus = useRef(false);
 
   // The catalog's current names and keys; fetched on open and again for "Import another file".
   const loadSetup = useCallback(
@@ -66,10 +66,13 @@ export function ImportSteps({ kind, setupAction, importAction }: ImportStepsProp
   }, [loadSetup]);
 
   // A step change moves focus to the step line, so a screen reader hears it and the keyboard keeps its place.
+  // The line is unmounted while "Import another file" reloads the catalog, so the request waits until it is back.
   useEffect(() => {
-    if (firstStep.current) firstStep.current = false;
-    else stepLine.current?.focus();
-  }, [step]);
+    if (pendingFocus.current && stepLine.current) {
+      pendingFocus.current = false;
+      stepLine.current.focus();
+    }
+  }, [step, setup]);
 
   const everyRowName = everyRowId === null ? null : (setup?.categories.find((c) => c.id === everyRowId)?.name ?? null);
   const cells = useMemo(() => (table ? cellsFromTable(table, mapping, everyRowName) : []), [table, mapping, everyRowName]);
@@ -81,6 +84,7 @@ export function ImportSteps({ kind, setupAction, importAction }: ImportStepsProp
 
   const go = (to: Step) => {
     setMessage("");
+    pendingFocus.current = true;
     setStep(to);
   };
 
