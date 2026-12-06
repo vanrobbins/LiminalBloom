@@ -29,6 +29,8 @@ import { openTasksFor } from "@/lib/tasks/queries";
 import { storeToday } from "@/lib/time/format";
 
 export const dynamic = "force-dynamic";
+// Auto-Build runs as a Server Action of this page: one AI request can take most of a minute (callAi stops it at 60 s).
+export const maxDuration = 90;
 
 type Params = { params: Promise<{ fixtureId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

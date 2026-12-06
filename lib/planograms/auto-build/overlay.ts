@@ -18,7 +18,7 @@ export function visibleBase<T extends { faceId: string }>(proposal: Pick<Proposa
 
 /** Rearrange only: the picked faces' draft rows are no longer exactly the rows the proposal was made over (a version moved, one vanished or landed). */
 export function facesChanged(proposal: Pick<Proposal, "mode" | "faceIds" | "replaces">, base: readonly BaseRow[]): boolean {
-  if (proposal.mode !== "rearrange") return false;
+  if (proposal.mode !== "rearrange" || proposal.replaces === null) return false;
   const picked = new Set(proposal.faceIds);
   const now = base.filter((b) => picked.has(b.faceId));
   return !sameReplaced(proposal.replaces, now.map((b) => ({ id: b.id, version: b.version })));

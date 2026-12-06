@@ -34,7 +34,8 @@ export type Proposal = {
   mode: AutoBuildMode;
   faceIds: string[];
   baseVersion: number | null;
-  replaces: Replaced[];
+  /** Rearrange over a draft: the picked faces' rows with their versions. Null: there was no draft yet (Accept starts one, and the faces are what that draft holds); Fill: empty. */
+  replaces: Replaced[] | null;
   placements: ProposedPlacement[];
   leftOut: LeftOut[];
   /** Suggestions that named something outside the picked products or faces, or could not be read. */

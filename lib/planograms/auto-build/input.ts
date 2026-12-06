@@ -31,7 +31,7 @@ export const acceptInput = z.object({
   mode,
   faceIds: faceIds.transform(unique),
   baseVersion: z.int().min(1).nullable(),
-  replaces: z.array(z.object({ id: z.uuid(), version: z.int().min(1) })).max(400),
+  replaces: z.array(z.object({ id: z.uuid(), version: z.int().min(1) })).max(400).nullable(),
   placements: z
     .array(
       z.object({

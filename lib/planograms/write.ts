@@ -18,10 +18,10 @@ import { conflictLabel } from "@/lib/layout/save";
 import { guarded } from "@/lib/products/write";
 
 import { guardedWith } from "./adjust-core";
-import { floorLocations, productFits } from "./draft-sources";
+import { baseRows } from "./auto-build/base";
+import { productFits } from "./draft-sources";
 import { layersAfter, type Layers } from "./layer-depths";
 import { loadPlanogram, type PlanogramRow } from "./queries";
-import { restoreRows } from "./restore";
 import { openReview } from "./review";
 import { endDraftRounds, notInReview } from "./review-sql";
 import { checkPlacement } from "./rules";
@@ -66,9 +66,7 @@ export function startDraft(storeId: string, fixtureId: string, expectedVersion: 
     if (!scope) return NOT_FOUND;
     const { row, latest } = await loadPlanogram(storeId, fixtureId);
     if ((row?.version ?? null) !== expectedVersion || row?.hasDraft) return CONFLICT;
-    const rows = latest
-      ? restoreRows(latest.placements, scope.faces, await productFits(storeId, latest.placements.map((p) => p.productId)), true).rows
-      : await floorLocations(storeId, scope.faces.map((f) => f.faceId));
+    const rows = await baseRows(storeId, scope, latest);
     const id = row?.id ?? randomUUID();
     // No row yet: two first starts both insert and the unique fixture index refuses one.
     const head: BatchItem<"pg"> = row
