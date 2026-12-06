@@ -17,16 +17,18 @@ import { TwoFactorSetup } from "./setup";
 
 type Props = {
   roleName: string;
+  /** /setup while the person's store still has setup for them to do, else /home (chosen on the server). */
+  doneHref: string;
   start: (password: string) => Promise<StartActionReply>;
   confirm: (code: string) => Promise<ConfirmActionReply>;
 } & Pick<PasskeyActions, "allow" | "rename">;
 
-export function RequiredTwoFactor({ roleName, start, confirm, allow, rename }: Props) {
+export function RequiredTwoFactor({ roleName, doneHref, start, confirm, allow, rename }: Props) {
   const { signOut, isSigningOut } = useSignOut();
   const router = useRouter();
   return (
     <PageShell>
-      <TwoFactorSetup intro={`Your role, ${roleName}, needs two-step sign-in. Turn it on to carry on.`} start={start} confirm={confirm} doneHref="/home" />
+      <TwoFactorSetup intro={`Your role, ${roleName}, needs two-step sign-in. Turn it on to carry on.`} start={start} confirm={confirm} doneHref={doneHref} />
       <p className="text-sm text-ink-muted">Or use a passkey on this device instead of an authenticator app.</p>
       {/* With a passkey the account has a second factor: Account then opens in full. */}
       <AddPasskey allow={allow} rename={rename} onAdded={() => router.refresh()} first />

@@ -63,7 +63,7 @@ export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
   // `session.two_factor_at`: a trusted-device sign-in has none and the account still has two-factor (DECISIONS 11-23).
   const roleName = access.company ? companyRole(access.company.role).name : access.role?.name;
   if (access.requiresTwoFactor && roleName && !(await hasSecondFactor(session.user.id))) {
-    return { kind: "needs-two-factor", user: person, roleName };
+    return { kind: "needs-two-factor", user: person, roleName, store: access.activeStoreId ? { id: access.activeStoreId, switches: [...access.switches] } : null };
   }
   if (!access.activeStoreId) {
     // Nothing resolved: a company role with no store yet, or every store paused, or no store at all.

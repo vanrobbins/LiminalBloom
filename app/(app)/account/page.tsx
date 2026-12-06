@@ -25,6 +25,7 @@ import { emailStatusFor, type EmailStatus } from "@/lib/email-status";
 import { invitationsForMe } from "@/lib/invitations/for-me";
 import { readOwnStatus } from "@/lib/presence/status";
 import { inAppInvitationsOn } from "@/lib/invitations/settings";
+import { homeAfterTwoFactor } from "@/lib/setup/after-two-factor";
 import { twoFactorStatus } from "@/lib/two-factor/status";
 
 import { ChangePasswordForm } from "./change-password-form";
@@ -85,7 +86,7 @@ export default async function AccountPage() {
   // only that (and Sign out), never a redirect back to itself.
   const person = await requireAccountPerson();
   if (person.kind === "needs-two-factor") {
-    return <RequiredTwoFactor roleName={person.roleName} start={startTwoFactorAction} confirm={confirmTwoFactorAction} allow={allowPasskeyAddAction} rename={renamePasskeyAction} />;
+    return <RequiredTwoFactor roleName={person.roleName} doneHref={await homeAfterTwoFactor(person)} start={startTwoFactorAction} confirm={confirmTwoFactorAction} allow={allowPasskeyAddAction} rename={renamePasskeyAction} />;
   }
   const { user } = person;
   const scheduleAppUrl = process.env.SCHEDULE_APP_URL ?? null;
