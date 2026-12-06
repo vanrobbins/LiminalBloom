@@ -140,6 +140,7 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
           review={review}
           now={new Date().toISOString()}
           hasReviews={rounds.length > 0}
+          aiStatus={aiStatus}
         />
       </div>
     </PrintViewProvider>
