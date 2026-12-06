@@ -37,6 +37,8 @@ export const HUB_BY_SWITCH: Record<Switch, readonly CardKey[]> = {
   "stock.report": ["stockLog"],
   "tasks.manage": ["teamTasks"],
   "schedule.edit": ["vmTime"],
+  // The "AI this week" card (spec 0.8.5 §4.3) arrives with its data in 0.8.7 A7; until then this switch brings none.
+  "ai.connect": [],
 };
 
 /** Each card is allowed when the viewer holds any of these: derived from HUB_BY_SWITCH, never kept by hand. */

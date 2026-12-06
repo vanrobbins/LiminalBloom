@@ -61,8 +61,8 @@ describe("the migration's backfill", () => {
     if (!statement.includes(anchor)) throw new Error("The backfill INSERT is not shaped as this test expects");
     await db.execute(sql.raw(`${statement.replace(/;$/, "")} WHERE o."id" = '${store}'`));
     const rows = await db.select().from(roleDefinitions).where(eq(roleDefinitions.storeId, store)).orderBy(asc(roleDefinitions.rank));
-    // 0018 predates stock.report (0028 adds it to Store Manager and Assistant Manager), tasks.manage (0037 adds it to Store Manager, Assistant Manager and VM Manager) and schedule.edit (0038 adds it to the same three), so all three are left out of the comparison.
-    const asOf0018 = (r: (typeof BUILTIN_ROLES)[number]) => r.switches.filter((s) => s !== "stock.report" && s !== "tasks.manage" && s !== "schedule.edit");
+    // 0018 predates stock.report (0028 adds it to Store Manager and Assistant Manager), tasks.manage (0037 adds it to Store Manager, Assistant Manager and VM Manager) and schedule.edit (0038 adds it to the same three) and ai.connect (0042 adds it to Store Manager), so all four are left out of the comparison.
+    const asOf0018 = (r: (typeof BUILTIN_ROLES)[number]) => r.switches.filter((s) => s !== "stock.report" && s !== "tasks.manage" && s !== "schedule.edit" && s !== "ai.connect");
     expect(rows.map((r) => [r.builtin, r.name, r.rank, r.switches])).toEqual(BUILTIN_ROLES.map((r) => [r.key, r.name, r.rank, asOf0018(r)]));
   });
 });

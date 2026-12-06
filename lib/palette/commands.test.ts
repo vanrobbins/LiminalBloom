@@ -17,10 +17,17 @@ const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 const TASKS = ["New task"]; // tasks.manage (0.8.1)
 
 describe("commandsFor, per built-in role (spec §3.3)", () => {
-  it("gives a Store Manager and an Assistant Manager everything, Roles included", () => {
-    for (const key of ["store_manager", "assistant_manager"] as const) {
-      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR, ...TASKS, "Roles and permissions", "Weekly stock log"].sort());
-    }
+  it("gives a Store Manager and an Assistant Manager everything, Roles included, and the Store Manager AI connection too", () => {
+    const base = [...EVERYONE, ...REVIEW, ...EDITOR, ...TASKS, "Roles and permissions", "Weekly stock log"];
+    expect(forRole("assistant_manager").slice().sort()).toEqual(base.slice().sort());
+    expect(forRole("store_manager").slice().sort()).toEqual([...base, "AI connection"].sort());
+  });
+
+  it("offers AI connection only with ai.connect, and it opens the Store page card", () => {
+    expect(labels(["view", "ai.connect"])).toContain("AI connection");
+    expect(labels(["view", "store.settings"])).not.toContain("AI connection");
+    const command = commandsFor({ switches: ["view", "ai.connect"] as never }, stores, "s1", "light").find((c) => c.label === "AI connection");
+    expect(command && "target" in command ? command.target : null).toEqual({ href: "/store#ai" });
   });
 
   it("offers Waiting for review only to those who may publish", () => {
@@ -120,7 +127,7 @@ describe("commandsFor, the rest", () => {
 
   it("lists the pages under Go to and the rest under Actions", () => {
     const out = commandsFor({ switches: BUILTIN_ROLES[0].switches }, stores, "s1", "light");
-    expect(out.filter((c) => c.kind === "page").map((c) => c.label)).toEqual([...GO_TO, ...REVIEW]);
+    expect(out.filter((c) => c.kind === "page").map((c) => c.label)).toEqual([...GO_TO, ...REVIEW, "AI connection"]);
     expect(out.find((c) => c.label === "Waiting for review" && c.kind === "page")).toMatchObject({ target: { href: "/planograms#review" } });
     expect(out.filter((c) => c.kind === "action").length).toBeGreaterThan(0);
   });

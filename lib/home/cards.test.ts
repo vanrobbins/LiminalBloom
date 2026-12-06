@@ -41,7 +41,7 @@ const OLD_GATES: Record<Exclude<CardKey, "onSale" | "stockLog">, Switch[]> = {
 describe("HUB_BY_SWITCH", () => {
   it("has an entry for every switch, and only store.settings brings nothing", () => {
     expect(Object.keys(HUB_BY_SWITCH).sort()).toEqual([...SWITCHES].sort());
-    expect(SWITCHES.filter((s) => HUB_BY_SWITCH[s].length === 0)).toEqual(["store.settings"]);
+    expect(SWITCHES.filter((s) => HUB_BY_SWITCH[s].length === 0)).toEqual(["store.settings", "ai.connect"]);
   });
   it("lists every card under some switch, and CARD_ORDER holds each card once", () => {
     const named = new Set(Object.values(HUB_BY_SWITCH).flat());

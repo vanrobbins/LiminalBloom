@@ -92,6 +92,7 @@ const CAN_PHRASE: Record<Switch, string> = {
   "roles.manage": "manage roles",
   "store.settings": "change store settings",
   "stock.report": "upload the weekly stock log",
+  "ai.connect": "connect AI",
 };
 
 /**
