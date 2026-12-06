@@ -22,7 +22,10 @@ vi.mock("@/lib/access/set-active-store", async (original) => {
 const confirm = vi.hoisted(() => ({ unconfirmed: false }));
 vi.mock("@/lib/email-confirm", () => ({ isUnconfirmed: () => confirm.unconfirmed }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
+
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 
 import { db } from "@/db";
 import { invitation, member, user } from "@/db/auth-schema";
@@ -65,7 +68,7 @@ describe("acceptInvitationAction", () => {
     made.push(id);
     await db.insert(user).values({ id, name: "Nia Newcomer", email: address });
     sessionId = await makeSession(id);
-    mocks.getSession.mockResolvedValue({ user: { id, name: "Nia Newcomer", email: address }, session: { id: sessionId, activeStoreId: null } });
+    mocks.getSession.mockResolvedValue({ user: { id, name: "Nia Newcomer", email: address, termsVersion: TERMS_VERSION }, session: { id: sessionId, activeStoreId: null } });
     return id;
   }
   const membership = async (userId: string) => (await db.select().from(member).where(eq(member.userId, userId)))[0];
@@ -73,6 +76,15 @@ describe("acceptInvitationAction", () => {
   it("answers signed-out and writes nothing when there is no session", async () => {
     mocks.getSession.mockResolvedValue(null);
     expect(await acceptInvitationAction(inviteId)).toEqual({ status: "signed-out" });
+    expect((await db.select().from(invitation).where(eq(invitation.id, inviteId)))[0].status).toBe("pending");
+  });
+
+  it("sends a person who has not agreed to the current terms to /agree and back, joining and declining nothing", async () => {
+    const userId = await signInWithEmail(address);
+    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Nia Newcomer", email: address, termsVersion: null }, session: { id: sessionId, activeStoreId: null } });
+    await expect(acceptInvitationAction(inviteId)).rejects.toThrow(`redirect:/agree?next=${encodeURIComponent(`/invite/${inviteId}`)}`);
+    await expect(declineInvitationAction(inviteId)).rejects.toThrow(`redirect:/agree?next=${encodeURIComponent(`/invite/${inviteId}`)}`);
+    expect(await membership(userId)).toBeUndefined();
     expect((await db.select().from(invitation).where(eq(invitation.id, inviteId)))[0].status).toBe("pending");
   });
 
@@ -91,7 +103,7 @@ describe("acceptInvitationAction", () => {
     // Their Store Manager role requires two-factor and they have none: getCurrentMember would say needs-two-factor.
     await db.update(user).set({ twoFactorEnabled: false, email: address }).where(eq(user.id, userId));
     sessionId = await makeSession(userId, home);
-    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: address }, session: { id: sessionId, activeStoreId: home } });
+    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Test person", email: address, termsVersion: TERMS_VERSION }, session: { id: sessionId, activeStoreId: home } });
     expect(await acceptInvitationAction(inviteId)).toMatchObject({ status: "accepted", roleName: "Visual Merchandising Worker" });
     const stores = (await db.select().from(member).where(eq(member.userId, userId))).map((m) => m.organizationId);
     expect(stores.sort()).toEqual([home, store].sort());
