@@ -17,7 +17,11 @@ describe("shared sheet reading", () => {
     expect(sizeRefusal(50, options)).toBeNull();
     expect(toTable([["h"]], options)).toEqual({ ok: false, message: "none" });
     expect(toTable([["h"], ["1"], ["2"], ["3"]], options)).toEqual({ ok: false, message: "many" });
-    expect(parseCsv("h\n1\n2", options)).toEqual({ ok: true, table: { header: ["h"], rows: [["1"], ["2"]] } });
+    expect(parseCsv("h\n1\n2", options)).toEqual({ ok: true, table: { header: ["h"], rows: [["1"], ["2"]], rowNumbers: [2, 3] } });
+  });
+  it("keeps each data row's spreadsheet row number past blank rows", () => {
+    const r = toTable([["h"], ["1"], [""], ["2"]], options);
+    expect(r.ok && r.table.rowNumbers).toEqual([2, 4]);
   });
   it("keeps a formula cell as plain text", () => {
     const r = parseCsv('name\n"=HYPERLINK(""http://x"")"', options);

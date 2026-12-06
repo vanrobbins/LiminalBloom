@@ -41,4 +41,14 @@ describe("cellsFromTable", () => {
       { row: 2, name: "Tee", styleNumber: "", brand: "", category: "Tops", color: "Navy", price: "" },
     ]);
   });
+  it("uses the spreadsheet's own row numbers past a blank row", () => {
+    const table = { header: ["N", "C"], rows: [["Tee", "Navy"], ["Cap", "Red"]], rowNumbers: [2, 4] };
+    expect(cellsFromTable(table, { ...NO_MAPPING, name: 0, color: 1 }, "Tops").map((c) => c.row)).toEqual([2, 4]);
+  });
+  it("strips NUL and lone surrogates from cells", () => {
+    const table = { header: ["N"], rows: [["T\u0000e\uD800e"]] };
+    expect(cellsFromTable(table, { ...NO_MAPPING, name: 0 }, "Tops")[0].name).toBe("Tee");
+    const parsed = importPayload.safeParse([{ row: 2, name: "a\u0000b", styleNumber: "", brand: "", category: "T", color: "c", price: "" }]);
+    expect(parsed.success && parsed.data[0].name).toBe("ab");
+  });
 });

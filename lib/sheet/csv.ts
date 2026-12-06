@@ -2,7 +2,12 @@
 // browser; no server imports. Caps and words come from the caller.
 
 /** A file's header row and its data rows, every cell as trimmed text. */
-export type SheetTable = { header: string[]; rows: string[][] };
+export type SheetTable = {
+  header: string[];
+  rows: string[][];
+  /** The spreadsheet's own row number (header = 1) for each data row, kept when blank rows were dropped. */
+  rowNumbers?: number[];
+};
 export type SheetResult = { ok: true; table: SheetTable } | { ok: false; message: string };
 
 /** What a caller says when it reads: the size and row caps, and the words for each refusal. */
@@ -67,12 +72,19 @@ export function splitCsv(input: string): string[][] {
   return rows;
 }
 
-/** Rows of cells (from CSV or .xlsx) to a table: trims, drops blank rows, first row is the header, applies the row cap. Cells are text, never evaluated. */
+/** Rows of cells (from CSV or .xlsx) to a table: trims, drops blank rows (keeping each row's number), first row is the header, applies the row cap. Cells are text, never evaluated. */
 export function toTable(raw: string[][], { maxRows, text }: Pick<SheetOptions, "maxRows" | "text">): SheetResult {
-  const rows = raw.map((r) => r.map((c) => c.trim())).filter((r) => r.some((c) => c !== ""));
+  const rows: string[][] = [];
+  const numbers: number[] = [];
+  raw.forEach((r, i) => {
+    const trimmed = r.map((c) => c.trim());
+    if (!trimmed.some((c) => c !== "")) return;
+    rows.push(trimmed);
+    numbers.push(i + 1);
+  });
   if (rows.length < 2) return { ok: false, message: text.noRows };
   if (rows.length - 1 > maxRows) return { ok: false, message: text.tooManyRows };
-  return { ok: true, table: { header: rows[0], rows: rows.slice(1) } };
+  return { ok: true, table: { header: rows[0], rows: rows.slice(1), rowNumbers: numbers.slice(1) } };
 }
 
 /** CSV text (and its size in bytes) to a table, or the refusal to show. */

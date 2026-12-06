@@ -26,6 +26,10 @@ export async function readSheetFile(file: File, options: SheetOptions): Promise<
   if (refusal) return { ok: false, message: refusal };
   const name = file.name.toLowerCase();
   try {
+    if (name.endsWith(".csv")) {
+      const [a, b] = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+      if ((a === 0xff && b === 0xfe) || (a === 0xfe && b === 0xff)) return { ok: false, message: options.text.unreadable };
+    }
     if (name.endsWith(".csv")) return parseCsv(await file.text(), options, file.size);
     if (name.endsWith(".xlsx")) return toTable(await readXlsxRows(file), options);
   } catch {
