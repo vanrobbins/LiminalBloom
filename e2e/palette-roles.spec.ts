@@ -10,7 +10,7 @@ import type { BuiltinRoleKey } from "../lib/access/roles";
 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule", "My Day", "Personal schedules"];
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
-const MANAGE_PRODUCTS = ["Add product", "Categories"];
+const MANAGE_PRODUCTS = ["Add product", "Categories", "Import products"];
 const NEW_TASK = ["New task"]; // tasks.manage: Store, Assistant and VM Managers (0.8.1)
 const STOCK_LOG = ["Weekly stock log"]; // stock.report: Store Manager + Assistant Manager (0.7.4)
 const MAP = ["Edit the store map"];
@@ -56,10 +56,10 @@ for (const key of Object.keys(ROLE_NAMES) as BuiltinRoleKey[]) {
 
 test.describe("Sales Associate", () => {
   test.use({ asRole: "sales_associate" });
-  test("finds no Add product, Categories, Edit the store map or Roles by name", async ({ page }) => {
+  test("finds no Add product, Categories, Import products, Edit the store map or Roles by name", async ({ page }) => {
     await page.goto("/account");
     await openPalette(page);
-    for (const word of ["add product", "categories", "edit the store map", "roles and permissions"]) {
+    for (const word of ["add product", "categories", "import products", "edit the store map", "roles and permissions"]) {
       await page.getByRole("combobox").fill(word);
       await expect(page.getByRole("option", { name: new RegExp(`^${word}`, "i") })).toHaveCount(0);
     }

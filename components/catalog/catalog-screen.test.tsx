@@ -76,6 +76,7 @@ describe("the list", () => {
     show();
     expect(screen.queryByRole("link", { name: "Add product" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Categories" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Import products" })).toBeNull();
     expect(screen.queryByRole("button", { name: /More for/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Assign all shown" })).toBeNull();
     await userEvent.setup().click(screen.getByRole("button", { name: /^Pocket Tee/ }));
@@ -94,6 +95,7 @@ describe("with company.catalog", () => {
     show({ canEdit: true });
     expect(screen.getByRole("link", { name: "Add product" })).toHaveAttribute("href", "/company/catalog/new");
     expect(screen.getByRole("link", { name: "Categories" })).toHaveAttribute("href", "/company/catalog/categories");
+    expect(screen.getByRole("link", { name: "Import products" })).toHaveAttribute("href", "/company/catalog/import");
     expect(screen.getByRole("button", { name: "More for Pocket Tee" })).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: /^Pocket Tee/ }));
     expect(screen.getByRole("link", { name: "Edit product" })).toHaveAttribute("href", "/company/catalog/p1");

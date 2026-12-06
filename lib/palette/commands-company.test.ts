@@ -41,3 +41,28 @@ describe("commandsFor: a company store's definitions", () => {
     expect(labels(true)).not.toContain("Categories");
   });
 });
+
+describe("commandsFor: Import products", () => {
+  const standalone = [{ id: "s1", name: "Main St" }];
+  const companyStore = [{ id: "s1", name: "Main St", companyId: "c1", companyName: "Acme" }];
+  const importOf = (holder: string[], stores: typeof standalone | typeof companyStore, active: string, locked = false, companyCatalog = false) =>
+    commandsFor({ switches: holder as never }, stores, active, "light", false, companyCatalog, locked, null, companyCatalog).filter((c) => c.label === "Import products");
+
+  it("goes to /products/import for a standalone store's editor", () => {
+    expect(importOf(["view", "products.edit"], standalone, "s1")).toMatchObject([{ kind: "action", target: { href: "/products/import" } }]);
+  });
+
+  it("is left out without products.edit and when the definitions are locked", () => {
+    expect(importOf(["view"], standalone, "s1")).toEqual([]);
+    expect(importOf(["view", "products.edit"], companyStore, "s1", true)).toEqual([]);
+  });
+
+  it("goes to the company catalog for a company.catalog holder in a company store only", () => {
+    expect(importOf(["view", "products.edit"], companyStore, "s1", false, true)).toMatchObject([{ target: { href: "/company/catalog/import" } }]);
+    expect(importOf([], [], "", false, true)).toEqual([]);
+  });
+
+  it("is not offered for a company store to someone without company.catalog, whatever their store switches", () => {
+    expect(importOf(["view", "products.edit"], companyStore, "s1")).toEqual([]);
+  });
+});

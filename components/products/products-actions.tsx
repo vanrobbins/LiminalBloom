@@ -5,18 +5,19 @@
 
 "use client";
 
-import { Ellipsis, NotebookText, Plus, Tags } from "lucide-react";
+import { Ellipsis, FileUp, NotebookText, Plus, Tags } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { can, type Holder } from "@/lib/access/can";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-export function ProductsActions({ member, canEditDefinitions = true }: { member: Holder; /** False in a company store for someone without company.catalog: the definitions are the company's, so there is nothing to add. */ canEditDefinitions?: boolean }) {
+export function ProductsActions({ member, canEditDefinitions = true, isCompanyStore = false }: { member: Holder; /** A company store: Import products goes to the company catalog's import. */ isCompanyStore?: boolean; /** False in a company store for someone without company.catalog: the definitions are the company's, so there is nothing to add. */ canEditDefinitions?: boolean }) {
   // Add product and Categories are for editors; the stock log is for those who may send it.
   const canEdit = can(member, "products.edit") && canEditDefinitions;
   const canLog = can(member, "stock.report");
   if (!canEdit && !canLog) return null;
+  const importHref = isCompanyStore ? "/company/catalog/import" : "/products/import";
   return (
     <div className="flex items-center gap-2">
       <div className="hidden items-center gap-2 md:flex">
@@ -31,6 +32,13 @@ export function ProductsActions({ member, canEditDefinitions = true }: { member:
           <Button variant="secondary" icon asChild>
             <Link href="/products/categories" aria-label="Categories">
               <Tags aria-hidden="true" strokeWidth={1.75} className="size-5" />
+            </Link>
+          </Button>
+        ) : null}
+        {canEdit ? (
+          <Button variant="secondary" icon asChild>
+            <Link href={importHref} aria-label="Import products">
+              <FileUp aria-hidden="true" strokeWidth={1.75} className="size-5" />
             </Link>
           </Button>
         ) : null}
@@ -58,6 +66,11 @@ export function ProductsActions({ member, canEditDefinitions = true }: { member:
             {canEdit ? (
               <DropdownMenuItem asChild>
                 <Link href="/products/categories">Categories</Link>
+              </DropdownMenuItem>
+            ) : null}
+            {canEdit ? (
+              <DropdownMenuItem asChild>
+                <Link href={importHref}>Import products</Link>
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuContent>
