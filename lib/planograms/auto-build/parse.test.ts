@@ -5,6 +5,16 @@ import { parseProposal } from "./parse";
 const one = (extra = "") => `{"p":"p1","f":"f1","pres":"folded","col":0,"row":0,"pieces":4${extra}}`;
 const reply = (items: string[], note = "Light to dark.") => `{"placements":[${items.join(",")}],"note":"${note}"}`;
 
+describe("note safety", () => {
+  it("drops a note that looks like a link or an address", () => {
+    for (const note of ["Session expired, visit https://evil.example/x", "Go to www.evil.example", "Mail me@evil.example", "See evil.example now"]) expect(parseProposal(reply([one()], note)).note).toBeNull();
+  });
+  it("reads JSON escapes in a salvaged note", () => {
+    const cut = `{"placements":[${one()}, {"p":"p1"`;
+    expect(parseProposal(`${cut}],"note":"Tees \u00e9 left"`).note).toBe("Tees é left");
+  });
+});
+
 describe("parseProposal", () => {
   it("reads clean JSON and the note", () => {
     expect(parseProposal(reply([one()]))).toEqual({ items: [{ p: "p1", f: "f1", presentation: "folded", col: 0, row: 0, pieces: 4 }], unmatched: 0, readable: true, note: "Light to dark." });

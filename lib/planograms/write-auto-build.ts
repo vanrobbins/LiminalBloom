@@ -14,6 +14,7 @@ import { db } from "@/db";
 import { planogramPlacements, planograms } from "@/db/schema";
 import { withStore } from "@/lib/db/with-store";
 import { conflictLabel } from "@/lib/layout/save";
+import { cellsOverlap } from "@/lib/products/placement";
 import { guarded } from "@/lib/products/write";
 
 import { checkPlacement, type Neighbour } from "./rules";
@@ -62,7 +63,7 @@ const deleteExactly = (storeId: string, planogramId: string, rows: readonly { id
 const insertRows = (storeId: string, planogramId: string, rows: readonly (RestoredRow & { id: string })[]) =>
   rows.length === 0 ? [] : [db.insert(planogramPlacements).values(rows.map((r) => ({ ...r, storeId, planogramId, depth: r.depth ?? 0 })))];
 
-const asRestored = (p: DraftState["placements"][number]): RestoredRow => ({ productId: p.productId, faceId: p.faceId, presentation: p.presentation, col: p.col, row: p.row, colSpan: p.colSpan, rowSpan: p.rowSpan, pieceCount: p.pieceCount, depth: p.depth });
+const asRestored = (p: DraftState["placements"][number]): RestoredRow & { depth: number } => ({ productId: p.productId, faceId: p.faceId, presentation: p.presentation, col: p.col, row: p.row, colSpan: p.colSpan, rowSpan: p.rowSpan, pieceCount: p.pieceCount, depth: p.depth });
 const neighbour = (p: DraftState["placements"][number]): Neighbour => ({ id: p.id, faceId: p.faceId, productName: p.productName, presentation: p.presentation, depth: p.depth, col: p.col, row: p.row, colSpan: p.colSpan, rowSpan: p.rowSpan });
 
 /** A clash that is the review lock answers "in review"; only a true version clash goes round again. */
@@ -170,6 +171,9 @@ async function undoOnce(storeId: string, fixtureId: string, input: UndoInput): P
     // What was there goes back as it was, an overlap kept (a draft may hold one from 0.7.9.5); anything else a forged token could ask is refused.
     const refusal = checkPlacement({ ...r, id: null }, [...remaining, ...back.map((b, i) => ({ ...b, id: `back-${i}`, productName: "x" }))], scope.faces);
     if (!fit || (refusal && refusal.kind !== "overlap")) return { status: "invalid", message: RELOAD_WORDS };
+    // Rows a builder settled never share a space and a depth; a forged token that does would block Publish.
+    const tied = [...remaining, ...back].some((o) => o.faceId === r.faceId && o.depth === r.depth && cellsOverlap(r, o));
+    if (tied) return { status: "invalid", message: RELOAD_WORDS };
     back.push({ ...r, id: randomUUID() });
   }
   await withStore(storeId, [head(storeId, row), ...(added.length > 0 ? [deleteExactly(storeId, row.id, added)] : []), ...insertRows(storeId, row.id, back)] as [BatchItem<"pg">, ...BatchItem<"pg">[]]);

@@ -109,6 +109,6 @@ export function buildPrompt(input: PromptInput): BuiltPrompt {
   // `<` is escaped, so no store text can write a closing tag; the result is still plain JSON.
   const json = JSON.stringify(data).replaceAll("<", BACKSLASH + "u003c");
   const user = `<store_data>\n${json}\n</store_data>`;
-  if (user.length > USER_MESSAGE_LIMIT) return { ok: false, message: "Pick fewer products." };
+  if (user.length > USER_MESSAGE_LIMIT) return { ok: false, message: input.kept.length > 0 ? "This fixture is too crowded to build on. Pick fewer products or faces." : "Pick fewer products." };
   return { ok: true, system: AUTO_BUILD_SYSTEM, user, faceByRef, productByRef };
 }

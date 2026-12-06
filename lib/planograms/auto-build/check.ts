@@ -53,7 +53,10 @@ export function spansFor(face: PlanogramFace, fit: ProductFit, presentation: Pre
 /** Why a spot is refused, or null: `checkPlacement`'s own words, then the strict no-shared-cell rule. */
 export function refusalAt(fields: Omit<ProposedPlacement, "key" | "productId">, others: readonly Neighbour[], faces: readonly PlanogramFace[]): string | null {
   const refusal = checkPlacement({ ...fields, id: null }, others, faces);
-  if (refusal) return refusal.kind === "face" || refusal.kind === "pieces" ? DIDNT_FIT : refusal.message;
+  if (refusal) {
+    if (refusal.kind === "overlap") return `Blocked by ${others.find((o) => o.id === refusal.blockerId)?.productName ?? "another product"}`;
+    return refusal.kind === "face" || refusal.kind === "pieces" ? DIDNT_FIT : refusal.message;
+  }
   const blocker = others.find((o) => o.faceId === fields.faceId && cellsOverlap(fields, o));
   return blocker ? `Blocked by ${blocker.productName}` : null;
 }

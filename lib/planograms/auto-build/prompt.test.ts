@@ -78,7 +78,7 @@ describe("buildPrompt", () => {
   it("refuses a message over the size guard", () => {
     const many = Array.from({ length: 40 }, (_, i) => product({ id: `p${i}`, name: "n".repeat(80), category: "c".repeat(80), style: "s".repeat(80), brand: "b".repeat(80) }));
     const out = buildPrompt(input({ products: many, kept: Array.from({ length: 2000 }, (_, i) => ({ id: `k${i}`, faceId: "face-1", productName: "x", col: 10, row: 10, colSpan: 10, rowSpan: 10 })) }));
-    expect(out).toEqual({ ok: false, message: "Pick fewer products." });
+    expect(out).toEqual({ ok: false, message: "This fixture is too crowded to build on. Pick fewer products or faces." });
     expect(USER_MESSAGE_LIMIT).toBe(24_000);
   });
 });

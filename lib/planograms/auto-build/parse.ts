@@ -65,12 +65,25 @@ function jsonOf(text: string): unknown {
   return undefined;
 }
 
+/** The v0.8.4c link rule (mail names use it too): `://`, `www.`, `@` or a dotted domain. A note that looks like one is dropped: it could be a phishing line steered by a product name. */
+const LINKISH = /:\/\/|www\.|@|[^\s.]+\.[^\s.]{2,}/i;
+
 const tidyNote = (v: unknown): string | null => {
   if (typeof v !== "string") return null;
   // eslint-disable-next-line no-control-regex
   const text = v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
-  return text === "" ? null : text;
+  return text === "" || LINKISH.test(text) ? null : text;
 };
+
+/** A salvaged note still holds JSON escapes (`\n`, `\u00e9`): read them as the parser would. */
+function unescapeJson(raw: string): string {
+  try {
+    const out: unknown = JSON.parse(`"${raw}"`);
+    return typeof out === "string" ? out : raw;
+  } catch {
+    return raw;
+  }
+}
 
 /** Flat `{...}` objects with a product and a face: what is left of a reply that was cut off or is not valid JSON. */
 function salvage(text: string): unknown[] {
@@ -102,7 +115,7 @@ export function parseProposal(text: string): ParsedReply {
     if (salvaged.length === 0) return { items: [], unmatched: 0, readable: false, note: null };
     list = salvaged;
     const m = /"note"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(text);
-    note = m ? tidyNote(m[1]) : null;
+    note = m ? tidyNote(unescapeJson(m[1])) : null;
   }
   const items: ParsedItem[] = [];
   let unmatched = 0;

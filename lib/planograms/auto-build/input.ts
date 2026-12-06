@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { PRESENTATIONS } from "@/lib/products/footprint";
 
+import { MAX_DEPTH } from "../layers";
 import { placementFields } from "../schemas";
 import { MAX_PIECES } from "../types";
 
@@ -15,7 +16,7 @@ const dims = z.int().min(0).max(100);
 
 /** The ids are unique after parsing: a repeat is the same pick twice. */
 /** A row Undo puts back: what a draft row holds, with its depth. */
-const restoredRowSchema = placementFields.omit({ place: true }).extend({ productId: z.uuid() });
+const restoredRowSchema = placementFields.omit({ place: true }).extend({ productId: z.uuid(), depth: z.int().min(0).max(MAX_DEPTH + 1) });
 
 const unique = (ids: string[]) => [...new Set(ids)];
 
