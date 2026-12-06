@@ -68,6 +68,9 @@ describe("runRetention", () => {
       ('${randomUUID()}', '${who}', 'other', 'closed', 'requester', ${month(25)}),
       ('${randomUUID()}', '${who}', 'other', 'open', null, ${month(25)}),
       ('${randomUUID()}', '${who}', 'other', 'closed', 'requester', ${month(23)})`);
+    // company requests (24 months after the decision): old decided goes; old pending and young decided stay. One pending per person, so two more people.
+    await run(`insert into company_requests (requester_id, company_name, status, updated_at) values
+      ('${who}', '${t("cr-old")}', 'rejected', ${month(25)}), ('${who}', '${t("cr-young")}', 'withdrawn', ${month(23)}), ('${who}', '${t("cr-open")}', 'pending', ${month(25)})`);
     // ai requests (13 months)
     await run(`insert into ai_requests (store_id, person_name, provider, model, purpose, outcome, started_at, finished_at) values
       ('${store}', '${t("old")}', 'anthropic', 'm', 'test_run', 'ok', ${month(14)}, now()), ('${store}', '${t("young")}', 'anthropic', 'm', 'test_run', 'ok', ${month(12)}, now())`);
@@ -87,11 +90,12 @@ describe("runRetention", () => {
     expect(await left(`select key_version::text as k from key_events where store_id = '${store}' and key_version in (9001, 9002)`)).toEqual(["9002"]);
     expect(await left(`select store_name as k from store_deletions where store_id like 'g%${tag}'`)).toEqual(["T0045r open", "T0045r young"]);
     expect(await left(`select status::text as k from help_requests where requester_id = '${who}'`)).toEqual(["closed", "open"]);
+    expect(await left(`select company_name as k from company_requests where company_name like '${tag}%'`)).toEqual([t("cr-open"), t("cr-young")].sort());
     expect(await left(`select person_name as k from ai_requests where person_name like '${tag}%'`)).toEqual([t("young")]);
     expect(first.deleted.sessions).toBeGreaterThanOrEqual(1);
 
     const second = await runRetention();
-    for (const id of ["invitations", "company-invitations", "plan-shares", "access-events", "company-events", "platform-events", "key-events", "store-deletions", "help-requests", "ai-requests"]) {
+    for (const id of ["invitations", "company-invitations", "plan-shares", "access-events", "company-events", "platform-events", "key-events", "store-deletions", "help-requests", "company-requests", "ai-requests"]) {
       expect(second.deleted[id], id).toBe(0);
     }
   });
