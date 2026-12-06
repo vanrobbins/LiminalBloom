@@ -5,7 +5,7 @@
 "use client";
 
 import { Label } from "radix-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { currentLogForAction, stockLogSetupAction, submitStockLogAction, type SubmitReply } from "@/app/(app)/products/stock-log/actions";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,14 @@ export function UploadSteps({ showTable, onSaved }: UploadStepsProps) {
   const [replaces, setReplaces] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  const stepLine = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+
+  // A step change moves focus to the step line, so a screen reader hears it and the keyboard keeps its place.
+  useEffect(() => {
+    if (firstStep.current) firstStep.current = false;
+    else stepLine.current?.focus();
+  }, [step]);
 
   useEffect(() => {
     let live = true;
@@ -115,9 +123,9 @@ export function UploadSteps({ showTable, onSaved }: UploadStepsProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-ink-muted">
+      <h3 ref={stepLine} tabIndex={-1} className="text-sm font-normal text-ink-muted outline-none">
         Step {at + 1} of {STEPS.length}: {TITLES[step]}
-      </p>
+      </h3>
       {step === "week" ? (
         <div className="flex flex-col gap-1">
           <Label.Root htmlFor="stock-week" className="text-sm text-ink">

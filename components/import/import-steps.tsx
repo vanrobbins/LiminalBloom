@@ -5,7 +5,7 @@
 "use client";
 
 import { FileUp } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { importProductsAction, importSetupAction } from "@/app/(app)/products/import/actions";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { IMPORT_SHEET_TEXT, IMPORT_TEXT, importButton, importingText, readingTex
 import type { SheetTable } from "@/lib/sheet/csv";
 import { readSheetFile } from "@/lib/sheet/read";
 
-import { columnsProblem, ImportColumns } from "./import-columns";
+import { COLUMNS_PROBLEM_ID, columnsProblem, ImportColumns } from "./import-columns";
 import { ImportPreview } from "./import-preview";
 import { ImportResult } from "./import-result";
 
@@ -46,20 +46,30 @@ export function ImportSteps({ kind, setupAction, importAction }: ImportStepsProp
   const [isBusy, setIsBusy] = useState(false);
   const [done, setDone] = useState<{ imported: number; serverSkipped: SkippedRow[] } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const stepLine = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+
+  // The catalog's current names and keys; fetched on open and again for "Import another file".
+  const loadSetup = useCallback(
+    () =>
+      setupAction()
+        .then((s) => {
+          if (s.status === "ok") setSetup(s);
+          else setLoadError(BLOCKED[s.status]);
+        })
+        .catch(() => setLoadError("Couldn't open the import. Check your connection and try again.")),
+    [setupAction],
+  );
 
   useEffect(() => {
-    let live = true;
-    setupAction()
-      .then((s) => {
-        if (!live) return;
-        if (s.status === "ok") setSetup(s);
-        else setLoadError(BLOCKED[s.status]);
-      })
-      .catch(() => live && setLoadError("Couldn't open the import. Check your connection and try again."));
-    return () => {
-      live = false;
-    };
-  }, [setupAction]);
+    void loadSetup();
+  }, [loadSetup]);
+
+  // A step change moves focus to the step line, so a screen reader hears it and the keyboard keeps its place.
+  useEffect(() => {
+    if (firstStep.current) firstStep.current = false;
+    else stepLine.current?.focus();
+  }, [step]);
 
   const everyRowName = everyRowId === null ? null : (setup?.categories.find((c) => c.id === everyRowId)?.name ?? null);
   const cells = useMemo(() => (table ? cellsFromTable(table, mapping, everyRowName) : []), [table, mapping, everyRowName]);
@@ -115,14 +125,16 @@ export function ImportSteps({ kind, setupAction, importAction }: ImportStepsProp
     setDone(null);
     setMapping(NO_MAPPING);
     setEveryRowId(null);
+    setSetup(null);
+    void loadSetup();
     go(0);
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-ink-muted">
+      <h2 ref={stepLine} tabIndex={-1} className="text-sm font-normal text-ink-muted outline-none">
         Step {step + 1} of {IMPORT_TEXT.steps.length + 1}: {step === 3 ? "Done" : IMPORT_TEXT.steps[step]}
-      </p>
+      </h2>
       {step === 0 ? (
         <div className="flex flex-col gap-2">
           <button
@@ -140,7 +152,7 @@ export function ImportSteps({ kind, setupAction, importAction }: ImportStepsProp
             <span className="text-sm text-ink-muted">or drop it here</span>
           </button>
           <input ref={input} type="file" accept=".csv,.xlsx" tabIndex={-1} className="sr-only" aria-label="Product spreadsheet" onChange={(event) => void chooseFile(event.target.files?.[0])} />
-          <p className="text-sm text-ink-muted">Up to 2 MB and 2,000 rows. It is read on this device and not kept.</p>
+          <p className="text-sm text-ink-muted">Up to 2 MB and 2,000 rows. It is read on this device and not kept. Keep style numbers with leading zeros as text cells in the sheet.</p>
           <p role="status" className={reading ? "text-sm text-ink" : "sr-only"}>
             {reading ? readingText(reading) : ""}
           </p>
@@ -176,7 +188,7 @@ export function ImportSteps({ kind, setupAction, importAction }: ImportStepsProp
             </Button>
           ) : null}
           {step === 1 ? (
-            <Button onClick={() => go(2)} disabled={columnsProblem(mapping, everyRowId) !== null}>
+            <Button onClick={() => go(2)} disabled={columnsProblem(mapping, everyRowId) !== null} aria-describedby={columnsProblem(mapping, everyRowId) !== null ? COLUMNS_PROBLEM_ID : undefined}>
               Next
             </Button>
           ) : null}
