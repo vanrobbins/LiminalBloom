@@ -10,6 +10,7 @@ import type { BuiltinRoleKey } from "../lib/access/roles";
 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule", "My Day", "Personal schedules"];
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
+const AI = ["AI connection"]; // ai.connect: the Store Manager only (0.8.7)
 const MANAGE_PRODUCTS = ["Add product", "Categories", "Import products"];
 const NEW_TASK = ["New task"]; // tasks.manage: Store, Assistant and VM Managers (0.8.1)
 const STOCK_LOG = ["Weekly stock log"]; // stock.report: Store Manager + Assistant Manager (0.7.4)
@@ -30,7 +31,7 @@ const PUBLISHERS: BuiltinRoleKey[] = ["store_manager", "assistant_manager", "vm_
 async function expectActions(page: Page, key: BuiltinRoleKey) {
   await page.goto("/account");
   await openPalette(page);
-  expect(await optionLabels(page, "Go to")).toEqual(PUBLISHERS.includes(key) ? [...GO_TO, ...REVIEW] : GO_TO);
+  expect(await optionLabels(page, "Go to")).toEqual([...GO_TO, ...(PUBLISHERS.includes(key) ? REVIEW : []), ...(key === "store_manager" ? AI : [])]);
   const actions = (await optionLabels(page, "Actions")).filter((label) => !label.startsWith("Switch to "));
   expect(actions).toEqual(ACTIONS[key]);
   // The theme row is everyone's.
