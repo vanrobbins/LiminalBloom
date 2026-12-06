@@ -74,7 +74,8 @@ test("a public link opens for someone signed out: header, grid, key, images, no 
     await expect(view.locator("[data-print-hidden]").getByRole("button", { name: "Print" })).toBeVisible();
     // No app shell: no sidebar, no navigation, no content wrapper of the signed-in pages.
     await expect(view.locator("aside, #content")).toHaveCount(0);
-    await expect(view.getByRole("navigation")).toHaveCount(0);
+    // The legal footer is a navigation too (0.8.10.5), but not app shell.
+    await expect(view.getByRole("navigation").filter({ hasNot: view.getByRole("link", { name: "Privacy" }) })).toHaveCount(0);
     await expect.poll(() => imageStatuses.length, { timeout: 15_000 }).toBeGreaterThan(0);
     expect(imageStatuses.every((s) => s === 200)).toBe(true);
   } finally {

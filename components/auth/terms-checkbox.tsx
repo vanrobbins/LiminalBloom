@@ -22,11 +22,11 @@ export function TermsCheckbox({ error }: { error?: string }) {
         </span>
         <span>
           I&apos;m 16 or older and I agree to the{" "}
-          <a href="/terms" target="_blank" rel="noopener" className="underline underline-offset-2">
+          <a href="/terms" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-2">
             Terms
           </a>{" "}
           and the{" "}
-          <a href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-2">
+          <a href="/privacy" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center underline underline-offset-2">
             Privacy Policy
           </a>
           .
