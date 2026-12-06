@@ -4,7 +4,7 @@
 
 import { routePartykitRequest } from "partyserver";
 
-import { checkConnect, checkPurge } from "./guard";
+import { checkConnect, checkPurge, hasPurgeToken } from "./guard";
 import { overLimit, tooMany } from "./limit";
 
 export { Room } from "./room";
@@ -13,8 +13,8 @@ const notFound = () => new Response(null, { status: 404 });
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    // First, so a flood never reaches token checks or a room.
-    if (await overLimit(request, env)) return tooMany();
+    // First, so a flood never reaches token checks or a room; a valid purge token is exempt (the app purges every room of a deleted store from one IP).
+    if (!(await hasPurgeToken(request, env)) && (await overLimit(request, env))) return tooMany();
     const routed = await routePartykitRequest(request, env, {
       onBeforeConnect: (req, lobby) => checkConnect(req, lobby.name, env),
       // Rooms speak WebSocket; plain HTTP to a room learns nothing, except the signed purge.

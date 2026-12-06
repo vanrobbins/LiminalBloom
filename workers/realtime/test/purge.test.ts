@@ -4,7 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
-import { checkConnect, checkPurge, CLAIMS_HEADER, type GuardEnv } from "../src/guard";
+import { checkConnect, checkPurge, CLAIMS_HEADER, hasPurgeToken, type GuardEnv } from "../src/guard";
 import { CLOSE_REFUSED, Room } from "../src/room";
 import { importPrivate, makeKeyPair, signToken } from "./sign";
 
@@ -41,6 +41,17 @@ describe("checkPurge", () => {
     const t = await token("purge");
     const out = await checkPurge(new Request(`https://realtime.liminalbloom.app/parties/room/${ROOM}?token=${t}`, { method: "POST" }), ROOM, env);
     expect((out as Response).status).toBe(403);
+  });
+});
+
+describe("hasPurgeToken (the limiter exemption)", () => {
+  it("is true only for a POST with a good purge token for the room in the path", async () => {
+    expect(await hasPurgeToken(post(await token("purge")), env)).toBe(true);
+    for (const bearer of [null, await token("read"), await token("write"), await token("purge", "store:abcDEF12"), await token("purge", ROOM, now() - 5), "not.a.token"]) {
+      expect(await hasPurgeToken(post(bearer), env)).toBe(false);
+    }
+    const get = new Request(`https://realtime.liminalbloom.app/parties/room/${ROOM}`, { headers: { Authorization: `Bearer ${await token("purge")}` } });
+    expect(await hasPurgeToken(get, env)).toBe(false);
   });
 });
 
@@ -85,12 +96,27 @@ describe("Room.onRequest", () => {
   it("closes every socket, empties the doc, deletes the storage and answers 204", async () => {
     const res = await room.onRequest(await forwarded("purge"));
     expect(res.status).toBe(204);
-    expect(storage.size).toBe(0);
+    // Only the tombstone is left, so a woken room stays refused.
+    expect([...storage.keys()]).toEqual(["purged"]);
     for (const s of sockets) expect(s.close).toHaveBeenCalledWith(CLOSE_REFUSED, "room deleted");
     expect(room.document.getMap("m").size).toBe(0);
     // A debounced save after the purge must not bring the storage back.
     await room.onSave();
-    expect(storage.size).toBe(0);
+    expect([...storage.keys()]).toEqual(["purged"]);
+  });
+
+  it("refuses a socket after the purge, and again after the room is evicted and wakes", async () => {
+    await room.onRequest(await forwarded("purge"));
+    const claims = { sub: "u", name: "A", initials: "A", room: ROOM, access: "write", exp: now() + 600 };
+    const ctx = { request: new Request("https://x/", { headers: { [CLAIMS_HEADER]: JSON.stringify(claims) } }) };
+    const s = { id: "late", close: vi.fn(), setState: vi.fn(), state: null };
+    await room.onConnect(s as never, ctx as never);
+    expect(s.close).toHaveBeenCalledWith(CLOSE_REFUSED, "refused");
+    const again = new Room({ id: { name: ROOM }, storage: { get: async (k: string) => storage.get(k), put: async () => {}, deleteAll: async () => {}, getAlarm: async () => null, setAlarm: async () => {} }, blockConcurrencyWhile: async (f: () => Promise<void>) => f(), getWebSockets: () => [] } as never, {} as never);
+    await again.onStart();
+    const s2 = { id: "late2", close: vi.fn(), setState: vi.fn(), state: null };
+    await again.onConnect(s2 as never, ctx as never);
+    expect(s2.close).toHaveBeenCalledWith(CLOSE_REFUSED, "refused");
   });
 
   it("refuses without purge claims, for another room, or on another method, and touches nothing", async () => {

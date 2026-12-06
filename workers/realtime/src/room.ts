@@ -78,7 +78,9 @@ export class Room extends YServer<Env> {
   static callbackOptions = { debounceWait: 2000, debounceMaxWait: 10000 };
 
   async onLoad() {
-    const saved = await this.ctx.storage.get<Uint8Array>("doc");
+    // A tombstone written by a purge: a room deleted once stays refused, even after the Durable Object is evicted and wakes again.
+    if (await this.ctx.storage.get("purged")) this.purged = true;
+    const saved = this.purged ? undefined : await this.ctx.storage.get<Uint8Array>("doc");
     if (saved) Y.applyUpdate(this.document, saved);
   }
 
@@ -143,6 +145,7 @@ export class Room extends YServer<Env> {
       }
     });
     await this.ctx.storage.deleteAll();
+    await this.ctx.storage.put("purged", true);
     return new Response(null, { status: 204 });
   }
 
@@ -154,7 +157,7 @@ export class Room extends YServer<Env> {
   async onConnect(connection: Connection, ctx: ConnectionContext) {
     const socket = connection as Socket;
     const claims = forwardedClaims(ctx.request);
-    if (!claims || claims.room !== this.name || claims.access === "purge") {
+    if (this.purged || !claims || claims.room !== this.name || claims.access === "purge") {
       socket.close(CLOSE_REFUSED, "refused");
       return;
     }

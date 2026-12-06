@@ -75,6 +75,15 @@ export async function checkPurge(request: Request, room: string, env: GuardEnv, 
   return forwarded;
 }
 
+/** True for a POST carrying a good purge token (any room: the room itself is checked after routing). Cheap enough to run before the limiter; a bad token is just limited like any request. */
+export async function hasPurgeToken(request: Request, env: GuardEnv, now = nowSeconds()): Promise<boolean> {
+  if (request.method !== "POST") return false;
+  const match = /^Bearer (\S+)$/.exec(request.headers.get("Authorization") ?? "");
+  const room = /\/parties\/room\/([^/?]+)$/.exec(new URL(request.url).pathname)?.[1];
+  if (!match || !room) return false;
+  return (await claimsFor(match[1], room, env, now))?.access === "purge";
+}
+
 /** The claims checkConnect attached, or null (the room then closes the socket). */
 export function forwardedClaims(request: Request): Claims | null {
   try {
