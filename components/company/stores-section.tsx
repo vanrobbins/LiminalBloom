@@ -5,13 +5,16 @@
 
 "use client";
 
-import { ArrowRightLeft, DoorOpen, Layers, Plus, Sun } from "lucide-react";
+import { ArrowRightLeft, DoorOpen, Layers, Plus, Sun, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { deleteCompanyStoreAction } from "@/app/(app)/company/store-actions";
+import { DeleteStoreDialog } from "@/components/store/delete-store-dialog";
 import { useSwitchStore } from "@/components/shell/use-switch-store";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { toast } from "@/lib/toast";
 import { climateLabel, type ClimateWord } from "@/lib/companies/climate-words";
 import type { StoreGroupRow, VolumeGroupRow } from "@/lib/companies/groups-read";
 import type { CompanyStoreRow, RegionRow } from "@/lib/companies/queries";
@@ -20,7 +23,7 @@ import { StoreClimateDialog, StoreVolumeDialog } from "./group-dialogs";
 import { RowMenu, type RowAction } from "./row-menu";
 import { AddStoreDialog, MoveStoreDialog } from "./store-dialogs";
 
-type Open = { kind: "add"; opener: HTMLElement | null } | { kind: "move" | "volume" | "climate"; store: CompanyStoreRow; opener: HTMLElement | null };
+type Open = { kind: "add"; opener: HTMLElement | null } | { kind: "move" | "volume" | "climate" | "delete"; store: CompanyStoreRow; opener: HTMLElement | null };
 
 const ICON = { "aria-hidden": true, strokeWidth: 1.75, className: "size-4 shrink-0" } as const;
 
@@ -60,6 +63,7 @@ export function StoresSection({ stores, regions, canEdit, activeStoreId, storeGr
       ? [
           { label: "Set volume", icon: <Layers {...ICON} />, run: (opener: HTMLElement | null) => setOpen({ kind: "volume", store, opener }) },
           { label: "Set climate", icon: <Sun {...ICON} />, run: (opener: HTMLElement | null) => setOpen({ kind: "climate", store, opener }) },
+          { label: "Delete", icon: <Trash2 {...ICON} />, danger: true, run: (opener: HTMLElement | null) => setOpen({ kind: "delete", store, opener }) },
         ]
       : []),
   ];
@@ -115,6 +119,21 @@ export function StoresSection({ stores, regions, canEdit, activeStoreId, storeGr
       {open?.kind === "move" ? <MoveStoreDialog opener={open.opener} onClose={close} regions={regions} store={open.store} /> : null}
       {open?.kind === "volume" ? <StoreVolumeDialog opener={open.opener} onClose={close} store={open.store} groupId={groupOf(open.store.id)?.volumeGroupId ?? null} groups={volumes} /> : null}
       {open?.kind === "climate" ? <StoreClimateDialog opener={open.opener} onClose={close} store={open.store} own={groupOf(open.store.id)?.climateOverridden ? (groupOf(open.store.id)?.climate as ClimateWord) : null} /> : null}
+      {open?.kind === "delete" ? (
+        <DeleteStoreDialog
+          storeName={open.store.name}
+          counts={null}
+          inCompany
+          ask="password"
+          opener={open.opener}
+          onClose={close}
+          submit={({ typedName, password }) => deleteCompanyStoreAction(open.store.id, typedName, password)}
+          onDeleted={(name) => {
+            toast({ tone: "success", title: `${name} was deleted.` });
+            router.refresh();
+          }}
+        />
+      ) : null}
     </Card>
   );
 }

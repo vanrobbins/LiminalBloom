@@ -5,12 +5,14 @@ import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 
+import { DeleteStoreSection } from "@/components/admin/delete-store";
 import { PausedBadge } from "@/components/admin/paused-badge";
 import { PauseRestore } from "@/components/admin/store-actions";
 import { StorePeople } from "@/components/admin/store-people";
 import { LocalTime } from "@/components/time/local-time";
 import { requirePlatformAdmin } from "@/lib/admin/guard";
 import { storeDetail } from "@/lib/admin/reads";
+import { readStoreToDelete } from "@/lib/stores/delete";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function AdminStorePage({ params }: { params: Promise<{ id:
   await requirePlatformAdmin();
   const store = await storeDetail((await params).id);
   if (!store) notFound();
+  const toDelete = await readStoreToDelete(store.id);
   return (
     <>
       <Link href="/admin/stores" className="inline-flex min-h-11 items-center gap-2 self-start text-ink-muted underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
@@ -51,6 +54,7 @@ export default async function AdminStorePage({ params }: { params: Promise<{ id:
         </section>
         <StorePeople store={store} />
       </div>
+      {toDelete ? <DeleteStoreSection storeId={store.id} storeName={store.name} counts={toDelete.counts} inCompany={toDelete.companyId !== null} /> : null}
     </>
   );
 }

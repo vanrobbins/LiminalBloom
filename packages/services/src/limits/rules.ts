@@ -75,6 +75,8 @@ export const appRules = {
   planShareMailDay: { name: "plan-share-mail", max: 20, windowSec: DAY },
   /** Auto-Build requests: 6 a minute per person (a scripted loop cannot spend the store's key). Fail-open like the other non-auth rules. */
   autoBuildMinute: { name: "auto-build-min", max: AUTO_BUILD_PER_MINUTE, windowSec: 60 },
+  /** Deleting a store (0.8.10): 5 an hour per person, counted before the password is checked. Fail-open like the other non-auth rules. */
+  storeDeleteHour: { name: "store-delete", max: 5, windowSec: HOUR },
   /** One use per authenticator code: `<userId>:<code>`, max 1 in 90 s. A second hit means the code was already used. */
   totpUsed: { name: "totp-used", max: 1, windowSec: TOTP_USED_SECONDS, failClosed: true },
 } satisfies Record<string, Rule>;
