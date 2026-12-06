@@ -17,29 +17,36 @@ import { inOtherCompany, lockPersonGrants } from "./one-company";
 import { slugifyCompany } from "./request-rules";
 import { upgradeBlock } from "./request-upgrade";
 import { upgradeRanks } from "./upgrade-ranks";
-import { defaultStoreProblem } from "./wide-roles-default";
+import { defaultStoreProblem, isBuiltinName } from "./wide-roles-default";
 import { WIDE_ROLE_CAP } from "./wide-roles-text";
 
 type Row = Record<string, unknown>;
 
 export type UpgradeOutcome =
   | { status: "done"; companyId: string; name: string }
-  | { status: "gone" | "already" | "slug-taken" | "store-gone" | "store-changed" | "roles-order" }
+  | { status: "gone" | "already" | "slug-taken" | "store-gone" | "store-changed" | "roles-order" | "role-name" }
   | { status: "owner"; companyName: string }
   | { status: "member-elsewhere"; names: string[] };
 
 type Found = { requesterId: string; companyName: string; storeId: string | null };
 
 /** The store's roles as the statement will move them; null when the custom roles cannot go on the company ladder or would break its nesting. */
-async function plan(storeId: string): Promise<{ ranks: { id: string; rank: number }[] } | null> {
+/** `ranks` carries each custom role as the plan read it (its store rank `srank` and switches too), so the statement can tell a reorder or a switch edit made since. */
+type Planned = { ranks: { id: string; rank: number; srank: number; switches: string[] }[]; members: string[] };
+
+async function plan(storeId: string): Promise<Planned | "order" | "name"> {
   const { rows } = await db.execute<Row>(sql`select id, name, rank, builtin, company_role_id, switches from role_definitions where store_id = ${storeId}`);
   const roles = rows.map((r) => ({ id: String(r.id), name: String(r.name), rank: Number(r.rank), builtin: r.builtin ? String(r.builtin) : null, companyRoleId: r.company_role_id ? String(r.company_role_id) : null, switches: r.switches as Switch[] }));
   const ranks = upgradeRanks(roles);
-  if (!ranks || ranks.length > WIDE_ROLE_CAP) return null;
+  if (!ranks || ranks.length > WIDE_ROLE_CAP) return "order";
   const byId = new Map(ranks.map((r) => [r.id, r.rank]));
   const own = roles.filter((r) => byId.has(r.id));
+  // A company-wide role may not take a built-in's name (the company's add and edit refuse it too); a later store added to the company would hit the name rule.
+  if (own.some((r) => isBuiltinName(r.name))) return "name";
   // Only the custom roles are checked, against the five built-ins at their default ranks (what a store added later would hold).
-  return defaultStoreProblem(own.map((r) => ({ id: r.id, name: r.name, rank: byId.get(r.id)!, switches: r.switches }))) === null ? { ranks } : null;
+  if (defaultStoreProblem(own.map((r) => ({ id: r.id, name: r.name, rank: byId.get(r.id)!, switches: r.switches }))) !== null) return "order";
+  const { rows: people } = await db.execute<Row>(sql`select user_id from member where organization_id = ${storeId}`);
+  return { ranks: own.map((r) => ({ id: r.id, rank: byId.get(r.id)!, srank: r.rank, switches: r.switches })), members: people.map((p) => String(p.user_id)) };
 }
 
 export async function approveUpgrade(actor: AdminActor, input: { id: string; version: number }, reason: string, found: Found): Promise<UpgradeOutcome> {
@@ -48,10 +55,12 @@ export async function approveUpgrade(actor: AdminActor, input: { id: string; ver
   if (!storeId) return { status: "store-gone" };
   const slug = slugifyCompany(found.companyName, id);
   const planned = await plan(storeId);
-  if (!planned) return { status: "roles-order" };
+  if (planned === "order") return { status: "roles-order" };
+  if (planned === "name") return { status: "role-name" };
   const ranks = JSON.stringify(planned.ranks);
   const count = planned.ranks.length;
 
+  // Every member's grants, not only the requester's: another member accepting a company invite now must not slip into a second company. Sorted, so two approvals never lock in opposite orders.
   const left = sql`left_members l join "user" u on u.id = l.user_id`;
   const event = {
     action: "company_approved",
@@ -62,8 +71,10 @@ export async function approveUpgrade(actor: AdminActor, input: { id: string; ver
     reason,
     detail: sql`jsonb_build_object('requester', p.person, 'email', p.email, 'leftCompanies', (select count(*) from old), 'upgradedStore', p.store_name)`,
   } as const;
-  const [, result] = await db.batch([
-    lockPersonGrants(found.requesterId),
+  const [firstLock, ...otherLocks] = [...new Set([found.requesterId, ...planned.members])].sort().map(lockPersonGrants);
+  const results = await db.batch([
+    firstLock,
+    ...otherLocks,
     db.execute<Row>(sql`
     with req as (
       select r.requester_id, r.company_name, r.store_id, u.name as person, u.email, o.name as store_name
@@ -74,7 +85,7 @@ export async function approveUpgrade(actor: AdminActor, input: { id: string; ver
         and exists (select 1 from member tm join role_definitions trd on trd.store_id = tm.organization_id and trd.id = tm.role_id where tm.organization_id = r.store_id and tm.user_id = r.requester_id and trd.builtin = 'store_manager')
         and not exists (select 1 from member m2 where m2.organization_id = r.store_id and m2.user_id <> r.requester_id and ${inOtherCompany(sql`m2.user_id`, sql`''::text`)})
         and (select count(*) from role_definitions cr where cr.store_id = r.store_id and cr.builtin is null and cr.company_role_id is null) = ${count}
-        and ${count} = (select count(*) from role_definitions cr join jsonb_to_recordset(${ranks}::jsonb) as v(id text, rank int) on v.id = cr.id where cr.store_id = r.store_id and cr.builtin is null and cr.company_role_id is null)
+        and ${count} = (select count(*) from role_definitions cr join jsonb_to_recordset(${ranks}::jsonb) as v(id text, rank int, srank int, switches jsonb) on v.id = cr.id and cr.rank = v.srank and to_jsonb(cr.switches) = v.switches where cr.store_id = r.store_id and cr.builtin is null and cr.company_role_id is null)
       for update of r),
     made as (
       insert into companies (name, slug, owner_user_id)
@@ -123,7 +134,7 @@ export async function approveUpgrade(actor: AdminActor, input: { id: string; ver
     logged as (${platformEventFrom(actor, event, sql`made m cross join req p`)})
     select m.id, m.name from made m`),
   ]);
-  const row = result.rows[0];
+  const row = results[results.length - 1].rows[0];
   if (row) return { status: "done", companyId: String(row.id), name: String(row.name) };
   return whyNot(found, id, version, slug);
 }

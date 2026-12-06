@@ -137,6 +137,15 @@ describe("approveRequest for an upgrade", () => {
     await untouched(b);
   });
 
+  it("refuses when a custom role has a built-in's name (any case), and changes nothing", async () => {
+    const t = await setup("upg-name", { custom: false });
+    // Built-ins can be renamed, so a store can hold a custom "Sales Associate"; as a company-wide role it would break every store added later.
+    await db.update(roleDefinitions).set({ name: "Cashier" }).where(eq(roleDefinitions.id, t.roles.sales_associate));
+    await db.insert(roleDefinitions).values({ storeId: t.store, name: "sales ASSOCIATE", rank: 250, switches: [...builtinRole("vm_manager").switches] });
+    expect(await approveRequest(t.admin, t.input, REASON)).toEqual({ status: "role-name" });
+    await untouched(t);
+  });
+
   it("is refused for a request already decided or at an old version", async () => {
     const t = await setup("upg-twice");
     expect(await approveRequest(t.admin, { ...t.input, version: t.input.version + 5 }, REASON)).toEqual({ status: "already" });

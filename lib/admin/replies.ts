@@ -5,7 +5,7 @@
 
 import type { AdminActor } from "./events";
 
-export type ReplyStatus = "done" | "forbidden" | "invalid-reason" | "invalid" | "gone" | "already" | "admin" | "not-on" | "last" | "no-account" | "owner" | "slug-taken" | "not-pending" | "invalid-body" | "too-many-messages" | "closed" | "company" | "store-gone" | "store-changed" | "member-elsewhere" | "roles-order";
+export type ReplyStatus = "done" | "forbidden" | "invalid-reason" | "invalid" | "gone" | "already" | "admin" | "not-on" | "last" | "no-account" | "owner" | "slug-taken" | "not-pending" | "invalid-body" | "too-many-messages" | "closed" | "company" | "store-gone" | "store-changed" | "member-elsewhere" | "roles-order" | "role-name";
 export type AdminReply = { status: ReplyStatus };
 
 export const REPLY_TEXT: Record<Exclude<ReplyStatus, "done">, { message: string; final: boolean }> = {
@@ -28,6 +28,7 @@ export const REPLY_TEXT: Record<Exclude<ReplyStatus, "done">, { message: string;
   "store-changed": { message: "The store changed since the request: it is part of a company now, or the person is no longer its Store Manager. Reject the request.", final: true },
   "member-elsewhere": { message: "Someone in the store belongs to another company. Reject the request, or ask the person to remove them first.", final: false },
   "roles-order": { message: "The store's custom roles can't be placed on a company's role list as they are. Reject the request, or ask the person to fix the roles.", final: false },
+  "role-name": { message: "One of the store's custom roles has the same name as a built-in role (Store Manager, Sales Associate and so on), so it can't become a company-wide role. Reject the request, or ask the person to rename that role.", final: false },
   company: { message: "This store belongs to a company, and the company decides who manages it. Close and look again.", final: true },
 };
 
