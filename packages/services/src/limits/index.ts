@@ -6,7 +6,7 @@ import type { Limiter } from "./types";
 import { makeUpstashLimiter } from "./upstash";
 
 export { betterAuthStorage } from "./better-auth-storage";
-export { appRules, authRules, signInFailRules, TOTP_USED_SECONDS } from "./rules";
+export { appRules, authRules, autoBuildRule, signInFailRules, TOTP_USED_SECONDS } from "./rules";
 export type { BetterAuthStorage, LimitResult, Limiter, Rule } from "./types";
 
 /** Upstash when its keys are set, else per-instance memory. Reads no env: `config` comes from `servicesFromEnv`. */

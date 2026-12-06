@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { appRules, authRules, signInFailRules } from "./rules";
+import { appRules, authRules, autoBuildRule, signInFailRules } from "./rules";
 
 describe("rules", () => {
   it("pins sign-up at 5 an hour, and 500 only in outbox mode (E2E=1)", () => {
@@ -20,6 +20,12 @@ describe("rules", () => {
     expect(rules["/request-password-reset"]).toEqual({ window: 3600, max: 3 });
     expect(rules["/send-verification-email"]).toEqual({ window: 3600, max: 3 });
     expect(rules["/two-factor/send-otp"]).toEqual({ window: 600, max: 3 });
+  });
+
+  it("Auto-Build's per-minute rule is 6, relaxed only in the e2e outbox mode", () => {
+    expect(autoBuildRule("resend")).toMatchObject({ name: "auto-build-min", max: 6, windowSec: 60 });
+    expect(autoBuildRule("off").max).toBe(6);
+    expect(autoBuildRule("outbox").max).toBe(1000);
   });
 
   it("sizes the app limits", () => {

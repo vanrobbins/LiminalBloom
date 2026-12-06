@@ -47,6 +47,13 @@ export function authRules(mail: MailMode): Record<string, { window: number; max:
   };
 }
 
+/** Auto-Build per minute per person; the outbox mode (E2E=1 only, never on Vercel) allows 1000 so a spec's many builds are unaffected. */
+export const AUTO_BUILD_PER_MINUTE = 6;
+export const AUTO_BUILD_PER_MINUTE_E2E = 1000;
+export function autoBuildRule(mail: MailMode): Rule {
+  return { ...appRules.autoBuildMinute, max: mail === "outbox" ? AUTO_BUILD_PER_MINUTE_E2E : AUTO_BUILD_PER_MINUTE };
+}
+
 /** App-level limits. Keys are chosen by the caller (user id, email, inviter). */
 export const appRules = {
   /** Send the link again: 1 a minute and 5 a day, per user or email. */
@@ -67,7 +74,7 @@ export const appRules = {
   /** Share emails: 20 a day per sharer (new share rows only), so one account cannot spend the global mail budget. */
   planShareMailDay: { name: "plan-share-mail", max: 20, windowSec: DAY },
   /** Auto-Build requests: 6 a minute per person (a scripted loop cannot spend the store's key). Fail-open like the other non-auth rules. */
-  autoBuildMinute: { name: "auto-build-min", max: 6, windowSec: 60 },
+  autoBuildMinute: { name: "auto-build-min", max: AUTO_BUILD_PER_MINUTE, windowSec: 60 },
   /** One use per authenticator code: `<userId>:<code>`, max 1 in 90 s. A second hit means the code was already used. */
   totpUsed: { name: "totp-used", max: 1, windowSec: TOTP_USED_SECONDS, failClosed: true },
 } satisfies Record<string, Rule>;

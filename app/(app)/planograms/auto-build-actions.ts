@@ -3,13 +3,13 @@
 // Auto-Build actions (0.8.8 spec §4.3, §4.5). Input is parsed here; the store and person come from the session, never from input.
 // Replies carry words the screen can show as-is, and never the model's text, the prompt or the ref tables.
 
-import { appRules } from "@liminal-bloom/services/limits";
+import { autoBuildRule } from "@liminal-bloom/services/limits";
 import { z } from "zod";
 
 import { can } from "@/lib/access/can";
 import { aiStatusFor } from "@/lib/ai/status";
 import type { AiFailure } from "@/lib/ai/types";
-import { limiter } from "@/lib/auth";
+import { limiter, services } from "@/lib/auth";
 import { requireSwitchForAction } from "@/lib/current-member";
 import { acceptInput, autoBuildInput, undoInput, type UndoInput } from "@/lib/planograms/auto-build/input";
 import { buildProposal, RELOAD } from "@/lib/planograms/auto-build/build";
@@ -56,7 +56,7 @@ export async function autoBuildAction(fixtureId: string, raw: unknown): Promise<
   if (!z.uuid().safeParse(fixtureId).success || !input.success) return { status: "refused", message: describe(raw) };
 
   // Six a minute per person, counted before anything is read or sent (fail-open: a broken limiter lets the request through).
-  if (!(await limiter.limit(`auto-build:${member.user.id}`, appRules.autoBuildMinute)).ok) return { status: "refused", message: TOO_MANY_BUILDS };
+  if (!(await limiter.limit(`auto-build:${member.user.id}`, autoBuildRule(services.mail))).ok) return { status: "refused", message: TOO_MANY_BUILDS };
 
   const person = { userId: member.user.id, name: member.user.name || member.user.email, canConnect: can(member, "ai.connect") };
   const result = await buildProposal(member.activeStoreId, person, fixtureId, input.data);

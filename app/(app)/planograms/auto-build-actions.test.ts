@@ -13,7 +13,7 @@ vi.mock("@/lib/current-member", () => ({ requireSwitchForAction: vi.fn() }));
 vi.mock("@/lib/planograms/auto-build/build", async (original) => ({ ...(await original<typeof import("@/lib/planograms/auto-build/build")>()), buildProposal: vi.fn() }));
 vi.mock("@/lib/planograms/write-auto-build", () => ({ applyAutoBuild: vi.fn(), undoAutoBuild: vi.fn() }));
 vi.mock("@/lib/planograms/queries", () => ({ draftState: vi.fn(async () => ({ planogramVersion: 5, placements: [] })) }));
-vi.mock("@/lib/auth", () => ({ limiter: { limit: vi.fn(async () => ({ ok: true, retryAfterMs: 0 })) } }));
+vi.mock("@/lib/auth", () => ({ services: { mail: "off" }, limiter: { limit: vi.fn(async () => ({ ok: true, retryAfterMs: 0 })) } }));
 vi.mock("@/lib/ai/status", () => ({ aiStatusFor: vi.fn(async () => ({ usedToday: 4 })) }));
 
 const ID = "00000000-0000-4000-8000-000000000001";
