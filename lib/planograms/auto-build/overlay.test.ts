@@ -31,6 +31,13 @@ describe("liveProposal", () => {
     expect(live.placements.map((p) => p.key)).toEqual(["a"]);
     expect([...live.taken]).toEqual([["b", "Spot taken since"]]);
   });
+  it("hanging on hanging reads Blocked by the product, and Spot taken since in a recheck", () => {
+    const hung = (key: string): ProposedPlacement => ({ ...placed(key, 0), presentation: "side_hung" });
+    const rack: PlanogramFace = { ...face("F1"), fixtureType: "frame_rack" };
+    const peer = { ...baseRow("peer", "F1", 0), presentation: "side_hung" as const };
+    const live = liveProposal(proposal({ placements: [hung("a")] }), new Set(), [peer], [rack], name);
+    expect([...live.taken]).toEqual([["a", "Spot taken since"]]);
+  });
   it("in Rearrange, treats the picked faces as empty but flags a changed face", () => {
     const rearrange = proposal({ mode: "rearrange", replaces: [{ id: "x", version: 1 }] });
     const same = liveProposal(rearrange, new Set(), [baseRow("x", "F1", 0)], faces, name);
@@ -50,6 +57,11 @@ describe("facesChanged", () => {
     expect(facesChanged(rearrange, [baseRow("x", "F1", 0, 1)])).toBe(true);
     expect(facesChanged(rearrange, [baseRow("x", "F1", 0, 1), baseRow("y", "F1", 4, 3), baseRow("z", "F1", 8)])).toBe(true);
     expect(facesChanged(proposal(), [baseRow("z", "F1", 8)])).toBe(false);
+  });
+  it("a Rearrange made with no draft is changed once a peer has started one", () => {
+    const none = proposal({ mode: "rearrange", replaces: null });
+    expect(facesChanged(none, [])).toBe(false);
+    expect(facesChanged(none, [baseRow("x", "F1", 0)], true)).toBe(true);
   });
   it("sameReplaced compares ids and versions", () => {
     expect(sameReplaced([{ id: "a", version: 1 }], [{ id: "a", version: 2 }])).toBe(false);

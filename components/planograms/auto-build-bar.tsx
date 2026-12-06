@@ -18,6 +18,8 @@ type Props = {
   leftOut: readonly LeftOutLine[];
   unmatched: number;
   note: string | null;
+  /** Accept brings in the floor's tiles as well as these (a fixture with no published version or draft): the grid shows none of them. */
+  floorBase?: boolean;
   /** Why Accept is off, or the server's refusal. */
   message: string | null;
   canAccept: boolean;
@@ -29,7 +31,7 @@ type Props = {
   onAccept: () => void;
 };
 
-export function AutoBuildBar({ placed, leftOut, unmatched, note, message, canAccept, accepting, selectedName, onLeaveOut, onDiscard, onAccept }: Props) {
+export function AutoBuildBar({ placed, leftOut, unmatched, note, floorBase = false, message, canAccept, accepting, selectedName, onLeaveOut, onDiscard, onAccept }: Props) {
   const [listing, setListing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const any = leftOut.length > 0 || unmatched > 0;
@@ -50,6 +52,7 @@ export function AutoBuildBar({ placed, leftOut, unmatched, note, message, canAcc
       </div>
       {note ? <p className="line-clamp-2 text-sm text-ink-muted">{note}</p> : null}
       <p className="text-sm text-ink-muted">Not saved until you accept.</p>
+      {floorBase ? <p className="text-sm text-ink-muted">Accept also brings in what is on the floor now.</p> : null}
       {message ? (
         <p role="alert" className="text-sm text-danger">
           {message}

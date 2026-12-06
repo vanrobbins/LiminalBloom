@@ -36,11 +36,13 @@ type Options = {
   onStarted: () => void;
   /** The draft is waiting for review (a peer sent it): the page reloads read-only. */
   onInReview: () => void;
+  /** A draft exists now: a Rearrange that began with none is then over a base a peer started. */
+  hasDraft: boolean;
 };
 
 const rowOf = (i: GridItem): BaseRow => ({ id: i.id, faceId: i.faceId, productName: i.productName, presentation: i.presentation, col: i.col, row: i.row, colSpan: i.colSpan, rowSpan: i.rowSpan, depth: i.depth, version: (i as { version?: number }).version ?? 0 });
 
-export function useAutoBuild({ fixtureId, scope, baseItems, adopt, onSavedRef, onLeaveRef, onStarted, onInReview }: Options) {
+export function useAutoBuild({ fixtureId, scope, baseItems, adopt, onSavedRef, onLeaveRef, onStarted, onInReview, hasDraft }: Options) {
   const [held, setHeld] = useState<{ proposal: Proposal; picks: readonly PickedProduct[] } | null>(null);
   const [leftOutKeys, setLeftOutKeys] = useState<ReadonlySet<string>>(new Set());
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function useAutoBuild({ fixtureId, scope, baseItems, adopt, onSavedRef, o
   const nameOf = (productId: string) => pick(productId)?.name ?? baseItems.find((i) => i.productId === productId)?.productName ?? "Product";
   const faceLabel = (faceId: string) => scope.faces.find((f) => f.faceId === faceId)?.label ?? null;
 
-  const live = proposal ? liveProposal(proposal, leftOutKeys, baseItems.map(rowOf), scope.faces, nameOf) : null;
+  const live = proposal ? liveProposal(proposal, leftOutKeys, baseItems.map(rowOf), scope.faces, nameOf, hasDraft) : null;
 
   const items: GridItem[] | null =
     proposal && live
@@ -124,6 +126,7 @@ export function useAutoBuild({ fixtureId, scope, baseItems, adopt, onSavedRef, o
           toast({
             tone: "success",
             title: `Auto-Build placed ${reply.placed} ${reply.placed === 1 ? "product" : "products"}`,
+            description: reply.leftOut.length > 0 ? `${reply.leftOut.length} left out: ${[...new Set(reply.leftOut.map((l) => l.reason.toLowerCase()))].join(", ")}` : undefined,
             action: { label: "Undo", icon: Undo2, onSelect: () => void undoBuild(undo) },
           });
           break;
@@ -132,7 +135,11 @@ export function useAutoBuild({ fixtureId, scope, baseItems, adopt, onSavedRef, o
           onInReview();
           break;
         default:
-          if ("draft" in reply && reply.draft) adopt(reply.draft);
+          if ("draft" in reply && reply.draft) {
+            adopt(reply.draft);
+            // A draft this Accept began before it was refused is a draft for the room too.
+            onSavedRef.current(reply.draft);
+          }
           setMessage(reply.message);
       }
     } catch {

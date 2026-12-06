@@ -115,11 +115,11 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   const placements = draft?.placements ?? [];
   const issues = isEditing ? draftIssues(placements, scope.faces) : new Map<string, string>();
   const items = isEditing ? itemsFromDraft(placements) : itemsFromSnapshot((viewing ?? latest)?.placements ?? [], looks, viewing === null, replacedSpots);
-  const auto = useAutoBuild({ fixtureId: scope.fixtureId, scope, baseItems: items, adopt, onSavedRef, onLeaveRef, onStarted: () => setView("draft"), onInReview: () => router.refresh() });
+  const auto = useAutoBuild({ fixtureId: scope.fixtureId, scope, baseItems: items, adopt, onSavedRef, onLeaveRef, onStarted: () => setView("draft"), onInReview: () => router.refresh(), hasDraft: draft !== null });
   // A proposal is a read-only overlay until it is accepted or discarded (Auto-Build spec §4.4).
   const proposing = auto.proposal !== null;
   const editable = isEditing && !locked && !proposing;
-  const canMove = canDraft && viewing === null && (editable || (draft === null && latest !== null));
+  const canMove = canDraft && viewing === null && !proposing && (editable || (draft === null && latest !== null));
   const plainItems = !isEditing && !viewing && plain ? itemsFromSnapshot(plain.placements, looks) : undefined;
   const busy = status.kind === "saving";
   const isEmpty = !latest && !draft && !proposing;
@@ -205,7 +205,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       builder={actions.gridBuilder}
       onTile={(id) => (proposing ? auto.onTile(id) : void (library.disarm(), onTile(id)))}
       news={proposing ? auto.news : undefined}
-      library={library.panel}
+      library={proposing ? null : library.panel}
       onSwipe={onSwipe}
       onFace={showFace}
       onEdit={actions.edit}
@@ -247,6 +247,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
       leftOut={auto.leftOut}
       unmatched={auto.unmatched}
       note={auto.proposal.note}
+      floorBase={!latest && !draft}
       message={auto.message}
       canAccept={auto.canAccept}
       accepting={auto.accepting}
@@ -292,7 +293,7 @@ export function PlanogramScreen({ scope, row, latest, plain, draft: pageDraft, v
   return (
     <div className="flex flex-col gap-4">
       {isEmpty ? null : (
-        <StatusRow fixtureId={scope.fixtureId} latest={latest} hasDraft={draft !== null} view={view} onView={showView} dueDate={dueDate} canSetDueDate={canPublish} today={today} status={isEditing ? status : null} floorSet={floorSet}>
+        <StatusRow fixtureId={scope.fixtureId} latest={latest} hasDraft={draft !== null} view={proposing ? "draft" : view} onView={(next) => (proposing ? undefined : showView(next))} dueDate={dueDate} canSetDueDate={canPublish} today={today} status={isEditing ? status : null} floorSet={floorSet}>
           {cornerBar}
         </StatusRow>
       )}

@@ -57,6 +57,13 @@ export function AutoBuildSheet({ open, onOpenChange, fixtureId, faces, isSet, cu
   const [announcement, say] = useAnnouncement();
   const request = useRef(0);
   const filledOnce = useRef(false);
+  // The default face follows the face on screen each time the sheet opens, until the person has touched the chips.
+  const [touchedFaces, setTouchedFaces] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open && !isSet && !touchedFaces) setFaceIds([currentFaceId]);
+  }
 
   const shown: AiStatus = used === null ? status : { ...status, usedToday: used, state: status.state === "ready" && status.dailyCap !== null && used >= status.dailyCap ? "capped" : status.state };
 
@@ -82,6 +89,7 @@ export function AutoBuildSheet({ open, onOpenChange, fixtureId, faces, isSet, cu
     }
   }
   function toggleFace(id: string) {
+    setTouchedFaces(true);
     setFaceIds((now) => (now.includes(id) ? (now.length > 1 ? now.filter((f) => f !== id) : now) : [...now, id]));
   }
 

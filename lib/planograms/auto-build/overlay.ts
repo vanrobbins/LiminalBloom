@@ -17,8 +17,10 @@ export function visibleBase<T extends { faceId: string }>(proposal: Pick<Proposa
 }
 
 /** Rearrange only: the picked faces' draft rows are no longer exactly the rows the proposal was made over (a version moved, one vanished or landed). */
-export function facesChanged(proposal: Pick<Proposal, "mode" | "faceIds" | "replaces">, base: readonly BaseRow[]): boolean {
-  if (proposal.mode !== "rearrange" || proposal.replaces === null) return false;
+export function facesChanged(proposal: Pick<Proposal, "mode" | "faceIds" | "replaces">, base: readonly BaseRow[], draftNow = false): boolean {
+  if (proposal.mode !== "rearrange") return false;
+  // Made with no draft: a draft a peer has started since is a base the request was not made over.
+  if (proposal.replaces === null) return draftNow;
   const picked = new Set(proposal.faceIds);
   const now = base.filter((b) => picked.has(b.faceId));
   return !sameReplaced(proposal.replaces, now.map((b) => ({ id: b.id, version: b.version })));
@@ -46,10 +48,11 @@ export function liveProposal(
   base: readonly BaseRow[],
   faces: readonly PlanogramFace[],
   nameOf: (productId: string) => string,
+  draftNow = false,
 ): Live {
   const picked = new Set(proposal.faceIds);
   const kept = proposal.mode === "fill" ? base : base.filter((b) => !picked.has(b.faceId));
   const wanted = proposal.placements.filter((p) => !leftOut.has(p.key));
   const { accepted, refused } = recheckPlacements(wanted, kept, faces, nameOf);
-  return { placements: accepted, taken: new Map(refused.map((r) => [r.placement.key, r.reason === SPOT_TAKEN ? SPOT_TAKEN : r.reason])), facesChanged: facesChanged(proposal, base) };
+  return { placements: accepted, taken: new Map(refused.map((r) => [r.placement.key, r.reason === SPOT_TAKEN ? SPOT_TAKEN : r.reason])), facesChanged: facesChanged(proposal, base, draftNow) };
 }
