@@ -52,7 +52,7 @@ export function SetupBody({ step }: { step: SetupStep }) {
             <Link href={action.href}>{action.label}</Link>
           </Button>
         ))}
-        <SkipButton step={step.key} optional={step.optional} />
+        {step.canSkip ? <SkipButton step={step.key} optional={step.optional} /> : null}
       </div>
     </>
   );

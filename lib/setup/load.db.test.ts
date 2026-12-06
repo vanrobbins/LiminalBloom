@@ -36,17 +36,17 @@ afterAll(async () => {
   await dropPeople();
 });
 
-function viewer(store: string, roles: StoreRoles, key: BuiltinRoleKey): Member {
+function viewer(store: string, roles: StoreRoles, key: BuiltinRoleKey, userId = "u"): Member {
   const def = BUILTIN_ROLES.find((r) => r.key === key)!;
-  return { kind: "member", user: { id: "u", name: "Vi Ewer", email: "viewer@example.com" }, stores: [], activeStoreId: store, role: { id: roles[key], name: def.name, rank: def.rank }, switches: [...def.switches], company: null, isPlatformAdmin: false, helpReplies: 0 };
+  return { kind: "member", user: { id: userId, name: "Vi Ewer", email: "viewer@example.com" }, stores: [], activeStoreId: store, role: { id: roles[key], name: def.name, rank: def.rank }, switches: [...def.switches], company: null, isPlatformAdmin: false, helpReplies: 0 };
 }
 const stateOf = (p: Awaited<ReturnType<typeof loadSetup>>) => Object.fromEntries(p.steps.map((s) => [s.key, s.state]));
 
 describe("loadSetup", () => {
   it("shows a new store with its manager: map open, fixtures waiting, team done by nobody yet", async () => {
     const { store, roles } = await makeStoreWithRoles("setup-new");
-    await makePerson(store, roles.store_manager);
-    const p = await loadSetup(viewer(store, roles, "store_manager"));
+    const manager = await makePerson(store, roles.store_manager);
+    const p = await loadSetup(viewer(store, roles, "store_manager", manager.userId));
     expect(stateOf(p)).toEqual({ map: "open", fixtures: "waiting", products: "open", planogram: "waiting", team: "open" });
     expect(p).toMatchObject({ required: 5, done: 0, remaining: 5, next: "map" });
   });
@@ -60,7 +60,7 @@ describe("loadSetup", () => {
     await db.insert(planograms).values({ id: planogramId, storeId: store, fixtureId, publishedVersion: 1 });
     await db.insert(planogramVersions).values({ storeId: store, planogramId, number: 1, publishedAt: new Date(), publishedByName: "Pat", placements: [] });
     await makeInvitation(store, manager.userId, roles.sales_associate);
-    const p = await loadSetup(viewer(store, roles, "store_manager"));
+    const p = await loadSetup(viewer(store, roles, "store_manager", manager.userId));
     expect(stateOf(p)).toMatchObject({ fixtures: "done", products: "done", planogram: "done", team: "done" });
     expect(p.steps.find((s) => s.key === "planogram")?.detail).toBe("Front table published");
   });
@@ -69,7 +69,7 @@ describe("loadSetup", () => {
     const { store, roles } = await makeStoreWithRoles("setup-skip");
     const sam = await makePerson(store, roles.store_manager);
     await insertSkips({ storeId: store, userId: sam.userId, name: "Sam Lee" }, ["products", "team"]);
-    const p = await loadSetup(viewer(store, roles, "vm_manager"));
+    const p = await loadSetup(viewer(store, roles, "vm_manager", sam.userId));
     expect(p.steps.find((s) => s.key === "products")).toMatchObject({ state: "skipped", skippedByName: "Sam Lee" });
     expect(p.skipped).toBe(2);
     const worker = await loadSetup(viewer(store, roles, "vm_worker"));

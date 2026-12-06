@@ -14,7 +14,7 @@ import { setupProgress, type SetupAi, type SetupFacts } from "@/lib/setup/steps"
 
 import { SetupCard } from "./setup-card";
 
-const NEW: SetupFacts = { hasOutline: false, zoneCount: 0, fixtureCount: 0, productCount: 0, anyPublished: false, publishedCount: 0, firstPublishedName: null, firstUnpublished: null, memberCount: 1, pendingInvitations: 0, isCompanyStore: false };
+const NEW: SetupFacts = { hasOutline: false, zoneCount: 0, fixtureCount: 0, productCount: 0, anyPublished: false, publishedCount: 0, firstPublishedName: null, firstUnpublished: null, memberCount: 0, pendingInvitations: 0, isCompanyStore: false };
 const card = (facts: Partial<SetupFacts> = {}, skips: { step: string; name: string }[] = [], ai: SetupAi = null) =>
   render(<SetupCard setup={setupProgress({ ...NEW, ...facts }, builtinRole("store_manager"), skips, ai)} />);
 

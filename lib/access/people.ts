@@ -9,7 +9,7 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, gt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ne, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { invitation, member, user } from "@/db/auth-schema";
@@ -86,8 +86,10 @@ export async function invitationRowsFor(viewer: Member, now: Date = new Date()):
 }
 
 /** How many people are in the store. */
-export async function memberCount(storeId: string): Promise<number> {
-  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(member).where(eq(member.organizationId, storeId));
+/** The store's members; `exceptUserId` leaves one person out (setup counts the people besides the viewer). */
+export async function memberCount(storeId: string, exceptUserId?: string): Promise<number> {
+  const inStore = eq(member.organizationId, storeId);
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(member).where(exceptUserId ? and(inStore, ne(member.userId, exceptUserId)) : inStore);
   return row?.n ?? 0;
 }
 

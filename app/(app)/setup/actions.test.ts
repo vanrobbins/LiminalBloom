@@ -60,13 +60,14 @@ describe("setup skip actions", () => {
     await signInAs("vm_worker");
     expect(await skipSetupStep("team")).toMatchObject({ status: "refused" });
     expect(await skipSetupStep("map")).toMatchObject({ status: "refused" });
-    expect(await skipSetupStep("planogram")).toEqual({ status: "ok" });
-    expect(await skipped()).toEqual(["planogram"]);
+    // A VM Worker can draft but not publish, so the planogram step is not theirs to skip: it would hide it from the publishers.
+    expect(await skipSetupStep("planogram")).toMatchObject({ status: "refused" });
+    expect(await skipped()).toEqual([]);
     await signInAs("store_manager");
     await skipSetupStep("team");
     await signInAs("vm_worker");
     expect(await unskipSetupStep("team")).toMatchObject({ status: "refused" });
-    expect(await skipped()).toEqual(["planogram", "team"]);
+    expect(await skipped()).toEqual(["team"]);
   });
 
   it("refuses a step that is not on the list", async () => {
@@ -85,7 +86,7 @@ describe("setup skip actions", () => {
 
   it("skips only a viewer's own steps, never one they cannot do", async () => {
     await signInAs("vm_worker");
-    expect(await skipRemainingSteps()).toEqual({ status: "ok", skipped: 1 });
-    expect(await skipped()).toEqual(["planogram"]);
+    expect(await skipRemainingSteps()).toEqual({ status: "ok", skipped: 0 });
+    expect(await skipped()).toEqual([]);
   });
 });

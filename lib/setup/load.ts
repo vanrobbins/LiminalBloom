@@ -24,9 +24,9 @@ export async function loadSetup(member: Member, now: Date = new Date()): Promise
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.products ? homeReads(storeId) : null,
     reads.team ? invitationRowsFor(member, now) : null,
-    reads.team ? memberCount(storeId) : null,
+    reads.team ? memberCount(storeId, member.user.id) : null,
     reads.ai ? aiStatusFor(member, now) : null,
-    readSkips(storeId),
+    reads.skips ? readSkips(storeId) : [],
   ]);
   const facts = setupFacts({
     layout,

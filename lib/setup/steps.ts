@@ -18,6 +18,7 @@ export type SetupFacts = {
   firstPublishedName: string | null;
   /** The first listed fixture with no published version: where the step goes. */
   firstUnpublished: { id: string; name: string } | null;
+  /** The store's members besides the viewer: a company store's creator has no member row, and a store's own creator is not "the team". */
   memberCount: number;
   pendingInvitations: number;
   /** A company store: products are chosen from the company's catalog. */
@@ -44,6 +45,8 @@ export type SetupStep = {
   actions: StepAction[];
   /** Where a done step's "Open" link goes. */
   openHref: string;
+  /** The viewer may skip it (their role holds the step's skip switch). */
+  canSkip: boolean;
   skippedByName?: string;
 };
 
@@ -61,7 +64,10 @@ export function setupReads(holder: Holder, aiOn: boolean) {
     summaries: draft,
     products: can(holder, "products.edit") || draft,
     team: can(holder, "people.manage"),
-    ai: aiOn && can(holder, "ai.connect"),
+    // The status feeds the AI step (`ai.connect`) and the planogram step's Auto-Build line (`planograms.draft`).
+    ai: aiOn && (can(holder, "ai.connect") || draft),
+    /** Any step shows to this viewer, so the stored skips matter; a viewer with no steps runs no skips read. */
+    skips: STEPS.some((s) => can(holder, s.switch) && (s.key !== "ai" || aiOn)),
   };
 }
 
@@ -90,7 +96,7 @@ function build(key: StepKey, facts: SetupFacts, ai: SetupAi): Pick<SetupStep, "s
       return {
         done: facts.anyPublished,
         state: waiting || !target ? "waiting" : "open",
-        why: ai && ai.state !== "not_connected" ? `${WHY.planogram} ${WHY_AI_PLANOGRAM}` : WHY.planogram,
+        why: ai?.state === "ready" ? `${WHY.planogram} ${WHY_AI_PLANOGRAM}` : WHY.planogram,
         detail: waiting ? waitingPlanogram(needsFixture, needsProduct) : facts.publishedCount === 1 && facts.firstPublishedName ? `${facts.firstPublishedName} published` : facts.publishedCount > 1 ? `${facts.publishedCount} planograms published` : "Published",
         actions: !waiting && target ? [{ label: `Open ${target.name}`, href: `/planograms/${target.id}${FLAG}` }] : [],
         openHref: "/planograms",
@@ -98,7 +104,8 @@ function build(key: StepKey, facts: SetupFacts, ai: SetupAi): Pick<SetupStep, "s
     }
     case "team": {
       const waitingLine = facts.pendingInvitations > 0 ? ` · ${plural(facts.pendingInvitations, "invitation")} waiting` : "";
-      return { done: facts.memberCount > 1 || facts.pendingInvitations > 0, state: "open", why: WHY.team, detail: `${plural(facts.memberCount, "person", "people")}${waitingLine}`, actions: [{ label: "Invite people", href: `/store?invite=1&setup=1` }], openHref: "/store" };
+      const people = facts.memberCount === 0 ? "Just you" : `You and ${plural(facts.memberCount, "other")}`;
+      return { done: facts.memberCount > 0 || facts.pendingInvitations > 0, state: "open", why: WHY.team, detail: `${people}${waitingLine}`, actions: [{ label: "Invite people", href: `/store?invite=1&setup=1` }], openHref: "/store" };
     }
     case "ai":
       return { done: ai?.state === "ready" || ai?.state === "capped", state: "open", why: WHY.ai, detail: ai?.model ? `Connected · ${ai.model}` : "Connected", actions: [{ label: "Connect AI", href: `/store?setup=1#ai` }], openHref: "/store#ai" };
@@ -115,7 +122,7 @@ export function setupProgress(facts: SetupFacts, holder: Holder, skips: readonly
     // Data wins: a step done elsewhere is done even if someone skipped it.
     const skippedBy = skipBy.get(def.key);
     const state: StepState = done ? "done" : skippedBy !== undefined ? "skipped" : rest.state;
-    steps.push({ key: def.key, title: def.title, optional: def.optional, ...rest, state, detail: state === "done" || state === "waiting" ? rest.detail : null, ...(state === "skipped" ? { skippedByName: skippedBy } : {}) });
+    steps.push({ key: def.key, title: def.title, optional: def.optional, canSkip: can(holder, def.skipSwitch ?? def.switch), ...rest, state, detail: state === "done" || state === "waiting" ? rest.detail : null, ...(state === "skipped" ? { skippedByName: skippedBy } : {}) });
   }
   const required = steps.filter((s) => !s.optional);
   return {

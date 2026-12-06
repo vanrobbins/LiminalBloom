@@ -4,14 +4,15 @@ import type { Switch } from "@/lib/access/switches";
 
 export type StepKey = "map" | "fixtures" | "products" | "planogram" | "team" | "ai";
 
-export type StepDef = { key: StepKey; switch: Switch; optional: boolean; title: string };
+/** `skipSwitch`: what skipping asks for when it is more than seeing the step (a skip hides the step from everyone who could do it). */
+export type StepDef = { key: StepKey; switch: Switch; skipSwitch?: Switch; optional: boolean; title: string };
 
 /** In list order. A viewer sees a step only when they hold its switch. */
 export const STEPS: readonly StepDef[] = [
   { key: "map", switch: "layout.edit", optional: false, title: "Draw the store and its zones" },
   { key: "fixtures", switch: "layout.edit", optional: false, title: "Add fixtures" },
   { key: "products", switch: "products.edit", optional: false, title: "Bring in your products" },
-  { key: "planogram", switch: "planograms.draft", optional: false, title: "Publish the first planogram" },
+  { key: "planogram", switch: "planograms.draft", skipSwitch: "planograms.publish", optional: false, title: "Publish the first planogram" },
   { key: "team", switch: "people.manage", optional: false, title: "Invite your team" },
   { key: "ai", switch: "ai.connect", optional: true, title: "Connect AI" },
 ];

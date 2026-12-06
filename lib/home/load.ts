@@ -25,10 +25,9 @@ import { readConnection } from "@/lib/ai/connection";
 import { aiEnabled } from "@/lib/ai/enabled";
 import { usageFor } from "@/lib/ai/usage";
 
-import { aiStatusFor } from "@/lib/ai/status";
 import { setupFacts } from "@/lib/setup/facts";
 import { readSkips } from "@/lib/setup/skips";
-import { aiOf, setupProgress } from "@/lib/setup/steps";
+import { setupProgress } from "@/lib/setup/steps";
 
 import { cardAllowed, partAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
@@ -52,13 +51,13 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   const reads = readsFor(member);
   // The store's today judges every date on Home (overdue planograms, overdue tasks): one read of the zone serves both.
   const zoneRead = storeTimezone(storeId);
-  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead, stockRead, aiRead, setupRead] = await Promise.all([
+  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead, stockRead, aiRead] = await Promise.all([
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.summaries ? zoneRead : null,
     reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, unplaced: partAllowed(member, "notPlaced.products"), soldOutList: reads.soldOutList, onSale: reads.onSale, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
     reads.invitations ? invitationRowsFor(member, now) : null,
-    reads.invitations ? memberCount(storeId) : null,
+    reads.invitations ? memberCount(storeId, member.user.id) : null,
     reads.activity ? readActivity(member, CHANGES_SHOWN) : null,
     zoneRead.then((zone) => homeTasks(storeId, member.user.id, storeToday(zone, now), { yours: reads.tasks, team: reads.teamTasks })),
     // "VM time" (0.8.2) is its own gated entry, as the task reads are: the batch has no room for it.
@@ -67,8 +66,6 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     reads.stockLog ? zoneRead.then(async (zone) => ({ log: await thisWeeksLog(storeId, zone, now), started: await storeStartedOn(storeId, zone) })) : null,
     // "AI this week" (0.8.7, ai.connect): only while AI is on and connected; the week's usage in the store's zone.
     reads.ai && aiEnabled() ? aiWeek(storeId, zoneRead, now) : null,
-    // "Set up the store" (0.8.9): the stored skips and the AI step's status; its other facts come from the reads above.
-    cardAllowed(member, "setup") ? Promise.all([readSkips(storeId), reads.ai && aiEnabled() ? aiStatusFor(member, now) : null]) : null,
   ]);
 
   const data: HomeData = {};
@@ -76,9 +73,13 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   // Setup's facts come only from reads that ran; a fact that wasn't read belongs to a row the viewer's switches already hide.
   const invitationRows: InvitationRow[] | null = invitations && invitations.map((i) => ({ id: i.id, email: i.email, roleName: i.roleName, state: i.declined ? "declined" : i.expired ? "expired" : i.lapsed ? "lapsed" : "pending", expiresAt: new Date(i.expiresAt) }));
 
-  if (setupRead) {
+  if (cardAllowed(member, "setup")) {
     const facts = setupFacts({ layout, summaries, productCount: batch?.productCount ?? null, memberCount: members, pendingInvitations: invitationRows?.filter((i) => i.state === "pending").length ?? 0, isCompanyStore: isCompanyStore(member) });
-    data.setup = setupProgress(facts, member, setupRead[0], aiOf(setupRead[1]));
+    // "Set up the store" (0.8.9): its facts come from the reads above. The Hub shows neither the AI step nor the planogram's
+    // Auto-Build line, so no AI status is read; the stored skips are read only while a required step is still open.
+    let progress = setupProgress(facts, member, [], null);
+    if (progress.remaining > 0) progress = setupProgress(facts, member, await readSkips(storeId), null);
+    data.setup = progress;
   }
   // A task card with nothing to say is left out of the data, as the others are (the cards hide at zero too).
   if (taskReads.yours && taskReads.yours.total > 0 && cardAllowed(member, "yourTasks")) data.yourTasks = taskReads.yours;

@@ -4,7 +4,7 @@ import { builtinRole } from "@/lib/access/roles";
 
 import { progressLine, setupProgress, setupReads, type SetupFacts, type SetupAi } from "./steps";
 
-const NEW: SetupFacts = { hasOutline: false, zoneCount: 0, fixtureCount: 0, productCount: 0, anyPublished: false, publishedCount: 0, firstPublishedName: null, firstUnpublished: null, memberCount: 1, pendingInvitations: 0, isCompanyStore: false };
+const NEW: SetupFacts = { hasOutline: false, zoneCount: 0, fixtureCount: 0, productCount: 0, anyPublished: false, publishedCount: 0, firstPublishedName: null, firstUnpublished: null, memberCount: 0, pendingInvitations: 0, isCompanyStore: false };
 const MANAGER = builtinRole("store_manager");
 const AI_ON: SetupAi = { state: "not_connected", model: null };
 const run = (facts: Partial<SetupFacts> = {}, over: { holder?: { switches: readonly string[] }; skips?: { step: string; name: string }[]; ai?: SetupAi } = {}) =>
@@ -19,15 +19,22 @@ describe("done is read from the facts", () => {
   });
 
   it("fixtures, products, planogram and team each have their own rule", () => {
-    const p = run({ hasOutline: true, zoneCount: 1, fixtureCount: 8, productCount: 120, anyPublished: true, publishedCount: 1, firstPublishedName: "Table 1", memberCount: 2 });
+    const p = run({ hasOutline: true, zoneCount: 1, fixtureCount: 8, productCount: 120, anyPublished: true, publishedCount: 1, firstPublishedName: "Table 1", memberCount: 1 });
     expect(p.steps.map((s) => s.state)).toEqual(["done", "done", "done", "done", "done"]);
-    expect(p.steps.map((s) => s.detail)).toEqual(["1 zone", "8 fixtures", "120 products", "Table 1 published", "2 people"]);
+    expect(p.steps.map((s) => s.detail)).toEqual(["1 zone", "8 fixtures", "120 products", "Table 1 published", "You and 1 other"]);
   });
 
   it("team is done by a pending invitation alone, and says so", () => {
     const p = run({ pendingInvitations: 1 });
     expect(state(p, "team")).toBe("done");
-    expect(p.steps.find((s) => s.key === "team")?.detail).toBe("1 person · 1 invitation waiting");
+    expect(p.steps.find((s) => s.key === "team")?.detail).toBe("Just you · 1 invitation waiting");
+  });
+
+  it("team stays done once the one invited person joins, in a company store whose creator has no member row", () => {
+    const p = run({ memberCount: 1, pendingInvitations: 0, isCompanyStore: true });
+    expect(state(p, "team")).toBe("done");
+    expect(p.steps.find((s) => s.key === "team")?.detail).toBe("You and 1 other");
+    expect(state(run({ memberCount: 0 }), "team")).toBe("open");
   });
 
   it("a step done elsewhere is done even when someone skipped it", () => {
@@ -81,8 +88,9 @@ describe("who sees what", () => {
   });
 
   it("runs no read for a viewer with no step, and reads only what the steps need", () => {
-    expect(setupReads(builtinRole("sales_associate"), true)).toEqual({ layout: false, summaries: false, products: false, team: false, ai: false });
-    expect(setupReads(builtinRole("vm_worker"), true)).toMatchObject({ layout: true, summaries: true, products: true, team: false, ai: false });
+    expect(setupReads(builtinRole("sales_associate"), true)).toEqual({ layout: false, summaries: false, products: false, team: false, ai: false, skips: false });
+    expect(setupReads(builtinRole("vm_worker"), true)).toMatchObject({ layout: true, summaries: true, products: true, team: false, ai: true, skips: true });
+    expect(setupReads(builtinRole("vm_worker"), false).ai).toBe(false);
     expect(setupReads(MANAGER, false).ai).toBe(false);
   });
 });
@@ -97,7 +105,7 @@ describe("counts", () => {
   });
 
   it("an open ai step never counts toward what is left", () => {
-    const p = run({ hasOutline: true, zoneCount: 1, fixtureCount: 1, productCount: 1, anyPublished: true, publishedCount: 1, memberCount: 2 }, { ai: AI_ON });
+    const p = run({ hasOutline: true, zoneCount: 1, fixtureCount: 1, productCount: 1, anyPublished: true, publishedCount: 1, memberCount: 1 }, { ai: AI_ON });
     expect(p.remaining).toBe(0);
     expect(p.next).toBeNull();
   });
