@@ -5,7 +5,7 @@
 
 import type { AdminActor } from "./events";
 
-export type ReplyStatus = "done" | "forbidden" | "invalid-reason" | "invalid" | "gone" | "already" | "admin" | "not-on" | "last" | "no-account" | "owner" | "slug-taken" | "not-pending" | "invalid-body" | "too-many-messages" | "closed" | "company";
+export type ReplyStatus = "done" | "forbidden" | "invalid-reason" | "invalid" | "gone" | "already" | "admin" | "not-on" | "last" | "no-account" | "owner" | "slug-taken" | "not-pending" | "invalid-body" | "too-many-messages" | "closed" | "company" | "store-gone" | "store-changed" | "member-elsewhere" | "roles-order";
 export type AdminReply = { status: ReplyStatus };
 
 export const REPLY_TEXT: Record<Exclude<ReplyStatus, "done">, { message: string; final: boolean }> = {
@@ -24,6 +24,10 @@ export const REPLY_TEXT: Record<Exclude<ReplyStatus, "done">, { message: string;
   "invalid-body": { message: "Write a message of 1 to 2000 characters.", final: false },
   "too-many-messages": { message: "This thread is full. Close it and start a new one.", final: true },
   closed: { message: "That thread is closed.", final: true },
+  "store-gone": { message: "That store has been deleted, so there is nothing to upgrade. Reject the request.", final: true },
+  "store-changed": { message: "The store changed since the request: it is part of a company now, or the person is no longer its Store Manager. Reject the request.", final: true },
+  "member-elsewhere": { message: "Someone in the store belongs to another company. Reject the request, or ask the person to remove them first.", final: false },
+  "roles-order": { message: "The store's custom roles can't be placed on a company's role list as they are. Reject the request, or ask the person to fix the roles.", final: false },
   company: { message: "This store belongs to a company, and the company decides who manages it. Close and look again.", final: true },
 };
 
