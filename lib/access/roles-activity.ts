@@ -52,6 +52,17 @@ export function activityText(event: string, actor: string, detail: Detail, canSe
       return `${actor} renamed the store from ${text(detail, "from", "its old name")} to ${text(detail, "to", "a new name")}`;
     case "store_key_rotated":
       return `${actor} rotated the store's encryption key`;
+    // The AI connection (0.8.7). Never the key; the model and limit are the store's own settings.
+    case "ai_connected":
+      return `${actor} connected AI`;
+    case "ai_key_replaced":
+      return `${actor} replaced the AI key`;
+    case "ai_model_changed":
+      return `${actor} changed the AI model`;
+    case "ai_cap_changed":
+      return typeof detail.to === "number" ? `${actor} set the AI daily limit to ${detail.to} per person` : `${actor} removed the AI daily limit`;
+    case "ai_disconnected":
+      return `${actor} removed the AI connection`;
     // Liminal Bloom's help actions (spec 0.7.1 7.4): the actor is the product, never the admin, and the reason stays in the admin log.
     // A company approval moved this person to a company of their own (spec 0.7.1 5.3); the actor is Liminal Bloom.
     case "member_left_company":

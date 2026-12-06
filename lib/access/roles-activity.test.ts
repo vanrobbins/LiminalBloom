@@ -33,6 +33,12 @@ describe("activityText", () => {
     expect(line("invitation_declined", { person: "Jane Park", email: "jane@x.com", role: "Sales Associate" }, false)).not.toContain("jane@x.com");
     expect(line("member_left_company", { person: "Jane Park" })).toBe("Jane Park left for another company");
     expect(line("store_key_rotated", { version: 3 })).toBe("Van Robbins rotated the store's encryption key");
+    expect(line("ai_connected", { provider: "anthropic" })).toBe("Van Robbins connected AI");
+    expect(line("ai_key_replaced", {})).toBe("Van Robbins replaced the AI key");
+    expect(line("ai_model_changed", { from: "a", to: "b" })).toBe("Van Robbins changed the AI model");
+    expect(line("ai_cap_changed", { from: null, to: 20 })).toBe("Van Robbins set the AI daily limit to 20 per person");
+    expect(line("ai_cap_changed", { from: 20, to: null })).toBe("Van Robbins removed the AI daily limit");
+    expect(line("ai_disconnected", {})).toBe("Van Robbins removed the AI connection");
     expect(line("store_renamed", { from: "Pioneer Place", to: "Riverside" })).toBe("Van Robbins renamed the store from Pioneer Place to Riverside");
   });
 

@@ -1,6 +1,5 @@
-// Sealed columns and the re-seal sweep after a rotation (0.7.8 spec 5.2 step 3). SEALED_COLUMNS is empty in 0.7.8: nothing is sealed
-// yet (0.8.7 registers the AI key column). Neon-http has no interactive transactions, so the sweep reads, re-seals and writes back
-// one value at a time with a compare-and-swap; a value that changed meanwhile was written under the new active key, so a miss is fine.
+// Sealed columns and the re-seal sweep after a rotation (0.7.8 spec 5.2 step 3). SEALED_COLUMNS holds the AI connection key (0.8.7).
+// Neon-http has no interactive transactions, so the sweep reads, re-seals and writes back one value at a time with a compare-and-swap; a value that changed meanwhile was written under the new active key, so a miss is fine.
 
 import "server-only";
 
@@ -8,7 +7,7 @@ import { and, eq, isNotNull, not, like } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 
 import { db } from "@/db";
-import { keyEvents, storeKeys } from "@/db/schema";
+import { keyEvents, storeAiConnections, storeKeys } from "@/db/schema";
 import { decryptForStore, encryptForStore } from "@/lib/store-keys";
 
 import { formatSealed, parseSealed } from "./seal-format";
@@ -16,7 +15,10 @@ import { formatSealed, parseSealed } from "./seal-format";
 /** One column that holds sealed values: its table, row id, the sealed column (and its property name, for the update), and the column naming the owning store. */
 export type SealedColumn = { table: PgTable; id: PgColumn; column: PgColumn; field: string; storeId: PgColumn };
 
-export const SEALED_COLUMNS: readonly SealedColumn[] = [];
+export const SEALED_COLUMNS: readonly SealedColumn[] = [
+  // The AI connection's key (0.8.7): one row per store, so the row id is the store id.
+  { table: storeAiConnections, id: storeAiConnections.storeId, column: storeAiConnections.sealedKey, field: "sealedKey", storeId: storeAiConnections.storeId },
+];
 
 /** The version a sealed value is on, or null when it carries none. */
 function versionOf(sealed: string): number | null {
