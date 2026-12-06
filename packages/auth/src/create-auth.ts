@@ -19,6 +19,8 @@ import type { Mailer } from "@liminal-bloom/services/mail";
 import { resetPassword, signInCode, verifyEmail } from "@liminal-bloom/services/mail-templates";
 
 import { closedPaths } from "./closed-paths";
+import { termsFields } from "./fields";
+import { TERMS_VERSION } from "./terms";
 import { refuseSessionOnSignInPath } from "./sign-in-only";
 
 type BeforeContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
@@ -96,6 +98,13 @@ export function createAuth<P extends BetterAuthPlugin[] = [], U extends Fields =
         throw new APIError("TOO_MANY_REQUESTS", { message: "Too many requests. Please try again later." }, { "X-Retry-After": String(Math.ceil(refused.retryAfterMs / 1000)) });
       }
     }
+    // 0.8.10.5: no account without agreeing to the current terms, for the browser and for `auth.api.signUpEmail` alike (this
+    // hook sees both). The key is ignored by Better Auth's own sign-up, so it never reaches the user row.
+    if (ctx.path === "/sign-up/email") {
+      const agreed = posted?.acceptTerms;
+      if (typeof agreed !== "string" || agreed === "") throw new APIError("BAD_REQUEST", { message: "Agree to the Terms and the Privacy Policy to create an account.", code: "TERMS_REQUIRED" });
+      if (agreed !== TERMS_VERSION) throw new APIError("BAD_REQUEST", { message: "The terms changed. Reload the page.", code: "TERMS_CHANGED" });
+    }
     // A4: an authenticator code works once. This hook sees every verify-totp call, the browser's and the app's own
     // (step-up, turn-off, passkey changes call `auth.api.verifyTOTP`). A code is marked used only after a verify
     // SUCCEEDS (the after hook), so a wrong code is never burned; here a code already marked used is refused like a wrong one.
@@ -143,9 +152,25 @@ export function createAuth<P extends BetterAuthPlugin[] = [], U extends Fields =
     secret: options.secret,
     trustedOrigins: [services.appOrigin, services.scheduleOrigin].filter((origin): origin is string => origin !== undefined),
 
-    user: options.user,
+    user: { ...options.user, additionalFields: { ...termsFields, ...options.user.additionalFields } as U },
     session: options.session,
-    databaseHooks: options.databaseHooks,
+    databaseHooks: {
+      ...options.databaseHooks,
+      user: {
+        ...options.databaseHooks?.user,
+        create: {
+          ...options.databaseHooks?.user?.create,
+          // The before hook above has already refused any sign-up without the current version, so this path means
+          // "agreed to TERMS_VERSION just now". `context.path` is the endpoint that made the user (as for sessions).
+          before: async (created, context) => {
+            const app = await options.databaseHooks?.user?.create?.before?.(created, context);
+            if (app === false) return false;
+            const stamp = context?.path === "/sign-up/email" ? { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() } : {};
+            return { data: { ...created, ...(app && app !== true ? app.data : {}), ...stamp } };
+          },
+        },
+      },
+    },
 
     database: drizzleAdapter(options.db, {
       provider: "pg",

@@ -2,6 +2,7 @@
 // (spec §6.1–6.2). Production is chosen only by `--prod`, and only by swapping
 // in the PRODUCTION_ values before anything connects.
 
+import { ACCEPT_TERMS } from "@liminal-bloom/auth/terms";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requiredEnv } from "@/lib/env";
@@ -53,7 +54,7 @@ export async function createDemoStore(): Promise<string> {
   const { user } = await import("@/db/auth-schema");
   let [existing] = await db.select({ id: user.id }).from(user).where(eq(user.email, DEMO_EMAIL));
   if (!existing) {
-    const created = await auth.api.signUpEmail({ body: { email: DEMO_EMAIL, password: requiredEnv("DEMO_PASSWORD"), name: "Demo VM Lead" } });
+    const created = await auth.api.signUpEmail({ body: { email: DEMO_EMAIL, password: requiredEnv("DEMO_PASSWORD"), name: "Demo VM Lead", ...ACCEPT_TERMS } });
     existing = { id: created.user.id };
     await db.update(user).set({ emailVerified: true }).where(eq(user.id, existing.id));
   }

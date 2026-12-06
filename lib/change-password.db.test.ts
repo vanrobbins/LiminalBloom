@@ -3,6 +3,7 @@
 // against the development database that the server call still works with the path closed,
 // that revokeOtherSessions signs out every other session, and the shape of the wrong-password error.
 
+import { ACCEPT_TERMS } from "@liminal-bloom/auth/terms";
 import { randomUUID } from "node:crypto";
 
 import { APIError } from "better-auth/api";
@@ -32,7 +33,7 @@ function cookieHeader(responseHeaders: Headers): Headers {
 
 async function makeAccount(password: string) {
   const email = `test_pw_${randomUUID().slice(0, 8)}@example.com`;
-  const { headers, response } = await auth.api.signUpEmail({ body: { name: "Pw Test", email, password }, returnHeaders: true });
+  const { headers, response } = await auth.api.signUpEmail({ body: { name: "Pw Test", email, password, ...ACCEPT_TERMS }, returnHeaders: true });
   created.push(response.user.id);
   return { email, firstSession: cookieHeader(headers) };
 }

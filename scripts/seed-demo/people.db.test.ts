@@ -1,6 +1,7 @@
 // The demo accounts' placement against the dev database: one per built-in role,
 // each member with its role_id set, and the same result when run again.
 
+import { ACCEPT_TERMS } from "@liminal-bloom/auth/terms";
 import { randomUUID } from "node:crypto";
 
 import { and, eq, inArray } from "drizzle-orm";
@@ -76,7 +77,7 @@ describe("seedDemoPeople on production", () => {
   const one = (email: string): DemoPerson[] => [{ key: "vm_manager", name: "Demo VM", email }];
   const registered = async (password: string) => {
     const email = `seed-${randomUUID().slice(0, 8)}@example.test`;
-    const { user: made } = await auth.api.signUpEmail({ body: { email, password, name: "Someone" } });
+    const { user: made } = await auth.api.signUpEmail({ body: { email, password, name: "Someone", ...ACCEPT_TERMS } });
     signedUp.push(made.id);
     return { email, userId: made.id };
   };

@@ -1,6 +1,7 @@
 // Setup for database tests of the two-factor code: real Better Auth accounts and their session
 // cookies, and the authenticator code a setup key makes. Test code only.
 
+import { ACCEPT_TERMS } from "@liminal-bloom/auth/terms";
 import { randomUUID } from "node:crypto";
 
 import { parseSetCookieHeader } from "better-auth/cookies";
@@ -30,7 +31,7 @@ export function cookieHeader(responseHeaders: Headers, extra: string[] = []): He
 /** A new account, signed in once: its id, email and the cookie of that session. */
 export async function makeAccount() {
   const email = `test_2fa_${randomUUID().slice(0, 8)}@example.com`;
-  const { headers, response } = await auth.api.signUpEmail({ body: { name: "Two Factor Test", email, password: TEST_PASSWORD }, returnHeaders: true });
+  const { headers, response } = await auth.api.signUpEmail({ body: { name: "Two Factor Test", email, password: TEST_PASSWORD, ...ACCEPT_TERMS }, returnHeaders: true });
   created.push(response.user.id);
   return { userId: response.user.id, email, cookie: cookieHeader(headers) };
 }

@@ -13,6 +13,7 @@ import { seedCatalog } from "./product-store";
 import { resetRoles, seedCustomRole } from "./roles-store";
 import { HOME_STORE, TEST_ACCOUNT, ipFor } from "./test-account";
 import { corner, expectIconsNamed, fold, more, rack, run, stage } from "./tooltip-steps";
+import { agreeToTerms } from "./sign-up-form";
 
 test.beforeEach(async () => {
   await seedLayout();
@@ -158,6 +159,7 @@ test("/welcome and /invite/[id]: every icon-only button has an aria-label", asyn
     await guest.getByLabel("Name").fill("Icon Checker");
     await guest.getByLabel("Work email").fill(email);
     await guest.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
+    await agreeToTerms(guest);
     await guest.getByRole("button", { name: "Create account" }).click();
     await guest.waitForURL("**/welcome");
     // An invitation shows only for a confirmed address (0.8.4): confirm through the emailed link first.

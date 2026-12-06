@@ -12,6 +12,7 @@ import { seedHubStock } from "./home-store";
 import { placeRoleAccount, roleStoreId, seedRoleStore } from "./role-store";
 import { relaxTwoFactor } from "./relax-two-factor";
 import { accountFor, authFileFor, E2E_WORKERS, HOME_STORE, HUB_KEYS, HUB_STORE, hubAccount, hubAuthFile, hubIp, ipFor, ROLE_KEYS, ROLE_STORE, roleAccount, roleAuthFile, roleIp, SECOND_STORE } from "./test-account";
+import { agreeToTerms } from "./sign-up-form";
 
 config({ path: ".env.local", quiet: true });
 
@@ -44,6 +45,7 @@ async function signInOrUp(page: Page, account: { email: string; password: string
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Work email").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
+  await agreeToTerms(page);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/(home|welcome)/);
 }

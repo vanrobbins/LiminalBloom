@@ -9,6 +9,7 @@ import { eq, like } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { createAuth } from "./create-auth";
+import { ACCEPT_TERMS } from "./terms";
 
 const db = createDb(
   process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!,
@@ -58,6 +59,7 @@ describe("emailed sign-in code", () => {
       email,
       password: PASSWORD,
       name: "Otp",
+      ...ACCEPT_TERMS,
     });
     const userId = (await up.json()).user.id as string;
     await db

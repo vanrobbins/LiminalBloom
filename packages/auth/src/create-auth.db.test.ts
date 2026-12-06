@@ -12,6 +12,7 @@ import { like } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createAuth } from "./create-auth";
+import { ACCEPT_TERMS } from "./terms";
 
 const db = createDb(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!, authSchema);
 const TAG = `ca-${Date.now().toString(36)}`;
@@ -52,7 +53,7 @@ const call = (auth: ReturnType<typeof make>, method: string, path: string, body?
   );
 
 const signUp = (auth: ReturnType<typeof make>, name: string, headers: Record<string, string> = {}) =>
-  call(auth, "POST", "/sign-up/email", { email: emailFor(name), password: PASSWORD, name }, headers);
+  call(auth, "POST", "/sign-up/email", { email: emailFor(name), password: PASSWORD, name, ...ACCEPT_TERMS }, headers);
 
 beforeEach(() => {
   mails.length = 0;

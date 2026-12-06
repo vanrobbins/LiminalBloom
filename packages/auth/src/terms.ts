@@ -5,3 +5,6 @@
 
 export const TERMS_VERSION = "2026-12-06";
 export const LEGAL_DRAFT = true;
+
+/** What a sign-up body carries to agree to the current terms. Seeds and tests spread it into `auth.api.signUpEmail`. */
+export const ACCEPT_TERMS = { acceptTerms: TERMS_VERSION };

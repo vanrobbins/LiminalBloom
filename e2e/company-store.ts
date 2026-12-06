@@ -11,6 +11,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 import { newEmail, PASSWORD, signUpWithStore } from "./account-store";
 import { hydrated, putLibraryAway } from "./fixtures";
 import { sql } from "./map-store";
+import { agreeToTerms } from "./sign-up-form";
 
 export { newEmail };
 
@@ -43,6 +44,7 @@ export async function signUpPlain(page: Page, email: string, name = "Acct Tester
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await agreeToTerms(page);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/(home|welcome)/);
 }
