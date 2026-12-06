@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { companyInvite, esc, resetPassword, scheduleShare, signInCode, storeInvite, verifyEmail } from "./templates";
+import { accountDeleted, companyInvite, esc, resetPassword, scheduleShare, signInCode, storeInvite, verifyEmail } from "./templates";
 
 const URL = "https://liminalbloom.app/api/auth/verify-email?token=a&callbackURL=/x";
 
@@ -63,5 +63,38 @@ describe("templates", () => {
     const plain = storeInvite({ to: "a@b.c", inviter: "Mara Lee", store: "Pioneer Place", role: "R", url: URL });
     expect(plain.text).toContain("Mara Lee invited you to Pioneer Place");
     expect(plain.subject).not.toContain("Mara");
+  });
+});
+
+describe("footer and reasons", () => {
+  const all = () => [
+    verifyEmail({ to: "a@b.c", url: URL }),
+    resetPassword({ to: "a@b.c", url: URL }),
+    storeInvite({ to: "a@b.c", inviter: "Mara", store: "Pioneer Place", role: "R", url: URL }),
+    companyInvite({ to: "a@b.c", inviter: "Mara", company: "Acme", url: URL }),
+    signInCode({ to: "a@b.c", code: "123456" }),
+    scheduleShare({ to: "a@b.c", sharer: "Mara", schedule: "Week", role: "can edit", url: URL }),
+    accountDeleted({ to: "a@b.c" }),
+  ];
+
+  it("every mail ends with the privacy link, in text and html", () => {
+    for (const mail of all()) {
+      expect(mail.text.endsWith("https://liminalbloom.app/privacy"), mail.kind).toBe(true);
+      expect(mail.html).toContain('href="https://liminalbloom.app/privacy"');
+    }
+  });
+
+  it("invites and shares say why you got them and that ignoring is safe", () => {
+    for (const mail of all().filter((m) => ["invite-store", "invite-company", "share-schedule"].includes(m.kind))) {
+      expect(mail.text).toContain("You got this because someone typed your email address.");
+      expect(mail.text).toContain("ignore it");
+      expect(mail.html).toContain("You got this because someone typed your email address.");
+    }
+  });
+
+  it("the account-deleted mail has no link to open and no subject name", () => {
+    const mail = accountDeleted({ to: "a@b.c" });
+    expect(mail).toMatchObject({ kind: "account-deleted", subject: "Your Liminal Bloom account was deleted" });
+    expect(mail.url).toBeUndefined();
   });
 });

@@ -26,3 +26,9 @@ test("signing in lands on Home, with no \"Opened <store>\" toast", async ({ page
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByText(/^Opened /)).toHaveCount(0);
 });
+
+test("the sign-in page links to the legal pages", async ({ page }) => {
+  await page.goto("/sign-in");
+  await expect(page.getByRole("link", { name: "Privacy", exact: true })).toHaveAttribute("href", "/privacy");
+  await expect(page.getByRole("link", { name: "Terms", exact: true })).toHaveAttribute("href", "/terms");
+});

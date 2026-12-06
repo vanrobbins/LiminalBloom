@@ -3,6 +3,7 @@
 // gate closed (production without the secret) -> a plain message, which cannot carry 503 from a page (the image
 // route does return 503). Cache-Control: private, no-store comes from next.config.ts headers for /s/:token.
 
+import { LegalLinks } from "@liminal-bloom/ui/legal-links";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -54,6 +55,8 @@ export default async function SharedPage({ params }: { params: Promise<{ token: 
         </p>
       </header>
       <SharedPlanogramView token={token} view={view} timeZone={timeZone} now={new Date().toISOString()} />
+      {/* Absolute: this page is also served from the share host, which has no /privacy of its own. */}
+      <LegalLinks base={process.env.BETTER_AUTH_URL ?? ""} className="print:hidden" />
     </main>
   );
 }

@@ -10,6 +10,7 @@
 		"./close-button": "./src/close-button.tsx",
 		"./dialog": "./src/dialog.tsx",
 		"./dropdown-menu": "./src/dropdown-menu.tsx",
+		"./legal-links": "./src/legal-links.tsx",
 		"./field-classes": "./src/field-classes.ts",
 		"./loader": "./src/loader.tsx",
 		"./number-stepper": "./src/number-stepper.tsx",

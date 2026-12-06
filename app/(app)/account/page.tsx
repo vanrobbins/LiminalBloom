@@ -7,6 +7,7 @@
 // (proposal section 8.3). This is the pattern every signed-in screen follows.
 
 import Link from "next/link";
+import { LegalLinks } from "@liminal-bloom/ui/legal-links";
 import { Plus, Store } from "lucide-react";
 
 import { StatusPicker } from "@/components/presence/status-picker";
@@ -75,6 +76,8 @@ function AccountCards({ user, two, emailStatus, scheduleAppUrl }: { user: { name
       <PasskeyCard passkeys={two.passkeys} needsCode={two.on} {...PASSKEY_ACTIONS} />
 
       <TwoFactorCard status={two} start={startTwoFactorAction} confirm={confirmTwoFactorAction} makeCodes={newBackupCodesAction} disable={disableTwoFactorAction} />
+
+      <LegalLinks />
     </>
   );
 }

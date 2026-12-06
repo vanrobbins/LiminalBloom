@@ -39,6 +39,8 @@ test("signed out, the schedule app sends you to Liminal Bloom and back after sig
   await page.waitForURL(`${SCHEDULE_APP}/`);
   await expect(page.getByRole("heading", { level: 1, name: "Schedules" })).toBeVisible();
   await expect(page.getByText("You have no schedules yet.")).toBeVisible();
+  // The footer points at Liminal Bloom's own pages (this app has none).
+  await expect(page.getByRole("link", { name: "Privacy", exact: true })).toHaveAttribute("href", `${LIMINAL_BLOOM}/privacy`);
 });
 
 test("a new schedule is renamed, gets a day and a block, and a reload keeps them", async () => {
