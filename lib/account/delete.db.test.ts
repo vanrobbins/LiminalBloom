@@ -56,7 +56,9 @@ async function populated() {
   await db.execute(sql`insert into schedule_plan_shares (plan_id, email, role) values (${mine.id as string}, 'friend@example.test', 'viewer')`);
   const [theirs] = await run(sql`insert into schedule_plans (owner_id, name, time_zone) values (${other}, 'T0045d theirs', 'America/New_York') returning id`);
   await db.execute(sql`insert into schedule_plan_shares (plan_id, email, role) values (${theirs.id as string}, ${email}, 'viewer')`);
-  // Invitations: sent by Alice (they go with her), sent to her address (pending: go), sent to her address already accepted (kept)
+  // Attached to her account under an older address
+  await db.execute(sql`insert into schedule_plan_shares (plan_id, email, role, user_id) values (${theirs.id as string}, ${`old-${id}@example.test`}, 'viewer', ${id})`);
+  // Invitations: sent by Alice (they go with her), sent to her address (pending or already accepted: both go)
   await db.execute(sql`insert into invitation (id, organization_id, email, expires_at, inviter_id) values (${`t45d-sent-${id}`}, ${a.store}, 'someone@example.test', now() + interval '2 days', ${id})`);
   await db.execute(sql`insert into invitation (id, organization_id, email, expires_at, inviter_id) values (${`t45d-to-${id}`}, ${b.store}, ${email.toUpperCase()}, now() + interval '2 days', ${bobA.userId})`);
   await db.execute(sql`insert into invitation (id, organization_id, email, expires_at, inviter_id, status) values (${`t45d-done-${id}`}, ${b.store}, ${email}, now() + interval '2 days', ${bobA.userId}, 'accepted')`);
@@ -65,6 +67,15 @@ async function populated() {
 }
 
 describe("deleteAccount", () => {
+  it("two people deleting at the same moment cannot both pass: the last two Store Managers of a store", async () => {
+    const s = await makeStoreWithRoles("t0045d-race");
+    const one = await makePerson(s.store, s.roles.store_manager);
+    const two = await makePerson(s.store, s.roles.store_manager);
+    const results = await Promise.all([one, two].map(async (who) => deleteAccount({ id: who.userId, email: await emailOf(who.userId) })));
+    expect(results.map((r) => r.status).sort()).toEqual(["changed", "deleted"]);
+    expect(await run(sql`select 1 from member where organization_id = ${s.store}`)).toHaveLength(1);
+  });
+
   it("removes the person, clears what pointed at them keeping the name snapshots, and records one audit row without a name or address", async () => {
     const p = await populated();
     expect(await deleteAccount({ id: p.id, email: p.email })).toEqual({ status: "deleted" });
@@ -93,11 +104,11 @@ describe("deleteAccount", () => {
     expect(await run(sql`select 1 from schedule_plans where id = ${p.mine}`)).toHaveLength(0);
     expect(await run(sql`select 1 from schedule_plan_shares where plan_id = ${p.mine}`)).toHaveLength(0);
     expect(await run(sql`select 1 from invitation where id = ${`t45d-sent-${p.id}`}`)).toHaveLength(0);
-    // Addressed to the email: pending ones go (any case), an accepted record and another person's plan stay
+    // Addressed to the email: every status goes (any case), another person's plan stays
     expect(await run(sql`select 1 from invitation where id = ${`t45d-to-${p.id}`}`)).toHaveLength(0);
     expect(await run(sql`select 1 from company_invitations where id = ${`t45d-co-${p.id}`}`)).toHaveLength(0);
     expect(await run(sql`select 1 from schedule_plan_shares where plan_id = ${p.theirs}`)).toHaveLength(0);
-    expect(await run(sql`select 1 from invitation where id = ${`t45d-done-${p.id}`}`)).toHaveLength(1);
+    expect(await run(sql`select 1 from invitation where id = ${`t45d-done-${p.id}`}`)).toHaveLength(0);
     expect(await run(sql`select 1 from schedule_plans where id = ${p.theirs}`)).toHaveLength(1);
     // The audit row: the HMAC and nothing readable
     const events = await run(sql`select * from platform_events where action = 'account_deleted' and target_label = ${emailHmac(p.email)}`);

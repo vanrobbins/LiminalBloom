@@ -1,4 +1,5 @@
-// Deleting an account (0.8.10.5), the database part. ONE transaction: the invitations and shares addressed to the email go, then one
+// Deleting an account (0.8.10.5), the database part. ONE transaction: it takes a transaction lock first (account deletes run one at a time,
+// so the last two members or admins cannot both pass), then the invitations (any status) and shares addressed to the email or the account go, then one
 // statement deletes the `user` row (every key to it cascades or clears: db/user-fks.db.test.ts) only where no blocker holds and, from
 // that same delete, records `account_deleted` in platform_events with no name or address (an HMAC of the email, so a repeat is
 // recognisable but nothing is readable). A last statement fails while the row is still there, so a blocked delete rolls the whole batch
@@ -32,9 +33,11 @@ export async function deleteAccount(person: { id: string; email: string }, befor
   await beforeWrite?.();
   try {
     await db.batch([
-      db.execute(sql`delete from invitation where lower(email) = ${email} and status = 'pending'`),
-      db.execute(sql`delete from company_invitations where lower(email) = ${email} and status = 'pending'`),
-      db.execute(sql`delete from schedule_plan_shares where email = ${email}`),
+      // One account delete at a time, so two people deleting together re-read the blockers after the other has committed.
+      db.execute(sql`select pg_advisory_xact_lock(hashtext('liminal.account-delete'))`),
+      db.execute(sql`delete from invitation where lower(email) = ${email}`),
+      db.execute(sql`delete from company_invitations where lower(email) = ${email}`),
+      db.execute(sql`delete from schedule_plan_shares where email = ${email} or user_id = ${person.id}`),
       db.execute(sql`
         with del as (delete from "user" u where u.id = ${person.id} and not ${blockedSql("u")} returning u.id)
         insert into platform_events (actor_id, actor_name, action, target_kind, target_id, target_label, reason, detail)

@@ -23,13 +23,21 @@ describe("blockers", () => {
     expect(blockerLines(NO_BLOCKERS)).toEqual([]);
   });
   it("each kind says what to do, with the names", () => {
-    const lines = blockerLines({ owns: ["Acme"], onlyManager: ["Downtown", "Uptown"], onlyMember: ["Mall"], lastAdmin: true });
+    const lines = blockerLines({ owns: ["Acme"], onlyManager: ["Downtown", "Uptown"], onlyMember: ["Mall"], lastAdmin: true, paused: [] });
     expect(lines).toHaveLength(4);
     expect(lines[0]).toContain("Acme");
     expect(lines[0]).toContain("Company page");
     expect(lines[1]).toContain("Downtown, Uptown");
     expect(lines[2]).toContain("Delete the store");
     expect(lines[3]).toContain("last Liminal Bloom admin");
+  });
+  it("a paused store points to Help instead of the store's own pages", () => {
+    const lines = blockerLines({ ...NO_BLOCKERS, onlyManager: ["Downtown"], onlyMember: ["Mall", "Annex"], paused: ["Mall"] });
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain("Downtown");
+    expect(lines[1]).toContain("Annex");
+    expect(lines[1]).not.toContain("Mall");
+    expect(lines[2]).toMatch(/Mall is paused.*Ask Help/);
   });
   it("the last admin alone counts", () => {
     expect(hasBlockers({ ...NO_BLOCKERS, lastAdmin: true })).toBe(true);

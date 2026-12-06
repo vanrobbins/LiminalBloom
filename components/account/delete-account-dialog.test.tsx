@@ -22,6 +22,7 @@ describe("DeleteAccountDialog", () => {
   it("says what goes and what stays", () => {
     show();
     expect(screen.getByText(/your personal schedules/)).toBeInTheDocument();
+    expect(screen.getByText(/Invitations you sent that are still open are cancelled/)).toBeInTheDocument();
     expect(screen.getByText(/work you did in a store stays with the store, under your name/)).toBeInTheDocument();
   });
 
@@ -76,15 +77,28 @@ describe("DeleteAccountDialog", () => {
 
   it("lists what blocks the delete with links, and deletes nothing", async () => {
     const user = userEvent.setup();
-    submit.mockResolvedValue({ status: "blocked", blockers: { owns: ["Acme"], onlyManager: ["Downtown"], onlyMember: [], lastAdmin: false } });
+    submit.mockResolvedValue({ status: "blocked", blockers: { owns: ["Acme"], onlyManager: ["Downtown"], onlyMember: [], lastAdmin: false, paused: [] } });
     show();
     await user.type(screen.getByLabelText("Type your email to confirm"), "van@example.com");
     await user.type(screen.getByLabelText("Your password"), "pw");
     await user.click(screen.getByRole("button", { name: "Delete account" }));
     expect(await screen.findByText(/You own Acme/)).toBeInTheDocument();
     expect(screen.getByText(/only Store Manager of Downtown/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open Help" })).toBeNull();
     expect(screen.getByRole("link", { name: "Open Company" })).toHaveAttribute("href", "/company");
     expect(screen.getByRole("link", { name: "Open Store" })).toHaveAttribute("href", "/store");
     expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("sends a paused store's blocker to Help, with no Open Store link", async () => {
+    const user = userEvent.setup();
+    submit.mockResolvedValue({ status: "blocked", blockers: { owns: [], onlyManager: [], onlyMember: ["Mall"], lastAdmin: false, paused: ["Mall"] } });
+    show();
+    await user.type(screen.getByLabelText("Type your email to confirm"), "van@example.com");
+    await user.type(screen.getByLabelText("Your password"), "pw");
+    await user.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(await screen.findByText(/Mall is paused/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Help" })).toHaveAttribute("href", "/help");
+    expect(screen.queryByRole("link", { name: "Open Store" })).toBeNull();
   });
 });

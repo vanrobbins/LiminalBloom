@@ -9,9 +9,11 @@ export type Blockers = {
   onlyMember: string[];
   /** They are the last Liminal Bloom admin. */
   lastAdmin: boolean;
+  /** Names from the two store lists above that are paused: the person cannot open them, so Help sorts them out. */
+  paused: string[];
 };
 
-export const NO_BLOCKERS: Blockers = { owns: [], onlyManager: [], onlyMember: [], lastAdmin: false };
+export const NO_BLOCKERS: Blockers = { owns: [], onlyManager: [], onlyMember: [], lastAdmin: false, paused: [] };
 
 export const hasBlockers = (b: Blockers) => b.owns.length + b.onlyManager.length + b.onlyMember.length > 0 || b.lastAdmin;
 
@@ -26,8 +28,13 @@ const list = (names: string[]) => names.join(", ");
 export function blockerLines(b: Blockers): string[] {
   const lines: string[] = [];
   if (b.owns.length > 0) lines.push(`You own ${list(b.owns)}. Hand ownership to a corporate admin on the Company page first.`);
-  if (b.onlyManager.length > 0) lines.push(`You are the only Store Manager of ${list(b.onlyManager)}, and other people work there. Make someone else a Store Manager first.`);
-  if (b.onlyMember.length > 0) lines.push(`You are the only person in ${list(b.onlyMember)}. Delete the store first, or invite someone to take it over.`);
+  const live = (names: string[]) => names.filter((n) => !b.paused.includes(n));
+  const onlyManager = live(b.onlyManager);
+  const onlyMember = live(b.onlyMember);
+  const paused = [...new Set([...b.onlyManager, ...b.onlyMember].filter((n) => b.paused.includes(n)))];
+  if (onlyManager.length > 0) lines.push(`You are the only Store Manager of ${list(onlyManager)}, and other people work there. Make someone else a Store Manager first.`);
+  if (onlyMember.length > 0) lines.push(`You are the only person in ${list(onlyMember)}. Delete the store first, or invite someone to take it over.`);
+  if (paused.length > 0) lines.push(`${list(paused)} ${paused.length === 1 ? "is" : "are"} paused, so you can't open ${paused.length === 1 ? "it" : "them"}. Ask Help to sort it out first.`);
   if (b.lastAdmin) lines.push("You are the last Liminal Bloom admin. Add another admin first.");
   return lines;
 }

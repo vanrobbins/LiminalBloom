@@ -21,7 +21,7 @@ type Props = {
   onDeleted: () => void;
 };
 
-const WHAT_GOES = "your account and sign-in methods, your personal schedules and who they are shared with, your help requests, and your access to every store.";
+const WHAT_GOES = "your account and sign-in methods, your personal schedules and who they are shared with, your help requests, and your access to every store. Invitations you sent that are still open are cancelled.";
 const WHAT_STAYS = "work you did in a store stays with the store, under your name.";
 
 /** Where each kind of blocker is dealt with. */
@@ -29,7 +29,8 @@ function BlockerList({ blockers }: { blockers: Blockers }) {
   const lines = blockerLines(blockers);
   const links = [
     blockers.owns.length > 0 ? { href: "/company", label: "Open Company" } : null,
-    blockers.onlyManager.length + blockers.onlyMember.length > 0 ? { href: "/store", label: "Open Store" } : null,
+    [...blockers.onlyManager, ...blockers.onlyMember].some((n) => !blockers.paused.includes(n)) ? { href: "/store", label: "Open Store" } : null,
+    blockers.paused.length > 0 ? { href: "/help", label: "Open Help" } : null,
   ].filter((link): link is { href: string; label: string } => link !== null);
   return (
     <div role="group" aria-label="What is in the way" className="flex flex-col gap-2 rounded-md border border-line bg-raised p-3 text-sm text-ink">

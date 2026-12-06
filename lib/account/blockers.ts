@@ -37,11 +37,12 @@ type Names = { rows: { name: string }[] };
 const names = (result: unknown) => (result as Names).rows.map((r) => r.name);
 
 export async function accountBlockers(userId: string): Promise<Blockers> {
-  const [owns, onlyManager, onlyMember, admin] = await Promise.all([
+  const [owns, onlyManager, onlyMember, admin, paused] = await Promise.all([
     db.execute(sql`select name from companies where owner_user_id = ${userId} order by name limit 3`),
     db.execute(sql`select name from (${onlyManagerOf(userId)}) t order by name limit 3`),
     db.execute(sql`select name from (${onlyMemberOf(userId)}) t order by name limit 3`),
     db.execute(sql`select (${lastAdminIs(userId)}) as last`),
+    db.execute(sql`select t.name from (${onlyManagerOf(userId)} union ${onlyMemberOf(userId)}) t join store_suspensions s on s.store_id = t.id`),
   ]);
-  return { ...NO_BLOCKERS, owns: names(owns), onlyManager: names(onlyManager), onlyMember: names(onlyMember), lastAdmin: Boolean((admin.rows[0] as { last: boolean } | undefined)?.last) };
+  return { ...NO_BLOCKERS, owns: names(owns), onlyManager: names(onlyManager), onlyMember: names(onlyMember), lastAdmin: Boolean((admin.rows[0] as { last: boolean } | undefined)?.last), paused: names(paused) };
 }

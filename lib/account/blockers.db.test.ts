@@ -82,6 +82,15 @@ describe("accountBlockers", () => {
     expect(await alive(solo.userId)).toBe(true);
   });
 
+  it("marks a paused standalone store so the message points to Help", async () => {
+    const s = await makeStoreWithRoles("t0045b-paused");
+    const solo = await makePerson(s.store, s.roles.store_manager);
+    await db.execute(sql`insert into store_suspensions (store_id, reason, suspended_by_name) values (${s.store}, 'test', 'T')`);
+    const b = await accountBlockers(solo.userId);
+    expect(b.onlyMember).toHaveLength(1);
+    expect(b.paused).toEqual(b.onlyMember);
+  });
+
   it("never blocks on a company store, even as its only member", async () => {
     const owner = await makeBareAccount("t0045b-co-owner");
     const co = await makeCompany("t0045b-cs", owner);

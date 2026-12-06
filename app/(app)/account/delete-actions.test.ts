@@ -37,7 +37,7 @@ describe("deleteAccountAction", () => {
   });
 
   it("on a refusal or a block: no cookies cleared and no mail", async () => {
-    for (const reply of [{ status: "refused", message: "no" }, { status: "blocked", blockers: { owns: ["A"], onlyManager: [], onlyMember: [], lastAdmin: false } }]) {
+    for (const reply of [{ status: "refused", message: "no" }, { status: "blocked", blockers: { owns: ["A"], onlyManager: [], onlyMember: [], lastAdmin: false, paused: [] } }]) {
       m.flow.mockResolvedValue(reply);
       expect(await deleteAccountAction("van@example.com", "pw")).toEqual(reply);
     }
