@@ -6,6 +6,7 @@
 // This file must be imported only after target.ts has chosen the database,
 // like build.ts: the connection is made when @/db loads.
 
+import { ACCEPT_TERMS } from "@liminal-bloom/auth/terms";
 import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
@@ -84,7 +85,7 @@ export async function seedDemoPeople(storeId: string, options: Options = {}): Pr
   for (const person of people) {
     let accountId = existing.get(person.email);
     if (!accountId) {
-      const created = await auth.api.signUpEmail({ body: { email: person.email, password: requiredEnv("DEMO_PASSWORD"), name: person.name } });
+      const created = await auth.api.signUpEmail({ body: { email: person.email, password: requiredEnv("DEMO_PASSWORD"), name: person.name, ...ACCEPT_TERMS } });
       accountId = created.user.id;
       await db.update(user).set({ emailVerified: true }).where(eq(user.id, accountId));
     }

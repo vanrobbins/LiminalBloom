@@ -11,6 +11,7 @@ import { hydrated } from "./fixtures";
 import { relaxTwoFactor } from "./relax-two-factor";
 import { freshAddress } from "./two-factor-screens";
 import { sql } from "./map-store";
+import { agreeToTerms } from "./sign-up-form";
 
 export const PASSWORD = "correct-horse-battery";
 const worker = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
@@ -42,6 +43,7 @@ export async function signUpWithStore(page: Page, email: string, storeName: stri
   await page.getByLabel("Name").fill("Acct Tester");
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await agreeToTerms(page);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/(home|welcome)/);
   await page.goto("/create-store");

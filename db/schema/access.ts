@@ -69,7 +69,7 @@ export const accessEvents = pgTable(
     detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: mapCreatedAt(),
   },
-  (t) => [index("access_events_store_idx").on(t.storeId, t.createdAt)],
+  (t) => [index("access_events_store_idx").on(t.storeId, t.createdAt), index("access_events_created_idx").on(t.createdAt)],
 );
 
 export type RoleDefinition = typeof roleDefinitions.$inferSelect;

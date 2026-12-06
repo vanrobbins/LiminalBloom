@@ -28,6 +28,7 @@ export async function fillSignUp(page: Page, email: string, name: string) {
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /16 or older/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 }
 

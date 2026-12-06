@@ -1,6 +1,6 @@
 // What the mailers speak (0.8.4 spec section 3.1 and 6).
 
-export type MailKind = "verify" | "reset" | "invite-store" | "invite-company" | "sign-in-code" | "share-schedule";
+export type MailKind = "verify" | "reset" | "invite-store" | "invite-company" | "sign-in-code" | "share-schedule" | "account-deleted";
 
 export type Mail = {
   to: string;

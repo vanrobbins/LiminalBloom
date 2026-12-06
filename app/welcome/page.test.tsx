@@ -23,6 +23,9 @@ vi.mock("@/lib/help/badge", () => ({ helpRepliesFor: mocks.replies }));
 vi.mock("@/lib/access/invitation-look", () => ({ pendingInvitationsFor: mocks.waiting }));
 vi.mock("@/lib/invitations/for-me", () => ({ invitationsForMe: mocks.forMe }));
 vi.mock("@/lib/invitations/settings", () => ({ inAppInvitationsOn: mocks.on }));
+vi.mock("@/app/(app)/account/delete-actions", () => ({ deleteAccountAction: vi.fn() }));
+vi.mock("@/app/(app)/account/export-actions", () => ({ downloadMyDataAction: vi.fn() }));
+vi.mock("@/lib/two-factor/has-second-factor", () => ({ hasAuthenticatorApp: async () => false }));
 vi.mock("@/app/(app)/account/invitations-actions", () => ({ setInAppInvitationsAction: vi.fn() }));
 vi.mock("@/app/invite/[id]/actions", () => ({ acceptInvitationAction: vi.fn(), declineInvitationAction: vi.fn() }));
 
@@ -111,7 +114,7 @@ describe("WelcomePage", () => {
     expect(screen.queryAllByRole("button", { name: /accept/i })).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Open link" })).toBeInTheDocument();
     expect(screen.getByLabelText("Invite link or code")).toHaveValue("");
-    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/create-store", "/request-company", "/help/new?kind=account&from=%2Fwelcome"]);
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/create-store", "/request-company", "/help/new?kind=account&from=%2Fwelcome", "/privacy", "/terms", "/security"]);
   });
 
   it("says nothing is waiting, and still offers Create a store, when there are no invitations", async () => {

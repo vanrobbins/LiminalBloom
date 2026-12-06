@@ -8,6 +8,8 @@ vi.mock("@/lib/auth-client", () => ({ signUp: { email: mocks.email } }));
 vi.mock("@/app/(auth)/verify-email/actions", () => ({ sendConfirmLink: mocks.send }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
+
 import { SignUpForm } from "./form";
 
 async function submit(next: string | null = null) {
@@ -16,6 +18,7 @@ async function submit(next: string | null = null) {
   await user.type(screen.getByLabelText("Name"), "Van");
   await user.type(screen.getByLabelText("Work email"), "van@example.com");
   await user.type(screen.getByLabelText("Password", { exact: true }), "correct-horse");
+  await user.click(screen.getByRole("checkbox", { name: /16 or older/ }));
   await user.click(screen.getByRole("button", { name: "Create account" }));
 }
 
@@ -51,7 +54,7 @@ describe("SignUpForm", () => {
   it("signs up for the browser session only (rememberMe false), like sign-in's default", async () => {
     mocks.email.mockResolvedValue({ error: null });
     await submit();
-    expect(mocks.email).toHaveBeenCalledWith({ name: "Van", email: "van@example.com", password: "correct-horse", rememberMe: false });
+    expect(mocks.email).toHaveBeenCalledWith({ name: "Van", email: "van@example.com", password: "correct-horse", rememberMe: false, acceptTerms: TERMS_VERSION });
   });
 
   it("a rejected sign-up clears the button and shows the server's message", async () => {
@@ -95,6 +98,27 @@ describe("SignUpForm", () => {
   });
 });
 
+describe("SignUpForm terms box", () => {
+  it("starts unticked, names the age and links Terms and Privacy Policy in a new tab", () => {
+    render(<SignUpForm next={null} />);
+    expect(screen.getByRole("checkbox", { name: /I'm 16 or older and I agree to the Terms and the Privacy Policy/ })).not.toBeChecked();
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+  });
+
+  it("blocks the submit with the box unticked, says so under it and sends nothing", async () => {
+    const user = userEvent.setup();
+    render(<SignUpForm next={null} />);
+    await user.type(screen.getByLabelText("Name"), "Van");
+    await user.type(screen.getByLabelText("Work email"), "van@example.com");
+    await user.type(screen.getByLabelText("Password", { exact: true }), "correct-horse");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByText("Tick the box to create an account.")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /16 or older/ })).toHaveFocus();
+    expect(mocks.email).not.toHaveBeenCalled();
+  });
+});
+
 describe("SignUpForm validation", () => {
   it("an empty submit puts a message under each bad field, focuses the first, and sends nothing", async () => {
     const user = userEvent.setup();
@@ -130,6 +154,7 @@ describe("SignUpForm with Turnstile on", () => {
     await user.type(screen.getByLabelText("Name"), "Van");
     await user.type(screen.getByLabelText("Work email"), "van@example.com");
     await user.type(screen.getByLabelText("Password", { exact: true }), "correct-horse");
+    await user.click(screen.getByRole("checkbox", { name: /16 or older/ }));
     return user;
   }
 
@@ -150,7 +175,7 @@ describe("SignUpForm with Turnstile on", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/home"));
     expect(mocks.email).toHaveBeenCalledWith(
-      { name: "Van", email: "van@example.com", password: "correct-horse", rememberMe: false },
+      { name: "Van", email: "van@example.com", password: "correct-horse", rememberMe: false, acceptTerms: TERMS_VERSION },
       { headers: { "x-captcha-response": "tok-1" } },
     );
   });

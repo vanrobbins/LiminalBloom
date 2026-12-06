@@ -18,6 +18,7 @@ import { PASSWORD } from "./account-store";
 import { hydrated } from "./fixtures";
 import { sql } from "./map-store";
 import { freshAddress, signInWithCode, turnOnOnScreen, type TwoFactorKeys } from "./two-factor-screens";
+import { agreeToTerms } from "./sign-up-form";
 
 export const ADMIN = { email: "e2e.admin@example.com", password: PASSWORD, name: "Ada Admin" };
 const KEYS_FILE = "playwright/.auth/admin-two-factor.json";
@@ -43,6 +44,7 @@ async function signUp(page: Page, email: string, name: string) {
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await agreeToTerms(page);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/(home|welcome)/);
 }

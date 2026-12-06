@@ -16,6 +16,7 @@
 
 import "server-only";
 
+import { termsAgreed } from "@liminal-bloom/auth/terms";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -33,12 +34,14 @@ import { readOwnStatus } from "@/lib/presence/status";
 import { authHref } from "@/lib/return-path";
 import { hasSecondFactor } from "@/lib/two-factor/has-second-factor";
 
+import { agreePath } from "@/lib/legal/agree-path";
+
 import type { CompanyOnly, CurrentMember, Member, NeedsTwoFactor, Paused } from "./current-member-types";
 
 // Also here for server code that already imports this file; client components import ./access/can.
 export { can };
 
-export type { CompanyOnly, CurrentMember, Member, MemberStore, NeedsTwoFactor, NoStore, Paused, Unconfirmed } from "./current-member-types";
+export type { CompanyOnly, CurrentMember, Member, MemberStore, NeedsTerms, NeedsTwoFactor, NoStore, Paused, Unconfirmed } from "./current-member-types";
 
 /** One read per request: the layout and the page share the result. */
 export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
@@ -56,8 +59,10 @@ export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
     return { kind: "unconfirmed", user: { id: session.user.id, name: session.user.name, email: session.user.email } };
   }
 
-  const access = await resolveAccess(session.user.id, session.session);
   const person = { id: session.user.id, name: session.user.name, email: session.user.email };
+  // 0.8.10.5: the terms they agreed to are not the current ones (or none). Nothing else is read until /agree is done.
+  if (!termsAgreed(session.user.termsVersion)) return { kind: "needs-terms", user: person };
+  const access = await resolveAccess(session.user.id, session.session);
   // Asked only for a role that requires it (a store role with it on, or any company role), so every other request
   // skips the read. Before the no-store return: a company person with no store yet needs it too. Not
   // `session.two_factor_at`: a trusted-device sign-in has none and the account still has two-factor (DECISIONS 11-23).
@@ -106,6 +111,11 @@ export const TWO_FACTOR_SETUP_PATH = "/account";
 /** The page that asks an unconfirmed person to open their link (or send it again); it stays open to them, as Help does. */
 export const VERIFY_EMAIL_PATH = "/verify-email";
 
+/** Sends a person who has not agreed to the current terms to /agree, to come back to the page they asked for (the proxy keeps its path in `x-path`). */
+async function agreeTarget(): Promise<string> {
+  return agreePath((await headers()).get("x-path"));
+}
+
 /** For pages: the member, or a redirect to where they need to go first. */
 export async function requireMember(): Promise<Member> {
   const member = await getCurrentMember();
@@ -115,6 +125,9 @@ export async function requireMember(): Promise<Member> {
   }
   if (member.kind === "unconfirmed") {
     redirect(VERIFY_EMAIL_PATH);
+  }
+  if (member.kind === "needs-terms") {
+    redirect(await agreeTarget());
   }
   if (member.kind === "no-store") {
     redirect("/welcome");
@@ -137,18 +150,30 @@ export async function requireMember(): Promise<Member> {
  * role still needs two-factor, or one whose stores are all paused. Only a signed-out visitor is sent away. The page
  * chooses its frame from `kind`: the shell for a member, the bare card for the rest (spec 0.7.1 9.3).
  */
-export async function requireSignedIn(next?: string): Promise<Exclude<CurrentMember, { kind: "signed-out" | "unconfirmed" }>> {
+export async function requireSignedIn(next?: string): Promise<Exclude<CurrentMember, { kind: "signed-out" | "unconfirmed" | "needs-terms" }>> {
   const current = await requireOpenAccount(next);
   if (current.kind === "unconfirmed") redirect(VERIFY_EMAIL_PATH);
   return current;
 }
 
 /** Like requireSignedIn, but an unconfirmed person is let through (Help stays open to them). */
-export async function requireOpenAccount(next?: string): Promise<Exclude<CurrentMember, { kind: "signed-out" }>> {
+export async function requireOpenAccount(next?: string): Promise<Exclude<CurrentMember, { kind: "signed-out" | "needs-terms" }>> {
   const current = await getCurrentMember();
   // A server component cannot read its own address, so a page passes the path to come back to after sign-in.
   if (current.kind === "signed-out") redirect(authHref("/sign-in", next));
+  if (current.kind === "needs-terms") redirect(await agreeTarget());
   return current;
+}
+
+/**
+ * For /agree and the actions behind it (agree, Download my data, Delete account): a signed-in person with a confirmed
+ * address, whether or not they have agreed to the current terms. Everyone else is sent where the other guards send them.
+ */
+export async function requireAccountHolder(): Promise<{ id: string; name: string; email: string }> {
+  const current = await getCurrentMember();
+  if (current.kind === "signed-out") redirect("/sign-in");
+  if (current.kind === "unconfirmed") redirect(VERIFY_EMAIL_PATH);
+  return current.user;
 }
 
 /**
@@ -160,6 +185,7 @@ export async function requireAccountPerson(): Promise<Member | NeedsTwoFactor | 
   const current = await getCurrentMember();
   if (current.kind === "signed-out") redirect("/sign-in");
   if (current.kind === "unconfirmed") redirect(VERIFY_EMAIL_PATH);
+  if (current.kind === "needs-terms") redirect(await agreeTarget());
   if (current.kind === "no-store") redirect("/welcome");
   return current;
 }

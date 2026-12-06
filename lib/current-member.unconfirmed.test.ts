@@ -1,6 +1,7 @@
 // An unconfirmed address with mail on (0.8.4 spec 4.1 item 4): getCurrentMember answers `unconfirmed` without reading
 // any store, and the three guards send the person to /verify-email. Help's guard stays open to them.
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -25,7 +26,7 @@ vi.mock("@/lib/paused", () => ({ pausedStoresOf: async () => [] }));
 
 import { getCurrentMember, requireAccountPerson, requireMember, requireOpenAccount, requireSignedIn } from "./current-member";
 
-const session = (emailVerified: boolean) => ({ user: { id: "u", name: "Van", email: "van@example.com", emailVerified }, session: { activeStoreId: "s" } });
+const session = (emailVerified: boolean) => ({ user: { id: "u", name: "Van", email: "van@example.com", emailVerified, termsVersion: TERMS_VERSION }, session: { activeStoreId: "s" } });
 const USER = { id: "u", name: "Van", email: "van@example.com" };
 
 beforeEach(() => {

@@ -28,6 +28,8 @@ export function proxy(request: NextRequest) {
   ].join("; ");
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // The path the person asked for, so a guard that sends them to /agree can bring them back (lib/current-member.ts). Set here, never read from the client.
+  requestHeaders.set("x-path", request.nextUrl.pathname + request.nextUrl.search);
   requestHeaders.set(HEADER, csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set(HEADER, csp);

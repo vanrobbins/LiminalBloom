@@ -9,6 +9,7 @@ import { clearPeople, inviteeEmail, loggedEvents, seedInvitation, seedTeam } fro
 import { act, actionsOf, box, openRoles, reveal, reviewAndSave, roleOrder } from "./roles-page";
 import { resetRoles, roleOfPerson, seedCustomRole, seedHolder, seedInvitationTo, setSwitchesBehindTheScenes, storedRoles } from "./roles-store";
 import { ipFor } from "./test-account";
+import { agreeToTerms } from "./sign-up-form";
 
 test.beforeEach(async () => {
   await seedTeam();
@@ -125,6 +126,7 @@ test("a permission turned off takes effect on that person's next action, and the
   await guest.page.getByLabel("Name").fill("Ari Assistant");
   await guest.page.getByLabel("Work email").fill(email);
   await guest.page.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
+  await agreeToTerms(guest.page);
   await guest.page.getByRole("button", { name: "Create account" }).click();
   await guest.page.waitForURL("**/welcome");
   await guest.page.goto(`/invite/${invitation}`);

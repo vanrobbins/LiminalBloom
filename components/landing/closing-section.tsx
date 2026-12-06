@@ -3,6 +3,8 @@
 
 import Link from "next/link";
 
+import { LegalLinks } from "@liminal-bloom/ui/legal-links";
+
 import { Button } from "@/components/ui/button";
 
 export function ClosingSection() {
@@ -26,6 +28,7 @@ export function ClosingSection() {
           </span>
           liminal bloom
         </p>
+        <LegalLinks className="mt-2 -ml-2 justify-start" />
       </div>
     </section>
   );

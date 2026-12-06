@@ -18,6 +18,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: mocks.getSession } }, mailer: mocks.mailer, limiter: mocks.limiter }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { db } from "@/db";
 import { invitation, member } from "@/db/auth-schema";
 import { accessEvents, storeProfiles } from "@/db/schema";
@@ -47,7 +48,7 @@ describe("people actions", () => {
   /** Signs in a new person holding the role (a key of StoreRoles), or none, working in the store. */
   async function signInAs(role: keyof StoreRoles | null) {
     const { userId } = await makePerson(store, role ? roles[role] : null);
-    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com` }, session: { activeStoreId: store, activeOrganizationId: null } });
+    mocks.getSession.mockResolvedValue({ user: { id: userId, name: "Van", email: `${userId}@example.com`, termsVersion: TERMS_VERSION }, session: { activeStoreId: store, activeOrganizationId: null } });
     return userId;
   }
   const roleOf = async (memberId: string) => (await db.select({ r: member.roleId }).from(member).where(eq(member.id, memberId)))[0]?.r;
@@ -172,7 +173,7 @@ describe("people actions", () => {
     await db.insert(storeProfiles).values({ storeId: store, companyId: co.id, regionId: null });
     const admin = await makeBareAccount("pa-actor-admin");
     await assignCompanyRole(co.id, admin, "corporate_admin");
-    mocks.getSession.mockResolvedValue({ user: { id: admin, name: "Corey Corporate", email: `${admin}@example.com` }, session: { activeStoreId: store, activeOrganizationId: null } });
+    mocks.getSession.mockResolvedValue({ user: { id: admin, name: "Corey Corporate", email: `${admin}@example.com`, termsVersion: TERMS_VERSION }, session: { activeStoreId: store, activeOrganizationId: null } });
     const made = await createInvitationAction("new@example.test", roles.store_manager);
     expect(made.status).toBe("created");
     const manager = await signInAs("store_manager");

@@ -8,11 +8,15 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { DeleteAccountCard } from "@/components/account/delete-account-card";
+import { DownloadDataCard } from "@/components/account/download-data-card";
 import { SignOutQuiet } from "@/components/auth/sign-out-link";
 import { RequestCard } from "@/components/company-request/request-card";
 import { PageShell } from "@/components/invite/page-shell";
 import { AskButton } from "@/components/help/ask-button";
 import { ReplyBanner } from "@/components/help/reply-banner";
+import { deleteAccountAction } from "@/app/(app)/account/delete-actions";
+import { downloadMyDataAction } from "@/app/(app)/account/export-actions";
 import { InvitationsSwitch } from "@/app/(app)/account/invitations-switch";
 import { PasteLinkForm } from "@/components/invite/paste-link-form";
 import { ForMeList } from "@/components/invite/for-me-list";
@@ -25,6 +29,7 @@ import { getCurrentMember } from "@/lib/current-member";
 import { helpRepliesFor } from "@/lib/help/badge";
 import { invitationsForMe } from "@/lib/invitations/for-me";
 import { inAppInvitationsOn } from "@/lib/invitations/settings";
+import { hasAuthenticatorApp } from "@/lib/two-factor/has-second-factor";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +37,7 @@ export default async function WelcomePage() {
   const current = await getCurrentMember();
   if (current.kind === "signed-out") redirect("/sign-in");
   if (current.kind === "unconfirmed") redirect("/verify-email");
+  if (current.kind === "needs-terms") redirect("/agree");
   if (current.kind === "member") redirect("/home");
   // A role in the store they belong to asks for two-step sign-in first; Account is where it is set up.
   if (current.kind === "needs-two-factor") redirect("/account");
@@ -85,6 +91,14 @@ export default async function WelcomePage() {
         </section>
       )}
       <AskButton kind="account" from="/welcome" />
+      {/* Someone with no store cannot open Account, so their data and their way out are here too (0.8.10.5). */}
+      <section aria-labelledby="your-account" className="flex flex-col gap-3 border-t border-line-subtle pt-4">
+        <h2 id="your-account" className="text-sm font-medium text-ink">
+          Your account
+        </h2>
+        <DownloadDataCard bare action={downloadMyDataAction} />
+        <DeleteAccountCard bare email={session.user.email} askCode={await hasAuthenticatorApp(session.user.id)} action={deleteAccountAction} />
+      </section>
       <SignOutQuiet />
     </PageShell>
   );

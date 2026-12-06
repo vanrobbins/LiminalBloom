@@ -5,6 +5,7 @@ import type { Browser, Page } from "@playwright/test";
 
 import { expect, hydrated } from "./fixtures";
 import { ipFor } from "./test-account";
+import { agreeToTerms } from "./sign-up-form";
 
 export const PASSWORD = "correct-horse-battery";
 const worker = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
@@ -39,5 +40,6 @@ export async function signUp(page: Page, email: string, name = "Nia Invitee") {
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await agreeToTerms(page);
   await page.getByRole("button", { name: "Create account" }).click();
 }

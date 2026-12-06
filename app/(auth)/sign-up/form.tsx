@@ -4,10 +4,12 @@
 
 "use client";
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { SendLinkButton } from "@/components/auth/send-link-button";
+import { TermsCheckbox } from "@/components/auth/terms-checkbox";
 import { TurnstileField, type TurnstileHandle } from "@/components/auth/turnstile-field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,18 +18,19 @@ import { signUp } from "@/lib/auth-client";
 import { CONNECTION_ERROR } from "@/lib/connection-error";
 import { authHref, safeReturnTarget } from "@/lib/return-path";
 
-type Fields = { name?: string; email?: string; password?: string };
+type Fields = { name?: string; email?: string; password?: string; terms?: string };
 
 const CAPTCHA_FAILED = "Couldn't check you're a person. Try again.";
 const CAPTCHA_WAIT_MS = 5000;
 const CAPTCHA_CODES = ["MISSING_RESPONSE", "VERIFICATION_FAILED", "UNKNOWN_ERROR"];
 
-/** What is wrong with the three fields, one short message each (keys are the field names, in page order). */
-export function signUpProblems(v: { name: string; email: string; password: string }): Fields {
+/** What is wrong with the form, one short message each (keys are the field names, in page order; `terms` is the box). */
+export function signUpProblems(v: { name: string; email: string; password: string; terms: boolean }): Fields {
   const out: Fields = {};
   if (v.name.trim().length === 0) out.name = "Enter your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) out.email = "Enter an email like name@store.com";
   if (v.password.length < 8) out.password = "Use at least 8 characters.";
+  if (!v.terms) out.terms = "Tick the box to create an account.";
   return out;
 }
 
@@ -59,11 +62,11 @@ export function SignUpForm({
     const form = new FormData(event.currentTarget);
     // The browser's own bubble names one field and covers the next label, so the form checks for itself (noValidate)
     // and puts each message under its field. The typed values stay: the fields are not controlled or reset.
-    const problems = signUpProblems({ name: String(form.get("name")), email: String(form.get("email")), password: String(form.get("password")) });
+    const problems = signUpProblems({ name: String(form.get("name")), email: String(form.get("email")), password: String(form.get("password")), terms: form.get("acceptTerms") !== null });
     setFields(problems);
-    const firstBad = (["name", "email", "password"] as const).find((k) => problems[k]);
+    const firstBad = (["name", "email", "password", "terms"] as const).find((k) => problems[k]);
     if (firstBad) {
-      (event.currentTarget.elements.namedItem(firstBad) as HTMLInputElement | null)?.focus();
+      (event.currentTarget.elements.namedItem(firstBad === "terms" ? "acceptTerms" : firstBad) as HTMLInputElement | null)?.focus();
       return;
     }
     setPending(true);
@@ -92,6 +95,8 @@ export function SignUpForm({
         email: String(form.get("email")),
         password: String(form.get("password")),
         rememberMe: false,
+        // The server refuses a sign-up without the version this page showed (packages/auth create-auth.ts).
+        acceptTerms: TERMS_VERSION,
       };
       const result = captchaToken
         ? await signUp.email(body, { headers: { "x-captcha-response": captchaToken } })
@@ -164,6 +169,7 @@ export function SignUpForm({
             hint="At least 8 characters."
             error={fields.password}
           />
+          <TermsCheckbox error={fields.terms} />
           <TurnstileField ref={captcha} siteKey={turnstileSiteKey} action="sign-up" />
 
           {error ? (

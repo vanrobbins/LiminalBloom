@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import { LegalLinks } from "@liminal-bloom/ui/legal-links";
 import { headers } from "next/headers";
 
 import { SiteHeader } from "@/components/header";
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider nonce={nonce}>
           {session && <SiteHeader user={session.user} liminalBloomHref={liminalBloomUrl()} />}
           {children}
+          <LegalLinks base={liminalBloomUrl()} className="mt-auto" />
         </ThemeProvider>
       </body>
     </html>

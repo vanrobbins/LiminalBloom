@@ -9,6 +9,7 @@ import { like } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { createAuth } from "./create-auth";
+import { ACCEPT_TERMS } from "./terms";
 
 const db = createDb(process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL!, authSchema);
 /** A counting limiter (the real memory one is `server-only`): `max` hits per key and rule, then refuses. */
@@ -56,7 +57,7 @@ async function signUp(auth: ReturnType<typeof make>, email: string) {
     new Request(`${ORIGIN}/api/auth/sign-up/email`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: ORIGIN, "x-forwarded-for": "10.9.9.9" },
-      body: JSON.stringify({ email, password: GOOD, name: "Real" }),
+      body: JSON.stringify({ email, password: GOOD, name: "Real", ...ACCEPT_TERMS }),
     }),
   );
 }

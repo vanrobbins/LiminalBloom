@@ -25,6 +25,7 @@ const PART_B: EventKind[] = [
   { action: "company_approved", label: "Company approved" },
   { action: "company_rejected", label: "Company rejected" },
   { action: "store_deleted", label: "Store deleted" },
+  { action: "account_deleted", label: "Account deleted" },
 ];
 
 /** The kinds the activity filter offers. */
@@ -33,6 +34,9 @@ export const ACTIVITY_FILTER: readonly EventKind[] = PART_A;
 const LABELS = new Map([...PART_A, ...PART_B].map((k) => [k.action, k.label]));
 
 export const eventLabel = (action: string): string => LABELS.get(action) ?? action;
+
+/** What a row's target reads as: an account delete keeps only an HMAC of the address, so it is never shown. */
+export const eventTarget = (e: { action: string; targetLabel: string }): string => (e.action === "account_deleted" ? "deleted account" : e.targetLabel);
 
 /** Whether a value from the URL is a kind the filter offers. */
 export const isEventKind = (value: string | undefined): value is string => value !== undefined && ACTIVITY_FILTER.some((k) => k.action === value);

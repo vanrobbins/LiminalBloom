@@ -24,6 +24,7 @@ const ALLOWED: Record<string, Allowed> = {
   "components/admin/reason-dialog.tsx": { calls: 1, why: "an admin help action that finishes (pause, restore, sign out everywhere) reloads the page and its result is out of sight; refusals and a lost connection show inline in the dialog" },
   "components/admin/delete-store.tsx": { calls: 1, why: "deleting a store navigates away to the stores list, so \"was deleted\" is a toast" },
   "components/company/stores-section.tsx": { calls: 1, why: "deleting a company store closes its dialog and the store's row is gone from the list, so \"was deleted\" is a toast" },
+  "components/account/delete-account-card.tsx": { calls: 1, why: "deleting the account navigates away to the landing page, so \"Your account was deleted.\" is a toast" },
   "components/store/delete-store-card.tsx": { calls: 1, why: "deleting the open store navigates away to the next store, so \"was deleted\" is a toast" },
   "components/company/ownership-section.tsx": { calls: 1, why: "a hand-off turns this section into a corporate admin's page, so its result is out of sight and is a toast" },
   "components/company/store-dialogs.tsx": { calls: 1, why: "adding a store normally goes to its Home; when the session could not move into it the dialog closes on the same page, so \"Store added\" is a toast" },

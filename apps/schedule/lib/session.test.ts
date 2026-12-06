@@ -18,9 +18,11 @@ vi.mock("@/lib/auth", () => ({
   liminalBloomUrl: () => "http://localhost:3000",
 }));
 
+import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
+
 import { requireUser } from "@/lib/session";
 
-const user = { id: "u1", name: "Avery", email: "avery@example.com", emailVerified: true };
+const user = { id: "u1", name: "Avery", email: "avery@example.com", emailVerified: true, termsVersion: TERMS_VERSION };
 
 async function redirectOf(promise: Promise<unknown>): Promise<URL> {
   const error = await promise.then(
@@ -79,5 +81,26 @@ describe("requireUser", () => {
     mocks.services = { mail: "resend", scheduleOrigin: "http://localhost:3001" };
     mocks.getSession.mockResolvedValue({ user, session: { id: "s1", userId: "u1" } });
     await expect(requireUser("/")).resolves.toMatchObject({ user: { id: "u1" } });
+  });
+});
+
+describe("requireUser and the terms", () => {
+  it("sends an account that has not agreed to the current terms to Liminal Bloom's /agree, with the schedule URL to return to", async () => {
+    for (const termsVersion of [null, undefined, "2020-01-01"]) {
+      mocks.getSession.mockResolvedValue({ user: { ...user, termsVersion }, session: { id: "s1", userId: "u1" } });
+      const url = await redirectOf(requireUser("/s/abc"));
+      expect(url.origin + url.pathname).toBe("http://localhost:3000/agree");
+      expect(url.searchParams.get("next")).toBe("http://localhost:3001/s/abc");
+    }
+  });
+
+  it("lets an account with a newer version through (no loop when only main is deployed)", async () => {
+    mocks.getSession.mockResolvedValue({ user: { ...user, termsVersion: "2999-01-01" }, session: { id: "s1", userId: "u1" } });
+    expect((await requireUser("/")).user.id).toBe("u1");
+  });
+
+  it("lets an account with the current version through", async () => {
+    mocks.getSession.mockResolvedValue({ user, session: { id: "s1", userId: "u1" } });
+    expect((await requireUser("/")).user.id).toBe("u1");
   });
 });
