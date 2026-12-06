@@ -3,7 +3,7 @@
 // Plain text only: a reason is typed by an admin and is never rendered as HTML.
 
 import { LocalTime } from "@/components/time/local-time";
-import { eventLabel } from "@/lib/admin/event-kinds";
+import { eventLabel, eventTarget } from "@/lib/admin/event-kinds";
 import type { AdminEvent } from "@/lib/admin/reads";
 
 export function EventList({ events, className = "" }: { events: AdminEvent[]; className?: string }) {
@@ -14,7 +14,7 @@ export function EventList({ events, className = "" }: { events: AdminEvent[]; cl
         <li key={e.id} className="flex flex-col gap-1 py-3">
           <p className="wrap-break-word text-ink">
             <span className="font-medium">{eventLabel(e.action)}</span>
-            {e.targetLabel ? `: ${e.targetLabel}` : null}
+            {eventTarget(e) ? `: ${eventTarget(e)}` : null}
           </p>
           <p className="wrap-break-word text-sm text-ink-muted">
             {e.actorName} · <LocalTime at={e.createdAt} />
@@ -46,7 +46,7 @@ export function EventTable({ events }: { events: AdminEvent[] }) {
             </td>
             <td className="py-3 pr-4 wrap-break-word text-ink">
               <span className="font-medium">{eventLabel(e.action)}</span>
-              {e.targetLabel ? <span className="block text-ink-muted">{e.targetLabel}</span> : null}
+              {eventTarget(e) ? <span className="block text-ink-muted">{eventTarget(e)}</span> : null}
             </td>
             <td className="py-3 pr-4 wrap-break-word text-ink-muted">{e.actorName}</td>
             <td className="py-3 wrap-break-word text-ink-muted">{e.reason}</td>

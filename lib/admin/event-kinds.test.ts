@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ACTIVITY_FILTER, eventLabel, isEventKind } from "./event-kinds";
+import { ACTIVITY_FILTER, eventLabel, eventTarget, isEventKind } from "./event-kinds";
 
 describe("platform event kinds (spec 0.7.1 7.5)", () => {
   it("names each action in words", () => {
@@ -17,6 +17,9 @@ describe("platform event kinds (spec 0.7.1 7.5)", () => {
     expect(kinds).not.toContain("company_approved");
   });
   it("accepts only a known kind as a filter", () => {
+    expect(eventLabel("account_deleted")).toBe("Account deleted");
+    expect(eventTarget({ action: "account_deleted", targetLabel: "a".repeat(64) })).toBe("deleted account");
+    expect(eventTarget({ action: "store_paused", targetLabel: "Pioneer Place" })).toBe("Pioneer Place");
     expect(isEventKind("store_paused")).toBe(true);
     expect(isEventKind("drop table")).toBe(false);
     expect(isEventKind(undefined)).toBe(false);
