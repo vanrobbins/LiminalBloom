@@ -2,6 +2,8 @@
 // answers the two Anthropic paths, so the real adapter code runs end to end with no real key anywhere:
 //   sk-ant-fake-good…  works;  sk-ant-fake-bad…  401;  sk-ant-fake-busy…  429;  any other key  401.
 
+import "server-only";
+
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const MODELS = [

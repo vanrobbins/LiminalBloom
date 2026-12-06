@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { storeActorName } from "@/lib/access/actor-name";
 import { loadAdapter } from "@/lib/ai/adapters";
-import { type AiActor, changeModel, removeConnection, saveConnection, setDailyCap } from "@/lib/ai/connection";
+import { type AiActor, changeModel, readConnection, removeConnection, saveConnection, setDailyCap } from "@/lib/ai/connection";
 import { aiEnabled } from "@/lib/ai/enabled";
 import { aiFetch } from "@/lib/ai/fake-fetch";
 import { readStoredKey } from "@/lib/ai/key";
@@ -26,6 +26,7 @@ const NOT_ALLOWED = "Your role can't connect AI.";
 const STALE = "Someone else just changed it. The page has the latest.";
 const RELOAD = "Reload the page and try again.";
 const WHOLE_KEY = "Paste the whole key.";
+const TOO_MANY = "Too many tests. Wait a few minutes.";
 
 const provider = z.enum(["anthropic"]);
 const keyShape = z.string().trim().min(20).max(300).regex(/^\S+$/);
@@ -54,7 +55,7 @@ export async function testAiKeyAction(providerIn: unknown, keyIn: unknown): Prom
   const p = provider.safeParse(providerIn);
   const key = keyShape.safeParse(keyIn);
   if (!p.success || !key.success) return { status: "refused", message: WHOLE_KEY };
-  if (!(await claimAiTest(actor.userId))) return { status: "refused", message: "Too many tests. Wait a few minutes." };
+  if (!(await claimAiTest(actor.userId))) return { status: "refused", message: TOO_MANY };
   const listed = await listFor(p.data, key.data);
   if (!listed.ok) return { status: "refused", message: listed.message };
   return { status: "ok", models: listed.models, model: pickDefaultModel(listed.models) };
@@ -67,7 +68,9 @@ export async function saveAiConnectionAction(input: unknown): Promise<AiSaveRepl
   const parsed = z.object({ provider, key: keyShape, model, expectedVersion: version }).safeParse(input);
   if (!parsed.success) return { status: "refused", message: z.object({ key: keyShape }).safeParse(input).success ? RELOAD : WHOLE_KEY };
   const { key, expectedVersion } = parsed.data;
-  // Re-test on the server: a hand-made request can't skip the test, and the model must be one this key is offered.
+  // Re-test on the server: a hand-made request can't skip the test, and the model must be one this key is offered. It counts against
+  // the same 10-per-10-minutes limit as Test, so Save is not a free key checker (a normal connect costs two).
+  if (!(await claimAiTest(actor.userId))) return { status: "refused", message: TOO_MANY };
   const listed = await listFor(parsed.data.provider, key);
   if (!listed.ok) return { status: "refused", message: listed.message };
   if (!listed.models.some((m) => m.id === parsed.data.model)) return { status: "refused", message: failureText("model_unavailable") };
@@ -114,8 +117,7 @@ export async function setAiDailyCapAction(capIn: unknown, expectedVersion: unkno
   const v = version.safeParse(expectedVersion);
   if (!cap.success) return { status: "refused", message: "Use a number from 1 to 500, or leave it blank." };
   if (!v.success) return { status: "refused", message: RELOAD };
-  const stored = await readStoredKey(actor.storeId);
-  const from = stored.ok ? stored.dailyCap : null;
+  const from = (await readConnection(actor.storeId))?.dailyCap ?? null;
   const written = await setDailyCap(actor, cap.data, from, v.data);
   if (!written.ok) return { status: "refused", message: written.reason === "stale" ? STALE : failureText("not_connected") };
   revalidatePath("/store");

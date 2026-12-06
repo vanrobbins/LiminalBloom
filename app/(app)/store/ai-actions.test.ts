@@ -96,6 +96,15 @@ describe("AI connection actions", () => {
     await db.delete(verification).where(eq(verification.id, `ai-test:${userId}`));
   });
 
+  it("counts saves against the same ten, so Save is not a free key checker", async () => {
+    await signInAs("store_manager");
+    await db.delete(verification).where(eq(verification.id, `ai-test:${userId}`));
+    for (let i = 0; i < 10; i++) expect(keep(await saveAiConnectionAction({ provider: "anthropic", key: BAD, model: "x", expectedVersion: 0 }))).toMatchObject({ message: expect.stringContaining("Anthropic") });
+    expect(keep(await saveAiConnectionAction({ provider: "anthropic", key: GOOD, model: "claude-sonnet-5-5", expectedVersion: 0 }))).toEqual({ status: "refused", message: "Too many tests. Wait a few minutes." });
+    expect(await readConnection(store)).toBeNull();
+    await db.delete(verification).where(eq(verification.id, `ai-test:${userId}`));
+  });
+
   it("refuses everything while AI is off, except removing and the limit", async () => {
     await signInAs("store_manager");
     vi.stubEnv("AI_ENABLED", "");

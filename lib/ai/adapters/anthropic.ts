@@ -2,6 +2,8 @@
 // request goes. The key goes only in the `x-api-key` header. A provider's own error text is never returned or logged: errors map to a
 // reason and nothing else, and a thrown error's message (which could carry anything) is dropped.
 
+import "server-only";
+
 import { z } from "zod";
 
 import { orderModels } from "../models";

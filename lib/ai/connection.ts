@@ -31,12 +31,19 @@ export async function readConnection(storeId: string): Promise<AiConnection | nu
 
 /** Runs `write` (a data-modifying statement returning `store_id`) and logs `event` in the same statement; true when a row was written. */
 async function writeLogged(actor: AiActor, write: ReturnType<typeof sql>, event: string, detail: Record<string, unknown>): Promise<boolean> {
-  const [done] = await withStore(actor.storeId, [
-    db.execute(sql`with done as (${write})
+  try {
+    const [done] = await withStore(actor.storeId, [
+      db.execute(sql`with done as (${write})
       insert into access_events (store_id, actor_id, actor_name, event, detail)
       select store_id, ${actor.userId}, ${actor.name}, ${event}, ${JSON.stringify(detail)}::jsonb from done returning id`),
-  ]);
-  return done.rows.length > 0;
+    ]);
+    return done.rows.length > 0;
+  } catch (error) {
+    // A driver error's message carries the statement's parameters, which here include the sealed key. Log the code only.
+    const code = (error as { cause?: { code?: unknown }; code?: unknown } | null)?.cause?.code ?? (error as { code?: unknown } | null)?.code;
+    console.error("AI connection write failed", typeof code === "string" ? code : "unknown");
+    throw new Error("AI connection write failed");
+  }
 }
 
 async function after(actor: AiActor, wrote: boolean, missing: "stale" | "not_connected" = "stale"): Promise<Written> {
