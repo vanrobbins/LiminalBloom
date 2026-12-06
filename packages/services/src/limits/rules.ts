@@ -66,6 +66,8 @@ export const appRules = {
   planShareHour: { name: "plan-share", max: 30, windowSec: HOUR },
   /** Share emails: 20 a day per sharer (new share rows only), so one account cannot spend the global mail budget. */
   planShareMailDay: { name: "plan-share-mail", max: 20, windowSec: DAY },
+  /** Auto-Build requests: 6 a minute per person (a scripted loop cannot spend the store's key). Fail-open like the other non-auth rules. */
+  autoBuildMinute: { name: "auto-build-min", max: 6, windowSec: 60 },
   /** One use per authenticator code: `<userId>:<code>`, max 1 in 90 s. A second hit means the code was already used. */
   totpUsed: { name: "totp-used", max: 1, windowSec: TOTP_USED_SECONDS, failClosed: true },
 } satisfies Record<string, Rule>;

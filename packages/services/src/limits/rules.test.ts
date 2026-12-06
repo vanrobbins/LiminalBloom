@@ -25,6 +25,7 @@ describe("rules", () => {
   it("sizes the app limits", () => {
     expect(appRules.scheduleSaveMinute).toMatchObject({ max: 60, windowSec: 60 });
     expect(appRules.inviteEmailsDay).toMatchObject({ max: 50, windowSec: 86_400 });
+    expect(appRules.autoBuildMinute).toMatchObject({ max: 6, windowSec: 60 });
     expect(appRules.sendLinkMinute).toMatchObject({ max: 1, windowSec: 60 });
     expect(appRules.sendLinkDay).toMatchObject({ max: 5, windowSec: 86_400 });
   });
@@ -41,6 +42,6 @@ describe("rules", () => {
 
   it("auth app rules fail closed; the others stay fail-open", () => {
     for (const rule of [appRules.sendLinkMinute, appRules.sendLinkDay, appRules.sendLinkIpHour, appRules.totpUsed]) expect(rule).toMatchObject({ failClosed: true });
-    for (const rule of [appRules.inviteEmailsDay, appRules.planShareMailDay, appRules.scheduleSaveMinute]) expect(rule).not.toHaveProperty("failClosed");
+    for (const rule of [appRules.inviteEmailsDay, appRules.planShareMailDay, appRules.scheduleSaveMinute, appRules.autoBuildMinute]) expect(rule).not.toHaveProperty("failClosed");
   });
 });

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as currentMember from "@/lib/current-member";
+import { limiter } from "@/lib/auth";
 import { buildProposal } from "@/lib/planograms/auto-build/build";
 
 import { draftState } from "@/lib/planograms/queries";
@@ -12,6 +13,7 @@ vi.mock("@/lib/current-member", () => ({ requireSwitchForAction: vi.fn() }));
 vi.mock("@/lib/planograms/auto-build/build", async (original) => ({ ...(await original<typeof import("@/lib/planograms/auto-build/build")>()), buildProposal: vi.fn() }));
 vi.mock("@/lib/planograms/write-auto-build", () => ({ applyAutoBuild: vi.fn(), undoAutoBuild: vi.fn() }));
 vi.mock("@/lib/planograms/queries", () => ({ draftState: vi.fn(async () => ({ planogramVersion: 5, placements: [] })) }));
+vi.mock("@/lib/auth", () => ({ limiter: { limit: vi.fn(async () => ({ ok: true, retryAfterMs: 0 })) } }));
 vi.mock("@/lib/ai/status", () => ({ aiStatusFor: vi.fn(async () => ({ usedToday: 4 })) }));
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -35,6 +37,12 @@ describe("autoBuildAction", () => {
     expect(await autoBuildAction(ID, { ...body, productIds: Array.from({ length: 41 }, () => ID) })).toEqual({ status: "refused", message: "Pick up to 40 products." });
     expect(await autoBuildAction(ID, { ...body, guidance: "x".repeat(301) })).toEqual({ status: "refused", message: "Keep the guidance under 300 characters." });
     expect(await autoBuildAction("nope", body)).toMatchObject({ status: "refused" });
+    expect(buildProposal).not.toHaveBeenCalled();
+  });
+  it("refuses past six builds a minute for the person, before building", async () => {
+    vi.mocked(limiter.limit).mockResolvedValueOnce({ ok: false, retryAfterMs: 1000 });
+    expect(await autoBuildAction(ID, body)).toEqual({ status: "refused", message: "Too many builds in a minute. Try again shortly." });
+    expect(limiter.limit).toHaveBeenCalledWith("auto-build:u", expect.objectContaining({ max: 6, windowSec: 60 }));
     expect(buildProposal).not.toHaveBeenCalled();
   });
   it("takes the store and person from the session, never from the input", async () => {
