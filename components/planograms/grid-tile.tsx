@@ -117,9 +117,11 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
       data-leaving={leaving ? "" : undefined}
       data-layered={layer ? "" : undefined}
       data-status={mark ?? undefined}
+      data-proposed={item.proposed ? "" : undefined}
+      data-dimmed={item.dimmed ? "" : undefined}
       aria-keyshortcuts={movable && shortcuts ? "Delete Enter Control+D" : undefined}
       data-rank={layer ? layer.rank : undefined}
-      aria-label={`${tileName(item, mark)}, ${words}, ${PRESENTATION_LABEL[item.presentation]} ${item.pieceCount}${issue ? `. ${issue}` : ""}`}
+      aria-label={`${tileName(item, mark)}${item.proposed ? ", new" : ""}, ${words}, ${PRESENTATION_LABEL[item.presentation]} ${item.pieceCount}${issue ? `. ${issue}` : ""}`}
       onClick={readOnly ? undefined : (e: React.MouseEvent) => {
         // A keyboard click (detail 0) is never the end of a drag, even one whose click went elsewhere.
         const wasDrag = gestures.consumeDrag();
@@ -131,7 +133,7 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
       onKeyDown={(e: React.KeyboardEvent) => movable && tileKeyDown(e, { onEscape, onReorder, onRemove: corners?.onRemove, onKey })}
       {...grab}
       style={{ ...placed(rect), ...(narrow ? widenHit(rect) : {}), transform, zIndex, pointerEvents: passThrough ? "none" : undefined }}
-      className={`${readOnly ? "pointer-events-none " : ""}absolute flex flex-col rounded-md border border-line bg-surface data-layered:border-transparent data-layered:bg-transparent data-layered:hover:outline-1 data-layered:hover:outline-dashed data-layered:hover:outline-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-marked:ring-3 data-marked:ring-brand data-issue:border-2 data-issue:border-dashed data-issue:border-danger data-lifted:z-10 data-lifted:cursor-grab data-lifted:touch-none data-dragging:cursor-grabbing data-invalid:border-2 data-invalid:border-danger data-[status=sold_out]:border-2 data-[status=sold_out]:border-danger data-[status=on_sale]:border-2 data-[status=on_sale]:border-info data-[status=replaced]:border-2 data-[status=replaced]:border-ink data-[status=changed]:border-2 data-[status=changed]:border-ink data-[status=empty]:border-dashed data-[status=empty]:bg-transparent motion-safe:animate-fade-in motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out-soft) motion-safe:active:scale-[0.97] motion-safe:data-highlighted:animate-tile-pulse data-dragging:transition-none data-held:transition-none data-leaving:pointer-events-none motion-safe:data-leaving:animate-tile-out ${narrow ? NARROW_HIT : "overflow-hidden"}`}
+      className={`${readOnly ? "pointer-events-none " : ""}absolute flex flex-col rounded-md border border-line bg-surface data-proposed:border-2 data-proposed:border-dashed data-proposed:border-brand-strong data-dimmed:opacity-60 data-layered:border-transparent data-layered:bg-transparent data-layered:hover:outline-1 data-layered:hover:outline-dashed data-layered:hover:outline-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-marked:ring-3 data-marked:ring-brand data-issue:border-2 data-issue:border-dashed data-issue:border-danger data-lifted:z-10 data-lifted:cursor-grab data-lifted:touch-none data-dragging:cursor-grabbing data-invalid:border-2 data-invalid:border-danger data-[status=sold_out]:border-2 data-[status=sold_out]:border-danger data-[status=on_sale]:border-2 data-[status=on_sale]:border-info data-[status=replaced]:border-2 data-[status=replaced]:border-ink data-[status=changed]:border-2 data-[status=changed]:border-ink data-[status=empty]:border-dashed data-[status=empty]:bg-transparent motion-safe:animate-fade-in motion-safe:transition-transform motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out-soft) motion-safe:active:scale-[0.97] motion-safe:data-highlighted:animate-tile-pulse data-dragging:transition-none data-held:transition-none data-leaving:pointer-events-none motion-safe:data-leaving:animate-tile-out ${narrow ? NARROW_HIT : "overflow-hidden"}`}
     >
       <span className={`min-h-0 w-full flex-1 ${narrow ? "overflow-hidden rounded-[inherit] " : ""}${passThrough ? "[&_img]:pointer-events-auto [&_path]:pointer-events-auto [&_rect]:pointer-events-auto" : ""}`}>
         {mark === "empty" ? null : (
@@ -152,6 +154,11 @@ export function GridTile({ item, layer = null, block, rect, words, selected, hig
       </span>
       <TileCount item={item} afterIssue={Boolean(issue)} />
       {mark ? <TileStatusBadge mark={mark} /> : null}
+      {item.proposed ? (
+        <span aria-hidden="true" data-new-tag className="absolute top-1 right-1 rounded bg-raised px-1 text-xs font-medium text-ink">
+          New
+        </span>
+      ) : null}
       {issue ? <AlertTriangle aria-hidden="true" strokeWidth={2} className="absolute top-1 left-1 size-4 text-danger" /> : null}
       {named ? (
         // Under the drawing, not over it (UX audit U21).

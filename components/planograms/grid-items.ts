@@ -19,6 +19,10 @@ export type GridItem = Cells & {
   depth?: number;
   /** A published Quick Adjust put this product here: the monthly draft has the original, so this tile can't be moved or edited from the Published view. */
   adjusted?: true;
+  /** Auto-Build's proposal (0.8.8): a tile that is not saved yet, drawn dashed with a "New" tag; its id is the proposal row's key. */
+  proposed?: true;
+  /** Fill's base tiles while a proposal is open: dimmed so the new ones read first. */
+  dimmed?: true;
   /** The Quick Adjust page only: this tile shows a replacement (with the product it replaces) or stands empty (with the product it was). */
   adjust?: { kind: "replaced"; from: string } | { kind: "empty"; was: string } | { kind: "changed" };
 } & ProductLook;

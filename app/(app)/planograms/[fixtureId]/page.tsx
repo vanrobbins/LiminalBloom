@@ -15,6 +15,7 @@ import { SwitchStoreCard } from "@/components/planograms/switch-store-card";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access/can";
+import { aiStatusFor } from "@/lib/ai/status";
 import { requireMember } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
 import { adjustedFloor, replacedSpots } from "@/lib/planograms/adjust";
@@ -77,6 +78,8 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
   // The round over the draft: waiting for review, or the last one sent back (those who may draft or publish only).
   const rounds = sees && state.row ? await reviewHistory(activeStoreId, state.row.id, null) : [];
   const review = shownRound(rounds, state.draft !== null);
+  // Auto-Build's button reads this (0.8.8); only those who may draft see the feature.
+  const aiStatus = can(member, "planograms.draft") ? await aiStatusFor(member) : null;
   const product = typeof query.product === "string" && z.uuid().safeParse(query.product).success ? query.product : null;
 
   return (

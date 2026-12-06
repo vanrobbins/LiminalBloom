@@ -11,7 +11,7 @@
 
 "use client";
 
-import { PanelLeftOpen, Plus, Redo2, Send, Trash2, Undo2 } from "lucide-react";
+import { PanelLeftOpen, Plus, Redo2, Send, Trash2, Undo2, WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -35,7 +35,7 @@ const ICON = {
 const GROUP = "flex items-center gap-1";
 const SPACED = `${GROUP} border-l border-line-subtle pl-1.5 sm:pl-3`;
 
-export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAdd, onAdd, onShowLibrary, onShortcuts, canPublish, canUndo, canRedo, onUndo, onRedo, dueDate, canSetDueDate, onLeave, panelOpen = false, locked = false, canSend = false, flush, onSent, hasReviews = false, addTaskHref = null }: CornerBarProps) {
+export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAdd, onAdd, onAutoBuild, onShowLibrary, onShortcuts, canPublish, canUndo, canRedo, onUndo, onRedo, dueDate, canSetDueDate, onLeave, panelOpen = false, locked = false, canSend = false, flush, onSent, hasReviews = false, addTaskHref = null }: CornerBarProps) {
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -101,6 +101,11 @@ export function CornerBar({ fixtureId, row, editing, draftVersion, status, canAd
             <Button variant="secondary" icon aria-label="Add product" onClick={onAdd}>
               <Plus {...ICON} />
             </Button>
+            {onAutoBuild ? (
+              <Button variant="secondary" icon aria-label="Auto-Build" onClick={onAutoBuild}>
+                <WandSparkles {...ICON} />
+              </Button>
+            ) : null}
             {onShowLibrary ? (
               <Button variant="secondary" icon aria-label="Show products" onClick={onShowLibrary}>
                 <PanelLeftOpen {...ICON} />
