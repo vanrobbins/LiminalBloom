@@ -1,0 +1,7 @@
+// The one version of the Terms and the Privacy Policy that a person agrees to (0.8.10.5). Both apps import it. Bumping it
+// is the only way to send everyone to /agree again: a signed-in person whose `user.terms_version` differs is asked once.
+// `LEGAL_DRAFT` shows the "Draft, under review" note on /privacy, /terms and /security; Van sets it false after the
+// placeholders are filled and the text is reviewed.
+
+export const TERMS_VERSION = "2026-12-06";
+export const LEGAL_DRAFT = true;

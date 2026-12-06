@@ -10,7 +10,8 @@
 		"./sign-in-only": "./src/sign-in-only.ts",
 		"./cookies": "./src/cookies.ts",
 		"./fields": "./src/fields.ts",
-		"./create-auth": "./src/create-auth.ts"
+		"./create-auth": "./src/create-auth.ts",
+		"./terms": "./src/terms.ts"
 	},
 	"dependencies": {
 		"better-auth": "^1.7.6",
