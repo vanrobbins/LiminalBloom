@@ -19,11 +19,13 @@ export default async function RequestCompanyPage({ searchParams }: { searchParam
   const current = await requireSignedIn(store ? `/request-company?store=${encodeURIComponent(store)}` : "/request-company");
   const [card, standing, upgrade] = await Promise.all([requestCardFor(current.user.id), standingCompanyOf(current.user.id), store ? upgradeContext(current.user.id, store) : null]);
   // "Make this store a company" (0.8.10): the page is about one of the person's own stores; a store id that is not theirs is ignored.
+  // A person who still needs two-step sign-in cannot ask to own a company; a paused store comes back from upgradeContext as blocked.
+  const block = upgrade ? (current.kind === "needs-two-factor" ? ({ reason: "two-factor" } as const) : upgrade.block) : null;
   const target = upgrade && store ? { storeId: store, storeName: upgrade.name } : undefined;
   return (
     <HelpFrame kind={current.kind} title={target ? upgradeTitle(target.storeName) : "Request a company"} back={current.kind === "member" ? { href: "/account", label: "Account" } : undefined}>
-      {upgrade?.block && !(card?.status === "pending") ? (
-        <p className="text-ink">{upgradeBlockText(upgrade.block)}</p>
+      {block && !(card?.status === "pending") ? (
+        <p className="text-ink">{upgradeBlockText(block)}</p>
       ) : standing?.role === "owner" ? (
         <p className="text-ink">
           You own {standing.name}. Hand it to a corporate admin first.{" "}

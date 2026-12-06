@@ -50,6 +50,16 @@ describe("importProducts", () => {
     expect(cats.find((c) => c.name === "Hats")).toMatchObject({ sideHungColumns: 2, sideHungRows: 3, faceOutColumns: 4, foldedRows: 2, sizeRange: "" });
   });
 
+  it("refuses a batch that would take the catalog past its cap, writes nothing, and takes one that fits exactly", async () => {
+    const t = await standalone("imp-cap");
+    await importProducts(t, [cells(2), cells(3)], 3);
+    expect(await importProducts(t, [cells(4, { name: "New A" }), cells(5, { name: "New B", category: "Socks" })], 3)).toEqual({ status: "over-cap", cap: 3 });
+    expect(await productsOf(t.catalogId)).toHaveLength(2);
+    expect(await db.select().from(productCategories).where(eq(productCategories.catalogId, t.catalogId))).toHaveLength(1);
+    expect(await db.select().from(storeProducts).where(eq(storeProducts.storeId, t.storeId))).toHaveLength(2);
+    expect(await importProducts(t, [cells(4, { name: "New A" })], 3)).toMatchObject({ status: "saved", imported: 1 });
+  });
+
   it("skips a product already there and reports it, and the rest come in; a row failing the schema never does", async () => {
     const t = await standalone("imp-dupes");
     await importProducts(t, [cells(2, { styleNumber: "A-1" }), cells(3, { name: "Tee", color: "Sand" })]);

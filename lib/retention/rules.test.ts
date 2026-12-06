@@ -12,6 +12,7 @@ describe("retention rules", () => {
         "ai_requests",
         "company_events",
         "company_invitations",
+        "company_requests",
         "help_requests",
         "invitation",
         "key_events",
@@ -36,6 +37,8 @@ describe("retention rules", () => {
     for (const id of ["access-events", "company-events", "platform-events", "key-events"]) expect(byId(id).where).toContain("interval '24 months'");
     expect(byId("store-deletions").where).toContain(`"cleanup_done_at" is not null`);
     expect(byId("store-deletions").where).toContain("interval '24 months'");
+    // A company request is kept 24 months after it was decided or withdrawn (updated_at is the decision time); a waiting one is never deleted.
+    expect(byId("company-requests").where).toBe(`"status" <> 'pending' and "updated_at" < now() - interval '24 months'`);
     expect(byId("help-requests").where).toContain(`"status" = 'closed'`);
     expect(byId("help-requests").where).toContain("interval '24 months'");
     expect(byId("ai-requests").where).toContain("interval '13 months'");

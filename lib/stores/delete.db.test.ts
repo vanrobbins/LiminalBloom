@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
 import { organization } from "@/db/auth-schema";
-import { catalogs, companyEvents, planogramAdjustmentChanges, companyRequests, keyEvents, platformEvents, products, stockMovements, stockReports, storeDeletions } from "@/db/schema";
+import { catalogs, companyEvents, planogramAdjustmentChanges, planogramShareLinks, companyRequests, keyEvents, platformEvents, products, stockMovements, stockReports, storeDeletions } from "@/db/schema";
 import { dropPeople, makePerson } from "@/lib/access/test-roles";
 import { dropCompanies, makeBareAccount, makeCompany, makeCompanyStore } from "@/lib/companies/test-companies";
 import { addAdjustment, change, storeWithPlanogram } from "@/lib/planograms/test-adjustments";
@@ -59,9 +59,13 @@ describe("deleteStore", () => {
   it("deletes a populated standalone store, its catalog, and records it", async () => {
     const s = await populated("del-solo");
     expect(Object.keys(await leftovers(s.store)).length).toBeGreaterThan(8);
+    const shareRows = (await db.select({ id: planogramShareLinks.id }).from(planogramShareLinks).where(eq(planogramShareLinks.storeId, s.store))).length;
     const out = await deleteStore(s.store, actor, "store", { companyId: null });
     expect(out).toMatchObject({ status: "deleted", name: expect.stringContaining("Test store") });
     expect(await leftovers(s.store)).toEqual({});
+    // Its share links went with it (the public /s/<token> reads this table by hash, so a missing row is a 404).
+    expect(shareRows).toBe(1);
+    expect(await db.select({ id: planogramShareLinks.id }).from(planogramShareLinks).where(eq(planogramShareLinks.storeId, s.store))).toEqual([]);
     expect(await db.select({ id: catalogs.id }).from(catalogs).where(eq(catalogs.storeId, s.store))).toEqual([]);
     expect(await db.select({ id: products.id }).from(products).where(eq(products.id, s.f.productId))).toEqual([]);
     const [row] = await db.select().from(storeDeletions).where(eq(storeDeletions.storeId, s.store));

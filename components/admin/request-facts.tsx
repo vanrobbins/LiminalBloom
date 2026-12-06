@@ -13,7 +13,7 @@ export function RequesterCard({ requester }: { requester: AdminRequestDetail["re
     { label: "Email", value: requester.email },
     { label: "Account created", value: <LocalTime at={requester.createdAt} /> },
     { label: "Company now", value: requester.company ? `${requester.company.name}, ${ROLE[requester.company.role]}` : "None" },
-    { label: "Stores", value: requester.stores.length === 0 ? "None" : requester.stores.map((s) => (s.roleName ? `${s.name} (${s.roleName})` : s.name)).join(", ") },
+    { label: "Stores", value: requester.stores.length === 0 ? "None" : requester.stores.map((s) => { const tags = [s.roleName, s.paused ? "Paused" : null].filter(Boolean).join(", "); return tags ? `${s.name} (${tags})` : s.name; }).join(", ") },
   ];
   return (
     <Card compact>

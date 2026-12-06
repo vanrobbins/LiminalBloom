@@ -20,6 +20,10 @@ export function upgradeBlockText(block: UpgradeBlock): string {
       const count = block.names.length + block.more;
       return `${count} ${count === 1 ? "person" : "people"} in this store ${count === 1 ? "belongs" : "belong"} to another company: ${people(block.names, block.more)}. Remove them first.`;
     }
+    case "paused":
+      return "This store is paused. Ask Help to restore it first.";
+    case "two-factor":
+      return "Set up two-step sign-in on your Account first. The company owner needs it.";
     case "not-top":
       return "Only the store's Store Manager can ask for this.";
     case "store-gone":

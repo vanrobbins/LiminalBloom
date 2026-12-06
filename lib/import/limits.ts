@@ -9,3 +9,5 @@ export const MAX_NEW_CATEGORIES = 30;
 export const PREVIEW_PAGE = 50;
 /** The longest cell the server takes. */
 export const MAX_CELL_CHARS = 200;
+/** Most products one catalog holds; an import that would go past it is refused whole (0.8.11 security check C1). */
+export const MAX_CATALOG_PRODUCTS = 10_000;

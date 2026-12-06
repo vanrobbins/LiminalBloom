@@ -100,6 +100,21 @@ describe("/request-company", () => {
       expect(screen.queryByLabelText("Company name")).toBeNull();
     });
 
+    it("says the store is paused", async () => {
+      mocks.upgrade.mockResolvedValue({ name: "Downtown", block: { reason: "paused" } });
+      await upgradePage();
+      expect(screen.getByText(/This store is paused/)).toBeInTheDocument();
+      expect(screen.queryByLabelText("Company name")).toBeNull();
+    });
+
+    it("sends a person who still needs two-step sign-in to set it up first, with no form", async () => {
+      mocks.requireSignedIn.mockResolvedValue({ kind: "needs-two-factor", user: USER });
+      mocks.upgrade.mockResolvedValue({ name: "Downtown", block: null });
+      await upgradePage();
+      expect(screen.getByText(/Set up two-step sign-in/)).toBeInTheDocument();
+      expect(screen.queryByLabelText("Company name")).toBeNull();
+    });
+
     it("says an owner already owns a company", async () => {
       mocks.upgrade.mockResolvedValue({ name: "Downtown", block: { reason: "owner" } });
       await upgradePage();

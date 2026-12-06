@@ -6,13 +6,16 @@
 // not behind a permission switch: the person has no store or role yet, which is
 // the point (app/server-actions-guard.test.ts names it, with the reason).
 
+import { termsAgreed } from "@liminal-bloom/auth/terms";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { acceptInvitation, type AcceptOutcome } from "@/lib/access/invitation-accept";
 import { setActiveStore } from "@/lib/access/set-active-store";
 import { auth } from "@/lib/auth";
 import { isUnconfirmed } from "@/lib/email-confirm";
+import { agreePath } from "@/lib/legal/agree-path";
 import { declineInvitation, type DeclineOutcome } from "@/lib/invitations/decline";
 import { acceptCompanyInvitation } from "@/lib/companies/invite-accept";
 import { firstCompanyStore } from "@/lib/companies/first-store";
@@ -27,6 +30,8 @@ export async function acceptInvitationAction(invitationId: unknown): Promise<Acc
   if (isUnconfirmed(session.user)) return { status: "unconfirmed" };
   const parsed = z.string().min(1).max(200).safeParse(invitationId);
   if (!parsed.success) return { status: "invalid" };
+  // Nothing is joined before the current terms are agreed (0.8.11 review A1): /agree, then back to this invitation.
+  if (!termsAgreed(session.user.termsVersion)) redirect(agreePath(`/invite/${encodeURIComponent(parsed.data)}`));
 
   const person = { id: session.user.id, name: session.user.name, email: session.user.email };
   // A company invitation (spec 0.7.1 6.5) when the id is one; otherwise a store's.
@@ -60,5 +65,6 @@ export async function declineInvitationAction(invitationId: unknown): Promise<De
   if (isUnconfirmed(session.user)) return { status: "unconfirmed" };
   const parsed = z.string().min(1).max(200).safeParse(invitationId);
   if (!parsed.success) return { status: "invalid" };
+  if (!termsAgreed(session.user.termsVersion)) redirect(agreePath(`/invite/${encodeURIComponent(parsed.data)}`));
   return declineInvitation({ id: session.user.id, name: session.user.name, email: session.user.email }, parsed.data);
 }

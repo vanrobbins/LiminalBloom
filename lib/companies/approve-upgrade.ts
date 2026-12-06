@@ -2,7 +2,7 @@
 // the store's catalog row to it IN PLACE (same id: no product, carried row or image path changes), gives the store its profile, turns each
 // custom role into a company-wide role on the default ladder, removes the requester's own member row (DECISIONS 11-23), moves them out of
 // any other company, logs, and decides the request and its thread. Re-checked inside the statement: still pending at that version, store
-// still standalone, requester still its top role and no company owner, no other member in another company, the custom roles as read.
+// still standalone and not paused, requester still its top role and no company owner, no other member in another company, the custom roles as read.
 // Runs as the table owner after the admin guard.
 
 import "server-only";
@@ -24,7 +24,7 @@ type Row = Record<string, unknown>;
 
 export type UpgradeOutcome =
   | { status: "done"; companyId: string; name: string }
-  | { status: "gone" | "already" | "slug-taken" | "store-gone" | "store-changed" | "roles-order" | "role-name" }
+  | { status: "gone" | "already" | "slug-taken" | "store-gone" | "store-paused" | "store-changed" | "roles-order" | "role-name" }
   | { status: "owner"; companyName: string }
   | { status: "member-elsewhere"; names: string[] };
 
@@ -82,6 +82,7 @@ export async function approveUpgrade(actor: AdminActor, input: { id: string; ver
       where r.id = ${id} and r.status = 'pending' and r.version = ${version} and r.kind = 'upgrade'
         and not exists (select 1 from companies c where c.owner_user_id = r.requester_id)
         and not exists (select 1 from store_profiles sp where sp.store_id = r.store_id)
+        and not exists (select 1 from store_suspensions ss where ss.store_id = r.store_id)
         and exists (select 1 from member tm join role_definitions trd on trd.store_id = tm.organization_id and trd.id = tm.role_id where tm.organization_id = r.store_id and tm.user_id = r.requester_id and trd.builtin = 'store_manager')
         and not exists (select 1 from member m2 where m2.organization_id = r.store_id and m2.user_id <> r.requester_id and ${inOtherCompany(sql`m2.user_id`, sql`''::text`)})
         and (select count(*) from role_definitions cr where cr.store_id = r.store_id and cr.builtin is null and cr.company_role_id is null) = ${count}
@@ -151,6 +152,7 @@ async function whyNot(found: Found, id: string, version: number, slug: string): 
   }
   if (block?.reason === "member-elsewhere") return { status: "member-elsewhere", names: block.names };
   // The store still exists (the request keeps its id until it is deleted), so a "gone" here means it has a company now; not its top role means it was changed.
+  if (block?.reason === "paused") return { status: "store-paused" };
   if (block) return { status: "store-changed" };
   const taken = await db.execute<Row>(sql`select 1 as taken from companies where slug = ${slug}`);
   return taken.rows[0] ? { status: "slug-taken" } : { status: "already" };

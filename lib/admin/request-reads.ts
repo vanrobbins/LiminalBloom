@@ -45,7 +45,7 @@ export type AdminRequestDetail = {
   decidedAt: Date;
   decidedByName: string | null;
   reason: string | null;
-  requester: { name: string; email: string; createdAt: Date; stores: { id: string; name: string; roleName: string | null }[]; company: StandingCompany | null };
+  requester: { name: string; email: string; createdAt: Date; stores: { id: string; name: string; roleName: string | null; paused: boolean }[]; company: StandingCompany | null };
   thread: AdminHelpThread | null;
 };
 
@@ -62,7 +62,7 @@ export async function adminRequestDetail(rawId: unknown): Promise<AdminRequestDe
   const { r } = found;
   const [stores, company, latest] = await Promise.all([
     db
-      .select({ id: organization.id, name: organization.name, roleName: roleDefinitions.name })
+      .select({ id: organization.id, name: organization.name, roleName: roleDefinitions.name, paused: sql<boolean>`exists (select 1 from store_suspensions ss where ss.store_id = ${organization.id})` })
       .from(member)
       .innerJoin(organization, eq(organization.id, member.organizationId))
       .leftJoin(roleDefinitions, and(eq(roleDefinitions.storeId, member.organizationId), eq(roleDefinitions.id, member.roleId)))

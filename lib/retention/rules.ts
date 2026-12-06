@@ -27,6 +27,7 @@ export const RETENTION_RULES: readonly RetentionRule[] = [
   { id: "key-events", table: "key_events", where: `"created_at" < now() - interval '24 months'`, guarded: true },
   { id: "store-deletions", table: "store_deletions", where: `"cleanup_done_at" is not null and "created_at" < now() - interval '24 months'`, guarded: true },
   { id: "help-requests", table: "help_requests", where: `"status" = 'closed' and "updated_at" < now() - interval '24 months'`, guarded: false },
+  { id: "company-requests", table: "company_requests", where: `"status" <> 'pending' and "updated_at" < now() - interval '24 months'`, guarded: false },
   { id: "ai-requests", table: "ai_requests", where: `"started_at" < now() - interval '13 months'`, guarded: false },
 ];
 

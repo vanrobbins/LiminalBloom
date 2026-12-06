@@ -5,6 +5,7 @@ import "server-only";
 
 import type { CatalogCategory } from "./fields";
 import type { ImportExisting, SkippedRow } from "./check";
+import { MAX_CATALOG_PRODUCTS } from "./limits";
 import { importPayload } from "./payload";
 import { importProducts, importSetup, type ImportTarget } from "./write";
 
@@ -15,6 +16,8 @@ export type ImportReply =
   | { status: "forbidden" }
   | { status: "set-by-company" };
 
+export const tooManyImports = "You have imported a lot this hour. Try again in a few minutes.";
+export const overCap = `A catalog holds up to ${MAX_CATALOG_PRODUCTS.toLocaleString("en-US")} products. This import would go past that, so nothing was added.`;
 export const unreadablePayload = "Couldn't read that import. Reload the page and try again.";
 
 export function setupReply(target: ImportTarget): Promise<SetupReply> {
@@ -24,5 +27,6 @@ export function setupReply(target: ImportTarget): Promise<SetupReply> {
 export async function importReply(target: ImportTarget, raw: unknown): Promise<ImportReply> {
   const parsed = importPayload.safeParse(raw);
   if (!parsed.success) return { status: "invalid", message: unreadablePayload };
-  return importProducts(target, parsed.data);
+  const out = await importProducts(target, parsed.data);
+  return out.status === "over-cap" ? { status: "invalid", message: overCap } : out;
 }
