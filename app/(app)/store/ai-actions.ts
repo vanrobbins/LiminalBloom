@@ -33,12 +33,11 @@ const keyShape = z.string().trim().min(20).max(300).regex(/^\S+$/);
 const model = z.string().min(1).max(100);
 const version = z.int().min(0);
 
-async function allowed() {
-  const check = await requireSwitchForAction("ai.connect");
-  if (check.status === "forbidden") return null;
+type Check = Awaited<ReturnType<typeof requireSwitchForAction>>;
+
+function actorOf(check: Extract<Check, { status: "ok" }>): AiActor {
   const { member } = check;
-  const actor: AiActor = { storeId: member.activeStoreId, userId: member.user.id, name: storeActorName(member) };
-  return actor;
+  return { storeId: member.activeStoreId, userId: member.user.id, name: storeActorName(member) };
 }
 
 /** The models this key may use, or a refusal in words. Used by test and by save (which re-lists on the server). */
@@ -49,8 +48,9 @@ async function listFor(p: AiProvider, key: string) {
 }
 
 export async function testAiKeyAction(providerIn: unknown, keyIn: unknown): Promise<AiTestReply> {
-  const actor = await allowed();
-  if (!actor) return { status: "refused", message: NOT_ALLOWED };
+  const check = await requireSwitchForAction("ai.connect");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_ALLOWED };
+  const actor = actorOf(check);
   if (!aiEnabled()) return { status: "refused", message: failureText("off") };
   const p = provider.safeParse(providerIn);
   const key = keyShape.safeParse(keyIn);
@@ -62,8 +62,9 @@ export async function testAiKeyAction(providerIn: unknown, keyIn: unknown): Prom
 }
 
 export async function saveAiConnectionAction(input: unknown): Promise<AiSaveReply> {
-  const actor = await allowed();
-  if (!actor) return { status: "refused", message: NOT_ALLOWED };
+  const check = await requireSwitchForAction("ai.connect");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_ALLOWED };
+  const actor = actorOf(check);
   if (!aiEnabled()) return { status: "refused", message: failureText("off") };
   const parsed = z.object({ provider, key: keyShape, model, expectedVersion: version }).safeParse(input);
   if (!parsed.success) return { status: "refused", message: z.object({ key: keyShape }).safeParse(input).success ? RELOAD : WHOLE_KEY };
@@ -82,8 +83,9 @@ export async function saveAiConnectionAction(input: unknown): Promise<AiSaveRepl
 
 /** The models the stored key may use, for the model picker; the key itself stays here. */
 export async function listAiModelsAction(): Promise<AiTestReply> {
-  const actor = await allowed();
-  if (!actor) return { status: "refused", message: NOT_ALLOWED };
+  const check = await requireSwitchForAction("ai.connect");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_ALLOWED };
+  const actor = actorOf(check);
   if (!aiEnabled()) return { status: "refused", message: failureText("off") };
   const stored = await readStoredKey(actor.storeId);
   if (!stored.ok) return { status: "refused", message: stored.reason === "none" ? failureText("not_connected") : "Replace the key and try again." };
@@ -93,8 +95,9 @@ export async function listAiModelsAction(): Promise<AiTestReply> {
 }
 
 export async function changeAiModelAction(modelIn: unknown, expectedVersion: unknown): Promise<AiSaveReply> {
-  const actor = await allowed();
-  if (!actor) return { status: "refused", message: NOT_ALLOWED };
+  const check = await requireSwitchForAction("ai.connect");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_ALLOWED };
+  const actor = actorOf(check);
   if (!aiEnabled()) return { status: "refused", message: failureText("off") };
   const m = model.safeParse(modelIn);
   const v = version.safeParse(expectedVersion);
@@ -111,8 +114,9 @@ export async function changeAiModelAction(modelIn: unknown, expectedVersion: unk
 }
 
 export async function setAiDailyCapAction(capIn: unknown, expectedVersion: unknown): Promise<AiSaveReply> {
-  const actor = await allowed();
-  if (!actor) return { status: "refused", message: NOT_ALLOWED };
+  const check = await requireSwitchForAction("ai.connect");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_ALLOWED };
+  const actor = actorOf(check);
   const cap = z.int().min(1).max(500).nullable().safeParse(capIn);
   const v = version.safeParse(expectedVersion);
   if (!cap.success) return { status: "refused", message: "Use a number from 1 to 500, or leave it blank." };
@@ -125,8 +129,9 @@ export async function setAiDailyCapAction(capIn: unknown, expectedVersion: unkno
 }
 
 export async function removeAiConnectionAction(expectedVersion: unknown): Promise<AiSaveReply> {
-  const actor = await allowed();
-  if (!actor) return { status: "refused", message: NOT_ALLOWED };
+  const check = await requireSwitchForAction("ai.connect");
+  if (check.status === "forbidden") return { status: "refused", message: NOT_ALLOWED };
+  const actor = actorOf(check);
   const v = version.safeParse(expectedVersion);
   if (!v.success) return { status: "refused", message: RELOAD };
   const removed = await removeConnection(actor, v.data);
