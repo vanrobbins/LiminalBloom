@@ -6,10 +6,12 @@ import { parseCsv, sizeRefusal, toTable, type SheetOptions, type SheetResult } f
 
 type SheetCell = string | number | boolean | Date | null | undefined;
 
-function cellText(cell: SheetCell): string {
+/** One cell as text. A number with more than 2 decimals (a computed 29.990000000000002) is rounded to 2; text cells stay as they are. */
+export function cellText(cell: SheetCell): string {
   if (cell === null || cell === undefined) return "";
   if (cell instanceof Date) return cell.toISOString().slice(0, 10);
   if (typeof cell === "boolean") return cell ? "TRUE" : "FALSE";
+  if (typeof cell === "number" && Number.isFinite(cell) && !Number.isInteger(cell)) return String(Math.round(cell * 100) / 100);
   return String(cell);
 }
 

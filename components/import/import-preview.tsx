@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import type { CheckResult, ReadyRow, SkippedRow } from "@/lib/import/check";
 import type { CatalogCategory } from "@/lib/import/fields";
 import { PREVIEW_PAGE } from "@/lib/import/limits";
+import { formatPrice } from "@/lib/products/price";
 import { IMPORT_TEXT, rowLabel, summaryText } from "@/lib/import/text";
 
-export const formatPrice = (cents: number | null) => (cents === null ? "" : `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+const priceText = (cents: number | null) => (cents === null ? "" : formatPrice(cents));
 
 const GRID = "md:grid md:grid-cols-[4.5rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)] md:items-center md:gap-3";
 
@@ -73,13 +74,14 @@ export function ImportPreview({ result, categories }: ImportPreviewProps) {
                 <li key={r.row} className={`flex flex-col gap-0.5 px-3 py-2 text-sm text-ink ${GRID}`}>
                   <span className="text-ink-muted md:text-ink">{rowLabel(r.row)}</span>
                   <span className="font-medium md:font-normal">{r.name}</span>
-                  <span className="text-ink-muted md:text-ink">{r.styleNumber ?? ""}</span>
+                  <span className="text-ink-muted md:text-ink">{r.styleNumber ? <span className="sr-only">Style number: </span> : null}{r.styleNumber ?? ""}</span>
                   <span>
+                    <span className="sr-only">Category: </span>
                     {cell(r)}
                     {"newName" in r.category ? <span className="ml-2 rounded border border-line px-1.5 text-xs text-ink-muted">{IMPORT_TEXT.newCategory}</span> : null}
                   </span>
-                  <span>{r.color}</span>
-                  <span className="tabular-nums md:text-right">{formatPrice(r.priceCents)}</span>
+                  <span><span className="sr-only">Color: </span>{r.color}</span>
+                  <span className="tabular-nums md:text-right"><span className="sr-only">Price: </span>{priceText(r.priceCents)}</span>
                   <span className="text-ink-muted">{IMPORT_TEXT.ready}</span>
                 </li>
               ))}

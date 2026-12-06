@@ -13,6 +13,8 @@ import type { SheetTable } from "@/lib/sheet/csv";
 import { setColumn } from "@/lib/sheet/mapping";
 
 export const EVERY_ROW = "every";
+/** The id of the line that says what's missing, so a disabled Next can point at it. */
+export const COLUMNS_PROBLEM_ID = "import-columns-problem";
 
 /** The first thing still missing before Next, or null. */
 export function columnsProblem(mapping: ImportMapping, everyRowId: string | null): string | null {
@@ -74,11 +76,9 @@ export function ImportColumns({ table, mapping, categories, everyRowId, onChange
           </div>
         );
       })}
-      {problem ? (
-        <p role="status" className="text-sm text-danger">
-          {problem}
-        </p>
-      ) : null}
+      <p id={COLUMNS_PROBLEM_ID} role="status" className={problem ? "text-sm text-danger" : "sr-only"}>
+        {problem ?? ""}
+      </p>
     </div>
   );
 }
