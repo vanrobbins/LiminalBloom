@@ -49,7 +49,7 @@ describe("AddStoreDialog", () => {
     await user.selectOptions(screen.getByLabelText("Region"), "r2");
     await user.click(screen.getByRole("button", { name: "Add store" }));
     expect(mocks.addStore).toHaveBeenCalledWith("Outlet", expect.any(String), "r2");
-    expect(mocks.push).toHaveBeenCalledWith("/home");
+    expect(mocks.push).toHaveBeenCalledWith("/setup");
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
 

@@ -3,6 +3,7 @@
 // shared or refreshed link shows them straight away. /search redirects here.
 
 import { SearchScreen } from "@/components/search/search-screen";
+import { SetupReturn } from "@/components/setup/setup-return";
 import { catalogEditableFromStore, companyOfStoreCatalog } from "@/lib/catalog/store-kind";
 import { requireMember } from "@/lib/current-member";
 import { loadLayout } from "@/lib/layout/load";
@@ -32,12 +33,14 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const requested = uuidParam(params, "open");
   const openId = requested && page.results.some((r) => r.id === requested || r.colorways?.some((c) => c.id === requested)) ? requested : undefined;
   return (
-    // Next keeps client state when only the search params change, so a link to
+    <>
+    <SetupReturn flag={params.setup} />
+    {/* Next keeps client state when only the search params change, so a link to
     // /products?q=… would keep the old query. Keying on the URL remounts on real
-    // navigations; typing only uses replaceState, which does not re-render here.
-    // A store switch keeps the URL, so the store is in the key too: otherwise the
-    // refreshed page keeps showing the last store's results under the new name.
-    // `n` (from the palette) is new each time it picks a product, so picking the same one twice reopens it.
+    navigations; typing only uses replaceState, which does not re-render here.
+    A store switch keeps the URL, so the store is in the key too: otherwise the
+    refreshed page keeps showing the last store's results under the new name.
+    `n` (from the palette) is new each time it picks a product, so picking the same one twice reopens it. */}
     <SearchScreen
       key={`${activeStoreId}?${toSearchParams(initial)}&open=${openId ?? ""}&n=${nonceParam(params)}`}
       initial={initial}
@@ -53,5 +56,6 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       // Every product belongs to a category, so their counts add up to the catalog.
       isCatalogEmpty={categories.every((c) => c.productCount === 0)}
     />
+    </>
   );
 }

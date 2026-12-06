@@ -33,7 +33,7 @@ const MANAGER = viewOf(
 async function show(switches: string[], view: PeopleView) {
   mocks.switches = switches;
   mocks.view = view;
-  render(await StorePage());
+  render(await StorePage({ searchParams: Promise.resolve({}) }));
 }
 
 describe("StorePage", () => {

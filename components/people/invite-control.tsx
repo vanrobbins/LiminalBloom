@@ -13,8 +13,9 @@ import type { RoleChoice } from "@/lib/access/people-view";
 
 import { InviteDialog } from "./invite-dialog";
 
-export function InviteControl({ roles }: { roles: RoleChoice[] }) {
-  const [isOpen, setIsOpen] = useState(false);
+/** `defaultOpen`: the setup list sends people here with the dialog open (`?invite=1`). */
+export function InviteControl({ roles, defaultOpen = false }: { roles: RoleChoice[]; defaultOpen?: boolean }) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   // Radix returns focus to a Trigger, and this dialog opens from state, so the button remembers itself.
   const opener = useRef<HTMLElement | null>(null);
 

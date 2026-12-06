@@ -15,7 +15,7 @@ import type { SessionAction } from "@/lib/layout/session";
 
 const inRange = (inches: number | null): inches is number => inches !== null && inches >= MIN_STORE_SIDE && inches <= MAX_STORE_SIDE;
 
-export function OutlineSetup({ dispatch }: { dispatch: (action: SessionAction) => void }) {
+export function OutlineSetup({ dispatch, exitTo = "/layout" }: { dispatch: (action: SessionAction) => void; exitTo?: "/layout" | "/setup" }) {
   const router = useRouter();
   const [width, setWidth] = useState(480);
   const [depth, setDepth] = useState(360);
@@ -35,7 +35,7 @@ export function OutlineSetup({ dispatch }: { dispatch: (action: SessionAction) =
       open
       onOpenChange={(open) => {
         // There is nothing to edit without an outline: closing leaves the editor.
-        if (!open) router.push("/layout");
+        if (!open) router.push(exitTo);
       }}
       title="Set up your store"
       description="Start with the shape of the sales floor. You can reshape it any time."

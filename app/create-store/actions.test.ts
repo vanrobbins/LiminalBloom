@@ -92,7 +92,7 @@ describe("createStore", () => {
   it("gives the new store the time zone its creator chose", async () => {
     const { storeId } = await createdStore();
     await expect(createStore(null, form("Pioneer Place", "America/Denver"))).rejects.toThrow("NEXT_REDIRECT");
-    expect(mocks.redirect).toHaveBeenCalledWith("/home");
+    expect(mocks.redirect).toHaveBeenCalledWith("/setup");
     expect(await storeSettingsFor(storeId)).toEqual({ timezone: "America/Denver", version: 2 });
   });
 
@@ -124,7 +124,7 @@ describe("createStore", () => {
     await db.insert(storeSuspensions).values({ storeId, reason: "db test", suspendedByName: "Test" });
     await expect(createStore(null, form("Fresh Start", "America/Denver"))).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.createOrganization).toHaveBeenCalledTimes(1);
-    expect(mocks.redirect).toHaveBeenCalledWith("/home");
+    expect(mocks.redirect).toHaveBeenCalledWith("/setup");
   });
 
   it("sends a signed-out visitor to sign in before anything else", async () => {
@@ -181,7 +181,7 @@ describe("createStore", () => {
     try {
       await expect(createStore(null, form("Clackamas", "America/Denver"))).rejects.toThrow("NEXT_REDIRECT");
       expect(await sessionStore(sessionId)).toBe(storeId);
-      expect(mocks.redirect).toHaveBeenCalledWith("/home");
+      expect(mocks.redirect).toHaveBeenCalledWith("/setup");
       expect(mocks.createOrganization).toHaveBeenCalledTimes(1);
       expect(logged).toHaveBeenCalledWith("create-store: time zone not saved", storeId, settings.fail);
     } finally {
@@ -190,13 +190,13 @@ describe("createStore", () => {
     }
   });
 
-  it("goes on to /home when the active store can't be set: the store exists, so no \"could not create\" and no second store", async () => {
+  it("goes on to /setup when the active store can't be set: the store exists, so no \"could not create\" and no second store", async () => {
     const { storeId, sessionId } = await createdStore();
     active.fail = new Error("Connection terminated unexpectedly");
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       await expect(createStore(null, form("Beaverton", "America/Denver"))).rejects.toThrow("NEXT_REDIRECT");
-      expect(mocks.redirect).toHaveBeenCalledWith("/home");
+      expect(mocks.redirect).toHaveBeenCalledWith("/setup");
       expect(mocks.createOrganization).toHaveBeenCalledTimes(1);
       expect(logged).toHaveBeenCalledWith("create-store: active store not set", storeId, active.fail);
       expect(await sessionStore(sessionId)).toBeNull();

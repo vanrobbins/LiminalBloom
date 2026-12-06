@@ -8,6 +8,7 @@
 import { InviteControl } from "@/components/people/invite-control";
 import { PeopleScreen } from "@/components/people/people-screen";
 import { PageHeader } from "@/components/shell/page-header";
+import { SetupReturn } from "@/components/setup/setup-return";
 import { AiConnectionCard } from "@/components/store/ai-connection-card";
 import { EncryptionKeyCard } from "@/components/store/encryption-key-card";
 import { RolesLink } from "@/components/store/roles-link";
@@ -27,8 +28,9 @@ import { StoreDetails, type PartOf, type StoreGroups } from "./store-details";
 
 export const dynamic = "force-dynamic";
 
-export default async function StorePage() {
+export default async function StorePage({ searchParams }: { searchParams: Promise<{ setup?: string; invite?: string }> }) {
   const member = await requireMember();
+  const { setup, invite } = await searchParams;
   const [settings, view] = await Promise.all([storeSettingsFor(member.activeStoreId), peopleViewFor(member)]);
   // When each person was last seen, for the ones who turn out not to be here now; people never seen are left out.
   // The key line is for a store.settings holder only (spec 0.7.8 5.3); anyone else never has it read.
@@ -48,9 +50,10 @@ export default async function StorePage() {
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader
         title="Store"
-        actions={view.assignable.length > 0 ? <InviteControl roles={view.assignable} /> : null}
+        actions={view.assignable.length > 0 ? <InviteControl roles={view.assignable} defaultOpen={invite === "1"} /> : null}
         note={view.assignable.length > 0 && !view.hasStoreManager ? "No Store Manager yet." : null}
       />
+      <SetupReturn flag={setup} />
       <StoreDetails name={storeName} zone={zone} version={settings?.version ?? 0} canManage={can(member, "store.settings")} partOf={partOf} groups={groups} />
       {can(member, "store.settings") ? <EncryptionKeyCard version={keyLine?.version ?? null} line={keyLine ? keyLineText(keyLine, zone) : null} /> : null}
       {aiUsage ? (

@@ -61,9 +61,9 @@ export function AddStoreDialog({ regions, ...shared }: Shared) {
       confirm="Add store"
       loadingText="Adding…"
       ready={name.trim().length >= 2}
-      // The new store is the one this session works in: go to its Home. If the switch failed, stay and show it in the list.
+      // The new store is the one this session works in: go to its setup list. If the switch failed, stay and show it in the list.
       onDone={() => {
-        if (activeSet.current) return router.push("/home");
+        if (activeSet.current) return router.push("/setup");
         toast({ tone: "success", title: "Store added", description: "Switch to it from the account menu." });
         router.refresh();
       }}

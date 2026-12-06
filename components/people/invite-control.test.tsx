@@ -17,6 +17,11 @@ describe("InviteControl", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("opens the dialog at once with defaultOpen (the setup list's ?invite=1)", () => {
+    render(<InviteControl roles={ROLES} defaultOpen />);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("opens the invite dialog, and Escape closes it with focus back on the button", async () => {
     const user = userEvent.setup();
     render(<InviteControl roles={ROLES} />);
