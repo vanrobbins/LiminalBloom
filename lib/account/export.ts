@@ -18,7 +18,7 @@ export async function exportMyData(userId: string): Promise<DataExport> {
   const [profile] = await rows(sql`select name, email, email_verified as "emailVerified", created_at as "createdAt", terms_version as "termsVersion", terms_accepted_at as "termsAcceptedAt", two_factor_enabled as "authenticatorApp" from "user" where id = ${userId}`);
   if (!profile) throw new Error("exportMyData: no such account");
   const email = String(profile.email).toLowerCase();
-  const [emailSignIn, passkeys, sessions, memberships, companyRoles, status, plans, shared, help, tasks, invitations, ai] = await Promise.all([
+  const [emailSignIn, passkeys, sessions, memberships, companyRoles, status, plans, shared, help, tasks, invitations, ai, companyRequests] = await Promise.all([
     rows(sql`select 1 from account where user_id = ${userId} and provider_id = 'credential' and password is not null`),
     rows(sql`select p.name, p.created_at as "createdAt", l.used_at as "lastUsed" from passkey p left join passkey_last_used l on l.passkey_id = p.id where p.user_id = ${userId} order by p.created_at`),
     rows(sql`select created_at as "createdAt", updated_at as "lastActive", expires_at as "expiresAt", ip_address as "ipAddress", user_agent as "device" from session where user_id = ${userId} order by created_at`),
@@ -37,6 +37,7 @@ export async function exportMyData(userId: string): Promise<DataExport> {
     rows(sql`select 'store' as kind, o.name as place, i.role, i.status, i.expires_at as "expiresAt", i.created_at as "sentAt" from invitation i join organization o on o.id = i.organization_id where lower(i.email) = ${email}
       union all select 'company', c.name, ci.role::text, ci.status::text, ci.expires_at, ci.created_at from company_invitations ci join companies c on c.id = ci.company_id where lower(ci.email) = ${email}`),
     rows(sql`select o.name as store, a.purpose, a.tokens_in as "inputSize", a.tokens_out as "outputSize", a.outcome, a.started_at as at from ai_requests a join organization o on o.id = a.store_id where a.user_id = ${userId} order by a.started_at`),
+    rows(sql`select kind, company_name as "companyName", store_name as "storeName", status, decision_reason as "decisionReason", created_at as "createdAt" from company_requests where requester_id = ${userId} order by created_at`),
   ]);
 
   const personalSchedules = await Promise.all(
@@ -66,5 +67,6 @@ export async function exportMyData(userId: string): Promise<DataExport> {
     tasks,
     invitations,
     aiRequests: ai,
+    companyRequests,
   };
 }

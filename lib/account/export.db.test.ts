@@ -49,6 +49,7 @@ async function populated() {
   const [theirs] = await run(sql`insert into schedule_plans (owner_id, name, time_zone) values (${them.userId}, 'Their plan', 'America/New_York') returning id`);
   await db.execute(sql`insert into schedule_plan_shares (plan_id, email, role) values (${theirs.id as string}, ${email}, 'editor')`);
   await db.execute(sql`insert into invitation (id, organization_id, email, expires_at, inviter_id) values (${`t45e-${me.userId}`}, ${s.store}, ${email}, now() + interval '2 days', ${them.userId})`);
+  await db.execute(sql`insert into company_requests (requester_id, company_name) values (${me.userId}, 'My Own Co')`);
   return { me, them, email, theirEmail, store: s.store };
 }
 
@@ -57,7 +58,7 @@ describe("exportMyData", () => {
     const p = await populated();
     const data = await exportMyData(p.me.userId);
     expect(Object.keys(data).sort()).toEqual(
-      ["aiRequests", "companyRoles", "exportedAt", "helpThreads", "invitations", "memberships", "personalSchedules", "profile", "sessions", "sharedWithMe", "signInMethods", "status", "tasks", "termsAcceptedAt", "termsVersion"].sort(),
+      ["aiRequests", "companyRequests", "companyRoles", "exportedAt", "helpThreads", "invitations", "memberships", "personalSchedules", "profile", "sessions", "sharedWithMe", "signInMethods", "status", "tasks", "termsAcceptedAt", "termsVersion"].sort(),
     );
     expect(data.profile).toMatchObject({ email: p.email, emailConfirmed: false });
     expect(data.signInMethods).toMatchObject({ emailSignIn: true, authenticatorApp: true });
@@ -75,6 +76,7 @@ describe("exportMyData", () => {
     expect(plan.sharedWith.map((x) => x.email)).toEqual(["friend@example.test"]);
     expect(data.sharedWithMe).toEqual([expect.objectContaining({ plan: "Their plan", role: "editor" })]);
     expect(data.invitations).toEqual([expect.objectContaining({ kind: "store", status: "pending" })]);
+    expect(data.companyRequests).toEqual([expect.objectContaining({ kind: "new", companyName: "My Own Co", status: "pending" })]);
   });
 
   it("holds no secret word and no other account's id or email in the serialized text", async () => {
