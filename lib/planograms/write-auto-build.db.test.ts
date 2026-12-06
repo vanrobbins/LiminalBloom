@@ -101,6 +101,19 @@ describe("applyAutoBuild", () => {
     expect(await rowsOf(t.fixtureId)).toHaveLength(1);
   });
 
+  it("drops a product from another store (the real RLS lookup, not a mock) and writes nothing for it", async () => {
+    const other = await makeStore(`auto-build-other-${randomUUID().slice(0, 6)}`);
+    const foreign = await addProduct(other, (await seedStoreFixtures(other)).categoryId, "Foreign Tee");
+    const t = await table();
+    const out = await applyAutoBuild(store, t.fixtureId, accept(t.faceId, [at(t.faceId, foreign, 0), at(t.faceId, tee, 10)]));
+    expect(out).toMatchObject({ status: "saved", placed: 1 });
+    expect((await rowsOf(t.fixtureId)).map((p) => p.productId)).toEqual([tee]);
+    const alone = await table();
+    const refused = await applyAutoBuild(store, alone.fixtureId, accept(alone.faceId, [at(alone.faceId, foreign, 0)]));
+    expect(refused.status).not.toBe("saved");
+    expect(await rowsOf(alone.fixtureId)).toEqual([]);
+  });
+
   it("refuses a forged span, and a face that was not picked", async () => {
     const t = await table();
     const forged = { ...at(t.faceId, tee, 0), colSpan: size.colSpan + 5 };
