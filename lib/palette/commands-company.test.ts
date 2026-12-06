@@ -57,9 +57,9 @@ describe("commandsFor: Import products", () => {
     expect(importOf(["view", "products.edit"], companyStore, "s1", true)).toEqual([]);
   });
 
-  it("goes to the company catalog for a company.catalog holder in a company store, and for a company-only person", () => {
+  it("goes to the company catalog for a company.catalog holder in a company store only", () => {
     expect(importOf(["view", "products.edit"], companyStore, "s1", false, true)).toMatchObject([{ target: { href: "/company/catalog/import" } }]);
-    expect(importOf([], [], "", false, true)).toMatchObject([{ target: { href: "/company/catalog/import" } }]);
+    expect(importOf([], [], "", false, true)).toEqual([]);
   });
 
   it("is not offered for a company store to someone without company.catalog, whatever their store switches", () => {

@@ -145,11 +145,11 @@ export function commandsFor(
       "products.edit",
     );
   }
-  // 0.8.6: Import products. A standalone store imports into its own catalog; a company store or a company-only person into the company's.
+  // 0.8.6: Import products. A standalone store imports into its own catalog; a company store into the company's. A company-only person has no store to start from, so the page redirects them away and no command is offered.
   const inCompanyStore = stores.find((s) => s.id === activeStoreId)?.companyId != null;
   const IMPORT_WORDS = "spreadsheet csv excel xlsx upload bulk add";
   if (!inCompanyStore && !definitionsLocked) action("/products/import", "Import products", FileUp, IMPORT_WORDS, "products.edit");
-  if (companyCatalog && (inCompanyStore || activeStoreId === "")) add("action", "/company/catalog/import", "Import products", FileUp, { href: "/company/catalog/import" }, IMPORT_WORDS);
+  if (companyCatalog && inCompanyStore) add("action", "/company/catalog/import", "Import products", FileUp, { href: "/company/catalog/import" }, IMPORT_WORDS);
   action("/tasks/new", "New task", CirclePlus, "create assign add", "tasks.manage");
   action(
     "/products/stock-log",
