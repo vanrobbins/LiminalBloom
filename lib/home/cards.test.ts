@@ -17,13 +17,13 @@ const TABLE: Record<BuiltinRoleKey, CardKey[]> = {
   store_manager: ["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog", "invitations", "notPlaced", "onSale", "ai", "published", "changes"],
   assistant_manager: ["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog", "invitations", "notPlaced", "onSale", "published", "changes"],
   vm_manager: ["setup", "myDay", "yourTasks", "drafts", "teamTasks", "review", "planograms", "vmTime", "soldOut", "invitations", "notPlaced", "onSale", "published"],
-  vm_worker: ["myDay", "yourTasks", "drafts", "planograms", "soldOut", "notPlaced", "onSale", "published"],
+  vm_worker: ["setup", "myDay", "yourTasks", "drafts", "planograms", "soldOut", "notPlaced", "onSale", "published"],
   sales_associate: ["myDay", "yourTasks", "soldOut", "published"],
 };
 
 // The gates before 0.8.5 (card -> any-of switches); only soldOut and notPlaced widened.
 const OLD_GATES: Record<Exclude<CardKey, "onSale" | "ai" | "stockLog">, Switch[]> = {
-  setup: ["layout.edit", "products.edit", "people.manage"],
+  setup: ["planograms.draft", "layout.edit", "products.edit", "people.manage"],
   myDay: ["view"],
   yourTasks: ["view"],
   teamTasks: ["tasks.manage"],
@@ -101,10 +101,11 @@ describe("cardAllowed", () => {
     expect(allowed(holder(["stock.report"]))).toEqual(["stockLog"]);
     expect(allowed(holder(["store.settings"]))).toEqual([]);
     expect(allowed(holder(["layout.edit"]))).toEqual(["setup"]);
+    expect(allowed(holder(["ai.connect"]))).toEqual(["ai"]);
     expect(allowed(holder(["products.edit"]))).toEqual(["setup", "notPlaced"]);
     expect(allowed(holder(["people.manage"]))).toEqual(["setup", "invitations"]);
     expect(allowed(holder(["roles.manage"]))).toEqual(["changes"]);
-    expect(allowed(holder(["planograms.draft"]))).toEqual(["drafts", "planograms", "soldOut", "notPlaced"]);
+    expect(allowed(holder(["planograms.draft"]))).toEqual(["setup", "drafts", "planograms", "soldOut", "notPlaced"]);
     expect(allowed(holder(["planograms.publish"]))).toEqual(["review", "planograms"]);
     expect(allowed(holder(["schedule.edit"]))).toEqual(["vmTime"]);
   });
@@ -164,7 +165,7 @@ describe("readsFor", () => {
 describe("shownCards", () => {
   const mine = { id: "t", title: "Fold denim", note: null, state: "not_started" as const, dueDate: null, startedAt: null, completedAt: null, completedByName: null, setVersion: null, createdByName: "Jo", createdAt: new Date(0), version: 1, assigneeId: null, assigneeName: null, leftStore: false, planogramId: null, adjustmentId: null, fixtureId: null, fixtureName: null, floor: null };
   const full: HomeData = {
-    setup: [{ key: "layout", label: "Draw the store layout", href: "/layout/edit" }],
+    setup: { steps: [], required: 5, done: 4, skipped: 0, remaining: 1, next: "map" },
     myDay: { today: "2026-11-16", window: "during", blocks: [], unscheduled: 0 },
     yourTasks: { rows: [mine], total: 1, today: "2026-11-16" },
     teamTasks: { rows: [mine], total: 1, overdue: 0, unassigned: 1, today: "2026-11-16" },
@@ -184,7 +185,7 @@ describe("shownCards", () => {
 
   it("returns allowed, non-empty cards in order", () => {
     expect(shownCards(roleHolder("store_manager"), full)).toEqual(CARD_ORDER);
-    expect(shownCards(roleHolder("vm_worker"), full)).toEqual(["myDay", "yourTasks", "drafts", "planograms", "soldOut", "notPlaced", "onSale", "published"]);
+    expect(shownCards(roleHolder("vm_worker"), full)).toEqual(["setup", "myDay", "yourTasks", "drafts", "planograms", "soldOut", "notPlaced", "onSale", "published"]);
     expect(shownCards(holder(["view", "planograms.publish"]), full)).toEqual(["myDay", "yourTasks", "review", "planograms", "published"]);
   });
   it("hides My Day for a viewer with no block today", () => {
@@ -192,7 +193,7 @@ describe("shownCards", () => {
     expect(shownCards(roleHolder("vm_worker"), { ...full, myDay: undefined })).not.toContain("myDay");
   });
   it("hides empty cards and cards with no data", () => {
-    const data: HomeData = { ...full, vmTime: undefined, myDay: undefined, setup: [], planograms: { rows: [], total: 0, today: "2026-11-16" }, invitations: undefined, soldOut: { list: { count: 0, rows: [] }, onDisplay: 0 }, onSale: { count: 0, rows: [] }, ai: undefined, stockLog: undefined, notPlaced: { products: 0, fixtures: 0 }, changes: [], review: { rows: [], total: 0, now: new Date(0) }, drafts: [] };
+    const data: HomeData = { ...full, vmTime: undefined, myDay: undefined, setup: { steps: [], required: 5, done: 5, skipped: 0, remaining: 0, next: null }, planograms: { rows: [], total: 0, today: "2026-11-16" }, invitations: undefined, soldOut: { list: { count: 0, rows: [] }, onDisplay: 0 }, onSale: { count: 0, rows: [] }, ai: undefined, stockLog: undefined, notPlaced: { products: 0, fixtures: 0 }, changes: [], review: { rows: [], total: 0, now: new Date(0) }, drafts: [] };
     expect(shownCards(roleHolder("store_manager"), { ...data, yourTasks: { rows: [], total: 0, today: "2026-11-16" }, teamTasks: { rows: [], total: 0, overdue: 0, unassigned: 0, today: "2026-11-16" } })).toEqual(["published"]);
   });
   it("shows VM time with rows, or with nothing due but no schedule day this week, and hides it when nothing is due and a day exists", () => {

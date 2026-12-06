@@ -9,6 +9,7 @@ import { optionLabels, openPalette } from "./palette-page";
 import type { BuiltinRoleKey } from "../lib/access/roles";
 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule", "My Day", "Personal schedules"];
+const SETUP = ["Set up the store"]; // any step switch (0.8.9)
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 const AI = ["AI connection"]; // ai.connect: the Store Manager only (0.8.7)
 const MANAGE_PRODUCTS = ["Add product", "Categories", "Import products"];
@@ -31,7 +32,7 @@ const PUBLISHERS: BuiltinRoleKey[] = ["store_manager", "assistant_manager", "vm_
 async function expectActions(page: Page, key: BuiltinRoleKey) {
   await page.goto("/account");
   await openPalette(page);
-  expect(await optionLabels(page, "Go to")).toEqual([...GO_TO, ...(PUBLISHERS.includes(key) ? REVIEW : []), ...(key === "store_manager" ? AI : [])]);
+  expect(await optionLabels(page, "Go to")).toEqual([...GO_TO, ...(key === "sales_associate" ? [] : SETUP), ...(PUBLISHERS.includes(key) ? REVIEW : []), ...(key === "store_manager" ? AI : [])]);
   const actions = (await optionLabels(page, "Actions")).filter((label) => !label.startsWith("Switch to "));
   expect(actions).toEqual(ACTIONS[key]);
   // The theme row is everyone's.

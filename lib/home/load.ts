@@ -25,11 +25,14 @@ import { readConnection } from "@/lib/ai/connection";
 import { aiEnabled } from "@/lib/ai/enabled";
 import { usageFor } from "@/lib/ai/usage";
 
+import { setupFacts } from "@/lib/setup/facts";
+import { readSkips } from "@/lib/setup/skips";
+import { setupProgress } from "@/lib/setup/steps";
+
 import { cardAllowed, partAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
 import { homeReads } from "./queries";
 import { yourDrafts } from "./your-drafts";
-import { setupSteps } from "./setup-steps";
 import type { AiWeek, ChangeRow, HomeData, InvitationRow, NotPlaced, SoldOut } from "./types";
 
 const CHANGES_SHOWN = 5;
@@ -54,7 +57,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     reads.summaries ? zoneRead : null,
     reads.batch ? homeReads(storeId, { soldOut: reads.soldOut, unplaced: partAllowed(member, "notPlaced.products"), soldOutList: reads.soldOutList, onSale: reads.onSale, review: reads.review, ownRoundsOf: reads.drafts ? member.user.id : null, now }) : null,
     reads.invitations ? invitationRowsFor(member, now) : null,
-    reads.invitations ? memberCount(storeId) : null,
+    reads.invitations ? memberCount(storeId, member.user.id) : null,
     reads.activity ? readActivity(member, CHANGES_SHOWN) : null,
     zoneRead.then((zone) => homeTasks(storeId, member.user.id, storeToday(zone, now), { yours: reads.tasks, team: reads.teamTasks })),
     // "VM time" (0.8.2) is its own gated entry, as the task reads are: the batch has no room for it.
@@ -71,16 +74,12 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   const invitationRows: InvitationRow[] | null = invitations && invitations.map((i) => ({ id: i.id, email: i.email, roleName: i.roleName, state: i.declined ? "declined" : i.expired ? "expired" : i.lapsed ? "lapsed" : "pending", expiresAt: new Date(i.expiresAt) }));
 
   if (cardAllowed(member, "setup")) {
-    data.setup = setupSteps(
-      {
-        hasOutline: layout ? layout.outline !== null : true,
-        productCount: batch?.productCount ?? 1,
-        memberCount: members ?? 2,
-        pendingInvitations: invitationRows?.filter((i) => i.state === "pending").length ?? 0,
-        isCompanyStore: isCompanyStore(member),
-      },
-      member,
-    );
+    const facts = setupFacts({ layout, summaries, productCount: batch?.productCount ?? null, memberCount: members, pendingInvitations: invitationRows?.filter((i) => i.state === "pending").length ?? 0, isCompanyStore: isCompanyStore(member) });
+    // "Set up the store" (0.8.9): its facts come from the reads above. The Hub shows neither the AI step nor the planogram's
+    // Auto-Build line, so no AI status is read; the stored skips are read only while a required step is still open.
+    let progress = setupProgress(facts, member, [], null);
+    if (progress.remaining > 0) progress = setupProgress(facts, member, await readSkips(storeId), null);
+    data.setup = progress;
   }
   // A task card with nothing to say is left out of the data, as the others are (the cards hide at zero too).
   if (taskReads.yours && taskReads.yours.total > 0 && cardAllowed(member, "yourTasks")) data.yourTasks = taskReads.yours;

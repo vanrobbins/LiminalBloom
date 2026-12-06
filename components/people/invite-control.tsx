@@ -13,10 +13,13 @@ import type { RoleChoice } from "@/lib/access/people-view";
 
 import { InviteDialog } from "./invite-dialog";
 
-export function InviteControl({ roles }: { roles: RoleChoice[] }) {
-  const [isOpen, setIsOpen] = useState(false);
+/** `defaultOpen`: the setup list sends people here with the dialog open (`?invite=1`). */
+export function InviteControl({ roles, defaultOpen = false }: { roles: RoleChoice[]; defaultOpen?: boolean }) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   // Radix returns focus to a Trigger, and this dialog opens from state, so the button remembers itself.
   const opener = useRef<HTMLElement | null>(null);
+  // The fallback when the dialog opened from the URL (defaultOpen) and no click remembered the button.
+  const trigger = useRef<HTMLButtonElement>(null);
 
   function open(event: React.MouseEvent<HTMLElement>) {
     opener.current = event.currentTarget;
@@ -25,7 +28,7 @@ export function InviteControl({ roles }: { roles: RoleChoice[] }) {
 
   return (
     <>
-      <Button icon aria-label="Invite someone" onClick={open}>
+      <Button ref={trigger} icon aria-label="Invite someone" onClick={open}>
         <UserPlus aria-hidden="true" strokeWidth={1.75} className="size-5" />
       </Button>
       {isOpen ? (
@@ -34,7 +37,7 @@ export function InviteControl({ roles }: { roles: RoleChoice[] }) {
           onClose={() => setIsOpen(false)}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            opener.current?.focus();
+            (opener.current ?? trigger.current)?.focus();
           }}
         />
       ) : null}

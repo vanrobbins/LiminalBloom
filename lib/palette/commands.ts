@@ -11,6 +11,7 @@ import {
   FileUp,
   MapPinOff,
   LifeBuoy,
+  ListChecks,
   Moon,
   PackageX,
   PencilRuler,
@@ -126,6 +127,9 @@ export function commandsFor(
   page("/schedule?view=day", "Today's VM schedule", CalendarDays, "today day");
   page("/my-day", "My Day", Sun, "today my vm blocks tasks shift");
   if (scheduleAppUrl) add("page", "schedule-app", "Personal schedules", CalendarDays, { external: scheduleAppUrl }, "personal plan my own schedule", "view");
+
+  // 0.8.9: the setup list, for anyone who holds a step's switch (the page itself shows only their steps).
+  if ((["layout.edit", "products.edit", "planograms.draft", "people.manage"] as const).some((sw) => can(holder, sw))) add("page", "/setup", "Set up the store", ListChecks, { href: "/setup" }, "setup start new store walkthrough steps checklist skip");
 
   // 0.7.5: the publishers review queue, on the Planograms page.
   add("page", "/planograms#review", "Waiting for review", ClipboardCheck, { href: "/planograms#review" }, "review queue drafts sent publish", "planograms.publish");

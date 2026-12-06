@@ -302,6 +302,13 @@
       "when": 1796517795815,
       "tag": "0042_ai_connection",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796532705593,
+      "tag": "0043_store_setup_skips",
+      "breakpoints": true
     }
   ]
 }

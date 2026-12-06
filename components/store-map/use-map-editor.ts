@@ -28,13 +28,15 @@ type Options = {
   fetchLatest: (storeId: string) => Promise<FetchReply>;
   /** Done, once everything is saved. Unset, it goes to /layout (the full-screen editor). */
   onLeft?: () => void;
+  /** Opened from the setup list (`?setup=1`): leaving goes back to /setup. A flag, never a path from the URL. */
+  fromSetup?: boolean;
 };
 
 const RELOADED = "Couldn't save that change. The layout was reloaded.";
 const TOO_MANY = "Too many changes to save at once.";
 const TOO_MANY_HOW = "Nothing is lost yet. Undo some changes so the rest can save, then Redo them.";
 
-export function useMapEditor({ storeId, initial, save, fetchLatest, onLeft }: Options) {
+export function useMapEditor({ storeId, initial, save, fetchLatest, onLeft, fromSetup = false }: Options) {
   const router = useRouter();
   const reduce = useMemo(() => createReducer(() => crypto.randomUUID()), []);
   const [session, dispatch] = useReducer(reduce, initial, (layout) => createSession(layout, false));
@@ -190,8 +192,8 @@ export function useMapEditor({ storeId, initial, save, fetchLatest, onLeft }: Op
   useEffect(() => {
     if (!leaving || pending) return;
     if (onLeft) onLeft();
-    else router.push("/layout");
-  }, [leaving, pending, router, onLeft]);
+    else router.push(fromSetup ? "/setup" : "/layout");
+  }, [leaving, pending, router, onLeft, fromSetup]);
 
   useEditorSync({ storeId, notice: session.notice, onNotice: setRefusal, dispatch, fetchLatest, queueRef, setQueue, latest, stopped });
 

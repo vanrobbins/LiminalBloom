@@ -37,7 +37,13 @@ export type NoStore = { kind: "no-store"; user: Member["user"] };
  * (0.7.1a "Requires two-factor"). Nothing of the store is read or shown: the only pages that answer
  * are Account, which sets it up, and sign-out. `requireMember` sends everyone else to /account.
  */
-export type NeedsTwoFactor = { kind: "needs-two-factor"; user: Member["user"]; roleName: string };
+export type NeedsTwoFactor = {
+  kind: "needs-two-factor";
+  user: Member["user"];
+  roleName: string;
+  /** The store they would work in, with their switches there; null for a company role with no store. Only Account's "where next" reads it. */
+  store?: { id: string; switches: Switch[] } | null;
+};
 
 /**
  * Signed in and in at least one store, but every store they belong to is paused by Liminal Bloom (spec 0.7.1

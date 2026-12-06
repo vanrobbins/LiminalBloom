@@ -24,6 +24,13 @@ function bar(inZone: boolean) {
   );
 }
 
+describe("EditorTopBar from setup", () => {
+  it("names the leave button for the setup list", () => {
+    render(<EditorTopBar title="Store layout" inZone={false} status="saved" refusal={null} leaving={false} canUndo={false} canRedo={false} onDone={noop} fromSetup onLeaveZone={noop} onUndo={noop} onRedo={noop} add={null} />);
+    expect(screen.getByRole("button", { name: "Save and back to setup" })).toBeInTheDocument();
+  });
+});
+
 describe("EditorTopBar zone focus", () => {
   it("does not truncate the zone name, so it wraps on a phone", () => {
     bar(true);

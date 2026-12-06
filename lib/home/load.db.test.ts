@@ -52,11 +52,12 @@ afterAll(async () => {
   await dropPeople();
 });
 
+const openSteps = (data: Awaited<ReturnType<typeof loadHome>>) => data.setup?.steps.filter((s) => s.state === "open" || s.state === "waiting").map((s) => s.key);
 const NOW = new Date("2026-11-16T15:00:00Z");
 
-function viewer(store: string, roles: StoreRoles, key: BuiltinRoleKey, switches?: Switch[]): Member {
+function viewer(store: string, roles: StoreRoles, key: BuiltinRoleKey, switches?: Switch[], userId = "u"): Member {
   const def = BUILTIN_ROLES.find((r) => r.key === key)!;
-  return { kind: "member", user: { id: "u", name: "Vi Ewer", email: "viewer@example.com" }, stores: [], activeStoreId: store, role: { id: roles[key], name: def.name, rank: def.rank }, switches: switches ?? [...def.switches], company: null, isPlatformAdmin: false, helpReplies: 0 };
+  return { kind: "member", user: { id: userId, name: "Vi Ewer", email: "viewer@example.com" }, stores: [], activeStoreId: store, role: { id: roles[key], name: def.name, rank: def.rank }, switches: switches ?? [...def.switches], company: null, isPlatformAdmin: false, helpReplies: 0 };
 }
 
 /** A store with its manager, one fixture with a published planogram, an invitation and an access event naming an email. */
@@ -78,7 +79,7 @@ describe("loadHome", () => {
     const data = await loadHome(viewer(store, roles, "vm_worker"), NOW);
     expect(data.invitations).toBeUndefined();
     expect(data.changes).toBeUndefined();
-    expect(data.setup).toBeUndefined();
+    expect(data.setup?.steps.map((r) => r.key)).toEqual(["planogram"]);
     expect(data.published?.map((p) => p.publisherName)).toEqual(["Pat Publisher"]);
     expect(JSON.stringify(data)).not.toContain("@");
   });
@@ -102,13 +103,13 @@ describe("loadHome", () => {
     expect(data.changes?.[0].text).toContain("secret.person@example.com");
     expect(data.notPlaced).toEqual({ products: 1, fixtures: 1 });
     expect(data.published).toHaveLength(1);
-    expect(data.setup?.map((r) => r.key)).toEqual(["layout"]);
+    expect(openSteps(data)).toEqual(["map"]);
   });
 
   it("reads no planogram data for a viewer with layout.edit alone, who still gets the layout step", async () => {
     const { store, roles } = await busyStore("home-layout");
     const data = await loadHome(viewer(store, roles, "sales_associate", ["view", "layout.edit"]), NOW);
-    expect(data.setup?.map((r) => r.key)).toEqual(["layout"]);
+    expect(openSteps(data)).toEqual(["map"]);
     expect(data.planograms).toBeUndefined();
     expect(data.notPlaced).toBeUndefined();
     expect(planogramSummaries).not.toHaveBeenCalled();
@@ -138,14 +139,14 @@ describe("loadHome", () => {
   it("offers Invite your team to a lone manager, and counts only a still-pending invitation as an invitation", async () => {
     const { store, roles } = await makeStoreWithRoles("home-team");
     const manager = await makePerson(store, roles.store_manager);
-    const lone = viewer(store, roles, "store_manager");
-    expect((await loadHome(lone, NOW)).setup?.map((r) => r.key)).toContain("team");
+    const lone = viewer(store, roles, "store_manager", undefined, manager.userId);
+    expect(openSteps(await loadHome(lone, NOW))).toContain("team");
     await makeInvitation(store, manager.userId, roles.sales_associate);
     const open = await loadHome(lone, NOW);
-    expect(open.setup?.map((r) => r.key)).not.toContain("team");
+    expect(openSteps(open)).not.toContain("team");
     const later = await loadHome(lone, new Date(NOW.getTime() + 30 * 86_400_000));
     expect(later.invitations?.[0].state).toBe("expired");
-    expect(later.setup?.map((r) => r.key)).toContain("team");
+    expect(openSteps(later)).toContain("team");
   });
 
   it("sends Sold out (with its count) to a drafter only, and a Quick Adjust draft in the planogram rows", async () => {

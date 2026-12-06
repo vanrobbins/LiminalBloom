@@ -45,7 +45,7 @@ describe("a role that requires two-factor", () => {
 
   it("is not a member while the account has no second factor, and asks nothing else", async () => {
     requiring(false);
-    expect(await getCurrentMember()).toEqual({ kind: "needs-two-factor", user: { id: "user-1", name: "Van", email: "van@example.com" }, roleName: "Store Manager" });
+    expect(await getCurrentMember()).toEqual({ kind: "needs-two-factor", user: { id: "user-1", name: "Van", email: "van@example.com" }, roleName: "Store Manager", store: expect.anything() });
     expect(mocks.hasSecondFactor).toHaveBeenCalledWith("user-1");
   });
 
@@ -80,7 +80,7 @@ describe("a company role", () => {
     mocks.getSession.mockResolvedValue(SESSION);
     mocks.resolveAccess.mockResolvedValue({ activeStoreId: null, role: null, switches: new Set(), requiresTwoFactor: true, stores: [], company: COMPANY });
     mocks.hasSecondFactor.mockResolvedValue(false);
-    expect(await getCurrentMember()).toEqual({ kind: "needs-two-factor", user: USER, roleName: "Owner" });
+    expect(await getCurrentMember()).toEqual({ kind: "needs-two-factor", user: USER, roleName: "Owner", store: null });
     await expect(requireMember()).rejects.toThrow("redirect:/account");
     expect(await requireAccountPerson()).toMatchObject({ kind: "needs-two-factor" });
   });
@@ -97,7 +97,7 @@ describe("a company role", () => {
     const role = { id: "company:regional_manager", name: "Regional Manager", rank: 30, builtin: null };
     mocks.resolveAccess.mockResolvedValue({ activeStoreId: "store-a", role, switches: new Set(["view"]), requiresTwoFactor: true, stores: STORES, company: { ...COMPANY, role: "regional_manager" } });
     mocks.hasSecondFactor.mockResolvedValue(false);
-    expect(await getCurrentMember()).toEqual({ kind: "needs-two-factor", user: USER, roleName: "Regional Manager" });
+    expect(await getCurrentMember()).toEqual({ kind: "needs-two-factor", user: USER, roleName: "Regional Manager", store: expect.anything() });
   });
 });
 

@@ -61,6 +61,16 @@ describe("useMapEditor", () => {
     expect(push).toHaveBeenCalledWith("/layout");
   });
 
+  it("Done goes back to /setup when the editor was opened from the setup list", async () => {
+    const server = fakeServer();
+    const { result } = renderHook(() => useMapEditor({ storeId: "s", initial, save: server.save, fetchLatest: vi.fn(), fromSetup: true }));
+    act(() => result.current.dispatch(move(12)));
+    act(() => result.current.done());
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(push).toHaveBeenCalledWith("/setup");
+    expect(push).not.toHaveBeenCalledWith("/layout");
+  });
+
   it("does not stay offline when the retry finds nothing to save", async () => {
     let fail = true;
     const save = vi.fn(async (_s: string, changes: ChangeSet): Promise<SaveReply> => {

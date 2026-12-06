@@ -10,8 +10,9 @@ import { fetchLayout, saveLayoutChanges } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditLayoutPage() {
+export default async function EditLayoutPage({ searchParams }: { searchParams: Promise<{ setup?: string }> }) {
   const { activeStoreId } = await requireSwitch("layout.edit");
+  const { setup } = await searchParams;
   const layout = await loadLayout(activeStoreId);
-  return <MapEditor storeId={activeStoreId} initialLayout={layout} save={saveLayoutChanges} fetchLatest={fetchLayout} />;
+  return <MapEditor storeId={activeStoreId} initialLayout={layout} save={saveLayoutChanges} fetchLatest={fetchLayout} fromSetup={setup === "1"} />;
 }

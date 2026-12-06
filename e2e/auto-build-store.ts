@@ -61,6 +61,15 @@ export async function connectAi(page: Page) {
   await expect(card).toContainText("key ••••6789");
 }
 
+/** Connects AI unless the store already is, so a test that needs it can run alone. */
+export async function ensureAi(page: Page) {
+  await page.goto("/store");
+  await hydrated(page);
+  const card = page.getByRole("region", { name: "AI connection" });
+  if (await card.getByText("key ••••6789").isVisible()) return;
+  await connectAi(page);
+}
+
 /** Today's ask on this store: how many requests it has logged as Auto-Build, and what they ended as. */
 export async function buildLog(store: string): Promise<string[]> {
   const rows = await sql()`select outcome from ai_requests where store_id = ${store} and purpose = 'auto_build' order by started_at`;

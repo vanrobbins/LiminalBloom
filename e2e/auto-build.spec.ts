@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 
 import { clearAccounts, newEmail, otherDevice, PASSWORD, signInOnScreen, signUpWithStore } from "./account-store";
-import { buildLog, connectAi, PRODUCTS, seedAutoBuildStore, setDailyCap, type AutoBuildSeed } from "./auto-build-store";
+import { buildLog, connectAi, ensureAi, PRODUCTS, seedAutoBuildStore, setDailyCap, type AutoBuildSeed } from "./auto-build-store";
 import { expect, hydrated, test } from "./fixtures";
 import { storeOf } from "./live-planogram-store";
 import { requestCount } from "./ai-store";
@@ -221,10 +221,11 @@ test.describe("a second device", () => {
 });
 
 test("a VM Worker builds, accepts and sends the draft for review", async ({ page }) => {
+  await ensureAi(page);
   await becomeRole(email, seed.store, "vm_worker");
   await open(page, RUN);
   await page.getByRole("button", { name: "Auto-Build" }).click();
-  await sheet(page).getByRole("button", { name: "Add what's on these faces" }).click();
+  await pick(page, PRODUCTS.slice(0, 3));
   await build(page).click();
   await expect(bar(page)).toBeVisible({ timeout: 30_000 });
   await bar(page).getByRole("button", { name: "Accept" }).click();

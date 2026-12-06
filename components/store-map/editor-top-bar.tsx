@@ -21,6 +21,8 @@ type EditorTopBarProps = {
   canUndo: boolean;
   canRedo: boolean;
   onDone: () => void;
+  /** Leaving goes back to the setup list, and the button says so. */
+  fromSetup?: boolean;
   onLeaveZone: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -33,13 +35,13 @@ const ICON = { "aria-hidden": true, strokeWidth: 1.75, className: "size-5" } as 
 const GROUP = "flex items-center gap-1";
 const SPACED = `${GROUP} border-l border-line-subtle pl-3`;
 
-export function EditorTopBar({ title, inZone, status, refusal, leaving, canUndo, canRedo, onDone, onLeaveZone, onUndo, onRedo, add }: EditorTopBarProps) {
+export function EditorTopBar({ title, inZone, status, refusal, leaving, canUndo, canRedo, onDone, fromSetup = false, onLeaveZone, onUndo, onRedo, add }: EditorTopBarProps) {
   // In zone focus on a phone the zone Back and the zone name take a row of their own, so the
   // name wraps instead of being cut by two 44 px buttons. From sm up they sit in one row again.
   return (
     <header className="flex items-start gap-3 border-b border-line-subtle bg-raised px-2 py-1">
       <div className={`${GROUP} min-w-0 flex-1 flex-wrap`}>
-        <Button icon variant="secondary" loading={leaving} loadingText="" aria-label={leaving ? "Saving…" : "Save and leave"} onClick={onDone}>
+        <Button icon variant="secondary" loading={leaving} loadingText="" aria-label={leaving ? "Saving…" : fromSetup ? "Save and back to setup" : "Save and leave"} onClick={onDone}>
           <Check {...ICON} />
         </Button>
         <div className={inZone ? "flex min-w-0 basis-full items-center gap-1 sm:contents" : "contents"}>

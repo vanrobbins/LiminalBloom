@@ -90,7 +90,7 @@ export async function createStore(
         if (switched.status !== "switched") console.error("create-store: active store not set", created.id, switched.status);
       }
 
-      redirect("/home");
+      redirect("/setup");
     } catch (error) {
       // `redirect()` works by throwing, so it must be re-thrown rather than
       // swallowed as a failure. This is a real and easy mistake to make.

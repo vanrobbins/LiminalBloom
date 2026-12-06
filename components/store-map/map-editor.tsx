@@ -45,12 +45,14 @@ type MapEditorProps = {
   /** Fills its parent instead of the screen, and Done calls `onLeft`. */
   embedded?: boolean;
   onLeft?: () => void;
+  /** Opened from the setup list: Save and leave, and closing the outline dialog, go back to /setup. */
+  fromSetup?: boolean;
 };
 
 const ADD_KINDS: readonly string[] = ["zone", "entrance", "table", "wall_bay", "rack", "mannequin", "platform", "prop"];
 
-export function MapEditor({ storeId, initialLayout, save, fetchLatest, embedded = false, onLeft }: MapEditorProps) {
-  const { session, dispatch, status, refusal, leaving, done } = useMapEditor({ storeId, initial: initialLayout, save, fetchLatest, onLeft });
+export function MapEditor({ storeId, initialLayout, save, fetchLatest, embedded = false, onLeft, fromSetup = false }: MapEditorProps) {
+  const { session, dispatch, status, refusal, leaving, done } = useMapEditor({ storeId, initial: initialLayout, save, fetchLatest, onLeft, fromSetup });
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [listOpen, setListOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -105,6 +107,7 @@ export function MapEditor({ storeId, initialLayout, save, fetchLatest, embedded 
         canUndo={canUndo(session.history)}
         canRedo={canRedo(session.history)}
         onDone={done}
+        fromSetup={fromSetup}
         onLeaveZone={() => dispatch({ type: "focus", focus: OVERVIEW })}
         onUndo={() => dispatch({ type: "undo" })}
         onRedo={() => dispatch({ type: "redo" })}
@@ -185,7 +188,7 @@ export function MapEditor({ storeId, initialLayout, save, fetchLatest, embedded 
         />
       ) : null}
 
-      {!session.layout.outline && !session.drawing ? <OutlineSetup dispatch={dispatch} /> : null}
+      {!session.layout.outline && !session.drawing ? <OutlineSetup dispatch={dispatch} exitTo={fromSetup ? "/setup" : "/layout"} /> : null}
     </div>
   );
 }

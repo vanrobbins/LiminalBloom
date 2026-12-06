@@ -13,6 +13,7 @@ import { PrintLink, PrintViewProvider } from "@/components/planograms/print-link
 import { ShareSheet } from "@/components/planograms/share-sheet";
 import { SwitchStoreCard } from "@/components/planograms/switch-store-card";
 import { PageHeader } from "@/components/shell/page-header";
+import { SetupReturn } from "@/components/setup/setup-return";
 import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access/can";
 import { aiStatusFor } from "@/lib/ai/status";
@@ -112,6 +113,7 @@ export default async function PlanogramPage({ params, searchParams }: Params) {
             ) : null
           }
         />
+        <SetupReturn flag={query.setup} />
         <PlanogramScreen
           key={`${state.row?.version ?? 0}-${viewing?.number ?? 0}`}
           scope={scope}
