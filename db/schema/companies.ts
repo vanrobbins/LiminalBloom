@@ -15,6 +15,8 @@ import { volumeGroups } from "./volume-groups";
 export const companyRole = pgEnum("company_role", ["corporate_admin", "regional_manager"]);
 export const companyInvitationStatus = pgEnum("company_invitation_status", ["pending", "accepted", "canceled", "declined"]);
 export const companyRequestStatus = pgEnum("company_request_status", ["pending", "approved", "rejected", "withdrawn"]);
+/** `upgrade` asks to make a standalone store the first store of a new company (0.8.10). */
+export const companyRequestKind = pgEnum("company_request_kind", ["new", "upgrade"]);
 
 // A region's climate, and a store's own override of it (0.7.4 spec 3.1).
 export const storeClimate = pgEnum("store_climate", ["hot", "cold", "temperate"]);
@@ -153,6 +155,10 @@ export const companyRequests = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     companyName: text("company_name").notNull(),
     status: companyRequestStatus("status").notNull().default("pending"),
+    kind: companyRequestKind("kind").notNull().default("new"),
+    // The store an upgrade names. Set null when it is deleted; `store_name` keeps what it was called.
+    storeId: text("store_id").references(() => organization.id, { onDelete: "set null" }),
+    storeName: text("store_name"),
     decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
     decidedByName: text("decided_by_name"),
     decisionReason: text("decision_reason"),
@@ -165,6 +171,8 @@ export const companyRequests = pgTable(
   (t) => [
     uniqueIndex("company_requests_pending_unique").on(t.requesterId).where(sql`${t.status} = 'pending'`),
     check("company_requests_name_length", sql`char_length(${t.companyName}) between 2 and 60`),
+    check("company_requests_upgrade_store", sql`(${t.kind} = 'upgrade') = (${t.storeName} is not null)`),
+    uniqueIndex("company_requests_store_pending_unique").on(t.storeId).where(sql`${t.status} = 'pending'`),
   ],
 );
 

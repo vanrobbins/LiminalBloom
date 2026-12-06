@@ -12,6 +12,8 @@ import { setActiveStore } from "@/lib/access/set-active-store";
 import { auth } from "@/lib/auth";
 import { requireCompanyForAction } from "@/lib/companies/guard";
 import { addCompanyStore } from "@/lib/companies/store-add";
+import { confirmedDelete } from "@/lib/stores/delete-flow";
+import { DELETE_TEXT, type DeleteReply } from "@/lib/stores/delete-rules";
 
 /** `activeSet` is false when the store exists but this session could not be moved into it: the page stays put. */
 export type AddStoreReply = { status: "added"; storeId: string; activeSet: boolean } | { status: "refused"; message: string };
@@ -52,4 +54,16 @@ export async function addStoreAction(name: unknown, timezone: unknown, regionId:
     case "failed":
       return { status: "refused", message: "Could not add the store. Try again." };
   }
+}
+
+/** Deleting one of the company's stores (0.8.10 spec 4.1): company.structure, the store pinned to the person's own company, name and password typed. */
+export async function deleteCompanyStoreAction(storeId: unknown, typedName: unknown, password: unknown): Promise<DeleteReply> {
+  const check = await requireCompanyForAction("company.structure");
+  if (check.status === "forbidden") return { status: "refused", message: DELETE_TEXT.companyNotAllowed };
+  const { user, company } = check.person;
+  const input = z.tuple([z.string().min(1).max(200), z.string().max(200), z.string().max(500)]).safeParse([storeId, typedName, password]);
+  if (!input.success) return { status: "refused", message: DELETE_TEXT.input };
+  const reply = await confirmedDelete({ storeId: input.data[0], via: "company", actor: { userId: user.id, name: user.name }, expectCompanyId: company.id, typedName: input.data[1], password: input.data[2], headers: await headers() });
+  if (reply.status === "deleted") revalidatePath("/", "layout");
+  return reply;
 }

@@ -7,9 +7,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AdminHelpThread } from "@/components/admin/help-admin-thread";
-import { RequestStatusWord } from "@/components/admin/request-list";
+import { RequestStatusWord, UpgradeBadge } from "@/components/admin/request-list";
 import { ApproveRequest, AskQuestionForm, RejectRequest } from "@/components/admin/request-actions";
-import { DecisionNote, RequesterCard } from "@/components/admin/request-facts";
+import { DecisionNote, RequesterCard, UpgradeLine } from "@/components/admin/request-facts";
 import { requirePlatformAdmin } from "@/lib/admin/guard";
 import { adminRequestDetail } from "@/lib/admin/request-reads";
 
@@ -32,6 +32,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
       <h1 className="text-2xl font-semibold tracking-tight text-ink wrap-break-word md:text-3xl">{request.name}</h1>
       <div className="flex flex-wrap items-center gap-3">
         <RequestStatusWord status={request.status} />
+        {request.kind === "upgrade" ? <UpgradeBadge /> : null}
         {isPending ? (
           <div className="flex flex-wrap gap-2">
             {owns ? null : <ApproveRequest {...target} leaving={requester.company?.name ?? null} />}
@@ -40,6 +41,7 @@ export default async function AdminRequestPage({ params }: { params: Promise<{ i
         ) : null}
       </div>
       {owns ? <p className="text-ink">{`Waiting on ${requester.name} to hand off ${owns.name}. Approve is offered once they have.`}</p> : null}
+      <UpgradeLine upgrade={request.upgrade} />
       <DecisionNote request={request} />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="flex flex-col gap-4">

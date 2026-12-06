@@ -67,6 +67,9 @@ export function activityText(event: string, actor: string, detail: Detail, canSe
     // A company approval moved this person to a company of their own (spec 0.7.1 5.3); the actor is Liminal Bloom.
     case "member_left_company":
       return `${text(detail, "person", "Someone")} left for another company`;
+    // An upgrade made the store a company's first store (0.8.10); the actor is Liminal Bloom.
+    case "store_joined_company":
+      return `This store became part of ${text(detail, "company", "a company")}`;
     case "store_paused":
       return `${actor} paused the store`;
     case "store_restored":

@@ -7,32 +7,38 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { sendCompanyRequestAction } from "@/app/(app)/request-company/actions";
+import { sendCompanyRequestAction, sendUpgradeRequestAction } from "@/app/(app)/request-company/actions";
 import { useHelpCall } from "@/components/help/use-help-call";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cleanCompanyName, MAX_COMPANY_NAME, SEND_REFUSAL_TEXT } from "@/lib/companies/request-rules";
+import { upgradeBlockText } from "@/lib/companies/request-upgrade-text";
 
-export function RequestForm({ currentCompany }: { currentCompany: string | null }) {
+/** `upgrade` turns the form into "make this store a company" (0.8.10): the name starts as the store's and the request names the store. */
+export function RequestForm({ currentCompany, upgrade }: { currentCompany: string | null; upgrade?: { storeId: string; storeName: string } }) {
   const router = useRouter();
   const { isBusy, call } = useHelpCall();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(upgrade?.storeName.slice(0, MAX_COMPANY_NAME) ?? "");
   const [problem, setProblem] = useState<string | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const cleaned = cleanCompanyName(name);
 
+  /** Sends; the answer says whether it worked and, when not, the words for the refusal (and whether the page should reload). */
+  async function ask(): Promise<{ done: true } | { done: false; text: string; reload: boolean }> {
+    const out = upgrade ? await sendUpgradeRequestAction(upgrade.storeId, name) : await sendCompanyRequestAction(name);
+    if (out.status === "done") return { done: true };
+    const text = out.status === "refused" ? upgradeBlockText(out) : SEND_REFUSAL_TEXT[out.status];
+    return { done: false, text, reload: out.status !== "invalid-name" };
+  }
+
   async function send() {
     setProblem(null);
-    const reply = await call(() => sendCompanyRequestAction(name));
+    const reply = await call(ask);
     setIsAsking(false);
     if (!reply) return;
-    if (reply.status === "done") {
-      router.refresh();
-      return;
-    }
-    setProblem(SEND_REFUSAL_TEXT[reply.status]);
-    if (reply.status !== "invalid-name") router.refresh();
+    if (!reply.done) setProblem(reply.text);
+    if (reply.done || reply.reload) router.refresh();
   }
 
   function submit(event: React.FormEvent) {

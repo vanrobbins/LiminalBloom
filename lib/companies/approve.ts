@@ -14,16 +14,17 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { type AdminActor, platformEventFrom, storeEventFrom } from "@/lib/admin/events";
 
+import { approveUpgrade, type UpgradeOutcome } from "./approve-upgrade";
 import { lockPersonGrants } from "./one-company";
 import { slugifyCompany } from "./request-rules";
 
 type Row = Record<string, unknown>;
 
-export type ApproveOutcome = { status: "done"; companyId: string; name: string } | { status: "gone" | "already" | "slug-taken" } | { status: "owner"; companyName: string };
+export type ApproveOutcome = { status: "done"; companyId: string; name: string } | { status: "gone" | "already" | "slug-taken" } | { status: "owner"; companyName: string } | UpgradeOutcome;
 
 /** Who and what the request names, read before the statement for the slug and the refusals. */
 async function readRequest(id: string) {
-  const { rows } = await db.execute<Row>(sql`select requester_id, company_name, status, version from company_requests where id = ${id}`);
+  const { rows } = await db.execute<Row>(sql`select requester_id, company_name, status, version, kind, store_id from company_requests where id = ${id}`);
   return rows[0] ?? null;
 }
 
@@ -40,6 +41,8 @@ export async function approveRequest(actor: AdminActor, input: { id: string; ver
   const found = await readRequest(id);
   if (!found) return { status: "gone" };
   if (found.status !== "pending" || Number(found.version) !== version) return { status: "already" };
+  // An upgrade of a standalone store is its own statement (approve-upgrade.ts): the catalog row moves, no new one is made.
+  if (found.kind === "upgrade") return approveUpgrade(actor, { id, version }, reason, { requesterId: String(found.requester_id), companyName: String(found.company_name), storeId: found.store_id ? String(found.store_id) : null });
   const slug = slugifyCompany(String(found.company_name), id);
 
   const left = sql`left_members l join "user" u on u.id = l.user_id`;

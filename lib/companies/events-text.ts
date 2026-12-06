@@ -20,6 +20,8 @@ export function companyEventText({ event, actorName, detail }: EventRow): string
       return `${actorName} deleted the region ${str(detail.name, "a region")}`;
     case "store_added":
       return `${actorName} added ${str(detail.store, "a store")} to ${str(detail.region, "No region")}`;
+    case "store_deleted":
+      return `${actorName} deleted the store ${str(detail.store, "a store")}`;
     case "store_moved":
       return `${actorName} moved ${str(detail.store, "a store")} from ${str(detail.from, "No region")} to ${str(detail.to, "No region")}`;
     case "volume_group_added":

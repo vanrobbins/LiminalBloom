@@ -27,7 +27,6 @@ export function PauseRestoreCompany({ companyId, companyName, paused }: { compan
     <AdminAction
       label="Pause"
       icon={CirclePause}
-      buttonVariant="quiet-danger"
       title={`Pause ${companyName}?`}
       description="Every store of the company drops out of everyone's list and nobody can open them until it is restored. The owner and the company's people see a page saying so. Nothing is deleted."
       confirm="Pause company"

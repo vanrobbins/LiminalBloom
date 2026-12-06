@@ -39,3 +39,17 @@ export function DecisionNote({ request }: { request: Pick<AdminRequestDetail, "s
     </p>
   );
 }
+
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+/** "Upgrade of Downtown: 9 people, 412 products, 2 custom roles." for an upgrade request; nothing for a new company. */
+export function UpgradeLine({ upgrade }: { upgrade: AdminRequestDetail["upgrade"] }) {
+  if (!upgrade) return null;
+  const { counts } = upgrade;
+  return (
+    <p className="text-ink wrap-break-word">
+      Upgrade of <strong className="font-semibold">{upgrade.storeName}</strong>
+      {counts ? `: ${plural(counts.people, "person", "people")}, ${plural(counts.products, "product", "products")}, ${plural(counts.customRoles, "custom role", "custom roles")}.` : ". The store has since been deleted."}
+    </p>
+  );
+}

@@ -33,6 +33,8 @@
 		"keys:rekey:prod": "npm run keys:rekey -- --prod",
 		"keys:rekey:check": "npm run keys:rekey -- --check",
 		"keys:rekey:check:prod": "npm run keys:rekey -- --prod --check",
+		"stores:sweep": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --conditions=react-server --import ./scripts/ts-paths.mjs scripts/stores-sweep.ts",
+		"stores:sweep:prod": "npm run stores:sweep -- --prod",
 		"key:generate": "node scripts/generate-key.mjs"
 	},
 	"dependencies": {

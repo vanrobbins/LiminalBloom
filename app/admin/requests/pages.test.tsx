@@ -25,11 +25,13 @@ import RequestPage from "./[id]/page";
 import RequestsPage from "./page";
 
 const at = new Date("2026-11-20T10:00:00Z");
-const item = (over = {}) => ({ id: "r1", name: "Acme", status: "pending", requesterName: "Rita Requester", createdAt: at, decidedAt: at, ...over });
+const item = (over = {}) => ({ id: "r1", name: "Acme", kind: "new", status: "pending", requesterName: "Rita Requester", createdAt: at, decidedAt: at, ...over });
 const detail = (over = {}) => ({
   id: "r1",
   version: 2,
   name: "Acme",
+  kind: "new",
+  upgrade: null,
   status: "pending",
   createdAt: at,
   decidedAt: at,
@@ -127,5 +129,27 @@ describe("/admin/requests/[id]", () => {
   it("is a 404 for an unknown request", async () => {
     mocks.detail.mockResolvedValue(null);
     await expect(RequestPage(params("nope"))).rejects.toThrow("notFound");
+  });
+
+  describe("upgrade requests (0.8.10)", () => {
+    it("badges an upgrade in the queue and only an upgrade", async () => {
+      mocks.list.mockResolvedValue({ pending: [item({ kind: "upgrade", name: "Downtown Co" }), item({ id: "r2", name: "Plain Co" })], decided: [] });
+      render(await RequestsPage());
+      expect(within(screen.getByRole("link", { name: /Downtown Co/ })).getByText("Upgrade")).toBeInTheDocument();
+      expect(within(screen.getByRole("link", { name: /Plain Co/ })).queryByText("Upgrade")).toBeNull();
+    });
+
+    it("says what the store brings on an upgrade's page, and that it is gone when it is", async () => {
+      mocks.detail.mockResolvedValue(detail({ kind: "upgrade", upgrade: { storeName: "Downtown", counts: { people: 9, products: 412, customRoles: 2 } } }));
+      render(await RequestPage({ params: Promise.resolve({ id: "r1" }) }));
+      expect(screen.getByText(/Upgrade of/)).toHaveTextContent("Upgrade of Downtown: 9 people, 412 products, 2 custom roles.");
+      expect(screen.getByText("Upgrade")).toBeInTheDocument();
+    });
+
+    it("says the store was deleted when the counts are gone", async () => {
+      mocks.detail.mockResolvedValue(detail({ kind: "upgrade", upgrade: { storeName: "Downtown", counts: null } }));
+      render(await RequestPage({ params: Promise.resolve({ id: "r1" }) }));
+      expect(screen.getByText(/Upgrade of/)).toHaveTextContent("The store has since been deleted.");
+    });
   });
 });

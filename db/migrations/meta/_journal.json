@@ -309,6 +309,13 @@
       "when": 1796532705593,
       "tag": "0043_store_setup_skips",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796544563018,
+      "tag": "0044_store_lifecycle",
+      "breakpoints": true
     }
   ]
 }

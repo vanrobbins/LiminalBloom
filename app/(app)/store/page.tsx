@@ -10,6 +10,8 @@ import { PeopleScreen } from "@/components/people/people-screen";
 import { PageHeader } from "@/components/shell/page-header";
 import { SetupReturn } from "@/components/setup/setup-return";
 import { AiConnectionCard } from "@/components/store/ai-connection-card";
+import { DeleteStoreCard } from "@/components/store/delete-store-card";
+import { UpgradeStoreCard } from "@/components/store/upgrade-store-card";
 import { EncryptionKeyCard } from "@/components/store/encryption-key-card";
 import { RolesLink } from "@/components/store/roles-link";
 import { readConnection } from "@/lib/ai/connection";
@@ -21,6 +23,8 @@ import { peopleInOrder } from "@/lib/access/people-view";
 import { storeGroupOf } from "@/lib/companies/groups-read";
 import { activeKeyLine, keyLineText } from "@/lib/keys/read";
 import { readLastSeen } from "@/lib/presence/status";
+import { readStoreToDelete } from "@/lib/stores/delete";
+import { holdsTopRole } from "@/lib/stores/top-role";
 import { storeSettingsFor } from "@/lib/store-settings";
 import { DEFAULT_TIMEZONE } from "@/lib/time/zones";
 
@@ -38,8 +42,10 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
   const keyLine = can(member, "store.settings") ? await activeKeyLine(member.activeStoreId) : null;
   // The AI connection card is for an ai.connect holder only; the key itself is never read here (named columns, no sealed_key).
   const [aiConnection, aiUsage] = can(member, "ai.connect") ? await Promise.all([readConnection(member.activeStoreId), usageFor(member.activeStoreId, zone)]) : [null, null];
-  const lastSeen = await readLastSeen(peopleInOrder(view.groups).map((p) => p.userId));
   const active = member.stores.find((store) => store.id === member.activeStoreId);
+  // Delete store is for a standalone store's top role only (0.8.10): read after the cheap checks, so no one else pays for it.
+  const deletable = active && !active.companyId && can(member, "store.settings") && (await holdsTopRole(member.activeStoreId, member.user.id)) ? await readStoreToDelete(member.activeStoreId) : null;
+  const lastSeen = await readLastSeen(peopleInOrder(view.groups).map((p) => p.userId));
   const storeName = active?.name ?? "Your store";
   // A company store shows its volume group and climate, read-only (0.7.4 spec 5.2); a standalone store shows nothing.
   const mine = active?.companyId ? await storeGroupOf(active.companyId, member.activeStoreId) : undefined;
@@ -65,6 +71,8 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
       ) : null}
       {can(member, "roles.manage") ? <RolesLink /> : null}
       <PeopleScreen view={view} storeName={storeName} storeId={member.activeStoreId} lastSeen={Object.fromEntries([...lastSeen].map(([id, at]) => [id, at.toISOString()]))} />
+      {deletable ? <UpgradeStoreCard storeId={member.activeStoreId} /> : null}
+      {deletable ? <DeleteStoreCard storeId={member.activeStoreId} storeName={storeName} counts={deletable.counts} /> : null}
     </div>
   );
 }

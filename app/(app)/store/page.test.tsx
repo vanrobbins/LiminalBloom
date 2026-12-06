@@ -8,7 +8,7 @@ const STANDALONE = [
   { id: "a", name: "Pioneer Place", companyId: null, companyName: null, regionName: null },
   { id: "b", name: "Other", companyId: null, companyName: null, regionName: null },
 ];
-const mocks = vi.hoisted(() => ({ switches: ["view", "store.settings"] as string[], view: null as PeopleView | null, viewFor: vi.fn(), stores: [] as unknown[], company: null as unknown, keyLine: vi.fn() }));
+const mocks = vi.hoisted(() => ({ switches: ["view", "store.settings"] as string[], view: null as PeopleView | null, viewFor: vi.fn(), stores: [] as unknown[], company: null as unknown, keyLine: vi.fn(), top: false }));
 
 vi.mock("@/lib/current-member", () => ({
   requireMember: async () => ({ kind: "member", user: { id: "u", name: "Van", email: "v@x.co" }, stores: mocks.stores, activeStoreId: "a", switches: mocks.switches, company: mocks.company }),
@@ -18,6 +18,9 @@ vi.mock("@/lib/store-settings", () => ({ storeSettingsFor: async () => ({ timezo
 vi.mock("@/lib/access/people", () => ({ peopleViewFor: async (...args: unknown[]) => (mocks.viewFor(...args), mocks.view) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/lib/keys/read", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/keys/read")>()), activeKeyLine: mocks.keyLine }));
+vi.mock("@/lib/stores/top-role", () => ({ holdsTopRole: async () => mocks.top }));
+vi.mock("@/lib/stores/delete", () => ({ readStoreToDelete: async () => ({ name: "Pioneer Place", companyId: null, counts: { products: 412, planograms: 38, fixtures: 9, people: 9 } }) }));
+vi.mock("./delete-action", () => ({ deleteStoreAction: vi.fn() }));
 vi.mock("./key-actions", () => ({ rotateStoreKeyAction: vi.fn() }));
 vi.mock("./actions", () => ({ renameStoreAction: vi.fn(), saveTimezoneAction: vi.fn() }));
 vi.mock("./people-actions", () => ({ cancelInvitationAction: vi.fn(), changeRoleAction: vi.fn(), createInvitationAction: vi.fn(), removePersonAction: vi.fn() }));
@@ -41,6 +44,7 @@ describe("StorePage", () => {
     mocks.view = STAFF;
     mocks.stores = STANDALONE;
     mocks.company = null;
+    mocks.top = false;
     mocks.keyLine.mockReset().mockResolvedValue({ version: 3, madeAt: new Date("2026-12-02T18:00:00Z"), by: "Jo" });
   });
 
@@ -143,5 +147,30 @@ describe("StorePage", () => {
     const heading = screen.getByRole("heading", { name: "Regional Manager · 1" });
     expect(heading.compareDocumentPosition(screen.getByRole("heading", { name: "People · 2" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("Rhea North")).toBeInTheDocument();
+  });
+  describe("Delete store card (0.8.10)", () => {
+    it("shows to the top role of a standalone store", async () => {
+      mocks.top = true;
+      await show(["view", "store.settings"], STAFF);
+      expect(screen.getByRole("region", { name: "Delete store" })).toHaveTextContent("Only the Store Manager sees this.");
+    });
+
+    it("does not show to a store.settings holder who is not the top role", async () => {
+      await show(["view", "store.settings"], STAFF);
+      expect(screen.queryByRole("region", { name: "Delete store" })).toBeNull();
+    });
+
+    it("does not show without store.settings, even for the top role", async () => {
+      mocks.top = true;
+      await show(["view"], STAFF);
+      expect(screen.queryByRole("region", { name: "Delete store" })).toBeNull();
+    });
+
+    it("does not show in a company store, whoever holds the role", async () => {
+      mocks.top = true;
+      mocks.stores = [{ ...STANDALONE[0], companyId: "c1", companyName: "Acme" }, STANDALONE[1]];
+      await show(["view", "store.settings"], STAFF);
+      expect(screen.queryByRole("region", { name: "Delete store" })).toBeNull();
+    });
   });
 });

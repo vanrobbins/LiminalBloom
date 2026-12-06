@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), switchStore: 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }) }));
 vi.mock("@/app/(app)/switch-store-actions", () => ({ switchStore: mocks.switchStore }));
 vi.mock("@/app/(app)/company/actions", () => ({ renameCompanyAction: vi.fn(), addRegionAction: vi.fn(), renameRegionAction: vi.fn(), deleteRegionAction: vi.fn(), moveStoreAction: vi.fn() }));
-vi.mock("@/app/(app)/company/store-actions", () => ({ addStoreAction: vi.fn() }));
+vi.mock("@/app/(app)/company/store-actions", () => ({ addStoreAction: vi.fn(), deleteCompanyStoreAction: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 import type { CompanyStoreRow, RegionRow } from "@/lib/companies/queries";
@@ -102,6 +102,7 @@ describe("StoresSection", () => {
     await user.click(screen.getByRole("button", { name: "More for Outlet" }));
     expect(screen.getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Move to region" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
   });
 
   it("without it: no Add store and no Move to region, but Open stays", async () => {
@@ -111,6 +112,7 @@ describe("StoresSection", () => {
     await user.click(screen.getByRole("button", { name: "More for Outlet" }));
     expect(screen.getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Move to region" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).toBeNull();
   });
 
   it("a paused store says so and is not offered Open", () => {

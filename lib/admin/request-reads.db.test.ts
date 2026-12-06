@@ -106,4 +106,16 @@ describe("adminRequestDetail", () => {
     const req = await ask(who, { status: "rejected", decidedByName: "Ada Admin", decisionReason: "Cannot verify" });
     expect(await adminRequestDetail(req.id)).toMatchObject({ status: "rejected", decidedByName: "Ada Admin", reason: "Cannot verify" });
   });
+
+  it("reads an upgrade's kind, store name and what moves, and keeps the name once the store is deleted", async () => {
+    const { store, roles } = await makeStoreWithRoles("reads-upgrade");
+    const userId = await requester("upgrader");
+    await db.insert(member).values({ id: randomUUID(), organizationId: store, userId, role: "member", roleId: roles.store_manager, createdAt: new Date() });
+    const req = await ask(userId, { kind: "upgrade", storeId: store, storeName: "Downtown" });
+    const read = await adminRequestDetail(req.id);
+    expect(read).toMatchObject({ kind: "upgrade", upgrade: { storeName: "Downtown", counts: { people: 1, products: 0, customRoles: 0 } } });
+    expect((await adminRequestList()).pending.find((r) => r.id === req.id)).toMatchObject({ kind: "upgrade" });
+    await dropStores();
+    expect(await adminRequestDetail(req.id)).toMatchObject({ kind: "upgrade", upgrade: { storeName: "Downtown", counts: null } });
+  });
 });
