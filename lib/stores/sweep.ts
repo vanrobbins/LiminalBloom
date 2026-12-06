@@ -3,7 +3,7 @@
 
 import "server-only";
 
-import { and, asc, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, gte, isNull, lt, ne, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { storeDeletions } from "@/db/schema";
@@ -12,11 +12,16 @@ import { cleanStoreLeftovers } from "./leftovers";
 
 export const MAX_CLEANUP_TRIES = 10;
 
-export async function sweepStoreLeftovers({ limit }: { limit: number }): Promise<{ tried: number; clean: number }> {
+/**
+ * `except` is a record that just failed (the caller already counted that try). `stuck` also takes the rows at the cap: their tries start
+ * again from 0, so a person running `npm run stores:sweep -- --stuck` gets a full set of tries once the cause is fixed.
+ */
+export async function sweepStoreLeftovers({ limit, except, stuck }: { limit: number; except?: string; stuck?: boolean }): Promise<{ tried: number; clean: number }> {
+  if (stuck) await db.update(storeDeletions).set({ cleanupTries: 0 }).where(and(isNull(storeDeletions.cleanupDoneAt), gte(storeDeletions.cleanupTries, MAX_CLEANUP_TRIES)));
   const rows = await db
     .select({ id: storeDeletions.id })
     .from(storeDeletions)
-    .where(and(isNull(storeDeletions.cleanupDoneAt), lt(storeDeletions.cleanupTries, MAX_CLEANUP_TRIES)))
+    .where(and(isNull(storeDeletions.cleanupDoneAt), lt(storeDeletions.cleanupTries, MAX_CLEANUP_TRIES), ...(except ? [ne(storeDeletions.id, except)] : [])))
     .orderBy(asc(storeDeletions.createdAt))
     .limit(limit);
   let clean = 0;

@@ -46,6 +46,18 @@ describe("purgeRooms", () => {
     expect(await purgeRooms(rooms, vi.fn<typeof fetch>(async () => { throw new TypeError("fetch failed"); }))).toBe(false);
   });
 
+  it("waits its Retry-After on a 429 and tries the room again, up to twice, then gives up", async () => {
+    const wait = vi.fn(async () => {});
+    const once = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 429, headers: { "Retry-After": "2" } })).mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await purgeRooms(["store:abcdefgh"], once, wait)).toBe(true);
+    expect(once).toHaveBeenCalledTimes(2);
+    expect(wait).toHaveBeenCalledWith(2000);
+    const always = vi.fn<typeof fetch>(async () => new Response(null, { status: 429, headers: { "Retry-After": "60" } }));
+    expect(await purgeRooms(["store:abcdefgh"], always, wait)).toBe(false);
+    expect(always).toHaveBeenCalledTimes(3);
+    expect(wait).toHaveBeenLastCalledWith(3000);
+  });
+
   it("is not done when one room of several fails, and still tries the others", async () => {
     const fetcher = vi.fn<typeof fetch>(async (url) => new Response(null, { status: String(url).includes("planogram") ? 404 : 204 }));
     expect(await purgeRooms(rooms, fetcher)).toBe(false);

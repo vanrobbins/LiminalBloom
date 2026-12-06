@@ -48,7 +48,7 @@ export async function confirmedDelete(c: ConfirmedDelete): Promise<DeleteReply> 
   after(async () => {
     try {
       await cleanStoreLeftovers(deletionId);
-      await sweepStoreLeftovers({ limit: 5 });
+      await sweepStoreLeftovers({ limit: 5, except: deletionId });
     } catch (error) {
       console.warn("Cleaning a deleted store's leftovers failed", error);
     }

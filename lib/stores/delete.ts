@@ -62,7 +62,7 @@ export async function deleteStore(storeId: string, actor: DeleteActor, via: Dele
     const [, done] = await db.batch([
       db.execute(sql`
         with w as (update company_requests set status = 'withdrawn', version = version + 1, updated_at = now() where store_id = ${storeId} and status = 'pending' returning id)
-        update help_requests h set status = 'closed', closed_by = 'requester', updated_at = now(), requester_seen_at = now(), version = h.version + 1
+        update help_requests h set status = 'closed', closed_by = ${via === "store" ? "requester" : "admin"}::text, updated_at = now(), requester_seen_at = now(), version = h.version + 1
         where h.company_request_id in (select id from w) and h.status <> 'closed'`),
       db.execute(sql`
         with del as (

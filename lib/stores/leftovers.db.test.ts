@@ -48,6 +48,13 @@ describe("cleanStoreLeftovers", () => {
     expect((await rowOf(id)).cleanupDoneAt).not.toBeNull();
   });
 
+  it("clears only overrides/ of a company store, so company catalog images under stores/<id>/products stay", async () => {
+    listImages.mockResolvedValue(["stores/gone_store/overrides/a.png", "stores/gone_store/products/old.png"]);
+    const id = await record({ companyId: "co_gone" });
+    expect(await cleanStoreLeftovers(id, vi.fn().mockResolvedValue(true))).toBe(true);
+    expect(deleteImages.mock.calls.map((c) => c[0])).toEqual([["stores/gone_store/overrides/a.png"]]);
+  });
+
   it("counts a try when the rooms are not purged, and again when Blob fails, and never throws", async () => {
     const id = await record();
     expect(await cleanStoreLeftovers(id, vi.fn().mockResolvedValue(false))).toBe(false);
