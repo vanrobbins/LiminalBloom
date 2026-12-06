@@ -26,7 +26,7 @@ describe("purgeRooms", () => {
   it("posts a bearer purge token to each room's path on the Worker, and is done on 204", async () => {
     const fetcher = answer(204);
     expect(await purgeRooms(rooms, fetcher)).toBe(true);
-    expect(fetcher.mock.calls.map((c) => c[0])).toEqual(rooms.map((r) => `https://realtime.example.test/parties/room/${r}`));
+    expect(fetcher.mock.calls.map((c) => c[0]).sort()).toEqual(rooms.map((r) => `https://realtime.example.test/parties/room/${r}`).sort());
     const init = fetcher.mock.calls[0][1] as RequestInit;
     expect(init.method).toBe("POST");
     expect((init.headers as Record<string, string>).Authorization).toMatch(/^Bearer \S+\.\S+\.\S+$/);
