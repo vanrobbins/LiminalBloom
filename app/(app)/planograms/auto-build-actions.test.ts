@@ -3,10 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as currentMember from "@/lib/current-member";
 import { buildProposal } from "@/lib/planograms/auto-build/build";
 
-import { autoBuildAction } from "./auto-build-actions";
+import { draftState } from "@/lib/planograms/queries";
+import { applyAutoBuild, undoAutoBuild } from "@/lib/planograms/write-auto-build";
+
+import { acceptAutoBuildAction, autoBuildAction, undoAutoBuildAction } from "./auto-build-actions";
 
 vi.mock("@/lib/current-member", () => ({ requireSwitchForAction: vi.fn() }));
 vi.mock("@/lib/planograms/auto-build/build", async (original) => ({ ...(await original<typeof import("@/lib/planograms/auto-build/build")>()), buildProposal: vi.fn() }));
+vi.mock("@/lib/planograms/write-auto-build", () => ({ applyAutoBuild: vi.fn(), undoAutoBuild: vi.fn() }));
+vi.mock("@/lib/planograms/queries", () => ({ draftState: vi.fn(async () => ({ planogramVersion: 5, placements: [] })) }));
 vi.mock("@/lib/ai/status", () => ({ aiStatusFor: vi.fn(async () => ({ usedToday: 4 })) }));
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -45,5 +50,57 @@ describe("autoBuildAction", () => {
   it("adds the fresh count to a failed request", async () => {
     vi.mocked(buildProposal).mockResolvedValue({ status: "failed", reason: "timeout", message: "Couldn't reach Anthropic. Try again." });
     expect(await autoBuildAction(ID, body)).toMatchObject({ status: "failed", usedToday: 4 });
+  });
+});
+
+const accept = { mode: "fill", faceIds: [ID], baseVersion: null, replaces: [], placements: [{ productId: ID, faceId: ID, presentation: "folded", col: 0, row: 0, colSpan: 2, rowSpan: 2, pieceCount: 1 }] };
+const DRAFT = { planogramVersion: 5, placements: [] };
+
+describe("acceptAutoBuildAction", () => {
+  it("asks for the draft switch and does nothing without it", async () => {
+    vi.mocked(currentMember.requireSwitchForAction).mockResolvedValue({ status: "forbidden" });
+    expect(await acceptAutoBuildAction(ID, accept)).toMatchObject({ status: "forbidden", draft: null });
+    expect(applyAutoBuild).not.toHaveBeenCalled();
+  });
+  it("refuses malformed input without writing", async () => {
+    expect(await acceptAutoBuildAction(ID, { ...accept, placements: [] })).toMatchObject({ status: "refused" });
+    expect(await acceptAutoBuildAction("nope", accept)).toMatchObject({ status: "refused" });
+    expect(applyAutoBuild).not.toHaveBeenCalled();
+  });
+  it("writes under the session's store and hands back the draft with the undo token", async () => {
+    const undo = { version: 6, added: [ID], removed: [] };
+    vi.mocked(applyAutoBuild).mockResolvedValue({ status: "saved", started: false, placed: 1, leftOut: [], undo });
+    expect(await acceptAutoBuildAction(ID, { ...accept, storeId: "EVIL" })).toEqual({ status: "saved", draft: DRAFT, started: false, placed: 1, leftOut: [], undo });
+    expect(applyAutoBuild).toHaveBeenCalledWith("S", ID, expect.objectContaining({ mode: "fill" }));
+  });
+  it("says in words what each refusal was", async () => {
+    vi.mocked(applyAutoBuild).mockResolvedValue({ status: "faces-changed" });
+    expect(await acceptAutoBuildAction(ID, accept)).toEqual({ status: "faces-changed", message: "These faces changed while you looked. Build again or Discard." });
+    vi.mocked(applyAutoBuild).mockResolvedValue({ status: "in-review", by: "Sam", at: new Date("2026-12-01T00:00:00Z") });
+    expect(await acceptAutoBuildAction(ID, accept)).toMatchObject({ status: "in-review", by: "Sam", message: "This draft is waiting for review. Withdraw it to change it.", draft: DRAFT });
+    vi.mocked(applyAutoBuild).mockResolvedValue({ status: "conflict" });
+    expect(await acceptAutoBuildAction(ID, accept)).toEqual({ status: "refused", message: "Changed on another device", draft: DRAFT });
+    vi.mocked(applyAutoBuild).mockResolvedValue({ status: "invalid", message: "Nothing fit." });
+    expect(await acceptAutoBuildAction(ID, accept)).toEqual({ status: "refused", message: "Nothing fit.", draft: DRAFT });
+    vi.mocked(draftState).mockResolvedValueOnce(null);
+    vi.mocked(applyAutoBuild).mockResolvedValue({ status: "not-found" });
+    expect(await acceptAutoBuildAction(ID, accept)).toMatchObject({ status: "refused", draft: null });
+  });
+});
+
+describe("undoAutoBuildAction", () => {
+  const token = { version: 6, added: [ID], removed: [] };
+  it("asks for the draft switch", async () => {
+    vi.mocked(currentMember.requireSwitchForAction).mockResolvedValue({ status: "forbidden" });
+    expect(await undoAutoBuildAction(ID, token)).toMatchObject({ status: "forbidden" });
+    expect(undoAutoBuild).not.toHaveBeenCalled();
+  });
+  it("undoes under the session's store, refuses a bad token, and says why a changed draft is refused", async () => {
+    vi.mocked(undoAutoBuild).mockResolvedValue({ status: "saved" });
+    expect(await undoAutoBuildAction(ID, token)).toEqual({ status: "saved", draft: DRAFT });
+    expect(undoAutoBuild).toHaveBeenCalledWith("S", ID, token);
+    expect(await undoAutoBuildAction(ID, { version: 0 })).toMatchObject({ status: "refused" });
+    vi.mocked(undoAutoBuild).mockResolvedValue({ status: "changed" });
+    expect(await undoAutoBuildAction(ID, token)).toEqual({ status: "refused", message: "The draft changed since. Remove the tiles by hand.", draft: DRAFT });
   });
 });

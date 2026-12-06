@@ -149,7 +149,7 @@ export async function saveChange(storeId: string, fixtureId: string, change: Cha
 }
 
 /** A clash is "in review" when a round is waiting on the draft; read only now, for the reply (the guard is in the write's SQL). */
-async function inReviewAfterClash(storeId: string, fixtureId: string, outcome: Outcome): Promise<Outcome> {
+export async function inReviewAfterClash(storeId: string, fixtureId: string, outcome: Outcome): Promise<Outcome> {
   if (outcome.status !== "conflict") return outcome;
   const [rows] = await withStore(storeId, [db.select({ id: planograms.id }).from(planograms).where(and(eq(planograms.storeId, storeId), eq(planograms.fixtureId, fixtureId)))] as const);
   const open = rows[0] ? await openReview(storeId, rows[0].id, null) : null;

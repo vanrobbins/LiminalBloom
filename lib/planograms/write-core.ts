@@ -59,7 +59,7 @@ export async function attempt(run: () => Promise<Outcome>): Promise<Outcome> {
  * the whole save again, up to `tries` times: each run re-reads the draft and re-checks every rule against it, so
  * the rules still referee. A clash on a placement, or anything else, is not retried.
  */
-export async function retryingPlanogramClash(run: () => Promise<Outcome>, tries = 3): Promise<Outcome> {
+export async function retryingPlanogramClash<T extends object = Outcome>(run: () => Promise<T>, tries = 3): Promise<T> {
   for (let n = 1; ; n++) {
     try {
       return await run();
