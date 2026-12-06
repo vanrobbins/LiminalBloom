@@ -24,7 +24,7 @@ export function RowMenu({ name, actions }: { name: string; actions: RowAction[] 
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {actions.map((action) => (
-          <DropdownMenuItem key={action.label} className={action.danger ? "text-danger" : ""} onSelect={() => action.run(trigger.current)}>
+          <DropdownMenuItem key={action.label} className={action.danger ? "text-danger!" : ""} onSelect={() => action.run(trigger.current)}>
             {action.icon}
             {action.label}
           </DropdownMenuItem>

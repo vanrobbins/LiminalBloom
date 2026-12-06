@@ -9,7 +9,7 @@ export const upgradeIntro = (storeName: string) =>
 
 export const UPGRADE_TWO_FACTOR = "You'll be the company owner, which needs two-step sign-in.";
 
-const people = (names: string[], more: number) => (more > 0 ? `${names.join(", ")} and ${more} more` : names.length === 2 ? names.join(" and ") : names.join(", "));
+const people = (names: string[], more: number) => (more > 0 ? `${names.join(", ")} and ${more} more` : names.join(", "));
 
 /** The refusal line for each reason a store cannot be upgraded. */
 export function upgradeBlockText(block: UpgradeBlock): string {

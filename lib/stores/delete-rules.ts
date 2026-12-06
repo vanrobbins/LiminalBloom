@@ -26,7 +26,6 @@ export const DELETE_TEXT = {
   changed: "This store changed. Reload and try again.",
   gone: "This store is already gone.",
   input: "Type the store's name and your password.",
-  reason: "Give a reason of 3 to 300 characters.",
 } as const;
 
 export type DeleteReply = { status: "deleted"; name: string } | { status: "refused"; message: string; field?: "name" | "password" };

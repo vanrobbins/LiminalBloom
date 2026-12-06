@@ -54,7 +54,7 @@ export default async function AdminStorePage({ params }: { params: Promise<{ id:
         </section>
         <StorePeople store={store} />
       </div>
-      {toDelete ? <DeleteStoreSection storeId={store.id} storeName={store.name} counts={toDelete.counts} inCompany={toDelete.companyId !== null} /> : null}
+      {toDelete ? <DeleteStoreSection storeId={store.id} storeName={store.name} counts={toDelete.counts} companyId={toDelete.companyId} /> : null}
     </>
   );
 }

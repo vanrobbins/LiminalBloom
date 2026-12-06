@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import type { StoreDeletionCounts } from "@/db/schema/stores";
 import { toast } from "@/lib/toast";
 
-export function DeleteStoreSection({ storeId, storeName, counts, inCompany }: { storeId: string; storeName: string; counts: StoreDeletionCounts; inCompany: boolean }) {
+export function DeleteStoreSection({ storeId, storeName, counts, companyId }: { storeId: string; storeName: string; counts: StoreDeletionCounts; companyId: string | null }) {
   const router = useRouter();
   const [opener, setOpener] = useState<HTMLElement | null>(null);
   const [asking, setAsking] = useState(false);
@@ -38,11 +38,11 @@ export function DeleteStoreSection({ storeId, storeName, counts, inCompany }: { 
         <DeleteStoreDialog
           storeName={storeName}
           counts={counts}
-          inCompany={inCompany}
+          inCompany={companyId !== null}
           ask="reason"
           opener={opener}
           onClose={() => setAsking(false)}
-          submit={({ typedName, reason }) => deleteStoreAdminAction(storeId, typedName, reason)}
+          submit={({ typedName, reason }) => deleteStoreAdminAction(storeId, companyId, typedName, reason)}
           onDeleted={(name) => {
             toast({ tone: "success", title: `${name} was deleted.` });
             router.push("/admin/stores");

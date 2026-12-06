@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { SetupReturn } from "@/components/setup/setup-return";
 import { AiConnectionCard } from "@/components/store/ai-connection-card";
 import { DeleteStoreCard } from "@/components/store/delete-store-card";
+import { UpgradeStoreCard } from "@/components/store/upgrade-store-card";
 import { EncryptionKeyCard } from "@/components/store/encryption-key-card";
 import { RolesLink } from "@/components/store/roles-link";
 import { readConnection } from "@/lib/ai/connection";
@@ -69,8 +70,9 @@ export default async function StorePage({ searchParams }: { searchParams: Promis
         />
       ) : null}
       {can(member, "roles.manage") ? <RolesLink /> : null}
-      {deletable ? <DeleteStoreCard storeId={member.activeStoreId} storeName={storeName} counts={deletable.counts} /> : null}
       <PeopleScreen view={view} storeName={storeName} storeId={member.activeStoreId} lastSeen={Object.fromEntries([...lastSeen].map(([id, at]) => [id, at.toISOString()]))} />
+      {deletable ? <UpgradeStoreCard storeId={member.activeStoreId} /> : null}
+      {deletable ? <DeleteStoreCard storeId={member.activeStoreId} storeName={storeName} counts={deletable.counts} /> : null}
     </div>
   );
 }

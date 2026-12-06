@@ -96,7 +96,7 @@ describe("/request-company", () => {
     it("shows the refusal line instead of the form, naming the people elsewhere", async () => {
       mocks.upgrade.mockResolvedValue({ name: "Downtown", block: { reason: "member-elsewhere", names: ["Sam Lee", "Jo Park"], more: 0 } });
       await upgradePage();
-      expect(screen.getByText("2 people in this store belong to another company: Sam Lee and Jo Park. Remove them first.")).toBeInTheDocument();
+      expect(screen.getByText("2 people in this store belong to another company: Sam Lee, Jo Park. Remove them first.")).toBeInTheDocument();
       expect(screen.queryByLabelText("Company name")).toBeNull();
     });
 

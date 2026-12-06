@@ -16,12 +16,14 @@ import { holdsTopRole } from "@/lib/stores/top-role";
 
 const refused = (message: string): DeleteReply => ({ status: "refused", message });
 
-export async function deleteStoreAction(typedName: unknown, password: unknown): Promise<DeleteReply> {
+/** `storeId` is the store the card showed: if the session has since switched to another, nothing is deleted (two tabs, two stores with one name). */
+export async function deleteStoreAction(storeId: unknown, typedName: unknown, password: unknown): Promise<DeleteReply> {
   const check = await requireSwitchForAction("store.settings");
   if (check.status === "forbidden") return refused(DELETE_TEXT.notAllowed);
   const { member } = check;
-  const input = z.tuple([z.string().max(200), z.string().max(500)]).safeParse([typedName, password]);
+  const input = z.tuple([z.string().min(1).max(200), z.string().max(200), z.string().max(500)]).safeParse([storeId, typedName, password]);
   if (!input.success) return refused(DELETE_TEXT.input);
+  if (input.data[0] !== member.activeStoreId) return refused(DELETE_TEXT.changed);
   const active = member.stores.find((s) => s.id === member.activeStoreId);
   if (active?.companyId) return refused(DELETE_TEXT.company);
   if (!(await holdsTopRole(member.activeStoreId, member.user.id))) return refused(DELETE_TEXT.notAllowed);
@@ -30,8 +32,8 @@ export async function deleteStoreAction(typedName: unknown, password: unknown): 
     via: "store",
     actor: { userId: member.user.id, name: storeActorName(member) },
     expectCompanyId: null,
-    typedName: input.data[0],
-    password: input.data[1],
+    typedName: input.data[1],
+    password: input.data[2],
     headers: await headers(),
   });
   if (reply.status === "deleted") revalidatePath("/", "layout");

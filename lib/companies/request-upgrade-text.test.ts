@@ -9,7 +9,7 @@ describe("upgrade request words", () => {
   });
 
   it("names the people elsewhere, up to three, and counts the rest", () => {
-    expect(upgradeBlockText({ reason: "member-elsewhere", names: ["Sam Lee", "Jo Park"], more: 0 })).toBe("2 people in this store belong to another company: Sam Lee and Jo Park. Remove them first.");
+    expect(upgradeBlockText({ reason: "member-elsewhere", names: ["Sam Lee", "Jo Park"], more: 0 })).toBe("2 people in this store belong to another company: Sam Lee, Jo Park. Remove them first.");
     expect(upgradeBlockText({ reason: "member-elsewhere", names: ["Sam Lee"], more: 0 })).toBe("1 person in this store belongs to another company: Sam Lee. Remove them first.");
     expect(upgradeBlockText({ reason: "member-elsewhere", names: ["A", "B", "C"], more: 2 })).toBe("5 people in this store belong to another company: A, B, C and 2 more. Remove them first.");
   });

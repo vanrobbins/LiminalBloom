@@ -127,7 +127,7 @@ describe("RequestForm for an upgrade", () => {
     mocks.upgrade.mockResolvedValue({ status: "refused", reason: "member-elsewhere", names: ["Sam Lee", "Jo Park"], more: 0 });
     render(<RequestForm currentCompany={null} upgrade={upgrade} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Send request" }));
-    expect(await screen.findByText("2 people in this store belong to another company: Sam Lee and Jo Park. Remove them first.")).toBeInTheDocument();
+    expect(await screen.findByText("2 people in this store belong to another company: Sam Lee, Jo Park. Remove them first.")).toBeInTheDocument();
   });
 
   it("says a request is already waiting", async () => {
