@@ -13,12 +13,13 @@ const forRole = (key: BuiltinRoleKey) => labels(BUILTIN_ROLES.find((r) => r.key 
 const GO_TO = ["Hub", "Products", "Layout", "Planograms", "Store", "Account", "Two-step sign-in", "Help", "Products not placed", "Sold out products", "Tasks", "Overdue tasks", "Schedule", "Today's VM schedule", "My Day"];
 const EVERYONE = [...GO_TO, "Switch to dark theme", "Create a store"];
 const EDITOR = ["Add product", "Categories", "Import products", "Edit the store map"];
+const SETUP = ["Set up the store"]; // any step switch (0.8.9)
 const REVIEW = ["Waiting for review"]; // planograms.publish (0.7.5)
 const TASKS = ["New task"]; // tasks.manage (0.8.1)
 
 describe("commandsFor, per built-in role (spec §3.3)", () => {
   it("gives a Store Manager and an Assistant Manager everything, Roles included, and the Store Manager AI connection too", () => {
-    const base = [...EVERYONE, ...REVIEW, ...EDITOR, ...TASKS, "Roles and permissions", "Weekly stock log"];
+    const base = [...EVERYONE, ...SETUP, ...REVIEW, ...EDITOR, ...TASKS, "Roles and permissions", "Weekly stock log"];
     expect(forRole("assistant_manager").slice().sort()).toEqual(base.slice().sort());
     expect(forRole("store_manager").slice().sort()).toEqual([...base, "AI connection"].sort());
   });
@@ -28,6 +29,14 @@ describe("commandsFor, per built-in role (spec §3.3)", () => {
     expect(labels(["view", "store.settings"])).not.toContain("AI connection");
     const command = commandsFor({ switches: ["view", "ai.connect"] as never }, stores, "s1", "light").find((c) => c.label === "AI connection");
     expect(command && "target" in command ? command.target : null).toEqual({ href: "/store#ai" });
+  });
+
+  it("offers Set up the store to anyone with a step's switch, pointing at /setup", () => {
+    for (const sw of ["layout.edit", "products.edit", "planograms.draft", "people.manage"]) expect(labels(["view", sw])).toContain("Set up the store");
+    expect(labels(["view", "ai.connect"])).not.toContain("Set up the store");
+    expect(forRole("sales_associate")).not.toContain("Set up the store");
+    const command = commandsFor({ switches: ["view", "layout.edit"] as never }, stores, "s1", "light").find((c) => c.label === "Set up the store");
+    expect(command && "target" in command ? command.target : null).toEqual({ href: "/setup" });
   });
 
   it("offers Waiting for review only to those who may publish", () => {
@@ -41,7 +50,7 @@ describe("commandsFor, per built-in role (spec §3.3)", () => {
   });
 
   it("gives a VM Manager the editor actions but not Roles and permissions", () => {
-    expect(forRole("vm_manager").slice().sort()).toEqual([...EVERYONE, ...REVIEW, ...EDITOR, ...TASKS].sort());
+    expect(forRole("vm_manager").slice().sort()).toEqual([...EVERYONE, ...SETUP, ...REVIEW, ...EDITOR, ...TASKS].sort());
   });
 
   it("offers Tasks and Overdue tasks to everyone with view, and New task only with tasks.manage", () => {
@@ -68,7 +77,7 @@ describe("commandsFor, per built-in role (spec §3.3)", () => {
 
   it("gives a VM Worker and a Sales Associate pages and the common actions only", () => {
     for (const key of ["vm_worker", "sales_associate"] as const) {
-      expect(forRole(key).slice().sort()).toEqual([...EVERYONE].sort());
+      expect(forRole(key).slice().sort()).toEqual([...EVERYONE, ...(key === "vm_worker" ? SETUP : [])].sort());
     }
   });
 });
@@ -127,7 +136,7 @@ describe("commandsFor, the rest", () => {
 
   it("lists the pages under Go to and the rest under Actions", () => {
     const out = commandsFor({ switches: BUILTIN_ROLES[0].switches }, stores, "s1", "light");
-    expect(out.filter((c) => c.kind === "page").map((c) => c.label)).toEqual([...GO_TO, ...REVIEW, "AI connection"]);
+    expect(out.filter((c) => c.kind === "page").map((c) => c.label)).toEqual([...GO_TO, ...SETUP, ...REVIEW, "AI connection"]);
     expect(out.find((c) => c.label === "Waiting for review" && c.kind === "page")).toMatchObject({ target: { href: "/planograms#review" } });
     expect(out.filter((c) => c.kind === "action").length).toBeGreaterThan(0);
   });

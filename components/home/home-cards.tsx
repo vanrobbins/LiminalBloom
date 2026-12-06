@@ -35,7 +35,7 @@ import { YourTasksCard } from "./your-tasks-card";
 function Card({ cardKey, data, canDraft, canTask }: { cardKey: CardKey; data: HomeData; canDraft: boolean; canTask: boolean }) {
   switch (cardKey) {
     case "setup":
-      return data.setup ? <SetupCard rows={data.setup} /> : null;
+      return data.setup ? <SetupCard setup={data.setup} /> : null;
     case "myDay":
       return data.myDay ? <MyDayCard hub={data.myDay} /> : null;
     case "yourTasks":

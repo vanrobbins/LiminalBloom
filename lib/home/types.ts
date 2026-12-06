@@ -7,11 +7,9 @@ import type { WaitingReview } from "@/lib/planograms/review";
 import type { TeamTasks, YourTasks } from "@/lib/tasks/hub";
 import type { MyDayHub } from "@/lib/my-day/queries";
 import type { VmTimeHub } from "@/lib/schedule/coverage";
+import type { SetupProgress } from "@/lib/setup/steps";
 
 export type CardKey = "setup" | "myDay" | "yourTasks" | "teamTasks" | "vmTime" | "planograms" | "soldOut" | "invitations" | "notPlaced" | "published" | "changes" | "review" | "drafts" | "onSale" | "ai" | "stockLog";
-
-/** One missing step on card 1. */
-export type SetupRow = { key: "layout" | "product" | "team"; label: string; href: string };
 
 /** A planogram on card 2. `overdue` is a due date before the store's today. */
 export type PlanogramWorkRow = ListItem & { overdue: boolean };
@@ -58,7 +56,8 @@ export type ReviewWork = { rows: WaitingReview[]; total: number; now: Date };
 export type DraftRow = { id: string; fixtureId: string; fixtureName: string; kind: "planogram" | "adjustment"; status: string };
 
 export type HomeData = {
-  setup?: SetupRow[];
+  /** "Set up the store" (0.8.9): the viewer's steps and counts, from lib/setup. */
+  setup?: SetupProgress;
   /** My Day (0.8.3): set by `HomeCards` from the page-level `myDayHub` read, not by `loadHome`. */
   myDay?: MyDayHub;
   /** Tasks (0.8.1): the viewer's own open tasks, and (tasks.manage) the team's. */

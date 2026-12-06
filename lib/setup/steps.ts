@@ -27,7 +27,10 @@ export type SetupFacts = {
 /** The store's AI account, or null when AI is off app-wide (the step is then not shown). */
 export type SetupAi = { state: "not_connected" | "ready" | "capped"; model: string | null } | null;
 
-export type StepAction = { label: string; href: string };
+/** The AI step's input from `aiStatusFor`: null while AI is off or not asked. */
+export const aiOf = (status: { state: "off" | "not_connected" | "ready" | "capped"; model: string | null } | null): SetupAi => (status && status.state !== "off" ? { state: status.state, model: status.model } : null);
+
+export type StepAction= { label: string; href: string };
 export type StepState = "done" | "skipped" | "open" | "waiting";
 
 export type SetupStep = {

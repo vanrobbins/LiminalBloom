@@ -26,7 +26,7 @@ export const HUB_BY_SWITCH: Record<Switch, readonly CardKey[]> = {
   view: ["myDay", "yourTasks", "published"],
   "products.stock": ["soldOut"],
   "products.sale": ["onSale"],
-  "planograms.draft": ["planograms", "soldOut", "drafts", "notPlaced"],
+  "planograms.draft": ["planograms", "soldOut", "drafts", "notPlaced", "setup"],
   "planograms.publish": ["planograms", "review"],
   "layout.edit": ["setup"],
   "products.edit": ["setup", "notPlaced"],
@@ -105,7 +105,8 @@ export function readsFor(holder: Holder): Reads {
 function hasContent(key: CardKey, data: HomeData): boolean {
   switch (key) {
     case "setup":
-      return (data.setup?.length ?? 0) > 0;
+      // Hides once every required step is done or skipped; the optional AI step never keeps it (0.8.9).
+      return (data.setup?.remaining ?? 0) > 0;
     case "myDay":
       // Only a viewer with a block today (window "none" hides it).
       return data.myDay !== undefined && data.myDay.window !== "none";

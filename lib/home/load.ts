@@ -25,11 +25,15 @@ import { readConnection } from "@/lib/ai/connection";
 import { aiEnabled } from "@/lib/ai/enabled";
 import { usageFor } from "@/lib/ai/usage";
 
+import { aiStatusFor } from "@/lib/ai/status";
+import { setupFacts } from "@/lib/setup/facts";
+import { readSkips } from "@/lib/setup/skips";
+import { aiOf, setupProgress } from "@/lib/setup/steps";
+
 import { cardAllowed, partAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
 import { homeReads } from "./queries";
 import { yourDrafts } from "./your-drafts";
-import { setupSteps } from "./setup-steps";
 import type { AiWeek, ChangeRow, HomeData, InvitationRow, NotPlaced, SoldOut } from "./types";
 
 const CHANGES_SHOWN = 5;
@@ -48,7 +52,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   const reads = readsFor(member);
   // The store's today judges every date on Home (overdue planograms, overdue tasks): one read of the zone serves both.
   const zoneRead = storeTimezone(storeId);
-  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead, stockRead, aiRead] = await Promise.all([
+  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead, stockRead, aiRead, setupRead] = await Promise.all([
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.summaries ? zoneRead : null,
@@ -63,6 +67,8 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     reads.stockLog ? zoneRead.then(async (zone) => ({ log: await thisWeeksLog(storeId, zone, now), started: await storeStartedOn(storeId, zone) })) : null,
     // "AI this week" (0.8.7, ai.connect): only while AI is on and connected; the week's usage in the store's zone.
     reads.ai && aiEnabled() ? aiWeek(storeId, zoneRead, now) : null,
+    // "Set up the store" (0.8.9): the stored skips and the AI step's status; its other facts come from the reads above.
+    cardAllowed(member, "setup") ? Promise.all([readSkips(storeId), reads.ai && aiEnabled() ? aiStatusFor(member, now) : null]) : null,
   ]);
 
   const data: HomeData = {};
@@ -70,17 +76,9 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   // Setup's facts come only from reads that ran; a fact that wasn't read belongs to a row the viewer's switches already hide.
   const invitationRows: InvitationRow[] | null = invitations && invitations.map((i) => ({ id: i.id, email: i.email, roleName: i.roleName, state: i.declined ? "declined" : i.expired ? "expired" : i.lapsed ? "lapsed" : "pending", expiresAt: new Date(i.expiresAt) }));
 
-  if (cardAllowed(member, "setup")) {
-    data.setup = setupSteps(
-      {
-        hasOutline: layout ? layout.outline !== null : true,
-        productCount: batch?.productCount ?? 1,
-        memberCount: members ?? 2,
-        pendingInvitations: invitationRows?.filter((i) => i.state === "pending").length ?? 0,
-        isCompanyStore: isCompanyStore(member),
-      },
-      member,
-    );
+  if (setupRead) {
+    const facts = setupFacts({ layout, summaries, productCount: batch?.productCount ?? null, memberCount: members, pendingInvitations: invitationRows?.filter((i) => i.state === "pending").length ?? 0, isCompanyStore: isCompanyStore(member) });
+    data.setup = setupProgress(facts, member, setupRead[0], aiOf(setupRead[1]));
   }
   // A task card with nothing to say is left out of the data, as the others are (the cards hide at zero too).
   if (taskReads.yours && taskReads.yours.total > 0 && cardAllowed(member, "yourTasks")) data.yourTasks = taskReads.yours;
