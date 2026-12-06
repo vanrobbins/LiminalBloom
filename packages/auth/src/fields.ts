@@ -8,6 +8,10 @@ export const userFields = {
   // key -- a stale value is caught by the membership check in
   // lib/active-store.ts. See docs/DECISIONS.md, 2026-09-29.
   lastActiveStoreId: { type: "string", required: false, input: false },
+  // The terms version this person agreed to and when (0.8.10.5, packages/auth/src/terms.ts). Written only by the
+  // sign-up stamp in createAuth and by /agree; `input: false` so no request can set it. Null = never agreed.
+  termsVersion: { type: "string", required: false, input: false },
+  termsAcceptedAt: { type: "date", required: false, input: false },
 } as const;
 
 export const sessionFields = {

@@ -142,6 +142,7 @@ export const companyInvitations = pgTable(
     check("company_invitations_role_region", sql`(${t.role} = 'regional_manager') = (${t.regionId} is not null)`),
     uniqueIndex("company_invitations_pending_unique").on(t.companyId, sql`lower(${t.email})`).where(sql`${t.status} = 'pending'`),
     index("company_invitations_invitee_idx").on(t.inviteeId),
+    index("company_invitations_expires_idx").on(t.expiresAt),
   ],
 );
 
@@ -193,7 +194,7 @@ export const companyEvents = pgTable(
     detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: mapCreatedAt(),
   },
-  (t) => [index("company_events_company_idx").on(t.companyId, t.createdAt)],
+  (t) => [index("company_events_company_idx").on(t.companyId, t.createdAt), index("company_events_created_idx").on(t.createdAt)],
 );
 
 export type Company = typeof companies.$inferSelect;

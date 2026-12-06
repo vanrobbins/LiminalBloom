@@ -60,6 +60,7 @@ export const aiRequests = pgTable(
   },
   (t) => [
     index("ai_requests_store_time").on(t.storeId, t.startedAt),
+    index("ai_requests_started_idx").on(t.startedAt),
     index("ai_requests_person_time").on(t.storeId, t.userId, t.startedAt),
     check("ai_requests_purpose", sql`${t.purpose} ~ '^[a-z][a-z_]{1,30}$'`),
     check("ai_requests_tokens", sql`${t.tokensIn} >= 0 and ${t.tokensOut} >= 0`),

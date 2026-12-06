@@ -22,6 +22,8 @@ export const user = pgTable("user", {
     .notNull(),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
   lastActiveStoreId: text("last_active_store_id"),
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: timestamp("terms_accepted_at"),
 });
 
 export const session = pgTable(
@@ -43,7 +45,7 @@ export const session = pgTable(
     twoFactorAt: timestamp("two_factor_at"),
     activeStoreId: text("active_store_id"),
   },
-  (table) => [index("session_userId_idx").on(table.userId)],
+  (table) => [index("session_userId_idx").on(table.userId), index("session_expires_idx").on(table.expiresAt)],
 );
 
 export const account = pgTable(
@@ -83,7 +85,7 @@ export const verification = pgTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
-  (table) => [index("verification_identifier_idx").on(table.identifier)],
+  (table) => [index("verification_identifier_idx").on(table.identifier), index("verification_expires_idx").on(table.expiresAt)],
 );
 
 export const twoFactor = pgTable(
@@ -179,6 +181,7 @@ export const invitation = pgTable(
   (table) => [
     index("invitation_organizationId_idx").on(table.organizationId),
     index("invitation_email_idx").on(table.email),
+    index("invitation_expires_idx").on(table.expiresAt),
     index("invitation_inviteeId_idx").on(table.inviteeId),
     // One pending invitation per address per store (0.8.4c): two parallel invites can't both land.
     uniqueIndex("invitation_pending_unique").on(table.organizationId, sql`lower(${table.email})`).where(sql`${table.status} = 'pending'`),
