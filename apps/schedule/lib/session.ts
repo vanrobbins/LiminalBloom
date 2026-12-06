@@ -1,7 +1,7 @@
 // Who is signed in, for this app's pages and actions. Sign-in and verification happen on Liminal Bloom; a
 // signed-out or unconfirmed visitor is sent there and back to the page they asked for.
 
-import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
+import { termsAgreed } from "@liminal-bloom/auth/terms";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -46,6 +46,6 @@ export async function requireUser(path: string): Promise<Session> {
   if (!session) redirect(liminalBloomLink("/sign-in", path));
   if (getServices().mail === "resend" && !session.user.emailVerified) redirect(liminalBloomLink("/verify-email", path));
   // 0.8.10.5: the terms are agreed to once, on Liminal Bloom, which brings the person back here.
-  if (session.user.termsVersion !== TERMS_VERSION) redirect(liminalBloomLink("/agree", path));
+  if (!termsAgreed(session.user.termsVersion)) redirect(liminalBloomLink("/agree", path));
   return session;
 }

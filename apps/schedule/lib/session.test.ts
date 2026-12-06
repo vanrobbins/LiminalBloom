@@ -94,6 +94,11 @@ describe("requireUser and the terms", () => {
     }
   });
 
+  it("lets an account with a newer version through (no loop when only main is deployed)", async () => {
+    mocks.getSession.mockResolvedValue({ user: { ...user, termsVersion: "2999-01-01" }, session: { id: "s1", userId: "u1" } });
+    expect((await requireUser("/")).user.id).toBe("u1");
+  });
+
   it("lets an account with the current version through", async () => {
     mocks.getSession.mockResolvedValue({ user, session: { id: "s1", userId: "u1" } });
     expect((await requireUser("/")).user.id).toBe("u1");

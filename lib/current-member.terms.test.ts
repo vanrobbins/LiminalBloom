@@ -44,6 +44,11 @@ describe("needs-terms", () => {
     expect(mocks.resolveAccess).not.toHaveBeenCalled();
   });
 
+  it("is not the kind for a newer version either (the other app deployed first)", async () => {
+    as("2999-01-01");
+    expect((await getCurrentMember()).kind).toBe("no-store");
+  });
+
   it("is not the kind for the current version", async () => {
     as(TERMS_VERSION);
     expect((await getCurrentMember()).kind).toBe("no-store");

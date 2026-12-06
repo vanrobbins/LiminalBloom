@@ -6,5 +6,11 @@
 export const TERMS_VERSION = "2026-12-06";
 export const LEGAL_DRAFT = true;
 
+/**
+ * Whether a stored version counts as agreed: the same or a later date (versions are ISO dates, so they compare as text).
+ * A newer stored version (the other app deployed first) is not asked again; none, or an older one, is. Deploy both apps together on a bump.
+ */
+export const termsAgreed = (stored: string | null | undefined): boolean => stored != null && stored >= TERMS_VERSION;
+
 /** What a sign-up body carries to agree to the current terms. Seeds and tests spread it into `auth.api.signUpEmail`. */
 export const ACCEPT_TERMS = { acceptTerms: TERMS_VERSION };

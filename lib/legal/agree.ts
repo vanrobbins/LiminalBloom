@@ -4,7 +4,7 @@
 import "server-only";
 
 import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
-import { and, eq, isNull, ne, or } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 
 import { user } from "@/db/auth-schema";
 import { db } from "@/db";
@@ -14,7 +14,7 @@ export async function agreeToCurrentTerms(userId: string): Promise<boolean> {
   const rows = await db
     .update(user)
     .set({ termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() })
-    .where(and(eq(user.id, userId), or(isNull(user.termsVersion), ne(user.termsVersion, TERMS_VERSION))))
+    .where(and(eq(user.id, userId), or(isNull(user.termsVersion), lt(user.termsVersion, TERMS_VERSION))))
     .returning({ id: user.id });
   return rows.length === 1;
 }

@@ -16,7 +16,7 @@
 
 import "server-only";
 
-import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
+import { termsAgreed } from "@liminal-bloom/auth/terms";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -61,7 +61,7 @@ export const getCurrentMember = cache(async (): Promise<CurrentMember> => {
 
   const person = { id: session.user.id, name: session.user.name, email: session.user.email };
   // 0.8.10.5: the terms they agreed to are not the current ones (or none). Nothing else is read until /agree is done.
-  if (session.user.termsVersion !== TERMS_VERSION) return { kind: "needs-terms", user: person };
+  if (!termsAgreed(session.user.termsVersion)) return { kind: "needs-terms", user: person };
   const access = await resolveAccess(session.user.id, session.session);
   // Asked only for a role that requires it (a store role with it on, or any company role), so every other request
   // skips the read. Before the no-store return: a company person with no store yet needs it too. Not

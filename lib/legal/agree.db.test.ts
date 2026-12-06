@@ -22,6 +22,14 @@ describe("agreeToCurrentTerms", () => {
     expect(second.at!.getTime()).toBe(first.at!.getTime());
   });
 
+  it("never lowers a newer version", async () => {
+    const who = await makeBareAccount("agree-new");
+    await db.update(user).set({ termsVersion: "2999-01-01" }).where(eq(user.id, who));
+    expect(await agreeToCurrentTerms(who)).toBe(false);
+    const [row] = await db.select({ v: user.termsVersion }).from(user).where(eq(user.id, who));
+    expect(row.v).toBe("2999-01-01");
+  });
+
   it("moves an old version to the current one", async () => {
     const who = await makeBareAccount("agree-old");
     await db.update(user).set({ termsVersion: "2020-01-01" }).where(eq(user.id, who));
