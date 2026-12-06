@@ -18,7 +18,7 @@ import { verification } from "@/db/auth-schema";
 export const MAX_WRONG_GUESSES = 5;
 export const WRONG_GUESS_WINDOW_MS = 10 * 60_000;
 
-export function guessLimit(prefix: string) {
+export function guessLimit(prefix: string, max: number = MAX_WRONG_GUESSES) {
   const keyOf = (userId: string) => `${prefix}:${userId}`;
   /** The one atomic statement: insert the count 1, or add one (or restart at 1 once the window has ended). Returns the count now. */
   async function bump(userId: string, now: Date): Promise<number> {
@@ -47,17 +47,17 @@ export function guessLimit(prefix: string) {
         .select({ value: verification.value })
         .from(verification)
         .where(and(eq(verification.id, keyOf(userId)), gt(verification.expiresAt, now)));
-      return row !== undefined && Number(row.value) >= MAX_WRONG_GUESSES;
+      return row !== undefined && Number(row.value) >= max;
     },
 
     /**
      * Counts one try BEFORE the secret is checked and says whether it may go ahead (true) or the limit is
      * already spent (false). One statement does the count, so parallel requests each get their own number
-     * and at most MAX_WRONG_GUESSES of them pass; a check-then-record pair would let them all through.
+     * and at most `max` (MAX_WRONG_GUESSES unless a caller names another) of them pass; a check-then-record pair would let them all through.
      * The caller clears on a right answer. A try refused for being over the limit does not move the window.
      */
     async claim(userId: string, now = new Date()): Promise<boolean> {
-      return (await bump(userId, now)) <= MAX_WRONG_GUESSES;
+      return (await bump(userId, now)) <= max;
     },
 
     /** Counts one wrong guess. The first one in a window starts it; one after the window's end starts a new one. */

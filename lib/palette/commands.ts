@@ -15,6 +15,7 @@ import {
   PackageX,
   PencilRuler,
   ShieldCheck,
+  Sparkles,
   Sun,
   Tags,
   NotebookText,
@@ -165,6 +166,8 @@ export function commandsFor(
     "layout draw fixtures",
     "layout.edit",
   );
+  // 0.8.7: the AI connection card on the Store page (ai.connect).
+  add("page", "/store#ai", "AI connection", Sparkles, { href: "/store#ai" }, "ai anthropic claude key model usage limit connect", "ai.connect");
   action(
     "/store/roles",
     "Roles and permissions",

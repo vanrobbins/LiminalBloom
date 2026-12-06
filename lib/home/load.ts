@@ -21,21 +21,34 @@ import { storeToday } from "@/lib/time/format";
 
 import { isCompanyStore } from "@/lib/catalog/definitions-locked";
 
+import { readConnection } from "@/lib/ai/connection";
+import { aiEnabled } from "@/lib/ai/enabled";
+import { usageFor } from "@/lib/ai/usage";
+
 import { cardAllowed, partAllowed, readsFor } from "./cards";
 import { fixturesWithoutPlanogram, planogramWork } from "./planogram-work";
 import { homeReads } from "./queries";
 import { yourDrafts } from "./your-drafts";
 import { setupSteps } from "./setup-steps";
-import type { ChangeRow, HomeData, InvitationRow, NotPlaced, SoldOut } from "./types";
+import type { AiWeek, ChangeRow, HomeData, InvitationRow, NotPlaced, SoldOut } from "./types";
 
 const CHANGES_SHOWN = 5;
+
+/** The week's AI use, or null when the store has no connection or nothing was asked or stopped this week. */
+async function aiWeek(storeId: string, zoneRead: Promise<string>, now: Date): Promise<AiWeek | null> {
+  if (!(await readConnection(storeId))) return null;
+  const usage = await usageFor(storeId, await zoneRead, now);
+  if (usage.week === 0 && usage.cappedWeek === 0) return null;
+  const top = usage.people.filter((p) => p.week > 0).sort((a, b) => b.week - a.week || a.name.localeCompare(b.name))[0];
+  return { requests: usage.week, stopped: usage.cappedWeek, top: top ? { name: top.name, count: top.week } : null };
+}
 
 export async function loadHome(member: Member, now: Date = new Date()): Promise<HomeData> {
   const storeId = member.activeStoreId;
   const reads = readsFor(member);
   // The store's today judges every date on Home (overdue planograms, overdue tasks): one read of the zone serves both.
   const zoneRead = storeTimezone(storeId);
-  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead, stockRead] = await Promise.all([
+  const [layout, summaries, zone, batch, invitations, members, activity, taskReads, vmTimeRead, stockRead, aiRead] = await Promise.all([
     reads.planograms ? loadLayout(storeId) : null,
     reads.summaries ? planogramSummaries(storeId) : null,
     reads.summaries ? zoneRead : null,
@@ -48,6 +61,8 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
     reads.vmTime ? zoneRead.then((zone) => vmTimeHub(storeId, storeToday(zone, now))) : null,
     // "Weekly stock log" (0.8.5, stock.report): is last week's log in? Same zone read as the tasks.
     reads.stockLog ? zoneRead.then(async (zone) => ({ log: await thisWeeksLog(storeId, zone, now), started: await storeStartedOn(storeId, zone) })) : null,
+    // "AI this week" (0.8.7, ai.connect): only while AI is on and connected; the week's usage in the store's zone.
+    reads.ai && aiEnabled() ? aiWeek(storeId, zoneRead, now) : null,
   ]);
 
   const data: HomeData = {};
@@ -89,6 +104,7 @@ export async function loadHome(member: Member, now: Date = new Date()): Promise<
   if (batch?.onSale && batch.onSale.count > 0 && cardAllowed(member, "onSale")) data.onSale = batch.onSale;
   // A store made after that week ended has no log to be late with.
   if (stockRead && stockRead.log.sent === null && (stockRead.started === null || stockRead.started < addDays(stockRead.log.week, 7)) && cardAllowed(member, "stockLog")) data.stockLog = { week: stockRead.log.week };
+  if (aiRead && cardAllowed(member, "ai")) data.ai = aiRead;
   if (batch?.waiting && cardAllowed(member, "review")) data.review = { ...batch.waiting, now };
   if (batch?.ownRounds && cardAllowed(member, "drafts")) data.drafts = yourDrafts(batch.ownRounds, now);
   if (batch && cardAllowed(member, "published")) data.published = batch.recentPublishes;

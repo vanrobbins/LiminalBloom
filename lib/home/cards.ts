@@ -8,7 +8,7 @@ import type { Switch } from "@/lib/access/switches";
 
 import type { CardKey, HomeData, PartKey } from "./types";
 
-/** One order for every role, in four bands (0.8.5 spec §4.3). A card keeps its place whatever it holds; 0.8.7 inserts "ai" after "onSale".
+/** One order for every role, in four bands (0.8.5 spec §4.3). A card keeps its place whatever it holds; "ai" (0.8.7) follows "onSale".
  */
 export const CARD_ORDER: readonly CardKey[] = [
   // Start here
@@ -18,10 +18,10 @@ export const CARD_ORDER: readonly CardKey[] = [
   // The team's work that needs someone
   "teamTasks", "review", "planograms", "vmTime", "soldOut", "stockLog",
   // Keep an eye on
-  "invitations", "notPlaced", "onSale", "published", "changes",
+  "invitations", "notPlaced", "onSale", "ai", "published", "changes",
 ];
 
-/** Every switch names the Hub cards it brings; a new switch fails to compile until it is listed here. 0.8.7 adds "ai.connect": ["ai"]. */
+/** Every switch names the Hub cards it brings; a new switch fails to compile until it is listed here. */
 export const HUB_BY_SWITCH: Record<Switch, readonly CardKey[]> = {
   view: ["myDay", "yourTasks", "published"],
   "products.stock": ["soldOut"],
@@ -37,6 +37,7 @@ export const HUB_BY_SWITCH: Record<Switch, readonly CardKey[]> = {
   "stock.report": ["stockLog"],
   "tasks.manage": ["teamTasks"],
   "schedule.edit": ["vmTime"],
+  "ai.connect": ["ai"],
 };
 
 /** Each card is allowed when the viewer holds any of these: derived from HUB_BY_SWITCH, never kept by hand. */
@@ -70,7 +71,7 @@ export function partAllowed(holder: Holder, part: PartKey): boolean {
   return holdsAny(holder, PART_SWITCHES[part]);
 }
 
-export type Reads = { tasks: boolean; teamTasks: boolean; vmTime: boolean; planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; soldOutList: boolean; onSale: boolean; stockLog: boolean; review: boolean; drafts: boolean; batch: boolean };
+export type Reads = { tasks: boolean; teamTasks: boolean; vmTime: boolean; planograms: boolean; summaries: boolean; invitations: boolean; activity: boolean; soldOut: boolean; soldOutList: boolean; onSale: boolean; ai: boolean; stockLog: boolean; review: boolean; drafts: boolean; batch: boolean };
 
 /** Which reads `loadHome` starts for this viewer. */
 export function readsFor(holder: Holder): Reads {
@@ -91,6 +92,8 @@ export function readsFor(holder: Holder): Reads {
     // Sold out's list part (products.stock), On sale (products.sale) and the missing stock log (stock.report): each read only with its own switch (0.8.5).
     soldOutList: partAllowed(holder, "soldOut.list"),
     onSale: can(holder, "products.sale"),
+    // "AI this week" (0.8.7): the week's usage, for those who connect AI.
+    ai: can(holder, "ai.connect"),
     stockLog: can(holder, "stock.report"),
     // The review queue for publishers; the viewer's own sent drafts for drafters.
     review: can(holder, "planograms.publish"),
@@ -123,6 +126,9 @@ function hasContent(key: CardKey, data: HomeData): boolean {
       return (data.soldOut?.list?.count ?? 0) > 0 || (data.soldOut?.onDisplay ?? 0) > 0;
     case "onSale":
       return (data.onSale?.count ?? 0) > 0;
+    case "ai":
+      // Hides while AI is off, not connected, or nothing was asked or stopped this week.
+      return data.ai !== undefined;
     case "stockLog":
       return data.stockLog !== undefined;
     case "invitations":

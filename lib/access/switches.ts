@@ -17,6 +17,7 @@ export const SWITCHES = [
   "roles.manage",
   "store.settings",
   "stock.report",
+  "ai.connect",
 ] as const;
 
 export type Switch = (typeof SWITCHES)[number];
@@ -78,6 +79,10 @@ export const SWITCH_TEXT: Record<Switch, { label: string; can: string }> = {
   "stock.report": {
     label: "Weekly stock log",
     can: "Upload the store's weekly stock log: what it has and what it sold",
+  },
+  "ai.connect": {
+    label: "Connect AI",
+    can: "Connect the store's AI account, choose its model, set a daily limit per person and see AI usage",
   },
 };
 
