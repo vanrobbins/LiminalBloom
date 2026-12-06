@@ -4,11 +4,14 @@
 import { TERMS_VERSION } from "@liminal-bloom/auth/terms";
 import { redirect } from "next/navigation";
 
+import { deleteAccountAction } from "@/app/(app)/account/delete-actions";
+import { DeleteAccountCard } from "@/components/account/delete-account-card";
 import { PageShell } from "@/components/invite/page-shell";
 import { SignOutButton } from "@/components/paused/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { getCurrentMember } from "@/lib/current-member";
 import { safeReturnTarget } from "@/lib/return-path";
+import { hasAuthenticatorApp } from "@/lib/two-factor/has-second-factor";
 
 import { agreeAction } from "./actions";
 
@@ -44,6 +47,13 @@ export default async function AgreePage({ searchParams }: { searchParams: Promis
         <Button type="submit">Agree and continue</Button>
       </form>
       <SignOutButton />
+      <section aria-labelledby="dont-agree" className="flex flex-col gap-3 border-t border-line-subtle pt-4">
+        <h2 id="dont-agree" className="text-base font-semibold text-ink">
+          Don&apos;t agree?
+        </h2>
+        <p className="text-sm text-ink-muted">You can delete your account instead.</p>
+        <DeleteAccountCard bare email={current.user.email} askCode={await hasAuthenticatorApp(current.user.id)} action={deleteAccountAction} />
+      </section>
     </PageShell>
   );
 }

@@ -21,9 +21,11 @@ type Props = {
   doneHref: string;
   start: (password: string) => Promise<StartActionReply>;
   confirm: (code: string) => Promise<ConfirmActionReply>;
+  /** Under Sign out: Delete account, which stays reachable here (0.8.10.5). */
+  footer?: React.ReactNode;
 } & Pick<PasskeyActions, "allow" | "rename">;
 
-export function RequiredTwoFactor({ roleName, doneHref, start, confirm, allow, rename }: Props) {
+export function RequiredTwoFactor({ roleName, doneHref, start, confirm, allow, rename, footer }: Props) {
   const { signOut, isSigningOut } = useSignOut();
   const router = useRouter();
   return (
@@ -35,6 +37,7 @@ export function RequiredTwoFactor({ roleName, doneHref, start, confirm, allow, r
       <Button type="button" variant="ghost" loading={isSigningOut} loadingText="Signing out…" onClick={() => void signOut()}>
         Sign out
       </Button>
+      {footer}
     </PageShell>
   );
 }

@@ -12,6 +12,8 @@ vi.mock("next/navigation", () => ({ redirect: mocks.redirect, useRouter: () => (
 vi.mock("@/lib/current-member", () => ({ getCurrentMember: async () => mocks.current }));
 vi.mock("@/components/paused/sign-out-button", () => ({ SignOutButton: () => <button type="button">Sign out</button> }));
 vi.mock("./actions", () => ({ agreeAction: async () => undefined }));
+vi.mock("@/app/(app)/account/delete-actions", () => ({ deleteAccountAction: async () => ({ status: "deleted" }) }));
+vi.mock("@/lib/two-factor/has-second-factor", () => ({ hasAuthenticatorApp: async () => false }));
 
 import AgreePage from "./page";
 
@@ -30,6 +32,8 @@ describe("/agree", () => {
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
     expect(screen.getByRole("button", { name: "Agree and continue" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Don't agree?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete account" })).toBeInTheDocument();
     expect(document.querySelector('input[name="next"]')).toHaveValue("/products");
   });
 
