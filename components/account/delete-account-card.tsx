@@ -24,8 +24,8 @@ export function DeleteAccountCard({ email, askCode, action, bare = false }: { em
 
   const Frame = bare ? "div" : Card;
   return (
-    <Frame {...(bare ? {} : { compact: true })} role="region" aria-labelledby="delete-account-heading">
-      <h2 id="delete-account-heading" className="mb-3 text-lg font-semibold text-ink">
+    <Frame {...(bare ? { className: "flex flex-col gap-3" } : { compact: true })} role="region" aria-labelledby="delete-account-heading">
+      <h2 id="delete-account-heading" className={`${bare ? "" : "mb-3 "}text-lg font-semibold text-ink`}>
         Delete account
       </h2>
       <div className="flex flex-wrap items-center justify-between gap-3">

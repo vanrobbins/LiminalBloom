@@ -54,8 +54,10 @@ export default async function AgreePage({ searchParams }: { searchParams: Promis
           Don&apos;t agree?
         </h2>
         <p className="text-sm text-ink-muted">You can take your data with you, or delete your account.</p>
-        <DownloadDataCard bare action={downloadMyDataAction} />
-        <DeleteAccountCard bare email={current.user.email} askCode={await hasAuthenticatorApp(current.user.id)} action={deleteAccountAction} />
+        <div className="mt-2 flex flex-col gap-8">
+          <DownloadDataCard bare action={downloadMyDataAction} />
+          <DeleteAccountCard bare email={current.user.email} askCode={await hasAuthenticatorApp(current.user.id)} action={deleteAccountAction} />
+        </div>
       </section>
     </PageShell>
   );

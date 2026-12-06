@@ -3,7 +3,7 @@
 export function Fill({ children }: { children: React.ReactNode }) {
   return (
     <span data-fill className="rounded-sm border border-dashed border-brand-strong px-1 text-ink">
-      <span className="font-medium text-ink-muted">To fill: </span>
+      <span className="font-medium text-ink">To fill: </span>
       {children}
     </span>
   );

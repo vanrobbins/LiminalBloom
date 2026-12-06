@@ -40,9 +40,9 @@ function BlockerList({ blockers }: { blockers: Blockers }) {
         ))}
       </ul>
       {links.length > 0 ? (
-        <p className="flex flex-wrap gap-x-4">
+        <p className="-mb-2 flex flex-wrap gap-x-4">
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            <Link key={link.href} href={link.href} className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-2">
               {link.label}
             </Link>
           ))}

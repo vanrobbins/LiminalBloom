@@ -47,8 +47,8 @@ export function DownloadDataCard({ action, bare = false }: { action: DownloadAct
 
   const Frame = bare ? "div" : Card;
   return (
-    <Frame {...(bare ? {} : { compact: true })} role="region" aria-labelledby="download-data-heading">
-      <h2 id="download-data-heading" className="mb-3 text-lg font-semibold text-ink">
+    <Frame {...(bare ? { className: "flex flex-col gap-3" } : { compact: true })} role="region" aria-labelledby="download-data-heading">
+      <h2 id="download-data-heading" className={`${bare ? "" : "mb-3 "}text-lg font-semibold text-ink`}>
         Download my data
       </h2>
       <form onSubmit={download} className="flex flex-col gap-3">
