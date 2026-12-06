@@ -29,7 +29,7 @@ export default async function AdminStoresPage({ searchParams }: { searchParams: 
           Search
         </Button>
       </form>
-      {stuck > 0 ? <p className="text-sm text-ink-muted">{stuck} deleted {stuck === 1 ? "store still has" : "stores still have"} leftovers (files or live drafts that did not clean up after 10 tries). Once the cause is fixed (Blob or the realtime Worker), run npm run stores:sweep -- --stuck to try them again.</p> : null}
+      {stuck > 0 ? <p className="text-sm text-ink-muted">{stuck} deleted {stuck === 1 ? "store still has" : "stores still have"} leftovers (files or live drafts that did not clean up after 10 tries). Once the cause is fixed (Blob or the realtime Worker), run npm run stores:sweep:prod -- --stuck (stores:sweep on dev) to try them again.</p> : null}
       {stores.length === 0 && q ? <p className="text-ink-muted">No store has that name.</p> : <StoreList stores={stores} />}
       <Pager base="/admin/stores" q={q} page={page} pages={pages} />
     </>
