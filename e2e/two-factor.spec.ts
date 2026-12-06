@@ -89,7 +89,9 @@ test("a role that requires two-factor sends its people to Account to set it up, 
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
   await turnOnOnScreen(page, PASSWORD);
-  await page.waitForURL("**/home");
+  // 0.8.9: a new store with no map or fixtures lands on /setup (its Store Manager holds layout.edit); Home is open from there.
+  await page.waitForURL("**/setup");
+  await page.goto("/home");
   await expect(page.getByRole("searchbox", { name: "Search products" })).toBeVisible();
   await page.goto("/products");
   await expect(page).toHaveURL(/\/products$/);
