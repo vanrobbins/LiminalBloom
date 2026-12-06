@@ -49,7 +49,8 @@ test("an account whose terms are out of date is sent to Liminal Bloom's /agree a
   await page.goto("/");
   await page.waitForURL(`${LIMINAL_BLOOM}/agree?**`);
   expect(new URL(page.url()).searchParams.get("next")).toBe(`${SCHEDULE_APP}/`);
-  await hydrated(page);
+  // The server-action form's hidden field never hydrates: wait on the client cards below it.
+  await hydrated(page, "section[aria-labelledby=dont-agree]");
   await page.getByRole("button", { name: "Agree and continue" }).click();
   await page.waitForURL(`${SCHEDULE_APP}/`);
   await expect(page.getByRole("heading", { level: 1, name: "Schedules" })).toBeVisible();
